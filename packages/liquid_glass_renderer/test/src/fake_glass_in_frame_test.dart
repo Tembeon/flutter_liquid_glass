@@ -220,15 +220,15 @@ void main() {
     'glass whose layer lies outside the clip': _page([
       Positioned.fromRect(
         rect: wide,
-        child: RepaintBoundary(
+        child: const RepaintBoundary(
           child: RawGlassLayer(
             fake: true,
             settings: _regular,
             child: ClipRect(
-              clipper: const KeepsRect(Rect.fromLTRB(30.3, 10.4, 111.6, 41.2)),
+              clipper: KeepsRect(Rect.fromLTRB(30.3, 10.4, 111.6, 41.2)),
               child: RawGlass(
-                shape: const LiquidRoundedSuperellipse(radius: 20),
-                child: const SizedBox.expand(),
+                shape: LiquidRoundedSuperellipse(radius: 20),
+                child: SizedBox.expand(),
               ),
             ),
           ),

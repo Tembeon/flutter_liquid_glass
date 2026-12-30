@@ -269,6 +269,10 @@ sealed class CopyNeed {
   /// of a scroll edge.
   double get leastBlur;
 
+  /// How much a pixel of the copy weighs against one of a copy that glass
+  /// blurs from levels, by the texels the passes of its blur read.
+  double get pixelWeight => 1;
+
   /// The logical pixels a shader frosting or blurring the copy reads around a
   /// region on a screen of [devicePixelRatio]. A blur reads three sigmas
   /// out, or its levels' margin where that is less; the fill reads the
@@ -340,6 +344,13 @@ final class FrostNeed extends CopyNeed {
 
   @override
   double get leastBlur => shaderFrost;
+
+  /// A frost drawn into the copy reads eight texels along each axis for each of
+  /// its pixels, and the levels of a page of glass about four in all. NEAR: by
+  /// the count of the reads, no pair was run on a phone.
+  @override
+  double get pixelWeight =>
+      _bakedFrost(share: share, shaderFrost: shaderFrost) > 0 ? 4 : 1;
 
   @override
   double reachAt(double devicePixelRatio) =>

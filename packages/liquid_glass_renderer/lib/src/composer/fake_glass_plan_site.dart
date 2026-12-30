@@ -30,12 +30,22 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   late final FakeRigFill _rig = FakeRigFill(glass.sharedRig);
 
   @override
-  SiteAsk askAttached(ViewPixels view) =>
-      _rig.ask(view, within: glass.clipInSlot);
+  SiteAsk askAttached(ViewPixels view) => _rig.ask(
+    view,
+    within: glass.clipInSlot,
+    shadows: glass.glassShadowPicture,
+  );
+
+  // Whether the plan put its shadows back into its layers, after the frame's
+  // walk of them: a copy that holds the glass finds them there from the next
+  // frame on.
+  bool _shadowsBack = false;
 
   @override
   bool beginAttached(SiteFate fate) {
-    if (fate is HiddenFate && glass.sharedRig.hasSlot) _rig.hide();
+    // The glass its read is led by draws it, over the shadows it casts.
+    _shadowsBack = glass.lendShadows(lent: fate is FollowFate);
+    if (fate is! LeadFate && glass.sharedRig.hasSlot) _rig.hide();
     return false;
   }
 
@@ -55,6 +65,7 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
 
   @override
   void addAttachedOutput(SceneOut out, CornerRead outer) {
+    if (_shadowsBack) out.picture(glass.glassShadowPicture!.picture!);
     if (fate case LeadFate(:final read)) _rig.addOutput(out, outer, read);
   }
 
@@ -65,6 +76,7 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   @override
   void leftScene() {
     super.leftScene();
+    glass.lendShadows(lent: false);
     if (glass.sharedRig.hasSlot) _rig.leaveScene();
   }
 

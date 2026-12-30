@@ -371,12 +371,11 @@ void main() {
             ),
         ];
         for (final (i, site) in sites.indexed) {
-          final FilterLook(:key, :need) = site.ask.look;
           site.takeAsk(
             site._with(
               look: FilterLook(
-                key: key,
-                need: need,
+                key: site.ask.look.key,
+                need: const PlainNeed(share: 2),
                 glass: GlassLook(
                   tint: i % tints,
                   census: ShapeCensus(shapes: shapes?.call(i) ?? 1),

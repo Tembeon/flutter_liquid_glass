@@ -23,19 +23,20 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 double _mergeDelta(GlassRead read, SiteFacts site, PlanBasis basis) {
   final PlanBasis(:policy, :devicePixelRatio) = basis;
   const copyPixels = PlanPolicy.copyPixels;
-  final share = math.min(read.askedShare, site.ask.look.need.share);
+  final need = site.ask.look.need;
+  final share = math.min(read.askedShare, need.share);
   final footprint = read.footprint.expandToInclude(site.ask.reads);
   final quad = read.drawn.expandToInclude(site.ask.drawn);
   final together = copyPixels(footprint, share, devicePixelRatio);
   final apart =
       copyPixels(read.footprint, read.askedShare, devicePixelRatio) +
-      copyPixels(site.ask.reads, site.ask.look.need.share, devicePixelRatio);
+      copyPixels(site.ask.reads, need.share, devicePixelRatio);
   final dead =
       policy.deadWeight *
       math.max(0, areaOf(quad) - areaOf(read.drawn) - areaOf(site.ask.drawn)) *
       devicePixelRatio *
       devicePixelRatio;
-  return together - apart + dead - policy.passPixels;
+  return (together - apart) * need.pixelWeight + dead - policy.passPixels;
 }
 
 // A filter draws under its lead's clips, so the glass it draws must lie inside
