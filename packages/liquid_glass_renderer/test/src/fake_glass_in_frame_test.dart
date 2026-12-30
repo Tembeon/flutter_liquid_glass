@@ -154,8 +154,9 @@ void main() {
     WidgetTester tester,
     Widget page,
     double pixelRatio,
-    ReadForce force,
-  ) async {
+    ReadForce force, {
+    VoidCallback? change,
+  }) async {
     debugGlassPolicy = PlanPolicy(forceSource: (_, _) => force);
     final view = CapturingView(
       tester,
@@ -166,6 +167,10 @@ void main() {
       View(view: view, child: page),
       wrapWithView: false,
     );
+    if (change != null) {
+      change();
+      await tester.pump();
+    }
     expect(sources().toSet(), {
       switch (force) {
         ReadForce.scene => LiquidGlassReadSource.scene,
@@ -212,6 +217,24 @@ void main() {
         ),
       ),
     ]),
+    'glass whose layer lies outside the clip': _page([
+      Positioned.fromRect(
+        rect: wide,
+        child: RepaintBoundary(
+          child: RawGlassLayer(
+            fake: true,
+            settings: _regular,
+            child: ClipRect(
+              clipper: const KeepsRect(Rect.fromLTRB(30.3, 10.4, 111.6, 41.2)),
+              child: RawGlass(
+                shape: const LiquidRoundedSuperellipse(radius: 20),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ]),
     'pressed glass': _page([
       Positioned.fill(
         child: Transform.scale(
@@ -236,6 +259,47 @@ void main() {
       }, skip: skipProperGlassTests);
     }
   }
+
+  testWidgets('glass that scrolls in its layer draws in the frame what it '
+      'draws from an image', (tester) async {
+    await tester.runAsync(precacheLiquidGlass);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final page = _page([
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20.3, 30.4, 40, 50),
+        child: RawGlassLayer(
+          fake: true,
+          settings: _regular,
+          child: ListView(
+            controller: scroll,
+            padding: EdgeInsets.zero,
+            children: const [
+              SizedBox(height: 40),
+              SizedBox(
+                height: 60,
+                child: RawGlass(
+                  shape: LiquidRoundedSuperellipse(radius: 20),
+                  child: SizedBox.expand(),
+                ),
+              ),
+              SizedBox(height: 90),
+            ],
+          ),
+        ),
+      ),
+    ]);
+    Future<Uint8List> scrolled(ReadForce force) => drawn(
+      tester,
+      page,
+      2.625,
+      force,
+      change: () => scroll.jumpTo(62.3),
+    );
+    final image = await scrolled(ReadForce.image);
+    final scene = await scrolled(ReadForce.scene);
+    expect(largestDifference(scene, image), lessThanOrEqualTo(4));
+  }, skip: skipProperGlassTests);
 
   testWidgets('clear glass draws in the frame what it draws from an image', (
     tester,

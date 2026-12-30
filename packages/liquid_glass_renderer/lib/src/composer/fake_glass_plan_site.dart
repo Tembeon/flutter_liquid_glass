@@ -30,7 +30,8 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   late final FakeRigFill _rig = FakeRigFill(glass.sharedRig);
 
   @override
-  SiteAsk askAttached(ViewPixels view) => _rig.ask(view);
+  SiteAsk askAttached(ViewPixels view) =>
+      _rig.ask(view, within: glass.clipInSlot);
 
   @override
   bool beginAttached(SiteFate fate) {

@@ -21,7 +21,9 @@ import 'package:meta/meta.dart';
 /// cleared first ([clears]), comes from a copy in the frame, which the shader
 /// frosts as it draws it; one that draws otherwise, from an image. [band],
 /// given what the filter shows and the place's scale, makes a filter that
-/// draws over its backdrop a band the glass over it can draw.
+/// draws over its backdrop a band the glass over it can draw. [within] holds
+/// the clips around the filter that the walk of the layers does not pass
+/// ([SiteAsk.clip]), in the coordinates of [clip].
 ///
 /// Under a scale a blur follows ([Scaled.blurScale]) a frost or a band the
 /// shader draws is the one of the screen that the scale widens, so a copy
@@ -46,6 +48,7 @@ SiteAsk backdropFilterAsk({
   bool keepsOpaque = false,
   BandLook? Function(Rect shown, double scale)? band,
   Object? paints,
+  Rect? within,
 }) {
   final dpr = devicePixelRatio;
   final frost = filter.frost;
@@ -62,6 +65,7 @@ SiteAsk backdropFilterAsk({
       LiquidGlassBackdropCause.turned,
     );
   }
+  final cut = within == null ? null : at.shown(within);
   if (colorOverCopy(filter, blendMode, clears: clears) != null) {
     return SiteAsk(
       drawn: shown,
@@ -70,6 +74,7 @@ SiteAsk backdropFilterAsk({
       pointwise: true,
       keepsOpaque: keepsOpaque,
       paints: paints,
+      clip: cut,
     );
   }
   final over = blendMode == BlendMode.srcOver;
@@ -109,6 +114,7 @@ SiteAsk backdropFilterAsk({
       noJoin: NoJoin.noGeometry,
       displaces: frost == null && reach > 0,
       paints: paints,
+      clip: cut,
     );
   }
   return SiteAsk(
@@ -123,6 +129,7 @@ SiteAsk backdropFilterAsk({
     noJoin: bandLook == null ? NoJoin.noGeometry : null,
     keepsOpaque: bandLook?.covers ?? false,
     paints: paints,
+    clip: cut,
   );
 }
 

@@ -216,8 +216,9 @@ final class FakeRigFill extends RigFill {
 
   /// What the frame's plan reads of the filter the rig last painted: the
   /// backdrop filter reads the whole backdrop, not the backdrop cut at the
-  /// clip, so a filtered copy is filtered over all it holds.
-  SiteAsk ask(ViewPixels view) {
+  /// clip, so a filtered copy is filtered over all it holds. [within] holds the
+  /// clips between the glass's layer and the rig, in the rig's coordinates.
+  SiteAsk ask(ViewPixels view, {Rect? within}) {
     final painted = _fake.painted;
     final anchor = rig.slot;
     _frosts = false;
@@ -234,6 +235,7 @@ final class FakeRigFill extends RigFill {
       blendMode: BlendMode.src,
       clears: true,
       devicePixelRatio: dpr,
+      within: within,
     );
     _frosts = ask.look.need.frostedByShader;
     if (ask.pointwise) {
