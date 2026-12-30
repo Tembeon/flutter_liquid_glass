@@ -65,13 +65,12 @@ const _frost = ClipRect(
   ),
 );
 
-const _fake = LiquidGlassTheme(
-  data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
-  child: LiquidGlassLayer(
-    child: LiquidGlass(
-      shape: LiquidRoundedSuperellipse(radius: 24),
-      child: SizedBox.expand(),
-    ),
+const _fake = RawGlassLayer(
+  settings: GlassOptics.ios27Regular(),
+  fake: true,
+  child: RawGlass(
+    shape: LiquidRoundedSuperellipse(radius: 24),
+    child: SizedBox.expand(),
   ),
 );
 
