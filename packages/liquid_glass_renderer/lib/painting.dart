@@ -4,10 +4,11 @@
 /// `LiquidShape` and its kinds give the outline, `LiquidGlassSettings` the
 /// glass of a layer (an iOS 27 kind, a lifted lens, or custom glass of a
 /// `LiquidGlassColorModel`, a `LiquidGlassLens` and `LiquidGlassShadow`s),
-/// `LiquidGlassThemeData` the system state glass follows and where it draws
-/// fake glass (`LiquidGlassFallback`), `LiquidGlassBackdrop` where the glass
-/// takes what it shows through, `LiquidGlassBackdropEffect` what a backdrop
-/// filter layer of the renderer does to what lies under it (a
+/// `LiquidGlassThemeData` the system state glass follows, where something
+/// stands in for full glass (`LiquidGlassFallback`) and what
+/// (`LiquidGlassStandIn`), `LiquidGlassBackdrop` where the glass takes what it
+/// shows through, `LiquidGlassBackdropEffect` what a backdrop filter layer of
+/// the renderer does to what lies under it (a
 /// `LiquidGlassFilterEffect`, an image filter, a frost or a fragment shader of
 /// the app's, or the band of a scroll edge), `LiquidGlassField` the outline of
 /// a body its owner computed itself, `LiquidGlassGlow` the light a finger
@@ -55,7 +56,7 @@ export 'src/painting/liquid_glass_content_bend.dart'
     show LiquidGlassContentBend;
 export 'src/painting/liquid_glass_field.dart' show LiquidGlassField;
 export 'src/painting/liquid_glass_fusion.dart'
-    show LiquidGlassFusion, LiquidGlassPlacedShape;
+    show LiquidGlassFusion, LiquidGlassPlacedShape, debugPaintFlatGlassApart;
 export 'src/painting/liquid_glass_glow.dart' show LiquidGlassGlow;
 export 'src/painting/liquid_glass_layer_frame.dart' show LiquidGlassLayerFrame;
 export 'src/painting/liquid_glass_lens.dart' show LiquidGlassLens;
@@ -83,7 +84,7 @@ export 'src/painting/liquid_glass_support.dart'
         LiquidGlassSupport,
         LiquidGlassUnavailableSupport;
 export 'src/painting/liquid_glass_theme_data.dart'
-    show LiquidGlassFallback, LiquidGlassThemeData;
+    show LiquidGlassFallback, LiquidGlassStandIn, LiquidGlassThemeData;
 export 'src/painting/liquid_shape.dart'
     show
         LiquidOval,

@@ -3,7 +3,7 @@
 /// `LiquidGlassBlendGroup` makes nearby glass blend into one surface,
 /// `LiquidGlassPlace` has glass draw on a layer further up than its nearest,
 /// `LiquidGlassTheme` gives glass the system's state and says where it draws
-/// fake glass, blurred and lit without refraction, and
+/// a stand-in, flat or fake glass, and
 /// `LiquidGlassBackdropFilter` frosts or filters what lies under it in its
 /// bounds, as a `BackdropFilter` in a `ClipRect` does.
 /// `LiquidGlassVisibility` fades glass in and out, `precacheLiquidGlass`

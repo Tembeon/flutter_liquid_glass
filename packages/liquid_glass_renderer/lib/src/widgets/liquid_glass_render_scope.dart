@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_theme_data.dart';
 
 /// The error of glass built at [context] with no `LiquidGlassLayer` above it.
 @internal
@@ -19,6 +20,11 @@ FlutterError noLiquidGlassLayerError(BuildContext context) =>
 
 enum _ScopeAspect { settings, defaultAppearance }
 
+/// How a layer draws its glass: whether as full glass where that draws, and
+/// what stands in for it elsewhere.
+@internal
+typedef GlassDrawing = ({bool full, LiquidGlassStandIn standIn});
+
 /// What a `LiquidGlassLayer` gives the widgets under it.
 @internal
 class LiquidGlassRenderScope extends InheritedModel<Object> {
@@ -27,9 +33,9 @@ class LiquidGlassRenderScope extends InheritedModel<Object> {
     required this.settings,
     required this.defaultAppearance,
     required this.shadows,
+    required this.drawing,
     required super.child,
     this.lens,
-    this.fake = false,
     super.key,
   });
 
@@ -44,9 +50,9 @@ class LiquidGlassRenderScope extends InheritedModel<Object> {
   /// The shadows the layer's shapes that set none of their own cast.
   final List<ShapeShadow> shadows;
 
-  /// Whether the layer is consolidated fake glass: shapes register with it
-  /// without backdrop filters of their own, and it paints each fake surface.
-  final bool fake;
+  /// How the layer draws its glass, and glass in the body of its shapes with
+  /// it.
+  final GlassDrawing drawing;
 
   /// The scope of the nearest layer above [context], which there must be;
   /// [context] rebuilds when any of it changes.
@@ -82,7 +88,7 @@ class LiquidGlassRenderScope extends InheritedModel<Object> {
       oldWidget.lens != lens ||
       oldWidget.defaultAppearance != defaultAppearance ||
       !listEquals(oldWidget.shadows, shadows) ||
-      oldWidget.fake != fake;
+      oldWidget.drawing != drawing;
 
   @override
   bool updateShouldNotifyDependent(

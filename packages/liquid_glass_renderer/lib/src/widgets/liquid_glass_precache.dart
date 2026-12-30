@@ -6,9 +6,10 @@ import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 /// frame.
 ///
 /// Full glass otherwise loads once the first glass layer has shown, which
-/// paints fake glass for a frame or two; on the web, fake glass without its
-/// surface shader. Glass layers mounted after the returned future completes
-/// render real glass from their first frame.
+/// draws the theme's stand-in for a frame or two, by default flat glass
+/// (`LiquidGlassStandIn`); on the web, fake glass an app asked for draws them
+/// without its surface shader. Glass layers mounted after the returned future
+/// completes render real glass from their first frame.
 ///
 /// The engine compiles each shader it loads, and the first frame waits for
 /// it. So a shader loads as glass first draws with it, and the others follow
@@ -27,7 +28,7 @@ import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 /// the offscreen draws cost every launch: it is off by default.
 ///
 /// Failures are reported through [FlutterError] and never thrown, and
-/// leave glass layers drawing fake glass.
+/// leave glass layers drawing the stand-in.
 ///
 /// The returned [LiquidGlassSupport] is the one [liquidGlassSupport] settles
 /// on. A later call loads nothing new, and draws the warm-up only if no
@@ -38,7 +39,8 @@ Future<LiquidGlassSupport> precacheLiquidGlass({bool warmUp = false}) =>
 /// Whether full glass draws on this device and on what GPU, for code that
 /// chooses a cheaper look itself: [LiquidGlassSupport.pending] until
 /// [precacheLiquidGlass] or the first glass layer has loaded full glass,
-/// then what loading found, for the life of the process.
+/// then what loading found. Full glass whose frames fail stops drawing for a
+/// while and says so here, and draws again once it no longer fails.
 ///
 /// Where the engine draws no shader filters, as on Skia and the web, it
 /// says so from the start.

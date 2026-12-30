@@ -31,7 +31,8 @@ Widget nestedGlassLayer(BuildContext context, WidgetBuilder builder) {
     lens: scope.lens,
     defaultAppearance: scope.defaultAppearance,
     shadows: scope.shadows,
-    fake: scope.fake,
+    full: scope.drawing.full,
+    standIn: scope.drawing.standIn,
     child: Builder(builder: builder),
   );
 }

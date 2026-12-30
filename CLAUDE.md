@@ -13,7 +13,7 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
 
 **Platform Support:**
 - Liquid glass: iOS, Android, macOS, Windows, Linux (Impeller and Flutter GPU)
-- Fake glass only: Web
+- No liquid glass: Web, which draws flat glass, or fake glass where an app asks for it
 
 ## Common Commands
 
@@ -96,14 +96,15 @@ One frame of glass:
 
 1. **Widgets** (`lib/src/widgets/`): `LiquidGlassLayer` is one glass: its sealed
    `LiquidGlassSettings` (the iOS 27 kinds, the three lifted lenses, `custom`) resolve under
-   the nearest `LiquidGlassTheme` (appearance, contrast, slider, Reduce Transparency, the
-   fake-glass `LiquidGlassFallback`) into the internal values the render objects take
+   the nearest `LiquidGlassTheme` (appearance, contrast, slider, Reduce Transparency, where
+   full glass gives way, `LiquidGlassFallback`, and to what, `LiquidGlassStandIn`) into the internal values the render objects take
    (`resolveGlass`, `ios27/resolve_glass.dart`, into a `ResolvedGlass`: `GlassOptics`,
    `GlassAppearance`, `ShapeShadow`, and a lens's optics law, `GlassLensLaw` for the lifted
    lenses, worn at its short side once its shapes commit). `LiquidGlass` is a shape with a tint. Both build the internal `RawGlassLayer`
    and `RawGlass`, which the renderer's tests and the example's benchmark use directly.
    `LiquidGlassBlendGroup` fuses nearby shapes (at most 16 per draw,
-   `geometryMaxShapesPerDraw`); fake glass is the same layer drawn from backdrop filters.
+   `geometryMaxShapesPerDraw`); flat glass is the same layer drawn as plain fills that read
+   nothing, fake glass the same drawn from backdrop filters.
 2. **Frames** (`lib/src/rendering/glass_frames.dart`): `GlassFrames` is a child
    `PipelineOwner` of the view's owner, flushed after the view's paint and before any scene
    is built, where it asks its planner to plan. `DirectReads` prepares every site, so that
@@ -135,7 +136,9 @@ One frame of glass:
 
 - **Shapes** (`lib/src/painting/liquid_shape.dart`): RoundedSuperellipse, Oval, RoundedRectangle, and `LiquidPathShape` for any path (`liquid_path_shape.dart`): its field is measured once a size (`PathShapeBody`), wide enough around the outline for its group's blend, and its row among the shapes' (`ShapeSet.fields`, `PathLane`) says how to read it, so it tiles (`_PathBounds`), fuses and wears its look as every other shape. Only the strips a path reaches take the pipeline that samples fields (`tile_paths_fragment.glsl`), from one texture that holds all of a layer's (`_PathTexture`); no final shader knows of it. A RoundedSuperellipse whose left corners differ from its right ones takes the same pipeline and texture: too many numbers for a row, its four quadrants lie there as sixteen texels (`SquircleCorners`, `getCornersSample`), and only fake glass draws it from a field
 - **Settings** (`lib/src/painting/liquid_glass_settings.dart`): the glass of a layer, one value; the optics it resolves to are `GlassOptics` (`glass_optics.dart`, with the blur laws)
-- **Theme** (`lib/src/widgets/liquid_glass_theme.dart`, `lib/src/painting/liquid_glass_theme_data.dart`): the system state and the fake-glass policy, the one owner of both
+- **Theme** (`lib/src/widgets/liquid_glass_theme.dart`, `lib/src/painting/liquid_glass_theme_data.dart`): the system state, where full glass gives way and to what (`LiquidGlassStandIn`, flat unless an app asks for fake), the one owner of them all
+- **Flat glass** (`lib/src/rendering/flat_glass_layer.dart`): the stand-in for full glass, bodies filled and stroked with the look's `flatFace`; it fuses shapes by the same bodies fake glass does (`GlassBodies`)
+- **After a failure** (`lib/src/rendering/backoff.dart`): full glass whose frames throw gives way to the stand-in for 5 seconds; it is then on trial, and a failure there doubles the wait (`FullGlass.giveUp`, `GlassFrames`)
 - **Fake glass** (`lib/src/rendering/consolidated_fake_glass_layer.dart`): backdrop filters instead of the glass shader. Each shape is worked out in the surface shader; where shapes of a blend group run together, and only there, they are one body, drawn from a field sampled in Dart by the geometry shader's law (`GlassJoins`, `ShapeDistances`)
 - **LiquidGlassBackdropFilter** (`lib/src/widgets/liquid_glass_backdrop_filter.dart`, `lib/src/rendering/render_backdrop_filter.dart`): a `LiquidGlassFilterEffect` (frost, image filter or an app's shader, `LiquidGlassFilterEffect.shader`) in its bounds
 - **LiquidGlassGlow** (`lib/src/painting/liquid_glass_glow.dart`): the touch glow a widget sets on its glass frame by frame

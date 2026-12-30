@@ -29,6 +29,7 @@ Future<List<GlassJoin>> _joins(
         data: const LiquidGlassThemeData(
           brightness: Brightness.light,
           fallback: LiquidGlassFallback.always,
+          standIn: LiquidGlassStandIn.fake,
         ),
         child: LiquidGlassLayer(
           child: Transform.translate(

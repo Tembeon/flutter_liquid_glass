@@ -31,6 +31,7 @@ void main() {
       CupertinoApp(
         home: LiquidGlassTheme.merge(
           fallback: LiquidGlassFallback.always,
+          standIn: LiquidGlassStandIn.fake,
           child: LiquidGlassLayer(
             child: Align(
               alignment: Alignment.bottomCenter,

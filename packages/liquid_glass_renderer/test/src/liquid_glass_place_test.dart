@@ -18,6 +18,7 @@ Widget _scene({required bool fake, double shift = 0}) => Directionality(
     fallback: fake
         ? LiquidGlassFallback.always
         : LiquidGlassFallback.whereUnavailable,
+    standIn: LiquidGlassStandIn.fake,
     child: Align(
       alignment: Alignment.topLeft,
       child: LiquidGlassLayer(

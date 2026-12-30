@@ -25,7 +25,10 @@ const _glass = LiquidGlassLayer(
 /// Stripes under a fade of [glass] and a box over its edge, a box painted
 /// after it.
 Widget _scene(double opacity, {Widget glass = _glass}) => LiquidGlassTheme(
-  data: const LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+  data: const LiquidGlassThemeData(
+    fallback: LiquidGlassFallback.always,
+    standIn: LiquidGlassStandIn.fake,
+  ),
   child: Center(
     child: RepaintBoundary(
       key: _key,

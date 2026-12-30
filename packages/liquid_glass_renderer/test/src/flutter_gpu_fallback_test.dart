@@ -3,7 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
-import 'package:liquid_glass_renderer/src/widgets/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/widgets/flat_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -79,7 +79,7 @@ void main() {
   );
 
   testWidgets(
-    'draws fake glass and logs when full glass is unavailable',
+    'draws flat glass and logs when full glass is unavailable',
     skip: !_expectFlutterGpuFallback,
     (tester) async {
       final messages = <String>[];
@@ -101,11 +101,11 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byType(ConsolidatedFakeGlassLayer), findsOneWidget);
+        expect(find.byType(FlatGlassLayer), findsOneWidget);
         expect(
           messages,
           contains(
-            contains('LiquidGlassLayer draws fake glass'),
+            contains('LiquidGlassLayer draws flat glass'),
           ),
         );
         expect(tester.takeException(), isNull);

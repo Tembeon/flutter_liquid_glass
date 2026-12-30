@@ -159,7 +159,10 @@ Widget _page(
     ],
   );
   return LiquidGlassTheme(
-    data: LiquidGlassThemeData(fallback: fallback),
+    data: LiquidGlassThemeData(
+      fallback: fallback,
+      standIn: LiquidGlassStandIn.fake,
+    ),
     child: Directionality(
       textDirection: TextDirection.ltr,
       child: RepaintBoundary(

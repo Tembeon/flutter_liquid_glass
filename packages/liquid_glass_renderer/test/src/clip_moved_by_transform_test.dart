@@ -118,7 +118,10 @@ void main() {
       child: SizedBox.expand(),
     ),
     'fake glass': LiquidGlassTheme(
-      data: LiquidGlassThemeData(fallback: LiquidGlassFallback.always),
+      data: LiquidGlassThemeData(
+        fallback: LiquidGlassFallback.always,
+        standIn: LiquidGlassStandIn.fake,
+      ),
       child: LiquidGlassLayer(
         child: LiquidGlass(
           shape: LiquidRoundedRectangle(radius: 0),

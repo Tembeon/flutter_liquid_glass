@@ -49,6 +49,7 @@ LiquidGlassShapeSilhouette
 LiquidGlassSilhouette
 LiquidGlassSoftFrostBand
 LiquidGlassSolidBackdrop
+LiquidGlassStandIn
 LiquidGlassSupport
 LiquidGlassTheme
 LiquidGlassThemeData
@@ -61,6 +62,7 @@ LiquidRoundedSuperellipse
 LiquidShape
 RenderLiquidGlassBackdropFilter
 debugOverrideLiquidGlassSupport
+debugPaintFlatGlassApart
 debugPaintLiquidGlassGeometry
 debugPlansImagesAsFrames
 debugResetLiquidGlass

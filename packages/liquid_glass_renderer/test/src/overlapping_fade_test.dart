@@ -59,6 +59,7 @@ Widget _overlap({
       fallback: fake
           ? LiquidGlassFallback.always
           : LiquidGlassFallback.whereWeak,
+      standIn: LiquidGlassStandIn.fake,
     ),
     child: Stack(
       fit: StackFit.expand,
