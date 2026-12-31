@@ -32,6 +32,10 @@ Impeller is the engine Flutter draws with, and Flutter GPU is the way into it th
 needs. All but the web need Flutter GPU turned on, each in its own folder:
 [Install](/guide/install/#turn-on-flutter-gpu) has the line for each.
 
+Not every Android phone that has Vulkan draws with it. Flutter 3.50 takes OpenGL ES where it does not trust the
+Vulkan driver, and glass is flat there. That goes for Qualcomm's Adreno GPUs up to the Adreno 650, the one in the
+Snapdragon 865, and for some of other makers.
+
 ## When liquid glass is not there
 
 Nothing throws and no layout moves. The [adaptive renderer](/guide/renderers/) that `GlassScope`

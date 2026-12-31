@@ -115,8 +115,8 @@ In `android/app/src/main/AndroidManifest.xml`, inside `<application>`:
     android:value="true" />
 ```
 
-Full glass also needs Vulkan. On a phone where Impeller falls back to OpenGL ES the app draws fake
-glass.
+Full glass also needs Vulkan. On a phone where Impeller falls back to OpenGL ES the app draws flat glass:
+[which ones those are](guide/platforms#what-each-one-draws).
 
 ### Windows
 

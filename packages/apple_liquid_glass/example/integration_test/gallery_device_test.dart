@@ -48,9 +48,10 @@ void main() {
   });
 
   // An engine that waits for a pass that never ends takes new buffers for each
-  // frame from there on, and an app dies of it within minutes. Asking Impeller's
-  // OpenGL ES backend for the texture of an image leaves such a pass, and the
-  // glass once asked so as it loaded: about 60 MB more after these frames.
+  // frame from there on, and an app dies of it within minutes. Asking the
+  // OpenGL ES backend of Impeller for the texture of an image leaves such a
+  // pass, and the glass once asked so as it loaded: about 60 MB more after
+  // these frames.
   testWidgets('frames take no new memory once the glass has loaded', (
     tester,
   ) async {
