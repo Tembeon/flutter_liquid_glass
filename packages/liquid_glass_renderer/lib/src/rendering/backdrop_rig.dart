@@ -94,11 +94,16 @@ class BackdropRig {
     _slotPainted = false;
   }
 
-  /// Hands [filter] to the filter layer, which keeps the backdrop it shares
-  /// ([shareBackdrop]), its own [key] until told another.
-  void bindFilter(ui.ImageFilter filter) {
+  /// Hands [filter] to the filter layer, composited by [blendMode], which
+  /// keeps the backdrop it shares ([shareBackdrop]), its own [key] until told
+  /// another.
+  void bindFilter(
+    ui.ImageFilter filter, {
+    BlendMode blendMode = BlendMode.srcOver,
+  }) {
     (_filter.layer ??= _newFilterLayer())
       ..filter = filter
+      ..blendMode = blendMode
       ..backdropKey ??= key;
   }
 

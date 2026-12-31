@@ -756,6 +756,12 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
     return slot;
   }
 
+  /// Leaves what [recordGlassShadows] records to another layer that draws it
+  /// ([lent]), or shows it where it is recorded. Whether this put a picture
+  /// back there.
+  @internal
+  bool lendShadows({required bool lent}) => _shadows.lend(lent: lent);
+
   /// Drops the layer [recordGlassShadows] recorded.
   @protected
   void clearGlassShadows() => _shadows.clear();

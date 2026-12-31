@@ -29,6 +29,7 @@ final class PlanPolicy {
     this.shaderBlurs = true,
     this.maxCopyShare = 4,
     this.maxFrostShare = 16,
+    this.joinsReads = true,
     this.passPixels = 345714,
     this.deadWeight = 3 / 7,
     this.imagePasses = 7.438,
@@ -114,6 +115,11 @@ final class PlanPolicy {
   /// CPU's and 27 less on the memory's, and the app's GPU time fell from 26.5
   /// % of the frame to 19.5 (two alternated rounds under a scrolling list).
   final int maxFrostShare;
+
+  /// Whether glass may draw in the read of other glass. In an image of part of
+  /// a page the glass that leads a read may be missing, and all that joined the
+  /// read with it.
+  final bool joinsReads;
 
   /// How many device pixels of copy one read is worth: glass beside a read
   /// joins it while the pixels the shared copy grows by, at its size, and
@@ -220,6 +226,7 @@ final class PlanPolicy {
     bool? shaderBlurs,
     int? maxCopyShare,
     int? maxFrostShare,
+    bool? joinsReads,
     double? passPixels,
     double? deadWeight,
     double? imagePasses,
@@ -234,6 +241,7 @@ final class PlanPolicy {
     shaderBlurs: shaderBlurs ?? this.shaderBlurs,
     maxCopyShare: maxCopyShare ?? this.maxCopyShare,
     maxFrostShare: maxFrostShare ?? this.maxFrostShare,
+    joinsReads: joinsReads ?? this.joinsReads,
     passPixels: passPixels ?? this.passPixels,
     deadWeight: deadWeight ?? this.deadWeight,
     imagePasses: imagePasses ?? this.imagePasses,
@@ -252,6 +260,7 @@ final class PlanPolicy {
       other.shaderBlurs == shaderBlurs &&
       other.maxCopyShare == maxCopyShare &&
       other.maxFrostShare == maxFrostShare &&
+      other.joinsReads == joinsReads &&
       other.passPixels == passPixels &&
       other.deadWeight == deadWeight &&
       other.imagePasses == imagePasses &&
@@ -268,6 +277,7 @@ final class PlanPolicy {
     shaderBlurs,
     maxCopyShare,
     maxFrostShare,
+    joinsReads,
     passPixels,
     deadWeight,
     imagePasses,

@@ -431,6 +431,16 @@ final class CornerPlace extends CopyPlace {
     }();
   }
 
+  /// The copy of [layout] as its image holds it, where the glass in the copy
+  /// finds its place: no clip ends the image where it cuts the layer in the
+  /// frame. Under a narrow strip that frosts by 7, the image held the glass
+  /// only where the strip showed it and the sharp page beside it, 37 levels off
+  /// (clipped_image_read_test).
+  factory CornerPlace.inImage(ReadLayout layout) {
+    final held = layout.imageRect!;
+    return CornerPlace._(layout, held, 1, held, layout.imageBox!);
+  }
+
   // The copy's pixels before the layer's cut it holds: the room it leaves in
   // its layer past the clip's width, split between what lies before the cut
   // and what lies past the clip's far edge, up to what the copy holds on

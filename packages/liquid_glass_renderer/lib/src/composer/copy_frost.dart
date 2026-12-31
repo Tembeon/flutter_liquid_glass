@@ -99,7 +99,8 @@ final class ImageFilterRecorder {
   /// [frost] where given, cut to [outline], in the drawn coordinates, where
   /// there is one, and dissolving into what lies under it between the
   /// screen's logical rows of [dissolve]. The frost reads the copy no further
-  /// than [cut] (`ImagePlace.frostSampling`).
+  /// than [cut] (`ImagePlace.frostSampling`), and composites over what lies
+  /// under it by [blendMode].
   ui.Picture record(
     ImageCopy copy,
     Rect shown,
@@ -108,6 +109,7 @@ final class ImageFilterRecorder {
     Path? outline,
     FrostDissolve dissolve = FrostDissolve.none,
     DeviceBox? cut,
+    BlendMode blendMode = BlendMode.srcOver,
   }) => switch (frost) {
     final frost? => _recordFrostedCopy(
       copy,
@@ -118,6 +120,7 @@ final class ImageFilterRecorder {
       outline: outline,
       dissolve: dissolve,
       cut: cut,
+      blendMode: blendMode,
     ),
     null => _recordFilteredCopy(
       copy,
@@ -205,26 +208,32 @@ final class ImageFilterRecorder {
   /// inside a pixel covers that pixel in part under Impeller's multisampling,
   /// whether or not the paint antialiases. Its pixels are filtered for the
   /// coarser copies that draw the picture too, as [_asIs] says.
+  ///
+  /// With an [outline], in the drawn coordinates, that cuts it instead, and
+  /// the copy replaces what lies in it.
   ui.Picture recordColored(
     ImageCopy copy,
     Rect shown,
     Matrix4 screenToLocal,
-    ui.ColorFilter color,
-  ) {
+    ui.ColorFilter color, {
+    Path? outline,
+  }) {
     if (!kReleaseMode) GlassWork.pictures++;
     final recorder = ui.PictureRecorder();
-    Canvas(recorder)
-      ..transform(screenToLocal.storage)
-      ..clipRect(shown, doAntiAlias: false)
-      ..drawImageRect(
-        copy.image,
-        copy.readOf(copy.rect).source,
-        copy.rect,
-        Paint()
-          ..colorFilter = color
-          ..filterQuality = FilterQuality.low
-          ..isAntiAlias = false,
-      );
+    final canvas = Canvas(recorder);
+    if (outline != null) canvas.clipPath(outline);
+    canvas.transform(screenToLocal.storage);
+    if (outline == null) canvas.clipRect(shown, doAntiAlias: false);
+    canvas.drawImageRect(
+      copy.image,
+      copy.readOf(copy.rect).source,
+      copy.rect,
+      Paint()
+        ..colorFilter = color
+        ..blendMode = outline == null ? BlendMode.srcOver : BlendMode.src
+        ..filterQuality = FilterQuality.low
+        ..isAntiAlias = false,
+    );
     return recorder.endRecording();
   }
 
@@ -358,6 +367,7 @@ ui.Picture _recordFrostedCopy(
   Matrix4 screenToLocal, {
   required LiquidGlassFrostFilterEffect frost,
   required ui.FragmentShader shader,
+  required BlendMode blendMode,
   Path? outline,
   FrostDissolve dissolve = FrostDissolve.none,
   DeviceBox? cut,
@@ -378,6 +388,7 @@ ui.Picture _recordFrostedCopy(
   final source = read.source;
   final paint = Paint()
     ..shader = shader
+    ..blendMode = blendMode
     ..isAntiAlias = false;
   canvas.drawRect(source, paint);
   return recorder.endRecording();
