@@ -337,14 +337,15 @@ const regularGlass = RawGlassLayer(
 
 /// A regular glass button of 80 x 40 at [left], [top] of a [Stack], a
 /// superellipse of radius 20.
-Widget glassButton(double left, double top) => Positioned(
+Widget glassButton(double left, double top, {bool fake = false}) => Positioned(
   left: left,
   top: top,
   width: 80,
   height: 40,
-  child: const RawGlassLayer(
-    settings: GlassOptics.ios27Regular(),
-    child: RawGlass(
+  child: RawGlassLayer(
+    fake: fake,
+    settings: const GlassOptics.ios27Regular(),
+    child: const RawGlass(
       shape: LiquidRoundedSuperellipse(radius: 20),
       child: SizedBox.expand(),
     ),
@@ -639,7 +640,15 @@ Widget buildWithGridPaper(Widget child) {
 
 /// The page the underlay tests put glass over: a mirrored gradient that
 /// [shift] moves, under a line of white text.
-Widget underlayPage({double shift = 0}) => DecoratedBox(
+Widget underlayPage({
+  double shift = 0,
+  Widget text = const Center(
+    child: Text(
+      'Page under the glass',
+      style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 22),
+    ),
+  ),
+}) => DecoratedBox(
   decoration: BoxDecoration(
     gradient: LinearGradient(
       colors: const [Color(0xFF1E3A8A), Color(0xFFF59E0B), Color(0xFF10B981)],
@@ -648,12 +657,7 @@ Widget underlayPage({double shift = 0}) => DecoratedBox(
       tileMode: TileMode.mirror,
     ),
   ),
-  child: const Center(
-    child: Text(
-      'Page under the glass',
-      style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 22),
-    ),
-  ),
+  child: text,
 );
 
 /// Draws every copy of the current test into an image, as copies asked for

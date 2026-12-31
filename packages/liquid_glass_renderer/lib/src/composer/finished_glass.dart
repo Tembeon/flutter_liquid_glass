@@ -130,6 +130,9 @@ final class FinishedGlass {
   /// a pixel: Impeller covers some samples of such a pixel, and an image that
   /// held it faded would lie over all of them alike, up to 25 levels off along
   /// the edge of a frost over a row's end (ground_ride_test).
+  ///
+  /// The image composites over what lies under the glass by [blendMode], as
+  /// the shader does.
   PictureLayer? of(
     GlassFinisher finisher,
     Object key, {
@@ -139,6 +142,7 @@ final class FinishedGlass {
     required void Function(Canvas canvas) draw,
     required ui.Picture Function(void Function(Canvas canvas) image) show,
     required Rect? shown,
+    BlendMode blendMode = BlendMode.srcOver,
   }) {
     // Shown in every pass, glass that draws the same binds the same atlas. A
     // page is drawn over once no glass holds it, so glass back after a pass
@@ -191,6 +195,7 @@ final class FinishedGlass {
           (shown ?? device.rect).shift(-device.topLeft),
           shown ?? device.rect,
           ui.Paint()
+            ..blendMode = blendMode
             ..filterQuality = ui.FilterQuality.none
             ..isAntiAlias = false,
         ),
@@ -200,7 +205,7 @@ final class FinishedGlass {
   /// [of] for what [record] draws of [shown], a rect of the screen's logical
   /// pixels, from [copy], into the coordinates its matrix takes those to: a
   /// frost or a band, which lies at [at] on the screen, in its [outline] if it
-  /// has one.
+  /// has one, composited by [blendMode].
   PictureLayer? ofCopy(
     GlassFinisher finisher,
     Object key, {
@@ -212,6 +217,7 @@ final class FinishedGlass {
     required Rect bounds,
     required RecordCopy record,
     Path? outline,
+    BlendMode blendMode = BlendMode.srcOver,
   }) {
     final dpr = devicePixelRatio;
     final device = copy.place.coveredBy(shown);
@@ -222,6 +228,7 @@ final class FinishedGlass {
       device: device,
       bounds: bounds,
       shown: shown.scaled(dpr),
+      blendMode: blendMode,
       draw: (canvas) {
         final picture = record(
           copy.place.logical(device),

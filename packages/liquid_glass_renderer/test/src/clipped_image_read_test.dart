@@ -224,6 +224,70 @@ Widget _nestedScene({
   ),
 );
 
+// Rows of a page, a frost over the lower half of them, or fake glass where
+// [fake], and a frost over the edge of that, shown only in [_slit].
+Widget _slitScene({required bool fake}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      for (var row = 0; row < 24; row++)
+        Positioned(
+          left: 0,
+          right: 0,
+          top: row * 15,
+          height: 15,
+          child: RepaintBoundary(
+            child: ColoredBox(
+              color: Color(0xFF000000 | (row * 0x3A7F51 & 0xFFFFFF)),
+            ),
+          ),
+        ),
+      Positioned(
+        left: 40,
+        right: 40,
+        top: 180,
+        height: 120,
+        child: RepaintBoundary(
+          child: fake
+              ? const RawGlassLayer(
+                  fake: true,
+                  settings: GlassOptics.ios27Regular(),
+                  child: RawGlass(
+                    shape: LiquidRoundedSuperellipse(radius: 24),
+                    child: SizedBox.expand(),
+                  ),
+                )
+              : const LiquidGlassBackdropFilter(
+                  effect: LiquidGlassFilterEffect.frost(sigma: 7),
+                  child: SizedBox.expand(),
+                ),
+        ),
+      ),
+      const Positioned.fill(
+        child: ClipRect(
+          clipper: KeepsRect(_slit),
+          child: Stack(
+            children: [
+              Positioned(
+                left: 110,
+                top: 150,
+                width: 40,
+                height: 60,
+                child: LiquidGlassBackdropFilter(
+                  effect: LiquidGlassFilterEffect.frost(sigma: 7),
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+const _slit = Rect.fromLTWH(120, 160, 6, 40);
+
 void main() => runClippedImageReadTests(SubmittedSceneBinding());
 
 /// Shared host/device workload.
@@ -303,6 +367,45 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       final without = await drawn(ReadForce.scene, line: false);
       expect(_largestDifferenceBelow(inFrame, without), greaterThan(8));
       expect(largestDifference(image, inFrame), lessThanOrEqualTo(2));
+    }, skip: skipProperGlassTests);
+  }
+
+  // A slit narrower than its frost reads is drawn from an image, which holds
+  // the page as far as the frost reads it. The glass in the image was drawn
+  // only as far as the slit shows it, and the frost read the sharp page beside
+  // it.
+  for (final fake in [false, true]) {
+    testWidgets('a frost in a slit over ${fake ? 'fake glass' : 'a frost'} '
+        'draws the same whether that is drawn in its image or from its own', (
+      tester,
+    ) async {
+      binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
+      GlassPlan? plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+      Future<Uint8List> drawn(ReadForce under) async {
+        debugGlassPolicy = PlanPolicy(
+          forceSource: (read, _) =>
+              read.nested.isEmpty ? under : ReadForce.image,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_slitScene(fake: fake));
+        final bytes = await binding.bytesOf(tester, () async {
+          binding.scheduleFrame();
+          await tester.pump();
+        });
+        final [below, slit] = plan!.reads;
+        expect(
+          below.source,
+          under == ReadForce.image ? isA<ImageRead>() : isA<SceneRead>(),
+        );
+        expect(slit.source, isA<ImageRead>());
+        return bytes;
+      }
+
+      final fromImage = await drawn(ReadForce.image);
+      final inImage = await drawn(ReadForce.scene);
+      expect(largestDifference(fromImage, inImage), lessThanOrEqualTo(12));
     }, skip: skipProperGlassTests);
   }
 

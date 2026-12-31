@@ -17,24 +17,26 @@ import 'package:meta/meta.dart';
 /// reads as far past the clip as its reach, or as its frost blurs, and a
 /// shader may draw that frost over a copy instead.
 ///
-/// A frosted read of a filter that draws over its backdrop comes from a
-/// copy in the frame, which the shader frosts as it draws it; one that draws
-/// otherwise, or is [imageOnly], from an image. [band], given what the
-/// filter shows and the place's scale, makes a filter that draws over its
-/// backdrop a band the glass over it can draw.
+/// A frosted read of a filter that draws over its backdrop, or over its clip
+/// cleared first ([clears]), comes from a copy in the frame, which the shader
+/// frosts as it draws it; one that draws otherwise, from an image. [band],
+/// given what the filter shows and the place's scale, makes a filter that
+/// draws over its backdrop a band the glass over it can draw. [within] holds
+/// the clips around the filter that the walk of the layers does not pass
+/// ([SiteAsk.clip]), in the coordinates of [clip].
 ///
 /// Under a scale a blur follows ([Scaled.blurScale]) a frost or a band the
 /// shader draws is the one of the screen that the scale widens, so a copy
 /// serves it as it serves one moved by an offset. A frost the shader does not
 /// draw reads the backdrop there.
 ///
-/// An app's color filter that draws over its backdrop reads only the pixel
-/// it draws, so a copy at the screen's pixels serves it, as it serves an
-/// app's shader, and under a scale too: the pixel it reads is the one it
-/// draws whatever the scale. One that [keepsOpaque] what is opaque hides what
-/// lies under it ([SiteAsk.keepsOpaque]). Any other filter of an app that reads
-/// past its clip may show there what lies elsewhere ([SiteAsk.displaces]), and
-/// so may its shader.
+/// A color filter that draws over its backdrop, or over its clip cleared,
+/// reads only the pixel it draws, so a copy at the screen's pixels serves it,
+/// as it serves an app's shader, and under a scale too: the pixel it reads is
+/// the one it draws whatever the scale. One that [keepsOpaque] what is opaque
+/// hides what lies under it ([SiteAsk.keepsOpaque]). Any other filter of an app
+/// that reads past its clip may show there what lies elsewhere
+/// ([SiteAsk.displaces]), and so may its shader.
 @internal
 SiteAsk backdropFilterAsk({
   required Rect clip,
@@ -42,10 +44,11 @@ SiteAsk backdropFilterAsk({
   required ResolvedBackdropFilter filter,
   required double devicePixelRatio,
   required BlendMode blendMode,
-  bool imageOnly = false,
+  bool clears = false,
   bool keepsOpaque = false,
   BandLook? Function(Rect shown, double scale)? band,
   Object? paints,
+  Rect? within,
 }) {
   final dpr = devicePixelRatio;
   final frost = filter.frost;
@@ -62,7 +65,8 @@ SiteAsk backdropFilterAsk({
       LiquidGlassBackdropCause.turned,
     );
   }
-  if (colorOverCopy(filter, blendMode, imageOnly: imageOnly) != null) {
+  final cut = within == null ? null : at.shown(within);
+  if (colorOverCopy(filter, blendMode, clears: clears) != null) {
     return SiteAsk(
       drawn: shown,
       reads: shown,
@@ -70,6 +74,7 @@ SiteAsk backdropFilterAsk({
       pointwise: true,
       keepsOpaque: keepsOpaque,
       paints: paints,
+      clip: cut,
     );
   }
   final over = blendMode == BlendMode.srcOver;
@@ -109,6 +114,7 @@ SiteAsk backdropFilterAsk({
       noJoin: NoJoin.noGeometry,
       displaces: frost == null && reach > 0,
       paints: paints,
+      clip: cut,
     );
   }
   return SiteAsk(
@@ -117,12 +123,13 @@ SiteAsk backdropFilterAsk({
     look: FilterLook(
       key: null,
       need: need,
-      imageRead: over && !imageOnly ? null : const PlainImage(),
+      imageRead: over || clears ? null : const PlainImage(),
     ),
     role: bandLook == null ? null : BandSiteRole(bandLook),
     noJoin: bandLook == null ? NoJoin.noGeometry : null,
     keepsOpaque: bandLook?.covers ?? false,
     paints: paints,
+    clip: cut,
   );
 }
 
@@ -160,16 +167,15 @@ SiteAsk shaderFilterAsk({
   });
 }
 
-/// The app's color filter of [filter] where a copy at the screen's pixels
-/// serves it, which it does unless [imageOnly]: composited with [blendMode]
-/// [BlendMode.srcOver], it draws over its backdrop and reads only the pixel
-/// it draws.
+/// The color filter of [filter] where a copy at the screen's pixels serves
+/// it: composited with [blendMode] [BlendMode.srcOver], or over its clip where
+/// that [clears] first, it reads only the pixel it draws.
 @internal
 ui.ColorFilter? colorOverCopy(
   ResolvedBackdropFilter filter,
   BlendMode blendMode, {
-  bool imageOnly = false,
-}) => blendMode == BlendMode.srcOver && !imageOnly ? filter.color : null;
+  bool clears = false,
+}) => blendMode == BlendMode.srcOver || clears ? filter.color : null;
 
 // The ask of a filter that reads its backdrop alone for [cause]: drawn in
 // [drawn] of the screen, and reading [reach] logical pixels past it.

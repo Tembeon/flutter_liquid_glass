@@ -110,7 +110,9 @@ What it saves is the last shader, the one that bends and shades, and the texture
 
 In the bench of `apple_liquid_glass`, on an Android phone with Vulkan, fake glass took more GPU time than full
 glass in 35 of 38 steps. On a weaker one without Vulkan, twelve buttons over scrolling text drew 1.15 W with
-flat glass, 1.21 W with full glass and 1.69 W with fake glass, each held at 60 frames a second.
+flat glass, 1.21 W with full glass and 1.69 W with fake glass, each held at 60 frames a second. Each of the
+twelve read the page for itself then. Fake glass that blurs alike now shares its reads as full glass does, which
+has not been measured on a phone yet.
 
 <Aside type="caution" title="Fake glass is a look, not a saving">
 Ask for it where blurred glass has to be there and full glass can't draw, as on the web. For a slow phone or a

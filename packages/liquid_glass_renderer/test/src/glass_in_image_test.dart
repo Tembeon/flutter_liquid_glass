@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -105,6 +107,54 @@ void main() {
           );
           expect(farApart(image, right), lessThan(0.002), reason: '$place');
         }
+      },
+      skip: skipProperGlassTests,
+      tags: 'composer',
+    );
+  }
+
+  for (final fake in [false, true]) {
+    final glass = fake ? 'fake glass' : 'glass';
+    testWidgets(
+      'an image of $glass beside other such glass holds its body',
+      (
+        tester,
+      ) async {
+        useView(tester, _view * 2, pixelRatio: 2);
+        late LiquidGlassFrameReport report;
+        void hear(LiquidGlassFrameReport heard) => report = heard;
+        LiquidGlassFrameReports.addListener(hear);
+        addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
+        Future<Uint8List> image({required bool beside}) async {
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: _page(
+                height: _view.height,
+                glass: [
+                  if (beside) glassButton(20, 60, fake: fake),
+                  Positioned.fill(
+                    child: RepaintBoundary(
+                      key: _boundary,
+                      child: Stack(
+                        children: [glassButton(120, 60, fake: fake)],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+          if (beside) expect(report.reads.single.glassCount, 2);
+          return boundaryPixels(tester, find.byKey(_boundary), pixelRatio: 2);
+        }
+
+        final alone = await image(beside: false);
+        final beside = await image(beside: true);
+        expect(
+          largestDifference(beside, alone),
+          lessThanOrEqualTo(1),
+        );
       },
       skip: skipProperGlassTests,
       tags: 'composer',
