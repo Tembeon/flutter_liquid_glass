@@ -492,6 +492,7 @@ class RenderConsolidatedFakeGlassLayer extends RenderPaintedGlassLayer {
             effect: filter,
             bounds: bounds,
             outline: outline,
+            fades: shape.appearance.visibility < 1,
           );
     }
     for (final renderObject in _separateRigs.keys.toList()) {

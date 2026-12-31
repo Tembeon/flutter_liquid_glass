@@ -244,6 +244,7 @@ final class FakeRigFill extends RigFill {
         at.toLocal(),
         frost: frost,
         outline: outline,
+        blendMode: BlendMode.src,
       ),
       work: {LiquidGlassPassKind.glass: passOver(shown.size * dpr)},
     );
@@ -261,6 +262,7 @@ final class FakeRigFill extends RigFill {
       stillSince: stillSince,
       bounds: painted.clip,
       outline: outline,
+      blendMode: BlendMode.src,
       record: (shown, screenToCanvas) =>
           _images.record(copy, shown, screenToCanvas, frost: frost),
     );
