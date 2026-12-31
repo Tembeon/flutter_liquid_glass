@@ -11,8 +11,7 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 
 /// A [RenderConsolidatedFakeGlassLayer] as the frame's composer draws it:
-/// the site the plan asks for the filter its shapes share, which reads an
-/// image of a copy wherever it reads one.
+/// the site the plan asks for the filter its shapes share.
 @internal
 final class FakeGlassPlanSite extends TrackedPlanSite {
   FakeGlassPlanSite._(this.glass) : super(glass);
@@ -31,11 +30,22 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   late final FakeRigFill _rig = FakeRigFill(glass.sharedRig);
 
   @override
-  SiteAsk askAttached(ViewPixels view) => _rig.ask(view);
+  SiteAsk askAttached(ViewPixels view) => _rig.ask(
+    view,
+    within: glass.clipInSlot,
+    shadows: glass.glassShadowPicture,
+  );
+
+  // Whether the plan put its shadows back into its layers, after the frame's
+  // walk of them: a copy that holds the glass finds them there from the next
+  // frame on.
+  bool _shadowsBack = false;
 
   @override
   bool beginAttached(SiteFate fate) {
-    if (fate is HiddenFate && glass.sharedRig.hasSlot) _rig.hide();
+    // The glass its read is led by draws it, over the shadows it casts.
+    _shadowsBack = glass.lendShadows(lent: fate is FollowFate);
+    if (fate is! LeadFate && glass.sharedRig.hasSlot) _rig.hide();
     return false;
   }
 
@@ -48,16 +58,15 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
         if (glass.sharedRig.hasSlot) {
           _rig.showBackdrop(group, work: _rig.backdropWork);
         }
-      case ScenePixels():
-        assert(false, 'Fake glass reads an image, never a copy in the scene.');
+      case ScenePixels(:final corner):
+        _rig.showScene(read, corner);
     }
   }
 
   @override
   void addAttachedOutput(SceneOut out, CornerRead outer) {
-    if (fate case LeadFate(read: GlassRead(source: ImageRead()))) {
-      if (_rig.imageShown case final picture?) out.picture(picture);
-    }
+    if (_shadowsBack) out.picture(glass.glassShadowPicture!.picture!);
+    if (fate case LeadFate(:final read)) _rig.addOutput(out, outer, read);
   }
 
   @override
@@ -67,6 +76,7 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   @override
   void leftScene() {
     super.leftScene();
+    glass.lendShadows(lent: false);
     if (glass.sharedRig.hasSlot) _rig.leaveScene();
   }
 

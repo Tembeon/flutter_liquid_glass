@@ -453,9 +453,26 @@ final class GlassShadowRecorder {
     );
     final picture = PictureLayer(bounds.shift(offset))
       ..picture = recorder.endRecording();
-    slot.append(picture);
+    if (!_lent) slot.append(picture);
     _picture.layer = picture;
   }
+
+  /// Leaves the picture out of the layer [begin] hands out while another draws
+  /// it ([lent]). Whether this put one back.
+  bool lend({required bool lent}) {
+    if (lent == _lent) return false;
+    _lent = lent;
+    final picture = _picture.layer;
+    if (picture == null) return false;
+    if (lent) {
+      picture.remove();
+    } else {
+      _slot.layer!.append(picture);
+    }
+    return !lent;
+  }
+
+  bool _lent = false;
 
   /// Drops the recorded layer.
   void clear() {

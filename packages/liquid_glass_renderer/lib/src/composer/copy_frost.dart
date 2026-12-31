@@ -208,26 +208,32 @@ final class ImageFilterRecorder {
   /// inside a pixel covers that pixel in part under Impeller's multisampling,
   /// whether or not the paint antialiases. Its pixels are filtered for the
   /// coarser copies that draw the picture too, as [_asIs] says.
+  ///
+  /// With an [outline], in the drawn coordinates, that cuts it instead, and
+  /// the copy replaces what lies in it.
   ui.Picture recordColored(
     ImageCopy copy,
     Rect shown,
     Matrix4 screenToLocal,
-    ui.ColorFilter color,
-  ) {
+    ui.ColorFilter color, {
+    Path? outline,
+  }) {
     if (!kReleaseMode) GlassWork.pictures++;
     final recorder = ui.PictureRecorder();
-    Canvas(recorder)
-      ..transform(screenToLocal.storage)
-      ..clipRect(shown, doAntiAlias: false)
-      ..drawImageRect(
-        copy.image,
-        copy.readOf(copy.rect).source,
-        copy.rect,
-        Paint()
-          ..colorFilter = color
-          ..filterQuality = FilterQuality.low
-          ..isAntiAlias = false,
-      );
+    final canvas = Canvas(recorder);
+    if (outline != null) canvas.clipPath(outline);
+    canvas.transform(screenToLocal.storage);
+    if (outline == null) canvas.clipRect(shown, doAntiAlias: false);
+    canvas.drawImageRect(
+      copy.image,
+      copy.readOf(copy.rect).source,
+      copy.rect,
+      Paint()
+        ..colorFilter = color
+        ..blendMode = outline == null ? BlendMode.srcOver : BlendMode.src
+        ..filterQuality = FilterQuality.low
+        ..isAntiAlias = false,
+    );
     return recorder.endRecording();
   }
 

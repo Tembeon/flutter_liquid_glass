@@ -125,6 +125,12 @@ class RenderConsolidatedFakeGlassLayer extends RenderPaintedGlassLayer {
       plannerReadsCopies &&
       !_cachedClipClasses.contains(_BackdropClass.separate);
 
+  /// Bounds of the clips between the layer and its shapes that lie around what
+  /// it paints, in the coordinates it paints in, or null.
+  @internal
+  Rect? get clipInSlot =>
+      retainedClipBounds?.shift(retainedPaintOffset - compositorTranslation);
+
   bool _sharesLayerBackdrop(WornAppearance appearance) =>
       fakeGlassTransfer(_look, appearance.colorModel) == _sharedTransfer;
 
@@ -515,6 +521,7 @@ class RenderConsolidatedFakeGlassLayer extends RenderPaintedGlassLayer {
 
   @override
   void onReadingAlone() {
+    lendShadows(lent: false);
     if (!_sharedRig.hasSlot) return;
     readBackdropAlone();
     _sharedRig.fillSlot(_sharedRig.clip);
@@ -561,7 +568,7 @@ enum _BackdropClass {
 }
 
 /// What the frame's composer reads of a [RenderConsolidatedFakeGlassLayer]
-/// and does to it, to draw its shared filter from an image of a copy.
+/// and does to it, to draw its shared filter over a copy.
 @internal
 extension ComposedFakeGlassLayer on RenderConsolidatedFakeGlassLayer {
   /// The rig the shapes that share one filter read their backdrop through.
