@@ -109,7 +109,7 @@ class _TabSidebarPageState() extends State<TabSidebarPage> {
       BenchNote(
         'A bar knows no groups',
         'In a window too narrow for a sidebar the same tabs stand in a bar, '
-            'in the order they are listed, none of them hidden.',
+            'in the order they are listed, but for those with sidebarOnly.',
         icon: CupertinoIcons.rectangle_dock,
       ),
     ],

@@ -121,6 +121,23 @@ base class const GlassTabDestination({
   /// others, as an account tab stands; a tab bar keeps the tabs' order.
   final bool atSidebarEnd = false,
 
+  /// Whether a tab sidebar alone shows the tab, and a tab bar and iPhone Duo's
+  /// column leave it out, as UIKit's `UITab.Placement.sidebarOnly` and
+  /// SwiftUI's `defaultVisibility(.hidden, for: .tabBar)` do: an app with more
+  /// tabs than a bar has room for gives both the same destinations.
+  ///
+  /// The tab keeps its position among the destinations, so the `selectedIndex`
+  /// and the `onDestinationSelected` of a bar and of a sidebar mean the same.
+  /// While it is selected no tab of the bar is: the lens fades out as it does
+  /// for a [prominent] tab, and a minimized bar's circle keeps the tab selected
+  /// before, untinted. Such a tab cannot be [prominent], which a bar alone
+  /// draws.
+  ///
+  /// NEAR: what the bar shows while such a tab is selected. The iPhone stands
+  /// the tab in the list behind its More tab and marks that one; this package
+  /// has no More tab, so an app opens the tab from a page of its own.
+  final bool sidebarOnly = false,
+
   /// Whether a tab bar draws the tab in a glass circle of its own at the
   /// trailing side instead of among the others, as UIKit's
   /// `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points
@@ -164,7 +181,12 @@ base class const GlassTabDestination({
   final List<GlassMenuEntry> menuChildren = const [],
 }) {
   /// Creates a tab showing [icon] over [label].
-  this;
+  this
+    : assert(
+        !(prominent && sidebarOnly),
+        'A bar draws a prominent tab in a circle and leaves a sidebarOnly tab '
+        'out: give a GlassTabDestination one of the two.',
+      );
 }
 
 /// A group of tabs in a sidebar: a header with their rows under it, which a tap
@@ -201,7 +223,8 @@ base class const GlassTabDestination({
 ///
 /// A tab bar, at the bottom of a phone or in iPhone Duo's column, shows the
 /// tabs of a group among the others, with no header and none of them hidden, as
-/// a `TabSection` does on the iPhone.
+/// a `TabSection` does on the iPhone. It leaves out those that a sidebar alone
+/// shows ([GlassTabDestination.sidebarOnly]), as a long group's do.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: that the groups stand under
 /// the other tabs, the search tab among them, though it came last (tab sidebar
@@ -499,6 +522,12 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// circle, an accessory such as a mini player, and a search tab or an
 /// action's circle.
 ///
+/// The bar leaves out the tabs a `GlassTabSidebar` alone shows
+/// ([GlassTabDestination.sidebarOnly]), and marks no tab while one of them is
+/// selected or [selectedIndex] is null, as while an app shows a page that none
+/// of its tabs stands for: the lens fades out over 0.25 s, and the next tab
+/// selected has it at once in its place.
+///
 /// ```dart
 /// GlassTabBar(
 ///   destinations: const [
@@ -610,13 +639,16 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 ///  * `GlassTabSidebar`, the same destinations in a sidebar.
 ///  * [RawGlassSelector], whose motion it has.
 class const GlassTabBar({
-  /// The tabs, two to five.
+  /// The tabs, of which the bar shows two to five: those a sidebar alone shows
+  /// ([GlassTabDestination.sidebarOnly]) it leaves out.
   required final List<GlassTabDestination> destinations,
 
-  /// The selected tab, clamped to [destinations].
-  required final int selectedIndex,
+  /// The position of the selected tab in [destinations], clamped to them, or
+  /// null for none.
+  required final int? selectedIndex,
 
-  /// Called with the tab the user selects or reselects; null disables the bar.
+  /// Called with the position in [destinations] of the tab the user selects or
+  /// reselects; null disables the bar.
   ///
   /// A bar whose [selectedIndex] does not follow returns to it.
   required final ValueChanged<int>? onDestinationSelected,
@@ -954,39 +986,45 @@ class const GlassTabBar({
     );
   }
 
-  // The tabs of the bar as its selector has them, and the prominent one, which
-  // stands in a circle of its own.
+  // The tabs of the bar as its selector has them, without those a sidebar alone
+  // shows, and the prominent one, which stands in a circle of its own.
   _SplitTabs _split() {
-    final at = destinations.indexWhere((tab) => tab.prominent);
+    final shown = [
+      for (final (at, tab) in destinations.indexed)
+        if (!tab.sidebarOnly) at,
+    ];
+    final prominent = shown.where((at) => destinations[at].prominent);
+    final circle = prominent.firstOrNull;
     assert(
-      destinations.where((tab) => tab.prominent).length <= 1 &&
-          (at < 0 || trailing == null),
+      prominent.length <= 1 && (circle == null || trailing == null),
       'One prominent tab at most, in a bar without a trailing.',
     );
+    final places = [
+      for (final at in shown)
+        if (at != circle) at,
+    ];
+    final selected = switch (selectedIndex) {
+      final given? when destinations.isNotEmpty => given.clamp(
+        0,
+        destinations.length - 1,
+      ),
+      _ => null,
+    };
+    final place = places.indexWhere((at) => at == selected);
     final onSelected = onDestinationSelected;
-    if (at < 0) {
-      return (
-        tabs: destinations,
-        selected: selectedIndex,
-        onSelected: onSelected,
-        prominent: null,
-      );
-    }
     return (
-      tabs: [...destinations.take(at), ...destinations.skip(at + 1)],
-      selected: selectedIndex == at
-          ? null
-          : selectedIndex > at
-          ? selectedIndex - 1
-          : selectedIndex,
+      tabs: [for (final at in places) destinations[at]],
+      selected: place < 0 ? null : place,
       onSelected: onSelected == null
           ? null
-          : (index) => onSelected(index >= at ? index + 1 : index),
-      prominent: (
-        tab: destinations[at],
-        selected: selectedIndex == at,
-        onSelected: onSelected == null ? null : () => onSelected(at),
-      ),
+          : (index) => onSelected(places[index]),
+      prominent: circle == null
+          ? null
+          : (
+              tab: destinations[circle],
+              selected: circle == selected,
+              onSelected: onSelected == null ? null : () => onSelected(circle),
+            ),
     );
   }
 
@@ -1062,7 +1100,7 @@ class const GlassTabBar({
     super.debugFillProperties(properties);
     properties
       ..add(IterableProperty<GlassTabDestination>('destinations', destinations))
-      ..add(IntProperty('selectedIndex', selectedIndex))
+      ..add(IntProperty('selectedIndex', selectedIndex, defaultValue: null))
       ..add(
         ObjectFlagProperty<ValueChanged<int>>.has(
           'onDestinationSelected',

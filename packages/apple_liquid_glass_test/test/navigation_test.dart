@@ -702,6 +702,72 @@ void main() {
     });
   });
 
+  for (final (window, bar) in const [
+    (GlassTestWindows.iPhone, GlassTabPlacement.bottom),
+    (GlassTestWindows.duoCover, GlassTabPlacement.column),
+    (GlassTestWindows.iPadFull, GlassTabPlacement.sidebar),
+  ]) {
+    testWidgets(
+      '$window: a tab that stands in the sidebar alone is found there only, '
+      'and the tabs around it where they stand',
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+      (tester) async {
+        final controller = GlassTabController();
+        addTearDown(controller.dispose);
+        window.apply(tester);
+        const glyph = SizedBox.square(dimension: 24);
+        await tester.pumpWidget(
+          GlassTestApp(
+            home: GlassTabScaffold(
+              controller: controller,
+              layout: const GlassTabLayoutPolicy.desktop(),
+              tabs: [
+                for (final (id, title, alone, prominent) in const [
+                  ('inbox', Text('Inbox'), false, false),
+                  ('old notes', Text('Notes'), true, false),
+                  ('new', Text('New'), false, true),
+                  ('notes', Text('Notes'), false, false),
+                  ('trash', Text('Trash'), true, false),
+                ])
+                  GlassTab(
+                    id: id,
+                    icon: glyph,
+                    label: title,
+                    sidebarOnly: alone,
+                    prominent: prominent,
+                    builder: (_) => _page(id),
+                  ),
+              ],
+            ),
+          ),
+        );
+        await tester.settleMotion();
+        final stands = bar == GlassTabPlacement.sidebar;
+        for (final tab in ['old notes', 'trash']) {
+          expect(
+            find.glassTab(tab),
+            stands ? findsOneWidget : findsNothing,
+            reason: tab,
+          );
+        }
+        for (final tab in [
+          'notes',
+          if (bar != GlassTabPlacement.column) 'new',
+          'inbox',
+          if (stands) ...['trash', 'old notes'],
+        ]) {
+          await tester.selectGlassTab(tab);
+          expect(controller.selectedTab, tab);
+        }
+        if (stands) return;
+        await expectLater(
+          tester.selectGlassTab('trash'),
+          throwsGlassFailure('No tab of trash shows on screen'),
+        );
+      },
+    );
+  }
+
   for (final window in const [
     GlassTestWindows.duoCover,
     GlassTestWindows.duoInner,

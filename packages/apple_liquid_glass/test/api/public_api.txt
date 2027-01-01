@@ -5575,6 +5575,7 @@ final class GlassTab extends GlassTabDestination
     bool enabled = ...,
     String? semanticLabel,
     bool atSidebarEnd = ...,
+    bool sidebarOnly = ...,
     bool prominent = ...,
     GlassTabDrop<Object>? drop,
     GlassTabGroup? group,
@@ -5593,7 +5594,7 @@ enum GlassTabAccessoryPlacement
 class GlassTabBar extends StatelessWidget
   const GlassTabBar({
     required List<GlassTabDestination> destinations,
-    required int selectedIndex,
+    required int? selectedIndex,
     required void Function(int)? onDestinationSelected,
     GlassTabBarStyle? style,
     WidgetStatesController? statesController,
@@ -5623,7 +5624,7 @@ class GlassTabBar extends StatelessWidget
   })
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final void Function(int)? onDestinationSelected
-  final int selectedIndex
+  final int? selectedIndex
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassTabBarStyle? style
@@ -5880,6 +5881,7 @@ base class GlassTabDestination
     String? semanticLabel,
     String? id,
     bool atSidebarEnd = ...,
+    bool sidebarOnly = ...,
     bool prominent = ...,
     GlassTabDrop<Object>? drop,
     GlassTabGroup? group,
@@ -5897,6 +5899,7 @@ base class GlassTabDestination
   final bool prominent
   final Widget? selectedIcon
   final String? semanticLabel
+  final bool sidebarOnly
 final class GlassTabDrop<T extends Object>
   const GlassTabDrop({
     required void Function(MotionDrop<T>) onDrop,
