@@ -240,6 +240,7 @@ class const _ToggleGlyph({
   required final ValueListenable<double> revealed,
   required final Color onSide,
   required final Color alone,
+  required final Widget? icon,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -248,7 +249,7 @@ class const _ToggleGlyph({
       data: IconThemeData(color: Color.lerp(alone, onSide, revealed.value)),
       child: glyph!,
     ),
-    child: const GlassSidebarGlyph(),
+    child: icon ?? const GlassSidebarGlyph(),
   );
 }
 

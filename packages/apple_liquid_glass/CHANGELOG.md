@@ -536,6 +536,8 @@ Windows and Linux, and in flat glass on the web.
   `GlassTabController.collapsedGroups` is which are collapsed, and
   `GlassTabLayoutState` keeps it. `menuChildren` of a tab or a group is the
   context menu of its row. A bar shows every tab in its own order.
+- `GlassTabScaffold.sidebarToggleIcon` is an app's icon for the button that
+  shows and hides the sidebar.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the
   side of the screen, under the clock, and the tabs of a `GlassTabScaffold` at
   the foot (`GlassTabLayout.column`). `GlassBarColumnBehavior.disabled` turns it

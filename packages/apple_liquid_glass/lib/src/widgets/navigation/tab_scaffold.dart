@@ -337,6 +337,12 @@ class const GlassTabScaffold({
   /// ([GlassTabSidebar.topBackground]), or null.
   final Widget? sidebarTopBackground,
 
+  /// The icon of the button that shows and hides the tab sidebar
+  /// ([GlassTabSidebar.toggleIcon]), or null for the system's sidebar symbol.
+  ///
+  /// The button that shows a list tab's column has an icon of its own.
+  final Widget? sidebarToggleIcon,
+
   /// What stands at the bottom of the tab sidebar, such as the account
   /// ([GlassTabSidebar.footer]), or null.
   final Widget? sidebarFooter,
@@ -1454,6 +1460,7 @@ class _GlassTabScaffoldState()
         header: widget.sidebarHeader,
         footer: widget.sidebarFooter,
         topBackground: widget.sidebarTopBackground,
+        toggleIcon: widget.sidebarToggleIcon,
         rowBuilder: widget.sidebarRowBuilder,
         collapsedGroups: controller.collapsedGroups,
         onCollapsedGroups: (value) => controller.collapsedGroups = value,

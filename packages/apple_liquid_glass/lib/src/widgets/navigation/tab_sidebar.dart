@@ -165,6 +165,11 @@ class const GlassTabSidebar({
   /// the sidebar or folds it into the rail; null leaves the button out.
   final VoidCallback? onToggle,
 
+  /// The icon of the sidebar's button, or null for the system's sidebar symbol.
+  ///
+  /// It gets the button's color and size from the [IconTheme] around it.
+  final Widget? toggleIcon,
+
   /// What accessibility reads for the sidebar's button; null reads Show
   /// Sidebar on the rail and Hide Sidebar elsewhere.
   final String? toggleSemanticLabel,
@@ -1033,7 +1038,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                           : strings.hideSidebarLabel),
                   focusNode: widget.toggleFocusNode,
                   color: tint,
-                  child: const GlassSidebarGlyph(),
+                  child: widget.toggleIcon ?? const GlassSidebarGlyph(),
                 ),
               ),
             ),
