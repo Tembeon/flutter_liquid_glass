@@ -5699,7 +5699,7 @@ final class GlassTabBarMetrics with Diagnosticable
     double titleBottom = ...,
     double badgeInset = ...,
     double badgeDrop = ...,
-    double circleBadgeInset = ...,
+    double circleBadgeOverhang = ...,
     double circleBadgeDrop = ...,
     double besideGap = ...,
     double besideBadgeOverlap = ...,
@@ -5714,7 +5714,7 @@ final class GlassTabBarMetrics with Diagnosticable
   final double bottomInset
   double get buttonHeight
   final double circleBadgeDrop
-  final double circleBadgeInset
+  final double circleBadgeOverhang
   final double circleSize
   static const GlassTabBarMetrics compact
   GlassTabBarMetrics copyWith({
@@ -5742,7 +5742,7 @@ final class GlassTabBarMetrics with Diagnosticable
     double? titleBottom,
     double? badgeInset,
     double? badgeDrop,
-    double? circleBadgeInset,
+    double? circleBadgeOverhang,
     double? circleBadgeDrop,
     double? besideGap,
     double? besideBadgeOverlap,
