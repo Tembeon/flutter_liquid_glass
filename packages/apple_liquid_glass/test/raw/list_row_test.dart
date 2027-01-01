@@ -70,11 +70,17 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(log.highlight!.value, 1);
     expect(log.states, contains(WidgetState.pressed));
+    var shown = 1.0;
+    void listen() => shown = log.highlight!.value;
+    log.highlight!.addListener(listen);
     await gesture.up();
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(shown, closeTo(0.5, 0.1));
     await tester.settleMotion();
     expect(log.pressed, 1);
-    expect(log.highlight!.value, 0);
+    expect(shown, 0);
     expect(log.states, isNot(contains(WidgetState.pressed)));
+    log.highlight!.removeListener(listen);
   });
 
   testWidgets('a disabled row takes no press and no focus and clears its '
