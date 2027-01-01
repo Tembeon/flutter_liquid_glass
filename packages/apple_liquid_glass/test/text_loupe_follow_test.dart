@@ -12,9 +12,11 @@ final _lens = find.byWidgetPredicate(
   (widget) => widget is GlassSurface && widget.role == GlassRole.lens,
 );
 
-final _handles = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint && '${widget.painter.runtimeType}' == '_Lollipop',
+final _handles = find.descendant(
+  of: find.byWidgetPredicate(
+    (widget) => '${widget.runtimeType}' == '_SelectionHandleOverlay',
+  ),
+  matching: find.byType(RawGestureDetector),
 );
 
 Offset _loupe(WidgetTester tester) =>

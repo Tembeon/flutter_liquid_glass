@@ -81,7 +81,8 @@ Widget build(BuildContext context) => GlassTextField(
 The whole demo: [`edit_menu/selection.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/edit_menu/selection.dart).
 
 A double tap selects a word. A finger then finds two handles to drag, each with the loupe above it;
-a mouse selects by dragging and gets none.
+a mouse selects by dragging and gets none. The handles are a part of the page: they scroll under its
+bars with the text.
 
 To select from code, set the controller's selection. The text is highlighted, but the handles belong to
 a touch and may stay away:

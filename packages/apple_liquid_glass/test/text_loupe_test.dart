@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/selection_handles.dart';
 import 'support/text_caret.dart';
 
 Widget _app(Widget child) => WidgetsApp(
@@ -196,11 +197,6 @@ void main() {
     'dragging a selection handle raises the loupe, and letting go takes it '
     'away',
     (tester) async {
-      final lollipops = find.byWidgetPredicate(
-        (widget) =>
-            widget is CustomPaint &&
-            '${widget.painter.runtimeType}' == '_Lollipop',
-      );
       final controller = TextEditingController(text: 'Hello wide world');
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(GlassTextField(controller: controller)));
@@ -210,9 +206,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(word);
       await tester.pumpAndSettle();
-      expect(lollipops, findsNWidgets(2));
+      expect(selectionHandles, findsNWidgets(2));
       expect(_lens, findsNothing);
-      final end = tester.getCenter(lollipops.last);
+      final end = tester.getCenter(selectionHandles.last);
       final gesture = await tester.startGesture(end);
       for (var i = 0; i < 6; i++) {
         await gesture.moveBy(const Offset(10, 0));
