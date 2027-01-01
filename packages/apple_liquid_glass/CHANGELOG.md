@@ -394,6 +394,13 @@ Windows and Linux, and in flat glass on the web.
   of yours that looks for it there finds it under the `GlassTabScaffold`.
   In a desktop's window without a title bar it stands 8 points lower, on the
   line of the content's bar (`GlassWindowControls.rowCenterOf`).
+- A finger on a row of a sidebar, a `GlassTabSidebar` or a list with
+  `GlassListLayout.sidebar`, dims what the row holds to 0.4, as on iOS, where it
+  turned the row gray. For the gray, give the style an `overlayColor` of
+  `GlassColors.quaternarySystemFill`.
+- `GlassListRowDetails` and `GlassListRowBodyDetails` have a `pressed`, how
+  strongly a touch shows, the part of `highlight` that is no selection. Code that
+  makes one itself has to pass it: `dart fix` gives it the `highlight`.
 - `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
   `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
   was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
@@ -785,6 +792,8 @@ Windows and Linux, and in flat glass on the web.
   beside an app's content: rows on the page with no card and no lines, and a
   selected one on a gray capsule. It has all that the other layouts have:
   sections, swipes, menus, a selection, editing and drags.
+- `ListRowHighlightMotion.pressed` is how strongly a list row shows a touch, apart
+  from its selection, for a row of yours that answers the two in different ways.
 - `GlassLocalizations.yearComesFirst` and `dayPeriodComesFirst` put the wheel of
   the years before the months and that of AM and PM before the hours, for a
   language that says them so; the English order stays the default.

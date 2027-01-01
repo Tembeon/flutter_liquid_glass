@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart'
     show GlassDynamicColorInternal;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart'
     show GlassListRowAnimationInternal;
@@ -36,6 +37,7 @@ import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;
+import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
@@ -504,9 +506,10 @@ class const _MenuScope({
 /// Fidelity. Measured: the inset grouped corners of 26 points (lists passport,
 /// "Table constants"). Measured on the iOS 27.2 simulator: the grouped and
 /// plain layouts (lists passport, "Recheck: grouped and plain tables"), and the
-/// sidebar's sizes, text and colors (lists passport, "Recheck"). NEAR: a
-/// sidebar row at the larger text sizes, in editing, with an accessory, pressed
-/// and lifted.
+/// sidebar's sizes, text and colors (lists passport, "Recheck"); on the iOS
+/// 27.3 simulator: a sidebar row under a finger. NEAR: a sidebar row at the
+/// larger text sizes, in editing, with an accessory and lifted, and a selected
+/// one under a finger.
 enum GlassListLayout() {
   /// Rows on a card [GlassListSection.margin] in from the list's sides,
   /// with 26 point corners, their text 20 points into it (UIKit
@@ -532,7 +535,8 @@ enum GlassListLayout() {
   /// [GlassListSection.margin] in from the list's sides, with the text 16
   /// points into the row, or 54 after a symbol. A selected row stands on a gray
   /// capsule, [GlassColors.quaternarySystemFill], and keeps the colors of its
-  /// text. A header is as tall as a row and medium, and 10 points follow a
+  /// text; one under a finger has no fill, and its content dims to 0.4 of its
+  /// opacity. A header is as tall as a row and medium, and 10 points follow a
   /// section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
   ///
   /// The page under it is [GlassColors.secondarySystemBackground], or the color
@@ -1604,11 +1608,11 @@ GlassListStyle _sectionLook(
                 GlassColors.secondarySystemGroupedBackground,
         },
       ),
-      overlayColor: WidgetStatePropertyAll(
-        layout.isSidebar
-            ? GlassColors.quaternarySystemFill
-            : GlassColors.systemGray4,
-      ),
+      overlayColor: layout.isSidebar
+          ? const WidgetStateMapper<Color?>({
+              WidgetState.selected: GlassColors.quaternarySystemFill,
+            })
+          : const WidgetStatePropertyAll(GlassColors.systemGray4),
       separatorColor: const WidgetStatePropertyAll(
         GlassColors.separator,
       ),

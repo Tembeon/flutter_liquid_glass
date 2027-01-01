@@ -35,6 +35,12 @@ final class const GlassListRowDetails({
   /// build.
   required final ValueListenable<double> highlight,
 
+  /// How strongly the row shows a touch, 0 to 1: [highlight] without what the
+  /// row shows as a highlighted one ([RawGlassListRow.isHighlighted]), for a
+  /// look that answers a finger in another way than it marks a selection, as
+  /// the rows of a sidebar do.
+  required final ValueListenable<double> pressed,
+
   /// The part's states as they change: a builder hands it to the highlight
   /// of the part, which then draws the focus ring and the hover response.
   required final ValueListenable<Set<WidgetState>> statesListenable,
@@ -251,6 +257,7 @@ class _RawGlassListRowState()
     clock: MotionClockScope.of(context),
   );
   late final _strength = _highlight.select((h) => h.opacity);
+  late final _touched = _highlight.select((h) => h.pressed);
   late final _press = PressInteraction(
     role: InteractionRole.content,
     onTap: (t) => widget.onPressed?.call(),
@@ -331,6 +338,7 @@ class _RawGlassListRowState()
           states: states,
           statesListenable: widgetStates,
           highlight: _strength,
+          pressed: _touched,
         ),
       ),
     );
@@ -399,6 +407,7 @@ class _RawGlassListRowState()
               child: _InfoButton(
                 builder: infoBuilder,
                 highlight: _strength,
+                pressed: _touched,
                 enabled: widget.enabled && widget.onInfoPressed != null,
                 onPressed: widget.onInfoPressed,
                 statesController: widget.infoStatesController,
@@ -431,6 +440,7 @@ final class _Unpressed() extends Interaction {
 class const _InfoButton({
   required final GlassListRowBuilder builder,
   required final ValueListenable<double> highlight,
+  required final ValueListenable<double> pressed,
   required final bool enabled,
   required final VoidCallback? onPressed,
   required final String label,
@@ -466,6 +476,7 @@ class _InfoButtonState()
           states: states,
           statesListenable: widgetStates,
           highlight: widget.highlight,
+          pressed: widget.pressed,
         ),
       ),
     ),

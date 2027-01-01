@@ -58,6 +58,33 @@ void main() {
       expect(motion.isSettled, isTrue);
     });
 
+    test('tells a touch from a selection', () {
+      final motion = ListRowHighlightMotion();
+      motion.press(0.1, contact: 0);
+      motion.advance(0.2);
+      expect((motion.pressed, motion.opacity), (1, 1));
+      motion.fadeOut(0.2);
+      motion.advance(0.45);
+      expect(motion.pressed, closeTo(0.5, 1e-9));
+      expect(motion.opacity, motion.pressed);
+      motion.setSelected(0.45, selected: true);
+      expect((motion.pressed, motion.opacity), (0, 1));
+      motion.press(0.6, contact: 0.4);
+      motion.advance(0.7);
+      expect((motion.pressed, motion.opacity), (0, 1));
+      motion.clear(0.7);
+      expect((motion.pressed, motion.opacity), (0, 1));
+      motion.setSelected(1, selected: false);
+      motion.advance(1.25);
+      expect(motion.pressed, 0);
+      expect(motion.opacity, closeTo(0.5, 1e-9));
+      motion.press(1.25, contact: 1);
+      expect((motion.pressed, motion.opacity), (1, 1));
+      motion.clear(1.3);
+      expect((motion.pressed, motion.opacity), (0, 0));
+      expect(motion.isSettled, isTrue);
+    });
+
     test('a pending highlight wakes the clock at its time', () {
       final motion = ListRowHighlightMotion();
       motion.press(0, contact: 0);

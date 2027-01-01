@@ -57,7 +57,9 @@ part of 'list.dart';
 /// delay, gone at once when a scroll takes the touch, faded out over 0.5 s
 /// after a tap. Space and Enter press it. [onLongPress] is called when a
 /// finger holds the row still for 0.5 s; the fill then goes at once and the
-/// release presses nothing. A row with [onLongPress] alone does not fill. A
+/// release presses nothing. A row with [onLongPress] alone does not fill. In
+/// [GlassListLayout.sidebar] a finger fills nothing and dims what the row holds
+/// by the same timing, where no overlay color of the app's is given for it. A
 /// row with [isSelected] keeps that fill
 /// whatever touches do, pressable or not, and a screen reader reads it as
 /// selected; when it stops being selected the fill fades out as after a tap.
@@ -92,10 +94,11 @@ part of 'list.dart';
 /// delay and the fade of the press (lists passport, "Not reproduced / open").
 /// Measured on the iOS 27.3 simulator: when a detail leaves the side of a title
 /// and a subtitle (`prefersSideBySideTextAndSecondaryText`), and where it then
-/// stands. Not measured: the place of a leading image wider than 24 points, the
-/// room the text keeps beside accessories that want the whole row, the
-/// disabled accessories, and the focus ring and hover response, which are
-/// approximations of the platform.
+/// stands, and how a sidebar's row answers a finger that stays. NEAR: how it
+/// does once the finger lifts. Not measured: the place of a leading image wider
+/// than 24 points, the room the text keeps beside accessories that want the
+/// whole row, the disabled accessories, and the focus ring and hover response,
+/// which are approximations of the platform.
 ///
 /// See also:
 ///
@@ -798,10 +801,19 @@ class _GlassListRowState() extends State<GlassListRow> {
     GlassListStyle look,
     Set<WidgetState> states,
     BuildContext context,
-  ) {
-    final fill = StateColors(context, states)(look.overlayColor);
-    return look.hoverColor ?? GlassHighlights.hoverFillOf(fill);
-  }
+  ) =>
+      look.hoverColor ??
+      GlassHighlights.hoverFillOf(_overlay(look, states, context));
+
+  // What [look] fills a row with in [states]: in a sidebar, where a touch fills
+  // nothing, what a selection does.
+  static Color _overlay(
+    GlassListStyle look,
+    Set<WidgetState> states,
+    BuildContext context,
+  ) =>
+      StateColors(context, states).maybe(look.overlayColor) ??
+      StateColors(context, {...states, .selected})(look.overlayColor);
 
   Widget _row(
     BuildContext context,
@@ -1103,6 +1115,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         states: details.states,
         statesListenable: details.statesListenable,
         highlight: details.highlight,
+        pressed: details.pressed,
         highlights: highlights,
         onCard: place != null && !place.layout.isSidebar,
         style: builder == null ? look : _tinted(context, look),
@@ -1133,9 +1146,10 @@ class _GlassListRowState() extends State<GlassListRow> {
 /// A glass list row's default body, the part of its look a
 /// [GlassListStyle.builder] may keep: the row's content under its focus
 /// ring and fill, hover wash and press, the press in the style's overlay
-/// color. Focused from the keyboard, the row fills with its tint at 0.12
-/// under the ring, as a UIKit list cell does; the ring and the fills follow
-/// the corners the card gives the row.
+/// color, or the content dimmed where the style has none for it, as in
+/// [GlassListLayout.sidebar]. Focused from the keyboard, the row fills with its
+/// tint at 0.12 under the ring, as a UIKit list cell does; the ring and the
+/// fills follow the corners the card gives the row.
 ///
 /// On a section's card on glass the press shifts the card's glass the rest
 /// of the way to a selected cell instead of laying a fill over it.
@@ -1166,13 +1180,29 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
   // does.
   final _content = GlobalKey();
 
+  late _Selection _selection = _Selection(widget.details);
+
+  @override
+  void didUpdateWidget(GlassListRowBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final GlassListRowBodyDetails(:highlight, :pressed) = widget.details;
+    if (!identical(highlight, _selection._highlight) ||
+        !identical(pressed, _selection._pressed)) {
+      _selection = _Selection(widget.details);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final details = widget.details;
     final content = KeyedSubtree(key: _content, child: details.content);
     if (!details.highlights) return content;
     final look = details.style;
-    final press = StateColors(context, details.states)(look.overlayColor);
+    final press = _GlassListRowState._overlay(look, details.states, context);
+    // A row whose style fills nothing under a finger, as a sidebar's, dims its
+    // content instead.
+    final dims =
+        look.overlayColor?.resolve({...details.states, .pressed}) == null;
     // A press on a stock card on glass shifts the card's glass the rest of
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
@@ -1192,7 +1222,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
           look.hoverColor ??
           (vibrant ? GlassHighlights.hoverFillOf(press) : null),
       pressColor: vibrant ? null : press,
-      pressed: details.highlight,
+      pressed: dims ? _selection : details.highlight,
       shape: LiquidRoundedSuperellipse.vertical(
         top: corners.topLeft.x,
         bottom: corners.bottomLeft.x,
@@ -1205,9 +1235,32 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
               strength: details.highlight,
               child: content,
             )
+          : dims
+          ? PressDim(
+              dims: true,
+              statesListenable: details.statesListenable,
+              pressed: details.pressed,
+              child: content,
+            )
           : content,
     );
   }
+}
+
+// How strongly a row shows as the selected one: its highlight where no touch
+// has it.
+final class _Selection._(
+  final ValueListenable<double> _highlight,
+  final ValueListenable<double> _pressed,
+) extends HeardThrough implements ValueListenable<double> {
+  new(GlassListRowBodyDetails details)
+    : this._(details.highlight, details.pressed);
+
+  @override
+  double get value => _pressed.value > 0 ? 0 : _highlight.value;
+
+  @override
+  Iterable<Listenable> get sources => [_highlight, _pressed];
 }
 
 class const _RowPlace({

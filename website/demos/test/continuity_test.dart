@@ -139,6 +139,7 @@ const Map<String, String> _cuts = {
   'section_index/raw': '_SectionsScope',
   'segmented_control/momentary': 'GlassSelectorLens',
   'switch/on_off_labels': 'GlassSwitchLabels',
+  'tab_scaffold/groups': '^opacity: .*GlassTabSidebarRow',
   'traits/appearance': 'GlassSelectorLens',
   // Digits that roll and rows of a wheel, which the probe takes for one
   // another.
