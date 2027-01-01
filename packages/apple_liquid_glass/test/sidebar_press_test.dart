@@ -97,25 +97,30 @@ Widget _tabs({GlassTabSidebarStyle? style}) => Align(
     width: 280,
     child: GlassTabSidebar(
       destinations: const [
+        GlassTabDestination(icon: _mark, label: Text('Row 1')),
+        GlassTabDestination(icon: _mark, label: Text('Row 2')),
         GlassTabDestination(
           icon: _mark,
-          label: Text('Row 1'),
+          label: Text('Row 3'),
           group: GlassTabGroup(
             id: 'group',
             label: Row(children: [_mark, Text('Group')]),
           ),
         ),
-        GlassTabDestination(icon: _mark, label: Text('Row 2')),
       ],
       selectedIndex: 1,
       onDestinationSelected: (_) {},
+      onCollapsedGroupsChanged: (_) {},
       style: style,
     ),
   ),
 );
 
 void main() {
-  for (final brightness in Brightness.values) {
+  for (final (brightness, gray) in [
+    (Brightness.light, _gray),
+    (Brightness.dark, GlassColors.quaternarySystemFill.darkColor),
+  ]) {
     testWidgets('a row of a sidebar list dims what it holds under a finger and '
         'takes no gray, ${brightness.name}', (tester) async {
       await _show(
@@ -131,15 +136,15 @@ void main() {
       expect(_contents(tester), [1, 1]);
       await tester.pumpMotionFrames(12);
       expect(_contents(tester), [0.4, 1]);
-      expect(_shown(tester, _gray), 0);
+      expect(_shown(tester, gray), 0);
 
       await finger.up();
       await tester.pump();
       expect(_contents(tester), [1, 1]);
-      expect(_shown(tester, _gray), _whole);
+      expect(_shown(tester, gray), _rounded(gray.a));
       await tester.settleMotion();
       expect(_contents(tester), [1, 1]);
-      expect(_shown(tester, _gray), 0);
+      expect(_shown(tester, gray), 0);
     });
   }
 
@@ -225,11 +230,11 @@ void main() {
     tester,
   ) async {
     await _show(tester, _tabs());
-    expect(_contents(tester), [1, 1, 1]);
+    expect(_contents(tester), [1, 1, 1, 1]);
     for (final (title, contents) in [
-      ('Group', [0.4, 1, 1]),
-      ('Row 1', [1, 0.4, 1]),
-      ('Row 2', [1, 1, 0.4]),
+      ('Row 1', [0.4, 1, 1, 1]),
+      ('Row 2', [1, 0.4, 1, 1]),
+      ('Group', [1, 1, 0.4, 1]),
     ]) {
       final finger = await tester.startGesture(
         tester.getCenter(find.text(title)),
@@ -240,7 +245,7 @@ void main() {
       expect(_shown(tester, GlassColors.systemBlue.color), 1);
       await finger.cancel();
       await tester.pumpMotionFrames(2);
-      expect(_contents(tester), [1, 1, 1]);
+      expect(_contents(tester), [1, 1, 1, 1]);
       await tester.settleMotion();
     }
   });
@@ -255,7 +260,7 @@ void main() {
       tester.getCenter(find.text('Row 1')),
     );
     await tester.pumpMotionFrames(12);
-    expect(_contents(tester), [1, 1, 1]);
+    expect(_contents(tester), [1, 1, 1, 1]);
     expect(_shown(tester, _own), 1);
     await finger.cancel();
     await tester.settleMotion();
@@ -265,7 +270,7 @@ void main() {
       'press', (tester) async {
     for (final (sidebar, pressed) in [
       (_section(), [0.4, 1]),
-      (_tabs(), [1, 0.4, 1]),
+      (_tabs(), [0.4, 1, 1, 1]),
     ]) {
       await _show(tester, sidebar);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
