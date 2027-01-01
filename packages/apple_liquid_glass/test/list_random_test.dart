@@ -300,7 +300,8 @@ void main() {
                 ..details = random.nextBool()
                 ..scale = const [1.0, 2.0, 3.1][random.nextInt(3)]
                 ..direction = TextDirection.values[random.nextInt(2)]
-                ..layout = GlassListLayout.values[random.nextInt(3)];
+                ..layout = GlassListLayout
+                    .values[random.nextInt(GlassListLayout.values.length)];
             }, animated: animated);
           case 9:
             list.scroll.jumpTo(random.nextDouble() * 700);

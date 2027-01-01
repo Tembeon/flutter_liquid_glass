@@ -736,14 +736,19 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   // stand.
   ValueNotifier<double>? _searching;
   PageRise? _pageLift;
-  ValueNotifier<double>? _pageRowAway;
+  ({ValueNotifier<double> away, ValueNotifier<RowEdge> edge})? _pageRow;
   final _rowRise = ValueNotifier<double>(0);
 
   // How much of the row shows on its way, which ends with a part of the row
   // still in the window.
   final _rowShown = ValueNotifier<double>(1);
+
+  // The blur of the title in the row on its way.
+  final _rowBlur = ValueNotifier<double>(0);
   late final _rowScroll = RowScrollMotion(clock: _clock);
-  late final _rowAway = _rowScroll.select((motion) => motion.away);
+  late final _rowMoves = _rowScroll.select(
+    (motion) => (motion.away, motion.edge),
+  );
 
   // How far the search stacked under the row lifts the page: the lift is that
   // of the search that lifts it farther, as one may go while the other is open.
@@ -784,6 +789,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   bool _sized = false;
   late final _searchedBy = MotionSignal<double>(0, clock: _clock);
   bool _risen = false;
+  // When a search let the page down last. A toolbar that moves in the tree, or
+  // gives way to another one with an open search, has it up again at that time,
+  // and the page then goes on as it was.
+  double? _letDownAt;
   // The items' fade as the search set out.
   double _itemsFrom = 1;
   late final _itemsFade = MotionValue<double>(
@@ -810,7 +819,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void initState() {
     super.initState();
     _clock = MotionClockScope.of(context);
-    _rowAway.addRenderListener(_rise);
+    _rowMoves.addRenderListener(_rise);
   }
 
   @override
@@ -834,7 +843,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _titleLeads = _besideColumn || BarRoom.titlesLeadIn(context);
     _sizeLarge();
     _pageLift = PageLift.maybeOf(context);
-    _pageRowAway = PageLift.rowAwayOf(context);
+    _pageRow = PageLift.rowOf(context);
     final searching = PageLift.searchingOf(context);
     if (!identical(searching, _searching)) {
       _searching?.removeListener(_searched);
@@ -912,9 +921,21 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     // on the iOS 27.3 simulator.
     final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
     _scaleTitle();
-    _rowShown.value = (1 - away / _rowHeight).clamp(0.0, 1.0);
+    final shown = (1 - away / _rowHeight).clamp(0.0, 1.0);
+    _rowShown.value = shown;
+    _rowBlur.value = _rowScroll.traits.reduceMotion
+        ? 0
+        : RowScrollMotion.titleBlur * (1 - shown);
     _rowRise.value = -math.max(travel * f, away);
-    _pageRowAway?.value = away;
+    if (_pageRow case final row?) {
+      final (:presence, :strength) = _rowScroll.edge;
+      final stays = searched.clamp(0.0, 1.0);
+      row.away.value = away;
+      row.edge.value = (
+        presence: presence + (1 - presence) * stays,
+        strength: strength + (1 - strength) * stays,
+      );
+    }
     final page = _pageLift;
     if (page == null) return;
     final passed = math.min(_passed, _largeHeight * f);
@@ -979,14 +1000,16 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   void _searched() {
     final f = _searching?.value ?? 0;
-    if (f > 0 && !_risen) _pass();
-    _rise();
     final t = _clock.now;
+    final setsOut = f > 0 && !_risen && t != _letDownAt;
+    if (setsOut) _pass();
+    _rise();
     _searchedBy.write(t, f);
     if (f > 0) {
-      if (!_risen) _itemsFrom = _itemsFade.valueAt(t);
+      if (setsOut) _itemsFrom = _itemsFade.valueAt(t);
       _itemsFade.snap(t, _itemsFrom * (1 - f.clamp(0.0, 1.0)));
     } else if (_risen) {
+      _letDownAt = t;
       _itemsFade.retarget(
         t,
         1,
@@ -999,7 +1022,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   @override
   void deactivate() {
-    _bar.withdraw(aside: _aside);
+    _bar.deactivate(aside: _aside);
     _leave();
     // Before a bar that comes in its place lifts the page for itself.
     _pageLift?.lift(0);
@@ -1011,9 +1034,11 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   void dispose() {
     _searching?.removeListener(_searched);
     if (_bar.link case final link?) link.host.dropAside(link, _aside);
+    _rowMoves.removeRenderListener(_rise);
     _rowRise.dispose();
     _largeRise.dispose();
     _rowShown.dispose();
+    _rowBlur.dispose();
     _fieldLift.dispose();
     _rowSearched.dispose();
     _titleScale.dispose();
@@ -1475,6 +1500,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
           if (inBar != null)
             MotionTransition(
               opacity: _itemsShown,
+              blur: _rowBlur,
               translateX: link.inlineTitle.shift,
               child: CustomSingleChildLayout(
                 delegate: _TitleLayout(
@@ -1501,6 +1527,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
               motion: _title,
               child: MotionTransition(
                 opacity: _itemsShown,
+                blur: _rowBlur,
                 translateX: link.inlineTitle.shift,
                 child: CustomSingleChildLayout(
                   delegate: _TitleLayout(

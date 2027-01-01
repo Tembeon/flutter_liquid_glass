@@ -316,6 +316,33 @@ void main() {
     }
   });
 
+  for (final fake in [false, true]) {
+    testWidgets('a glow painted over ${fake ? 'fake' : 'full'} glass lights '
+        'each of its pixels once', (tester) async {
+      debugGlassGlowsInShader = false;
+      addTearDown(() => debugGlassGlowsInShader = true);
+      const glow = LiquidGlassGlow(center: Offset(50, 50), sigma: 40, gain: 1);
+      final plain = await _render(tester, [
+        (_glass, ValueNotifier(_frame(null))),
+      ], fake: fake);
+      final lit = await _render(tester, [
+        (_glass, ValueNotifier(_frame(glow))),
+      ], fake: fake);
+
+      final inside = _glass.deflate(12);
+      for (var y = inside.top; y < inside.bottom; y++) {
+        for (var x = inside.left; x < inside.right; x++) {
+          final p = Offset(x, y);
+          _expectClose(
+            _at(lit, p),
+            _shade(glow, _spot, p + const Offset(0.5, 0.5), _at(plain, p)),
+            '$p',
+          );
+        }
+      }
+    });
+  }
+
   testWidgets('fake glass lights its shape', (tester) async {
     final plain = await _render(tester, [
       (_glass, ValueNotifier(_frame(null))),

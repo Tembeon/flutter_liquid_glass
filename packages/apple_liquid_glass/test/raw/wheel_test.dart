@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/device_time.dart';
+
 const double _row = 40;
 
 Widget _app(Widget child, {MotionHapticPlayer? haptics}) => WidgetsApp(
@@ -119,6 +121,36 @@ Future<FocusNode> _focused(WidgetTester tester) async {
 
 Widget _wheelBox(Widget wheel) =>
     Center(child: SizedBox(height: 200, child: wheel));
+
+// A wheel over the page of [controller], which can scroll further.
+Widget _page(ScrollController controller, Widget wheel) => WidgetsApp(
+  color: const Color(0xFF000000),
+  builder: (context, _) => ListView(
+    controller: controller,
+    children: [
+      _wheelBox(wheel),
+      const SizedBox(height: 2000),
+    ],
+  ),
+);
+
+// Turns the wheel of a mouse over the rows by the points given, at the time of
+// the test.
+Future<void> Function(double points) _rolls(
+  WidgetTester tester, {
+  PointerDeviceKind kind = PointerDeviceKind.mouse,
+}) {
+  final now = pinDeviceTime(tester);
+  final at = tester.getCenter(find.byType(RawGlassWheel));
+  return (points) => tester.sendEventToBinding(
+    PointerScrollEvent(
+      kind: kind,
+      position: at,
+      scrollDelta: Offset(0, points),
+      timeStamp: now(),
+    ),
+  );
+}
 
 // Where a wheel at rest draws the row [rows] below its band.
 Offset _drawnRow(WidgetTester tester, int rows) =>
@@ -297,27 +329,181 @@ void main() {
     expect(reports.single, _shownRow(tester));
   });
 
-  testWidgets("five notches of a mouse wheel, each before the last one's "
-      'snap ends, report once', (
-    tester,
-  ) async {
-    final reports = <int>[];
-    final rows = <(int, int)>[];
-    await tester.pumpWidget(
-      _app(_Host(reports: reports, rows: rows, count: 60)),
-    );
-    final mouse = TestPointer(1, PointerDeviceKind.mouse);
-    tester.binding.handlePointerEvent(
-      mouse.hover(tester.getCenter(find.byType(RawGlassWheel))),
-    );
-    for (var i = 0; i < 5; i++) {
-      tester.binding.handlePointerEvent(mouse.scroll(const Offset(0, 25)));
-      await tester.pump(const Duration(milliseconds: 30));
+  group('under a mouse', () {
+    testWidgets('a drag turns the wheel as a finger does', (tester) async {
+      final reports = <int>[];
+      await tester.pumpWidget(_app(_Host(reports: reports, start: 5)));
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(RawGlassWheel)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await _turn(tester, drag, by: -3 * _row);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(_controller(tester).offset, closeTo(8 * _row, _row / 2));
       expect(reports, isEmpty);
+      await drag.up();
+      await tester.pumpAndSettle();
+      expect(reports, [8]);
+    });
+
+    testWidgets('a click on a row takes the wheel to it', (tester) async {
+      final reports = <int>[];
+      await tester.pumpWidget(_app(_Host(reports: reports, start: 5)));
+      await tester.tapAt(
+        _drawnRow(tester, 1),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(reports, [6]);
+    });
+
+    for (final (platform, notch) in const [
+      (TargetPlatform.macOS, 4.0),
+      (TargetPlatform.macOS, 40.0),
+      (TargetPlatform.macOS, 400.0),
+      (TargetPlatform.linux, 53.0),
+      (TargetPlatform.windows, 100.0),
+      (TargetPlatform.windows, 100 / 3),
+    ]) {
+      testWidgets('a notch of ${notch.round()} points turns one row, down and '
+          'up, and one after another as many', (tester) async {
+        final reports = <int>[];
+        await tester.pumpWidget(_app(_Host(reports: reports, count: 60)));
+        final roll = _rolls(tester);
+        await roll(notch);
+        await tester.pumpAndSettle();
+        expect(reports, [1]);
+        for (var i = 0; i < 5; i++) {
+          await roll(notch);
+          await tester.pump(const Duration(milliseconds: 120));
+          expect(reports, [1]);
+        }
+        await tester.pumpAndSettle();
+        expect(reports, [1, 6]);
+        expect(_controller(tester).offset, 6 * _row);
+        await roll(-notch);
+        await tester.pumpAndSettle();
+        expect(reports, [1, 6, 5]);
+      }, variant: TargetPlatformVariant.only(platform));
     }
-    await tester.pumpAndSettle();
-    expect(rows.length, greaterThan(1));
-    expect(reports, [_shownRow(tester)]);
+
+    testWidgets(
+      'quick notches of a length the platform gives turn a row each',
+      (
+        tester,
+      ) async {
+        final reports = <int>[];
+        await tester.pumpWidget(_app(_Host(reports: reports, count: 60)));
+        final roll = _rolls(tester);
+        for (var i = 0; i < 5; i++) {
+          await roll(53);
+          await tester.pump(const Duration(milliseconds: 30));
+        }
+        await tester.pumpAndSettle();
+        expect(reports, [5]);
+      },
+      variant: TargetPlatformVariant.desktop(),
+    );
+
+    for (final apart in const [16, 150]) {
+      testWidgets('a notch sent in eight parts $apart ms apart turns one row', (
+        tester,
+      ) async {
+        final reports = <int>[];
+        await tester.pumpWidget(_app(_Host(reports: reports, count: 60)));
+        final roll = _rolls(tester);
+        for (var i = 0; i < 3 * 8; i++) {
+          await roll(100 / 8);
+          await tester.pump(Duration(milliseconds: apart));
+        }
+        await tester.pumpAndSettle();
+        expect(_shownRow(tester), 3);
+      }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+    }
+
+    testWidgets('a wheel with no notches turns rows at the pace of a page', (
+      tester,
+    ) async {
+      final reports = <int>[];
+      await tester.pumpWidget(_app(_Host(reports: reports, count: 60)));
+      final roll = _rolls(tester);
+      for (var i = 0; i < 40; i++) {
+        await roll(10);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(_shownRow(tester), closeTo(400 / _row, 1));
+      expect(reports, hasLength(1));
+    }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+    testWidgets('two fingers a platform reports as a wheel turn the rows they '
+        'travel', (tester) async {
+      final reports = <int>[];
+      await tester.pumpWidget(_app(_Host(reports: reports, count: 60)));
+      final roll = _rolls(tester, kind: PointerDeviceKind.trackpad);
+      for (var i = 0; i < 9; i++) {
+        await roll(3 * _row / 9);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+      expect(reports, [3]);
+      await roll(_row / 4);
+      await tester.pumpAndSettle();
+      expect(reports, [3]);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('a notch at the last row scrolls the page, one that goes on '
+        'from a turn does not', (tester) async {
+      final reports = <int>[];
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(_page(page, _Host(reports: reports, start: 8)));
+      final roll = _rolls(tester);
+      for (var i = 0; i < 6; i++) {
+        await roll(40);
+        await tester.pump(const Duration(milliseconds: 30));
+      }
+      await tester.pumpAndSettle();
+      expect(reports, [9]);
+      expect(page.offset, 0);
+      await roll(40);
+      await tester.pumpAndSettle();
+      expect(reports, [9]);
+      expect(page.offset, 40);
+    }, variant: TargetPlatformVariant.desktop());
+
+    testWidgets('a looping wheel turns on past its last row', (tester) async {
+      final reports = <int>[];
+      await tester.pumpWidget(
+        _app(_Host(reports: reports, start: 9, looping: true)),
+      );
+      await _rolls(tester)(40);
+      await tester.pumpAndSettle();
+      expect(reports, [0]);
+    });
+
+    testWidgets('a wheel its app disabled leaves the notch to the page', (
+      tester,
+    ) async {
+      final page = ScrollController();
+      addTearDown(page.dispose);
+      await tester.pumpWidget(
+        _page(
+          page,
+          RawGlassWheel(
+            itemCount: 10,
+            value: 0,
+            cylinder: const GlassPickerCylinder(height: 200, row: _row),
+            onChanged: null,
+            rowBuilder: (context, row) => Text('$row'),
+          ),
+        ),
+      );
+      await _rolls(tester)(40);
+      await tester.pumpAndSettle();
+      expect(_controller(tester).offset, 0);
+      expect(page.offset, 40);
+    });
   });
 
   testWidgets('keys step the value, each step reported once at rest', (

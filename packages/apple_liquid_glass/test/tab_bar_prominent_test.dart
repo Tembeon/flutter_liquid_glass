@@ -233,8 +233,8 @@ void main() {
     expect(_lens(tester), 1);
   });
   testWidgets('a disabled prominent tab draws as an enabled one and takes '
-      "no tap; its badge stands 2 below the circle's top and 7 inside its "
-      "glyph's trailing edge and reads as the circle's value", (tester) async {
+      "no tap; its badge stands 2 below the circle's top and 4 past its "
+      "trailing edge and reads as the circle's value", (tester) async {
     final picks = <int>[];
     Widget bar({required bool enabled}) => GlassTabBar(
       destinations: [
@@ -268,10 +268,7 @@ void main() {
     final circle = tester.getRect(find.byType(RawGlassButton));
     final badge = tester.getRect(find.byType(GlassBadge));
     expect(badge.top, moreOrLessEquals(circle.top + 2));
-    expect(
-      badge.left,
-      moreOrLessEquals(tester.getRect(glyph).right - 7),
-    );
+    expect(badge.right, moreOrLessEquals(circle.right + 4));
     expect(
       tester.getSemantics(find.byType(RawGlassButton)),
       matchesSemantics(

@@ -55,7 +55,8 @@ base mixin Presented on Motion {
 
   /// How much of a source it hides ([hidesSource]) shows in its place at
   /// [now], from 0 to 1: nothing, unless the presentation leaves without going
-  /// back into it, and it comes back there by degrees.
+  /// back into it, and it comes back there by degrees, or comes and goes in
+  /// place and stands for it only under a finger.
   double get sourceShown => 0;
 }
 

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'scenarios/scenario_support.dart';
+import 'support/capturing_view.dart';
 import 'support/islands.dart' show contentOpacityOf;
 
 typedef _Item = ({String id, double width, Glass glass, Object? union});
@@ -44,6 +45,9 @@ class const _Row({
   final GlassRenderer? renderer,
   final bool slides = false,
   final bool reduceMotion = false,
+
+  /// The color of a square amid each island's content.
+  final Color? mark,
 }) extends StatefulWidget {
   @override
   State<_Row> createState() => _RowState();
@@ -72,6 +76,15 @@ class _RowState() extends State<_Row> {
             key: ValueKey('content-$id'),
             width: width,
             height: _height,
+            child: switch (widget.mark) {
+              final mark? => Center(
+                child: ColoredBox(
+                  color: mark,
+                  child: const SizedBox.square(dimension: 40),
+                ),
+              ),
+              null => null,
+            },
           ),
         ),
       ],
@@ -322,6 +335,47 @@ void main() {
         await tester.pump(glassPumpStep);
       }
       expect(_contentOf(tester, 'b'), greaterThan(0.95));
+    });
+  }
+
+  for (final renderer in _renderers) {
+    testWidgets('the glass of $renderer that comes out of glass of the other '
+        'kind never covers what its neighbour holds', (tester) async {
+      const black = Color(0xFF000000);
+      const whole = Size(300, 200);
+      final view = CapturingView(tester, logicalSize: whole, pixelRatio: 1);
+      for (final (from, to) in const [
+        (Glass.regular(), Glass.clear()),
+        (Glass.clear(), Glass.regular()),
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          View(
+            view: view,
+            child: _Row(
+              items: [_item('a', glass: from)],
+              width: 300,
+              mark: black,
+              renderer: renderer,
+            ),
+          ),
+          wrapWithView: false,
+        );
+        await tester.settleMotion();
+        withGlassContainerAnimation(
+          () => _row(tester).show([
+            _item('a', glass: from),
+            _item('b', glass: to),
+          ]),
+        );
+        await tester.pump();
+        for (var i = 0; i < 5; i++) {
+          final center = _drawn(tester, 'a').center;
+          final (:r, :g, :b, a: _) = (await view.pixels()).at(center);
+          expect((r, g, b), (0, 0, 0), reason: '$to out of $from, frame $i');
+          await tester.pump(glassPumpStep);
+        }
+      }
     });
   }
 

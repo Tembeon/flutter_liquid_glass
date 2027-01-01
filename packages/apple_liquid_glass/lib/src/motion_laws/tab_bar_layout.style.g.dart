@@ -31,7 +31,7 @@ mixin _$GlassTabBarMetrics on Diagnosticable {
     double? titleBottom,
     double? badgeInset,
     double? badgeDrop,
-    double? circleBadgeInset,
+    double? circleBadgeOverhang,
     double? circleBadgeDrop,
     double? besideGap,
     double? besideBadgeOverlap,
@@ -64,7 +64,7 @@ mixin _$GlassTabBarMetrics on Diagnosticable {
       titleBottom: titleBottom ?? self.titleBottom,
       badgeInset: badgeInset ?? self.badgeInset,
       badgeDrop: badgeDrop ?? self.badgeDrop,
-      circleBadgeInset: circleBadgeInset ?? self.circleBadgeInset,
+      circleBadgeOverhang: circleBadgeOverhang ?? self.circleBadgeOverhang,
       circleBadgeDrop: circleBadgeDrop ?? self.circleBadgeDrop,
       besideGap: besideGap ?? self.besideGap,
       besideBadgeOverlap: besideBadgeOverlap ?? self.besideBadgeOverlap,
@@ -101,7 +101,7 @@ mixin _$GlassTabBarMetrics on Diagnosticable {
         other.titleBottom == self.titleBottom &&
         other.badgeInset == self.badgeInset &&
         other.badgeDrop == self.badgeDrop &&
-        other.circleBadgeInset == self.circleBadgeInset &&
+        other.circleBadgeOverhang == self.circleBadgeOverhang &&
         other.circleBadgeDrop == self.circleBadgeDrop &&
         other.besideGap == self.besideGap &&
         other.besideBadgeOverlap == self.besideBadgeOverlap &&
@@ -136,7 +136,7 @@ mixin _$GlassTabBarMetrics on Diagnosticable {
       self.titleBottom,
       self.badgeInset,
       self.badgeDrop,
-      self.circleBadgeInset,
+      self.circleBadgeOverhang,
       self.circleBadgeDrop,
       self.besideGap,
       self.besideBadgeOverlap,
@@ -246,8 +246,8 @@ mixin _$GlassTabBarMetrics on Diagnosticable {
     );
     properties.add(
       DoubleProperty(
-        'circleBadgeInset',
-        self.circleBadgeInset,
+        'circleBadgeOverhang',
+        self.circleBadgeOverhang,
         defaultValue: null,
       ),
     );
@@ -322,7 +322,11 @@ GlassTabBarMetrics? _$lerpGlassTabBarMetrics(
     titleBottom: lerpDouble(a.titleBottom, b.titleBottom, t)!,
     badgeInset: lerpDouble(a.badgeInset, b.badgeInset, t)!,
     badgeDrop: lerpDouble(a.badgeDrop, b.badgeDrop, t)!,
-    circleBadgeInset: lerpDouble(a.circleBadgeInset, b.circleBadgeInset, t)!,
+    circleBadgeOverhang: lerpDouble(
+      a.circleBadgeOverhang,
+      b.circleBadgeOverhang,
+      t,
+    )!,
     circleBadgeDrop: lerpDouble(a.circleBadgeDrop, b.circleBadgeDrop, t)!,
     besideGap: lerpDouble(a.besideGap, b.besideGap, t)!,
     besideBadgeOverlap: lerpDouble(

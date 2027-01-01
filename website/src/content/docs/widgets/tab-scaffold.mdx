@@ -143,8 +143,9 @@ policies are ready to use, `GlassTabLayoutPolicy.automatic` and `GlassTabLayoutP
 
 The two also treat the sidebar differently:
 
-- Under `GlassTabLayoutPolicy.automatic` it hides behind its button. The choice lasts as long as the
-  scaffold does, and a [saved layout](#let-the-user-size-the-sidebar) leaves it out.
+- Under `GlassTabLayoutPolicy.automatic` its button hides it: it slides out past the side of the
+  window, and the button stays. The choice lasts as long as the scaffold does, and a
+  [saved layout](#let-the-user-size-the-sidebar) leaves it out.
 - Under `GlassTabLayoutPolicy.desktop` it folds into a rail of icons, and a saved layout keeps the
   choice.
 
@@ -230,7 +231,7 @@ under the glass stands still, and only what reads the padding builds again, so r
 
 The sidebar's edge follows the hand between the minimum and the maximum of
 `GlassTabLayout.sidebarWidth`. 50 points past the minimum it folds into a rail of icons. Where the
-layout lets it hide, 50 points past the rail hide it behind its button. The same drag brings it back
+layout lets it hide, 50 points past the rail hide it and leave its button. The same drag brings it back
 at the width it had, and a double tap on the edge resets it. `resizable: false` turns off this drag
 and the one of the list column. The buttons stay.
 

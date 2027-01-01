@@ -188,8 +188,10 @@ class _PulledCardState() extends State<PulledCard> {
 
 It makes no difference which `controller` a scroll view has, or how deep in the card it lies. The nearest region
 along its axis has its drags, so a region with `ScrollHandoff.none` around one list leaves that list its own, as a
-refresh indicator in it needs. Where one list alone pulls, a `ScrollHandoffController.drag` as its `controller`
-does the same with no region.
+refresh indicator in it needs. Where one list alone pulls, put the region around that one.
+
+A list whose rows fit may take no drag of its own. A finger on it reaches the `DragInteraction` around it, as one
+on the header does.
 
 A sheet of the package moves by the same region. For rules of your own, such as a card that grows before its
 content scrolls up, extend `ScrollHandoff`. At every move it answers how much of it the container takes, and the

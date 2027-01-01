@@ -661,6 +661,7 @@ class _RenderRegion(
         ? position
         : _described.reach.hitPoint(Offset.zero & size, position);
     if (at == null) return false;
+    state._line.hitWheel(result);
     final from = result.path.length;
     hitTestChildren(result, position: at);
     // The events keep their real position, since the transform to this box

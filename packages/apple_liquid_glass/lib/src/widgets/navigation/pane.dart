@@ -181,21 +181,19 @@ class _PaneBarsState() extends State<_PaneBars> {
 
   @override
   Widget build(BuildContext context) {
-    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
-      context,
-    );
     final (:left, :top, :right, :bottom) = widget.sides;
     final fills = left && top && right && bottom;
-    final place = fills ? null : _place();
-    GlassBarGift<T>? given<T extends Object>(GlassBarGift<T>? gift) =>
-        place == null ? gift : gift?.at(place);
+    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
+      context,
+      place: fills ? null : _place(),
+    );
     return GlassOwnBars(
       own: !fills,
       child: GlassBarSupplement(
-        trailing: given(trailing),
-        beforeBack: given(beforeBack),
-        back: given(back),
-        places: [...places, ?place],
+        trailing: trailing,
+        beforeBack: beforeBack,
+        back: back,
+        places: places,
         child: widget.child,
       ),
     );

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart' show MotionNamespaceScope;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -248,6 +249,57 @@ void main() {
       expect(_bodies(tester, 'page').single, rectMoreOrLessEquals(_beside));
     });
   }
+
+  testWidgets(
+    "a union joins islands of its container whose ids are in others' "
+    'namespaces, and none under a namespace scope of its own',
+    (tester) async {
+      Widget island(Rect at, {MotionNamespace? namespace, bool apart = false}) {
+        final island = GlassIsland(
+          id: at,
+          namespace: namespace,
+          union: 'union',
+          child: const SizedBox.expand(),
+        );
+        return Positioned.fromRect(
+          rect: at,
+          child: apart
+              ? MotionNamespaceScope(
+                  namespace: MotionNamespace(debugLabel: 'apart'),
+                  child: island,
+                )
+              : island,
+        );
+      }
+
+      final away = _beside.shift(const Offset(0, -200));
+      await tester.pumpWidget(
+        GlassTestScope(
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassContainer(
+              key: const Key('bar'),
+              child: Stack(
+                children: [
+                  island(_from, namespace: _namespace),
+                  island(_beside),
+                  island(away, apart: true),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(
+        _bodies(tester, 'bar'),
+        unorderedMatches([
+          rectMoreOrLessEquals(_from.expandToInclude(_beside)),
+          rectMoreOrLessEquals(away),
+        ]),
+      );
+    },
+  );
 
   testWidgets(
     'of two islands that come in at once with one id the union of the '

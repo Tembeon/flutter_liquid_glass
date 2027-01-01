@@ -232,7 +232,8 @@ void main() {
       (a, b) => a.rect.top < b.rect.top ? a : b,
     );
     expect(main.inflate(8).contains(shrunk.rect.center), isTrue);
-    expect(shrunk.opacity, lessThan(0.5));
+    expect(shrunk.opacity, 1);
+    expect(shrunk.scaledRect.width, lessThan(rest.width / 2));
   });
 
   testWidgets('actions placed beyond the spacing, so their glass does not '
