@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
+import 'package:liquid_glass_renderer/src/rendering/backoff.dart';
 import 'package:liquid_glass_renderer/src/rendering/completed_now.dart';
 import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
 
@@ -13,7 +14,8 @@ import 'package:liquid_glass_renderer/src/rendering/zone_loads.dart';
 /// first drawn with ([load]), and ahead of that only while nothing waits.
 abstract final class GlassShaderPrograms {
   static final Map<String, ui.FragmentProgram> _programs = {};
-  static final Set<String> _failed = {};
+  static final Map<String, Backoff> _failed = {};
+  static final _landed = ValueNotifier(0);
   static final _pending = ZoneLoads<void>();
   static final Map<String, ui.FragmentShader> _shared = {};
 
@@ -21,10 +23,11 @@ abstract final class GlassShaderPrograms {
   ///
   /// Once the returned future completes, [cached] holds it, unless loading
   /// failed: that is reported through [FlutterError] once, and the program is
-  /// not asked for again. Everywhere but on the web [cached] holds it as this
-  /// returns.
+  /// asked for again after a while ([Backoff]), as on the web it comes over a
+  /// network. Everywhere but on the web [cached] holds it as this returns.
   static Future<void> precacheShader(String assetKey) {
-    if (_programs.containsKey(assetKey) || _failed.contains(assetKey)) {
+    if (_programs.containsKey(assetKey) ||
+        (_failed[assetKey]?.isOut ?? false)) {
       return Future<void>.value();
     }
     return _pending.of(assetKey, () => _load(assetKey));
@@ -33,19 +36,37 @@ abstract final class GlassShaderPrograms {
   static Future<void> _load(String assetKey) async {
     try {
       final loading = completedNow(
-        () => ui.FragmentProgram.fromAsset(assetKey),
+        () => debugFromAsset(assetKey),
       );
       final program = loading is Future<ui.FragmentProgram>
           ? await loading
           : loading;
       _programs[assetKey] ??= program;
+      _failed.remove(assetKey)?.reset();
+      // Not at once: it may have loaded amid a paint.
+      scheduleMicrotask(() => _landed.value++);
     } on Object catch (error, stackTrace) {
-      if (!_failed.add(assetKey)) return;
+      if (_programs.containsKey(assetKey)) return;
+      if (_failed[assetKey] case final failed?) {
+        if (!failed.isOut) failed.fail();
+        return;
+      }
+      _failed[assetKey] = Backoff(
+        onRetry: () => unawaited(precacheShader(assetKey)),
+      )..fail();
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stackTrace),
       );
     }
   }
+
+  /// What reads a program out of an app's assets.
+  @visibleForTesting
+  static Future<ui.FragmentProgram> Function(String assetKey) debugFromAsset =
+      ui.FragmentProgram.fromAsset;
+
+  /// Tells of each program that has loaded.
+  static Listenable get landed => _landed;
 
   /// Loads the programs of [assetKeys] (see [precacheShader]).
   static Future<void> precacheShaders(List<String> assetKeys) =>

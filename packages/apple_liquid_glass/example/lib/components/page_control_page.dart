@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/looks/leaf_dots.dart';
+import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -182,6 +183,7 @@ class _PageControlPageState() extends State<PageControlPage> {
         children: [
           PageView(
             controller: _pages,
+            scrollBehavior: draggedByMouse(context),
             onPageChanged: (page) => setState(() => _page = page),
             children: [
               for (final wallpaper in Wallpaper.values.take(_count))
@@ -308,6 +310,7 @@ class _PageControlPageState() extends State<PageControlPage> {
             children: [
               PageView(
                 controller: _stories,
+                scrollBehavior: draggedByMouse(context),
                 scrollDirection: Axis.vertical,
                 onPageChanged: (page) => setState(() => _story = page),
                 children: [

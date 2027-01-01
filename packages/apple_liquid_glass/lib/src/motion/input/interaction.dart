@@ -115,7 +115,8 @@ abstract base class Interaction({
   /// [InputKind.pointer] too, and names the axes it follows in [dragAxes].
   ///
   /// While an interaction of a region takes [InputKind.wheel], the region
-  /// keeps the scrolls it [acceptsScroll] from the scroll views around it.
+  /// keeps the scrolls it [acceptsScroll] from the scroll views around it, and
+  /// from those inside it with [goesBeforeScrolls].
   Set<InputKind> get takes => const {InputKind.pointer};
 
   /// Whether a touch presses the region through this interaction; the
@@ -180,6 +181,11 @@ abstract base class Interaction({
   /// A page that a swipe down closes does while no scroll view under the
   /// finger can bring on more for it
   /// ([PointerDownInput.innerScrollDirections]).
+  ///
+  /// One that takes [InputKind.wheel] hears a scroll along [axis] before those
+  /// scroll views too, where it accepts it ([acceptsScroll]), and keeps it from
+  /// them: a picker's wheel turns by rows under a mouse's wheel, where its
+  /// scroll view would scroll by points.
   bool goesBeforeScrolls(Axis axis) => false;
 
   /// The axes along which the interaction follows a dragging finger from its

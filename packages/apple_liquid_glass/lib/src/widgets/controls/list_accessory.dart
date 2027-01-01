@@ -24,6 +24,7 @@ enum _AccessoryKind() {
   checkmark,
   detail,
   outlineDisclosure,
+  label,
   custom,
   delete,
   insert,
@@ -120,8 +121,29 @@ final class GlassListAccessory {
        confirm = null,
        child = null;
 
+  /// A text at the row's end, in the secondary color and the type of
+  /// [GlassListRow.detail]: the time of a message, a count.
+  ///
+  /// Unlike a detail, which goes under the row's texts when they do not fit
+  /// beside it, it stays at the end whatever those say, and they wrap or are
+  /// cut before it. It shows while the row edits too, unless [displayed] says
+  /// otherwise.
+  ///
+  /// UIKit: `UICellAccessory.label`. Measured on the iOS 27.2 simulator
+  /// (list-config-api passport, "Accessories in a cell").
+  const GlassListAccessory.label(
+    Widget this.child, {
+    this.displayed = GlassListAccessoryDisplay.always,
+    this.hidden = false,
+  }) : _kind = _AccessoryKind.label,
+       onPressed = null,
+       semanticLabel = null,
+       confirm = null,
+       statesController = null,
+       focusNode = null;
+
   /// The app's own [child] at the row's end, before the row's glyphs, on the
-  /// card's color: a label, a switch, a pop-up button.
+  /// card's color: a badge, a switch, a pop-up button.
   const GlassListAccessory.custom(
     Widget this.child, {
     this.displayed = GlassListAccessoryDisplay.whenNotEditing,
@@ -210,7 +232,8 @@ final class GlassListAccessory {
   /// answer of false keeps the row.
   final Future<bool> Function()? confirm;
 
-  /// The app's widget of a [GlassListAccessory.custom].
+  /// The text of a [GlassListAccessory.label] or the app's widget of a
+  /// [GlassListAccessory.custom].
   final Widget? child;
 
   /// Where the button this accessory shows writes its states, or null for its

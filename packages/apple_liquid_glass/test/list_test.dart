@@ -1435,61 +1435,47 @@ void main() {
       }
     });
 
-    const long = 'Bring the green boots and a coat, it rains there';
-
     for (final direction in TextDirection.values) {
-      testWidgets('that fits beside the title stays there whatever the '
-          'subtitle says, ${direction.name}', (tester) async {
-        Future<Rect> detailOver(Text subtitle) async {
+      testWidgets('stands beside a subtitle as long as that fits there on one '
+          'line, and under it from then on, ${direction.name}', (tester) async {
+        final ltr = direction == TextDirection.ltr;
+        Future<(Rect, Rect, Rect)> laid(Text subtitle) async {
           await tester.pumpWidget(
             section('Kit', '9:41', subtitle: subtitle, direction: direction),
           );
-          final card = tester.getRect(find.byType(GlassListRow));
-          final detail = tester.getRect(find.text('9:41'));
-          final text = tester.getRect(find.text(subtitle.data!));
-          expect(detail.center.dy, closeTo(card.center.dy, 0.01));
-          if (direction == TextDirection.ltr) {
-            expect(detail.right, card.right - 20);
-            expect(text.left, card.left + 20);
-            expect(text.right, lessThanOrEqualTo(detail.left - 8));
-          } else {
-            expect(detail.left, card.left + 20);
-            expect(text.right, card.right - 20);
-            expect(text.left, greaterThanOrEqualTo(detail.right + 8));
-          }
-          return detail;
+          return (
+            tester.getRect(find.byType(GlassListRow)),
+            tester.getRect(find.text(subtitle.data!)),
+            tester.getRect(find.text('9:41')),
+          );
         }
 
-        final short = await detailOver(const Text('Boots'));
-        final cut = await detailOver(
-          const Text(long, maxLines: 1, overflow: TextOverflow.ellipsis),
-        );
-        expect(cut, short);
-        final line = tester.getSize(find.text(long)).height;
-        final wrapped = await detailOver(const Text(long));
-        expect(wrapped.right, short.right);
-        expect(tester.getSize(find.text(long)).height, greaterThan(line));
+        final fits = 'x' * ((330 - 4 * 17 - 8) ~/ 15);
+        final (card, text, detail) = await laid(Text(fits));
+        expect(detail.center.dy, closeTo(card.center.dy, 0.01));
+        if (ltr) {
+          expect(detail.right, card.right - 20);
+          expect(text.right, lessThanOrEqualTo(detail.left - 8));
+        } else {
+          expect(detail.left, card.left + 20);
+          expect(text.left, greaterThanOrEqualTo(detail.right + 8));
+        }
+
+        for (final subtitle in [
+          Text('${fits}x'),
+          Text('$fits $fits'),
+          Text('$fits $fits', maxLines: 1, overflow: TextOverflow.ellipsis),
+        ]) {
+          final (card, text, detail) = await laid(subtitle);
+          expect(detail.top, text.bottom + 4);
+          if (ltr) {
+            expect(detail.left, card.left + 20);
+          } else {
+            expect(detail.right, card.right - 20);
+          }
+        }
       });
     }
-
-    testWidgets('goes under a subtitle that has less than half of the row '
-        'beside it', (tester) async {
-      const wide = 'A wide value';
-      await tester.pumpWidget(
-        section('Kit', wide, subtitle: const Text('Boots')),
-      );
-      final title = tester.getRect(find.text('Kit'));
-      final value = tester.getRect(find.text(wide));
-      expect(value.left, greaterThan(title.right));
-
-      await tester.pumpWidget(
-        section('Kit', wide, subtitle: const Text(long)),
-      );
-      final subtitle = tester.getRect(find.text(long));
-      final detail = tester.getRect(find.text(wide));
-      expect(detail.top, subtitle.bottom + 4);
-      expect(detail.left, subtitle.left);
-    });
 
     testWidgets('goes under the title at the accessibility text sizes, where '
         'it would fit beside it', (tester) async {
@@ -1500,6 +1486,106 @@ void main() {
       expect(title.width + 8 + detail.width, lessThan(card.width - 40));
       expect(detail.top, title.bottom + 4);
       expect(detail.left, title.left);
+    });
+  });
+
+  group('a label', () {
+    const long = 'Bring the green boots and a coat, it rains there';
+    Widget section({
+      TextDirection direction = TextDirection.ltr,
+      bool editing = false,
+      GlassListAccessoryDisplay? displayed,
+      Text subtitle = const Text(
+        long,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    }) => listHost(
+      Directionality(
+        textDirection: direction,
+        child: GlassListEditing(
+          editing: editing,
+          child: GlassListSection(
+            children: [
+              GlassListRow(
+                title: const Text('Kit'),
+                subtitle: subtitle,
+                accessories: [
+                  if (displayed == null)
+                    const GlassListAccessory.label(Text('9:41'))
+                  else
+                    GlassListAccessory.label(
+                      const Text('9:41'),
+                      displayed: displayed,
+                    ),
+                  const GlassListAccessory.disclosureIndicator(),
+                  GlassListAccessory.delete(onPressed: () {}),
+                ],
+                onPressed: () {},
+              ),
+              const GlassListRow(title: Text('Hat'), detail: Text('Wool')),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    for (final direction in TextDirection.values) {
+      testWidgets('stays at the trailing edge beside texts of any length, as a '
+          'detail looks, ${direction.name}', (tester) async {
+        final ltr = direction == TextDirection.ltr;
+        Rect? short;
+        for (final subtitle in const [
+          Text('Boots'),
+          Text(long, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(long),
+        ]) {
+          await tester.pumpWidget(
+            section(direction: direction, subtitle: subtitle),
+          );
+          final card = tester.getRect(find.byType(GlassListRow).first);
+          final label = tester.getRect(find.text('9:41'));
+          final text = tester.getRect(find.text(subtitle.data!));
+          short ??= label;
+          expect(label.size, short.size);
+          expect(label.left, short.left);
+          expect(label.center.dy, closeTo(card.center.dy, 0.01));
+          if (ltr) {
+            expect(text.left, card.left + 20);
+            expect(text.right, lessThanOrEqualTo(label.left - 8));
+          } else {
+            expect(text.right, card.right - 20);
+            expect(text.left, greaterThanOrEqualTo(label.right + 8));
+          }
+        }
+        TextStyle styleOf(String text) =>
+            tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
+        expect(styleOf('9:41'), styleOf('Wool'));
+      });
+    }
+
+    testWidgets('shows while the row edits, unless told otherwise', (
+      tester,
+    ) async {
+      await tester.pumpWidget(section(editing: true));
+      expect(find.text('9:41'), findsOneWidget);
+      await tester.pumpWidget(
+        section(
+          editing: true,
+          displayed: GlassListAccessoryDisplay.whenNotEditing,
+        ),
+      );
+      expect(find.text('9:41'), findsNothing);
+    });
+
+    testWidgets('reads with its row', (tester) async {
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(section());
+      expect(
+        tester.getSemantics(find.text('Kit')).label,
+        'Kit\n$long\n9:41',
+      );
+      semantics.dispose();
     });
   });
 

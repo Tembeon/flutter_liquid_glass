@@ -654,7 +654,10 @@ mixin GlassEditable<T extends StatefulWidget>
         if (cause == SelectionChangedCause.forcePress && !_caret.isHeld) {
           _caret.show();
         }
-        final shows = _showsHandles(cause, readOnly: readOnly);
+        final shows = _showsHandles(
+          _caret.isKeyboardDue ? SelectionChangedCause.longPress : cause,
+          readOnly: readOnly,
+        );
         if (shows != _handles) setState(() => _handles = shows);
       },
       onSelectionHandleTapped: _onHandleTapped,

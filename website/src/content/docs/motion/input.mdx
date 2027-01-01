@@ -94,7 +94,7 @@ finger decides. Neither side knows about the other. This is how the common pairs
 
 | Two that want the finger | Who gets it |
 | --- | --- |
-| A press in a scroll view | The scroll view, if the finger scrolls within 0.15 s of contact. The press never showed. After that the press lights up and holds the touch. |
+| A press in a scroll view | The scroll view, if the finger scrolls within 0.15 s of contact. The press never showed. After that the press lights up and holds the touch. A mouse that the scroll view doesn't follow presses at once. |
 | The thumb of a slider in a scroll view | The thumb, from contact, whichever way the finger goes. In a sheet too, once it has gone 10 points. |
 | A press with the `content` role in a scroll view | The same wait, but the scroll view can still take the finger later and the press is cancelled. |
 | A drag across the scroll direction | The drag, once the finger has gone 10 points along its axis. |
@@ -320,7 +320,8 @@ is turned away, and with the other alone no finger arrives at all. Each finger t
 
 A region with `InputKind.wheel` on a list keeps the wheel from the scroll views around it. Give back what
 isn't yours in `Interaction.acceptsScroll`: the calendar takes what scrolls sideways, and the page around it
-still scrolls up and down.
+still scrolls up and down. A scroll view inside the region hears the wheel first, unless
+`Interaction.goesBeforeScrolls` is true for its axis: a picker turns its rows that way.
 
 Each input is a value with a `time` in seconds and a source, an `InputSource`. Leave a `default` in
 your switch, since kinds may be added.

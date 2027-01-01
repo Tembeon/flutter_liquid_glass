@@ -2334,6 +2334,11 @@ final class GlassListAccessory
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
+  const GlassListAccessory.label(
+    Widget child, {
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
   const GlassListAccessory.multiselect({bool hidden = ...})
   const GlassListAccessory.outlineDisclosure({
     void Function()? onPressed,
@@ -2412,6 +2417,7 @@ enum GlassListLayout
   insetGrouped,
   grouped,
   plain,
+  sidebar,
 class GlassListRow extends StatefulWidget
   const GlassListRow({
     Widget? title,
@@ -2532,7 +2538,7 @@ class GlassListSection extends StatelessWidget
     GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
-    bool showsSeparators = ...,
+    bool? showsSeparators,
     GlassListLayout layout = ...,
     GlassListStyle? style,
     Key? key,
@@ -2547,7 +2553,7 @@ class GlassListSection extends StatelessWidget
   final void Function(int, int)? onReorderItem
   final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
-  final bool showsSeparators
+  final bool? showsSeparators
   final GlassListStyle? style
   static GlassListStyle styleFrom({
     Color? backgroundColor,
@@ -4865,7 +4871,7 @@ class GlassSliverListSection extends StatelessWidget
     GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
-    bool showsSeparators = ...,
+    bool? showsSeparators,
     GlassListLayout layout = ...,
     GlassListStyle? style,
     Key? key,
@@ -4880,7 +4886,7 @@ class GlassSliverListSection extends StatelessWidget
   final void Function(int, int)? onReorderItem
   final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
-  final bool showsSeparators
+  final bool? showsSeparators
   final GlassListStyle? style
   overrides: build, debugFillProperties
 class GlassSliverRefreshControl extends StatelessWidget
@@ -11273,8 +11279,10 @@ final class GlassIslandMomentum
     double presenceVelocity = ...,
     RectVelocity velocity = ...,
     double denseFrom = ...,
+    Color? neighbourTint,
   })
   final double denseFrom
+  final Color? neighbourTint
   final double presence
   final double presenceVelocity
   GlassIslandMomentum under(double opacity)
@@ -11286,6 +11294,7 @@ final class GlassIslandMotion extends Motion
     Color? tint,
     double presence, {
     required bool materializing,
+    Color? from,
   })
   GlassFrame get bodyContent
   bool comeBack(
@@ -12258,6 +12267,7 @@ final class ScrollIndicatorMotion extends Motion
     TextDirection textDirection = ...,
   })
   void setExpanded(double t, {required bool expanded, bool animated = ...})
+  void setPointed(double t, {required bool pointed})
   void show(double t, {bool animated = ...})
   double get thickness
   static Rect? thumbRect({
@@ -12925,8 +12935,7 @@ final class TabSidebarMotion extends Motion
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
   Rect bodyAt(double t)
-  void carry(double t, Offset by)
-  void close(double t)
+  void close(double t, {Rect? caret})
   bool get isOpen
   bool isShownAt(double t)
   static const double leftMargin

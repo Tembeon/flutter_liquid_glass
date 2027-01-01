@@ -85,11 +85,16 @@ final class const GlassScrollIndicatorStyle({
 /// once. Anywhere else a touch reaches the scroll view as if no indicator were
 /// there.
 ///
+/// A mouse that points at the edge the indicator runs along shows it, wide, for
+/// as long as it stays, and drags it at once; the content stays where it is let
+/// go.
+///
 /// Measured on the iOS 27.2 simulator (scroll API passport, "Scroll
 /// indicators"); measured (scroll indicator passport). NEAR: the speed the
 /// content goes on at, measured at one speed of the finger: 1128 points a
 /// second let the content go at 5190. NEAR: an indicator whose finger stops in
-/// the middle of a scrub shows until it lifts, not measured.
+/// the middle of a scrub shows until it lifts, not measured, as is all a mouse
+/// does.
 ///
 /// See also:
 ///
@@ -199,6 +204,7 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
   ScrollPosition? _scrubs;
   double _ratio = 0;
   double _travel = 0;
+  bool _byMouse = false;
 
   @override
   void initState() {
@@ -230,12 +236,22 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
         DragInteraction(
           axis: axis,
           slop: 0,
-          onStart: _scrubStarted,
+          onStart: _fingerStarted,
           onUpdate: _scrubbed,
           onEnd: _scrubEnded,
           onCancel: _scrubCancelled,
         ),
       ),
+    ),
+    _Point(
+      axis: axis,
+      trackHolds: (position) => _box?.trackHolds(position) ?? false,
+      thumbHolds: (position) => _box?.thumbHolds(position) ?? false,
+      onPointed: _pointed,
+      onStart: (details) => _scrubStarted(details, byMouse: true),
+      onUpdate: _scrubbed,
+      onEnd: _scrubEnded,
+      onCancel: _scrubCancelled,
     ),
   ];
 
@@ -250,13 +266,24 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
 
   void _let(double t) => _motion.setExpanded(t, expanded: false);
 
-  void _scrubStarted(DragInteractionDetails details) {
-    final box = _box;
-    final position = box?.position;
-    if (box == null || position == null) return;
+  void _pointed(double t, {required bool pointed}) {
+    _motion.setPointed(t, pointed: pointed);
+    final scrolls = _box?.position?.isScrollingNotifier.value ?? false;
+    if (!pointed && !scrolls) _motion.hide(t);
+  }
+
+  void _fingerStarted(DragInteractionDetails details) {
     _motion
       ..show(details.time, animated: false)
       ..setExpanded(details.time, expanded: false);
+    _scrubStarted(details, byMouse: false);
+  }
+
+  void _scrubStarted(DragInteractionDetails details, {required bool byMouse}) {
+    final box = _box;
+    final position = box?.position;
+    if (box == null || position == null) return;
+    _byMouse = byMouse;
     _ratio = box.scrubRatio;
     _travel = 0;
     _scrubs = position;
@@ -266,11 +293,18 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
 
   void _scrubbed(DragInteractionDetails details) {
     final drag = _drag;
-    if (drag == null) return;
-    final along = _along(details.translation);
-    final moved = (along - _travel) * _ratio;
-    _travel = along;
+    final position = _scrubs;
+    if (drag == null || position == null) return;
+    var moved = (_along(details.translation) - _travel) * _ratio;
+    if (_byMouse) {
+      final reversed = axisDirectionIsReversed(position.axisDirection);
+      final (before, after) = reversed
+          ? (position.extentAfter, position.extentBefore)
+          : (position.extentBefore, position.extentAfter);
+      moved = moved.clamp(-before, after);
+    }
     if (moved == 0) return;
+    _travel += moved / _ratio;
     drag.update(
       DragUpdateDetails(
         globalPosition: Offset.zero,
@@ -280,9 +314,10 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
     );
   }
 
-  // The content keeps the speed it had under the finger.
+  // The content keeps the speed it had under the finger, and none under a
+  // mouse, as under any scrollbar.
   void _scrubEnded(DragInteractionDetails details) {
-    final velocity = details.heldStill
+    final velocity = _byMouse || details.heldStill
         ? 0.0
         : -_along(details.velocity) * _ratio;
     _drag?.end(
@@ -352,7 +387,9 @@ final class _Grab(
 
   @override
   bool accepts(PointerDownInput down) =>
-      super.accepts(down) && _grabbable(down.position);
+      super.accepts(down) &&
+      down.kind != PointerDeviceKind.mouse &&
+      _grabbable(down.position);
 
   // From the touch on the indicator until the hold grabs it or fails.
   bool _undecided = false;
@@ -378,6 +415,56 @@ final class _Grab(
   InteractionUpdate _decided(InteractionUpdate update) {
     if (update.claims || update.fails) _undecided = false;
     return update;
+  }
+}
+
+/// A mouse on the indicator: it points at it and drags it from the first move
+/// on, where a finger holds it first.
+final class _Point({
+  required super.axis,
+
+  /// Whether the indicator runs along the edge a mouse at a position is at.
+  required final bool Function(Offset position) trackHolds,
+
+  /// Whether a mouse at a position is on the indicator.
+  required final bool Function(Offset position) thumbHolds,
+  required final void Function(double t, {required bool pointed}) onPointed,
+  required super.onStart,
+  required super.onUpdate,
+  required super.onEnd,
+  required super.onCancel,
+}) extends DragInteraction {
+  this : super(slop: 0, contendsWithControls: true, trackpadPans: false);
+
+  bool _over = false;
+  bool _points = false;
+
+  // The press is the indicator's, whatever the mouse would do with what lies
+  // under it, text it selects included.
+  @override
+  Set<Axis> get dragAxes => const {};
+
+  @override
+  bool accepts(PointerDownInput down) =>
+      super.accepts(down) &&
+      down.kind == PointerDeviceKind.mouse &&
+      thumbHolds(down.position);
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    final update = super.handle(input);
+    if (input case PointerHoverInput(:final position, :final inside)) {
+      _over = inside && trackHolds(position);
+    }
+    // A mouse that holds the indicator may leave it, and the scroll view.
+    final points = _over || dragged;
+    if (points != _points) {
+      _points = points;
+      onPointed(input.time, pointed: points);
+    }
+    return input is PointerDownInput && accepts(input)
+        ? const InteractionUpdate(verdict: .recognized)
+        : update;
   }
 }
 
@@ -667,10 +754,14 @@ class RenderGlassScrollIndicator({
     final value = _flashTrigger?.value;
     if (value == _flashed) return;
     _flashed = value;
-    // The scroll view builds after the indicator, and nothing tells of its
-    // position until it scrolls.
-    if (!identical(_positionOf(_controller), _position)) _hear();
+    _findPosition();
     if (_overflows) _motion.flash(_motion.clock.now);
+  }
+
+  // The scroll view builds after the indicator, and nothing tells of its
+  // position until it scrolls.
+  void _findPosition() {
+    if (!identical(_positionOf(_controller), _position)) _hear();
   }
 
   /// The indicator's rectangle now, or null while it has none: no position,
@@ -723,6 +814,42 @@ class RenderGlassScrollIndicator({
           rect.right + ScrollIndicatorMotion.hitHorizontalOutset,
           rect.bottom + ScrollIndicatorMotion.hitVerticalOutset,
         ).contains(point);
+  }
+
+  /// Whether [point] lies at the edge the indicator runs along, no farther in
+  /// than the indicator reaches under a finger and its margin again, while a
+  /// drag scrolls the content.
+  bool trackHolds(Offset point) {
+    _findPosition();
+    final position = _position;
+    if (position == null ||
+        thumb == null ||
+        !size.contains(point) ||
+        !position.physics.shouldAcceptUserOffset(position)) {
+      return false;
+    }
+    final depth = _held + 2 * ScrollIndicatorMotion.margin;
+    return switch (_axis) {
+      Axis.vertical when _textDirection == TextDirection.rtl =>
+        point.dx <= depth,
+      Axis.vertical => point.dx >= size.width - depth,
+      Axis.horizontal => point.dy >= size.height - depth,
+    };
+  }
+
+  /// Whether a mouse at [point] is on the indicator: across it anywhere on the
+  /// track ([trackHolds]), and along it as far past its ends as a finger
+  /// ([grabbableAt]).
+  bool thumbHolds(Offset point) {
+    final rect = thumb;
+    if (rect == null || !trackHolds(point)) return false;
+    const outset = ScrollIndicatorMotion.hitVerticalOutset;
+    return switch (_axis) {
+      Axis.vertical =>
+        point.dy >= rect.top - outset && point.dy <= rect.bottom + outset,
+      Axis.horizontal =>
+        point.dx >= rect.left - outset && point.dx <= rect.right + outset,
+    };
   }
 
   @override

@@ -42,16 +42,16 @@ Windows and Linux, and in flat glass on the web.
   it cannot. If you put a `LiquidGlassTheme` with `LiquidGlassFallback.always`
   over glass of the renderer's own, add `standIn: LiquidGlassStandIn.fake` to
   keep it blurred.
-- A glass island that only moves slides to its place without overshoot, as on
-  iOS, and so does what `withGlassContainerAnimation` takes along. In a
-  container with a `GlassContainerVariant` of your own it moves on the variant's
-  `spring` as before, or on its `moveSpring`.
 - A page that slides or zooms in a window whose corners nobody tells, as a
   desktop's and Android's before 12, leaves its place square and rounds as it
   goes, where it had an iPhone's corners from the first frame, and is cut to
   plain arcs: the continuous corners are iOS's. If you know your window's, give
   them to `GlassEnvironmentOverride.windowCornerRadius`, and a page has those
   all the way.
+- A glass island that only moves slides to its place without overshoot, as on
+  iOS, and so does what `withGlassContainerAnimation` takes along. In a
+  container with a `GlassContainerVariant` of your own it moves on the variant's
+  `spring` as before, or on its `moveSpring`.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.
@@ -99,8 +99,15 @@ Windows and Linux, and in flat glass on the web.
   `GlassScrollEdgeBand`, `GlassScrollEdgeMasked`, `RenderGlassScrollEdge`,
   `RenderGlassScrollEdgeMasked` and `LiquidGlassLensContent`. `dart fix` renames
   them.
+- The content of a popover stands on its glass, as on iOS: the cards of a list
+  let the glass through, and a page in a popover has no background. To keep both
+  solid, put a `GlassMaterialScope.opaque` around the content.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
+- The `detail` of a `GlassListRow` goes under the texts as soon as the subtitle
+  does not fit beside it on one line, as on iOS, where a long subtitle used to
+  wrap or be cut there. For a text that stays at the side, the time of a message
+  for one, use the new `GlassListAccessory.label`.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
@@ -114,6 +121,12 @@ Windows and Linux, and in flat glass on the web.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
+- A mouse drags the wheels of every picker, the pages of a `GlassPageView` and
+  the scroll indicator, which shows as the mouse points at it, and a notch of
+  its wheel turns a picker by one row. An app that put a mouse into
+  `ScrollBehavior.dragDevices` for their sake can take it out. In a scroll view
+  that a mouse does not drag, a press of it answers at once:
+  `PointerDownInput.scrollAxes` is empty there.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffRegion` hands the finger back.
@@ -248,6 +261,9 @@ Windows and Linux, and in flat glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `showsSeparators` of a `GlassListSection` and a `GlassSliverListSection` is a
+  `bool?`, null by default: its layout says then. Code that only sets it stays as
+  it is.
 - `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
   than its spacing, as the other renderers do, where it kept them apart. Give
   islands that should rest as separate pieces more room than the spacing.
@@ -499,6 +515,8 @@ Windows and Linux, and in flat glass on the web.
   `rect` of that part, clear of the bars over it, in a list that grows from the
   bottom too.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
+- `GlassListAccessory.label` is a text at a row's trailing end that looks like
+  its detail and stays there whatever the title and the subtitle say.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
@@ -738,6 +756,10 @@ Windows and Linux, and in flat glass on the web.
   `MotionDragScope.tellMoved` says so of a thing moved with none, as Move up and
   Move down of a reorder grip do; `MotionDragScope.takesFocus` leaves the keys to
   a list that has its own.
+- `GlassListLayout.sidebar` is a list with the look of a sidebar, for a column
+  beside an app's content: rows on the page with no card and no lines, and a
+  selected one on a gray capsule. It has all that the other layouts have:
+  sections, swipes, menus, a selection, editing and drags.
 - `GlassLocalizations.yearComesFirst` and `dayPeriodComesFirst` put the wheel of
   the years before the months and that of AM and PM before the hours, for a
   language that says them so; the English order stays the default.

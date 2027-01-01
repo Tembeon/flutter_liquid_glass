@@ -70,9 +70,11 @@ class const _Plants({
         ),
         textDirection: direction,
         home: GlassPageScaffold(
-          backgroundColor: layout == GlassListLayout.plain
-              ? GlassColors.systemBackground
-              : GlassColors.systemGroupedBackground,
+          backgroundColor: switch (layout) {
+            GlassListLayout.plain => GlassColors.systemBackground,
+            GlassListLayout.sidebar => GlassColors.secondarySystemBackground,
+            _ => GlassColors.systemGroupedBackground,
+          },
           child: Center(
             child: onGlass
                 ? GlassMaterialScope(
@@ -146,6 +148,8 @@ void main() {
     (GlassListLayout.grouped, Brightness.light, 0xFFFFFF),
     (GlassListLayout.plain, Brightness.light, 0xFFFFFF),
     (GlassListLayout.plain, Brightness.dark, 0x1C1C1E),
+    (GlassListLayout.sidebar, Brightness.light, 0xF2F2F7),
+    (GlassListLayout.sidebar, Brightness.dark, 0x1C1C1E),
   ]) {
     for (final each in [false, true]) {
       for (final direction in TextDirection.values) {
@@ -360,6 +364,10 @@ void main() {
     (
       'as wide as the page',
       const _Plants(layout: GlassListLayout.plain),
+    ),
+    (
+      'of a sidebar',
+      const _Plants(layout: GlassListLayout.sidebar),
     ),
     ('one can see through', const _Plants(card: Color(0x80FF0000))),
     ('whose rows come and go', const _Plants(hasIds: true)),
