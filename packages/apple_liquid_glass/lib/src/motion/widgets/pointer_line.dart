@@ -687,7 +687,9 @@ abstract class PointerLine<P extends InputTarget>() {
       globalPosition: globalPosition,
       kind: kind,
       buttons: buttons,
-      scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+      scrollAxes: origin is _Captured
+          ? const {}
+          : _scrollAxesAround(context, kind),
       innerScrollAxes: () => {
         for (final scroll in scrolls) scroll.position.axis,
       },
@@ -1161,11 +1163,16 @@ final class _ArenaMember(
   void rejectGesture(int pointer) => onRejected(pointer);
 }
 
-/// The axes of the scroll views around [context].
-Set<Axis> _scrollAxesAround(BuildContext context) {
+/// The axes of the scroll views around [context] that a [kind] of pointer
+/// drags.
+Set<Axis> _scrollAxesAround(BuildContext context, PointerDeviceKind kind) {
   final axes = <Axis>{};
   context.visitAncestorElements((element) {
-    if (element case StatefulElement(state: final ScrollableState state)) {
+    if (element
+        case StatefulElement(
+          state: final ScrollableState state,
+        )
+        when _draggedBy(state, kind)) {
       axes.add(state.position.axis);
     }
     return true;
@@ -1214,10 +1221,12 @@ Iterable<AxisDirection> _scrolledBy(
 // As the scroll view itself decides whether its gesture detector drags.
 bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
   final position = scrollable.position;
-  if (!position.hasContentDimensions ||
-      !position.physics.shouldAcceptUserOffset(position)) {
-    return false;
-  }
+  return position.hasContentDimensions &&
+      position.physics.shouldAcceptUserOffset(position) &&
+      _draggedBy(scrollable, kind);
+}
+
+bool _draggedBy(ScrollableState scrollable, PointerDeviceKind kind) {
   final behavior =
       scrollable.widget.scrollBehavior ??
       ScrollConfiguration.of(scrollable.context);

@@ -1269,6 +1269,46 @@ void main() {
       expect(heard.times, [100, 100, 200, 200]);
     });
 
+    testWidgets('a mouse presses a row of a list at once, as it drags no list, '
+        'unless the app has it drag them; a finger waits', (tester) async {
+      for (final (kind, dragDevices, waits) in const [
+        (PointerDeviceKind.touch, <PointerDeviceKind>{.touch}, true),
+        (PointerDeviceKind.mouse, <PointerDeviceKind>{.touch}, false),
+        (PointerDeviceKind.mouse, <PointerDeviceKind>{.touch, .mouse}, true),
+      ]) {
+        final states = WidgetStatesController();
+        addTearDown(states.dispose);
+        await tester.pumpWidget(
+          ScrollConfiguration(
+            key: UniqueKey(),
+            behavior: const ScrollBehavior().copyWith(dragDevices: dragDevices),
+            child: _list(
+              InputRegion(
+                statesController: states,
+                interactions: [
+                  PressInteraction(role: InteractionRole.content),
+                ],
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        final press = await tester.startGesture(
+          tester.getCenter(find.byType(InputRegion)),
+          kind: kind,
+        );
+        expect(
+          states.value.contains(WidgetState.pressed),
+          !waits,
+          reason: '$kind $dragDevices',
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(states.value, contains(WidgetState.pressed));
+        await press.up();
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('the wheel reaches an interaction that takes it, and scrolls '
         'the list otherwise', (tester) async {
       final wheel = _WheelHeard();
