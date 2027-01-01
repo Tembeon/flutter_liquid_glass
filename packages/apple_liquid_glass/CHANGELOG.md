@@ -42,6 +42,10 @@ Windows and Linux, and in flat glass on the web.
   it cannot. If you put a `LiquidGlassTheme` with `LiquidGlassFallback.always`
   over glass of the renderer's own, add `standIn: LiquidGlassStandIn.fake` to
   keep it blurred.
+- A glass island that only moves slides to its place without overshoot, as on
+  iOS, and so does what `withGlassContainerAnimation` takes along. In a
+  container with a `GlassContainerVariant` of your own it moves on the variant's
+  `spring` as before, or on its `moveSpring`.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.
@@ -124,6 +128,10 @@ Windows and Linux, and in flat glass on the web.
   takes, no longer whether it takes it: the content scrolls by the rest. For
   true return `delta`, for false 0, and a part where the content comes to its
   start, or the container to its end, within the move.
+- On the cover display of iPhone Duo held sideways a sheet stands 8 points in
+  from the sides, as it does upright, and rests at its small detents too; it
+  covered the window. `GlassSheetDetent.medium` is inactive there: give a sheet
+  that has no other detent than it room for its full height.
 - `TapInteraction.onTap` hears where the tap was beside its time, as
   `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
   `ActivateInput` has a `position` too, which a test that makes one has to give.

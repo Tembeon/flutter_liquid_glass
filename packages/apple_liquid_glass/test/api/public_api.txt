@@ -1538,6 +1538,7 @@ final class GlassContainerSlot
 final class GlassContainerVariant
   const GlassContainerVariant({
     required Spring spring,
+    Spring? moveSpring,
     double minHold = ...,
     double maxHold = ...,
     double holdFactor = ...,
@@ -1551,6 +1552,7 @@ final class GlassContainerVariant
   MatchPolicy get matchPolicy
   final double maxHold
   final double minHold
+  final Spring? moveSpring
   final GlassPartnerMotionStyle partner
   static const GlassContainerVariant search
   final Spring spring
@@ -12444,7 +12446,11 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
-  static Rect insetFrame(Size size, EdgeInsets padding)
+  static Rect insetFrame(
+    Size size,
+    EdgeInsets padding, {
+    bool compactHeight = ...,
+  })
   static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
