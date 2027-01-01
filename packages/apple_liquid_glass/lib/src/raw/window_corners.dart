@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/src/motion_laws/window_corner.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/painting.dart'
+    show LiquidRoundedSuperellipse;
 
 /// The corners of the display around [context], which a page away from its
 /// place and an indicator beside its edge round themselves by: an iPhone's
@@ -100,15 +102,20 @@ final class const WindowCorners._({
     );
   }
 
-  /// The corners of a page that another covers as it slides in: an iPhone's own,
-  /// and none elsewhere, as the only thing to see of them beside the card above
-  /// would be what shows through behind the page.
+  /// The corners of a page that another covers as it slides in: an iPhone's
+  /// own, and none elsewhere, as all to see of them beside the card above would
+  /// be what shows through behind the page.
   BorderRadius get covered => _isIPhone ? card : BorderRadius.zero;
 
   /// Fills [rect] with corners of [radii] on [canvas].
   void fill(Canvas canvas, Rect rect, BorderRadius radii, Paint paint) =>
       _isContinuous
-      ? canvas.drawRSuperellipse(radii.toRSuperellipse(rect), paint)
+      ? LiquidRoundedSuperellipse.only(
+          topLeft: radii.topLeft.x,
+          topRight: radii.topRight.x,
+          bottomLeft: radii.bottomLeft.x,
+          bottomRight: radii.bottomRight.x,
+        ).paintInterior(canvas, rect, paint)
       : canvas.drawRRect(radii.toRRect(rect), paint);
 
   @override
@@ -148,7 +155,13 @@ final class WindowCornersClip() {
         needsCompositing,
         offset,
         box,
-        radii.toRSuperellipse(box),
+        RSuperellipse.fromRectAndCorners(
+          box,
+          topLeft: radii.topLeft,
+          topRight: radii.topRight,
+          bottomLeft: radii.bottomLeft,
+          bottomRight: radii.bottomRight,
+        ),
         painter,
         oldLayer: _continuous.layer,
       );

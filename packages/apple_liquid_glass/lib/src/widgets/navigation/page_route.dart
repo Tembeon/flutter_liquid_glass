@@ -59,7 +59,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// 0.3, leaving its start at 8.77 widths a second; the page below moves aside
 /// by the width less 0.7 of it and dims under black at 10 percent, both with
 /// the page's progress; while they move, both pages are cards with the
-/// display's corners and the top one casts iOS's light shadow. A finger that
+/// display's corners and the top one casts iOS's light shadow. In a window
+/// whose corners are not known, as a desktop's, the card leaves its place
+/// square and rounds as it goes, and the page below stays square
+/// ([GlassEnvironment.windowCornerRadius] tells them). A finger that
 /// drags the page toward the trailing side pops it as UIKit's interactive pop
 /// does, from the leading edge (10 percent of the portrait width, 9 on phones
 /// 390 points wide or less) after 15 points, or from anywhere else after 30

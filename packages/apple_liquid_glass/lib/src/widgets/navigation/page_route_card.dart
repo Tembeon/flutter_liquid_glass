@@ -1,8 +1,8 @@
 part of 'page_route.dart';
 
-/// A page in a slide, as a card with the display's corners, moved by its
-/// progress, with a light shadow while it moves. Under a cross-fade it fades
-/// instead.
+/// A page in a slide, as a card with the corners of [WindowCorners], moved by
+/// its progress, with a light shadow while it moves. Under a cross-fade it
+/// fades instead.
 class const _Card({
   required final ValueListenable<double> presence,
   required final ValueListenable<PageFadeOpacity?> fade,
@@ -715,18 +715,27 @@ class _RenderCorners(
   // The corners it is cut to, or null while the page is as at rest.
   BorderRadius? _cut;
 
+  // What a layout of the page may not read of its parents.
+  Size _laidOut = Size.zero;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _laidOut = size;
+  }
+
   void _hear() => motionFollow.hear([(_pose, _posed)]);
 
   void _posed() {
-    if (!hasSize || _radii != _cut) markNeedsPaint();
+    if (_radii != _cut) markNeedsPaint();
   }
 
   BorderRadius? get _radii {
     if (_pose.value.isIdentity) return null;
     final moved = Matrix4.identity();
     parent!.applyPaintTransform(this, moved);
-    return _corners.at(size, (corner) {
-      final at = corner.alongSize(size);
+    return _corners.at(_laidOut, (corner) {
+      final at = corner.alongSize(_laidOut);
       return (MatrixUtils.transformPoint(moved, at) - at).distance;
     });
   }
