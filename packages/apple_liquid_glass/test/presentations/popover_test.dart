@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import '../motion_laws/support/trace.dart';
-import 'support.dart' show screenWindow;
+import 'support.dart' show screenWindow, sheetContent, sheetRect;
 
 const _source = Key('source');
 
@@ -45,6 +45,9 @@ Widget _app({
     ),
   ),
 );
+
+Widget _hi(BuildContext context) =>
+    const SizedBox(width: 200, height: 100, child: Text('Hi'));
 
 // The content's box: the second child of the popover core's render object,
 // which clips it to the popover's body.
@@ -235,6 +238,7 @@ void main() {
             showGlassPopover<void>(
               context: context,
               anchor: GlassAnchor.context(context),
+              adaptation: GlassPopoverAdaptation.none,
               style: GlassPopoverStyle(margin: margin),
               builder: (context) => LayoutBuilder(
                 builder: (context, constraints) {
@@ -691,51 +695,82 @@ void main() {
       expect(tester.getSize(find.text('Hi')).width, 200);
     });
 
-    testWidgets('presents a sheet where the window is compact across and '
-        'a popover where it is regular, whatever the size of the screen', (
-      tester,
-    ) async {
-      Future<bool> adapts({
-        required Size screen,
-        GlassSizeClass? across,
-      }) async {
-        screenWindow(screen).apply(tester);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(
-          GlassEnvironmentOverride(
-            horizontalSizeClass: across,
-            child: _app(
-              at: Alignment.topCenter,
-              onPresent: (context) => unawaited(
-                showGlassPopover<void>(
-                  context: context,
-                  anchor: GlassAnchor.context(context),
-                  builder: (context) => const SizedBox(
-                    width: 200,
-                    height: 100,
-                    child: Text('Hi'),
-                  ),
-                ),
+    Future<void> show(
+      WidgetTester tester, {
+      GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
+      GlassSizeClass? across,
+      WidgetBuilder builder = _hi,
+    }) async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        GlassEnvironmentOverride(
+          horizontalSizeClass: across,
+          child: _app(
+            at: Alignment.topCenter,
+            onPresent: (context) => unawaited(
+              showGlassPopover<void>(
+                context: context,
+                anchor: GlassAnchor.context(context),
+                adaptation: adaptation,
+                builder: builder,
               ),
             ),
           ),
-        );
-        await tester.tap(find.byKey(_source));
-        await tester.settleMotion();
-        return GlassSheet.maybeOf(tester.element(find.text('Hi'))) != null;
-      }
-
-      // A narrow window on a tablet, as an iPad's in Split View.
-      expect(
-        await adapts(
-          screen: const Size(1024, 1366),
-          across: GlassSizeClass.compact,
         ),
-        isTrue,
       );
-      // A phone regular across in landscape, as the Pro Max is.
-      expect(await adapts(screen: const Size(956, 440)), isFalse);
-      expect(await adapts(screen: const Size(402, 874)), isTrue);
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+    }
+
+    bool isSheet(WidgetTester tester) =>
+        GlassSheet.maybeOf(tester.element(find.text('Hi'))) != null;
+
+    testWidgets('presents a sheet where the window is compact across or in '
+        'height and a popover where it is neither, whatever the size of the '
+        'screen', (tester) async {
+      // A narrow window on a tablet, as an iPad's in Split View.
+      GlassTestWindows.iPadFull.apply(tester);
+      await show(tester, across: GlassSizeClass.compact);
+      expect(isSheet(tester), isTrue);
+      await show(tester);
+      expect(isSheet(tester), isFalse);
+      for (final window in [
+        GlassTestWindows.iPhone,
+        GlassTestWindows.iPhoneLandscape,
+        GlassTestWindows.iPhoneProMaxLandscape,
+      ]) {
+        window.apply(tester);
+        await show(tester);
+        expect(isSheet(tester), isTrue, reason: '$window');
+        await show(tester, adaptation: GlassPopoverAdaptation.none);
+        expect(isSheet(tester), isFalse, reason: '$window');
+      }
+    });
+
+    testWidgets('on a large phone on its side presents a sheet over the whole '
+        'window, which is as any other once the phone is upright', (
+      tester,
+    ) async {
+      const sideways = GlassTestWindows.iPhoneProMaxLandscape;
+      sideways.apply(tester);
+      await show(tester, builder: sheetContent);
+      final whole = Offset.zero & sideways.size;
+      expect(sheetRect(tester), rectMoreOrLessEquals(whole));
+
+      const GlassTestWindow(
+        'upright',
+        size: Size(440, 956),
+        padding: EdgeInsets.only(top: 62, bottom: 34),
+      ).apply(tester);
+      await tester.settleMotion();
+      expect(
+        sheetRect(tester),
+        rectMoreOrLessEquals(const Rect.fromLTRB(0, 62, 440, 956)),
+      );
+
+      sideways.apply(tester);
+      await tester.settleMotion();
+      expect(sheetRect(tester), rectMoreOrLessEquals(whole));
     });
 
     testWidgets('with isDismissible false a tap outside leaves it up and '

@@ -45,6 +45,12 @@ Windows and Linux, and in flat glass on the web.
 - Under Reduce Motion a sheet with a `source` fades in and out where it stands,
   as on iOS, where it slid, and a finger that drags it down shrinks it into its
   source as without the setting.
+- A popover on a large phone held sideways is a sheet over the whole window, as
+  on iOS. To keep the popover there, pass
+  `GlassPopoverAdaptation(compactHeight: GlassPopoverAdaptsTo.popover)`. For a
+  popover on every screen pass `GlassPopoverAdaptation.none`:
+  `compactWidth: GlassPopoverAdaptsTo.popover` alone leaves the sheet on a phone
+  held sideways.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts

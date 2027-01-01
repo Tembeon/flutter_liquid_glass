@@ -81,7 +81,7 @@ The popover goes on the app's outermost navigator. Its glass comes from a `Glass
 
 ## Decide what a phone shows
 
-A popover has little room on an upright phone, so there the same call opens a full-height sheet. Pass
+A popover has little room on a phone, so there the same call opens a full-height sheet. Pass
 `GlassPopoverAdaptation.none` for a popover on every screen. This is one button in a wide window:
 
 *Recording: In a wide window a tap on a bookmark button at the top right opens a glass popover under it with a list of bookmarks. A tap on one closes it.*
@@ -113,16 +113,15 @@ A drag down closes it, but almost none of the page is left to tap, so give the c
 The sheet always holds the page back, whatever `modal` says.
 
 `GlassPopoverAdaptation` decides for each compact direction. By default a window that is compact
-across gets the sheet, and one that is only compact in height, a large phone held sideways, keeps the
-popover. This turns both around:
+across gets the sheet, and so does one that is only compact in height, a large phone held sideways, where
+the sheet covers the whole window. This keeps the popover there:
 
 ```dart
 showGlassPopover<void>(
   context: button,
   anchor: GlassAnchor.context(button),
   adaptation: const GlassPopoverAdaptation(
-    compactWidth: GlassPopoverAdaptsTo.popover,
-    compactHeight: GlassPopoverAdaptsTo.sheet,
+    compactHeight: GlassPopoverAdaptsTo.popover,
   ),
   builder: (context) => const Bookmarks(),
 )
@@ -463,7 +462,7 @@ Parameters of `showGlassPopover`:
 - `context`: `BuildContext`, required. The size class is the one at `context`, the presenter's, as UIKit adapts a popover by its presenter's traits: shown from a split view's column narrower than `GlassEnvironment.regularWidthFrom`, or from a form sheet, whose content is compact across, the popover adapts too.
 - `builder`: `WidgetBuilder`, required. Shows `builder`'s content in an iOS 27 popover next to its source and completes with the result it is closed with.
 - `anchor`: `GlassAnchor`, required. It points at `anchor` and follows it in the frame it moves, as the anchor's widget reflows or slides with a page; an anchor whose widget leaves keeps the popover where it pointed.
-- `adaptation`: `GlassPopoverAdaptation`, by default `const GlassPopoverAdaptation()`. Where the window is compact, `adaptation` decides per axis what the popover presents as (`GlassPopoverAdaptation`): by default a sheet at its large detent where the window is compact across (`GlassEnvironment.horizontalSizeClass`: a phone in portrait, a narrow window on a tablet), as UIKit adapts one in a horizontally compact environment, and the popover where it is compact only in height (the Plus and Pro Max in landscape).
+- `adaptation`: `GlassPopoverAdaptation`, by default `const GlassPopoverAdaptation()`. Where the window is compact, `adaptation` decides per axis what the popover presents as (`GlassPopoverAdaptation`): by default a sheet at its large detent where the window is compact across (`GlassEnvironment.horizontalSizeClass`: a phone in portrait, a narrow window on a tablet) or in height (a phone in landscape, where the sheet covers the whole window), as UIKit adapts one.
 - `permittedArrowDirections`: `Set<GlassPopoverArrowDirection>`, by default `GlassPopoverArrowDirection.any`. `permittedArrowDirections` limits it to the sides whose arrow points one of these ways.
 - `canOverlapAnchor`: `bool`, by default `false`. It goes to the side that keeps most of it, and where that is too small is squeezed into the room beside or below the source, or with `canOverlapAnchor` keeps its size and covers the source (UIKit `canOverlapSourceViewRect`, false by default.
 - `style`: `GlassPopoverStyle?`. `style` sets the text of the content, the tint of the glass and the margin over the theme's, and takes a builder for another background (`GlassPopoverStyle`).
