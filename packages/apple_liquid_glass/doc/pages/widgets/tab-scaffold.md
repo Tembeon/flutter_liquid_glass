@@ -198,8 +198,9 @@ policies are ready to use, `GlassTabLayoutPolicy.automatic` and `GlassTabLayoutP
 
 The two also treat the sidebar differently:
 
-- Under `GlassTabLayoutPolicy.automatic` it hides behind its button. The choice lasts as long as the
-  scaffold does, and a [saved layout](#let-the-user-size-the-sidebar) leaves it out.
+- Under `GlassTabLayoutPolicy.automatic` its button hides it: it slides out past the side of the
+  window, and the button stays. The choice lasts as long as the scaffold does, and a
+  [saved layout](#let-the-user-size-the-sidebar) leaves it out.
 - Under `GlassTabLayoutPolicy.desktop` it folds into a rail of icons, and a saved layout keeps the
   choice.
 
@@ -229,7 +230,7 @@ Fields of `GlassTabLayout`:
 
 - `placement`: `GlassTabPlacement`. Where the tabs go.
 - `sidebarBeside`: `bool`. Whether the sidebar stands beside the content and shows by itself, where `placement` is `GlassTabPlacement.sidebar`.
-- `sidebarHides`: `bool`. Whether the sidebar hides into its button.
+- `sidebarHides`: `bool`. Whether the sidebar hides, leaving its button alone.
 - `sidebarFolds`: `bool`. Whether the sidebar folds into a rail of icons.
 - `sidebarWidth`: `GlassWidthRange`. The sidebar's widths.
 - `railWidth`: `double`. The width of the sidebar folded into a rail.
@@ -245,7 +246,7 @@ Values of `GlassTabPlacement`:
 
 - `bottom`: A tab bar floating over the bottom of the content, each tab one stack or a list beside its pages, as on an iPhone.
 - `column`: The foot of iPhone Duo's column of bars, the tabs one under another in a glass of their own at the side of the window the column runs along (`GlassEnvironment.barColumn`), under the items of the page's bars.
-- `sidebar`: A tab sidebar, which folds into a rail of icons and hides into its button alone, as its `GlassTabLayout` allows, as on an iPad.
+- `sidebar`: A tab sidebar, which folds into a rail of icons and hides to leave its button alone, as its `GlassTabLayout` allows.
 
 A page that wants to know reads `GlassTabScaffold.maybeLayoutOf`. For a policy of your own that is
 constant or compares by value, extend `GlassTabLayoutPolicy` and override
@@ -306,7 +307,7 @@ The whole demo: [`tab_scaffold/sidebar.dart`](https://github.com/Tembeon/flutter
 
 The sidebar's edge follows the hand between the minimum and the maximum of
 `GlassTabLayout.sidebarWidth`. 50 points past the minimum it folds into a rail of icons. Where the
-layout lets it hide, 50 points past the rail hide it behind its button. The same drag brings it back
+layout lets it hide, 50 points past the rail hide it and leave its button. The same drag brings it back
 at the width it had, and a double tap on the edge resets it. `resizable: false` turns off this drag
 and the one of the list column. The buttons stay.
 
@@ -404,7 +405,7 @@ The whole demo: [`tab_scaffold/panel.dart`](https://github.com/Tembeon/flutter_l
 
 Values of `GlassTabSidebarPanel`:
 
-- `glass`: Glass to the window's edges, one with the button it morphs from, as UIKit draws its sidebar.
+- `glass`: Glass to the window's edges, as UIKit draws its sidebar.
 - `flush`: Part of the window: an opaque fill (`GlassTabSidebarStyle.backgroundColor`) and a hairline on the content's side, no glass.
 - `floating`: Glass `GlassTabLayout.sidebarMargin` from the window's edges, its corners concentric with the window's where they are known (`GlassEnvironment.windowCornerRadius`) and the button's elsewhere; the content stands beside it, the margin past it.
 
@@ -445,6 +446,8 @@ The whole demo: [`tab_scaffold/custom_rows.dart`](https://github.com/Tembeon/flu
 - `GlassTab.atSidebarEnd` moves a tab's row down there too, above the footer: an account, an archive.
 - `sidebarTopBackground` fills the band beside the sidebar's button. On a desktop, put the area that
   drags the window there.
+- `sidebarToggleIcon` is the icon of the button that shows and hides the sidebar, in place of the
+  system's sidebar symbol.
 - `search` and `action` become rows. The search field moves into the navigation bar of the page that
   `searchBuilder` builds, so give that page a `GlassNavigationBar`. Without one there is no field.
 - `bottomAccessory` leaves the sidebar alone and floats over the bottom of the content, always on the
@@ -466,7 +469,7 @@ GlassTabScaffold(
 
 Fields of `GlassTabSidebarStyle`:
 
-- `backgroundColor`: `Color?`. What the sidebar's panel is filled with: the opaque fill of a `GlassTabSidebarPanel.flush` panel, the scaffold's background by default, and a tint over a glass one, which the button's glass crosses into as it morphs into the sidebar, none by default.
+- `backgroundColor`: `Color?`. What the sidebar's panel is filled with: the opaque fill of a `GlassTabSidebarPanel.flush` panel, the scaffold's background by default, and a tint over a glass one, none by default.
 - `separatorColor`: `Color?`. The hairline a `GlassTabSidebarPanel.flush` panel draws on the content's side; `GlassColors.separator` by default.
 - `indicatorColor`: `Color?`. The pill of the selected row; the accent by default.
 - `quietIndicatorColor`: `Color?`. The pill of the selected row while the selection is quiet (`GlassTabSidebar.quietSelection`); `GlassColors.quaternarySystemFill`, UIKit's gray, by default.
@@ -525,7 +528,8 @@ Row(
 ```
 
 Put a `GlassColumnDivider` on its edge if the user should drag it. With an `onToggle` it draws the
-sidebar's button too, and hiding or folding the box is then up to you.
+sidebar's button too, with your `toggleIcon` if you give one, and hiding or folding the box is then up
+to you.
 
 ## Keyboard, pointer and screen reader
 
@@ -597,6 +601,7 @@ Parameters of `GlassTabScaffold`:
 - `action`: `GlassTabBarAction?`. The action of a glass circle beside the bar, and of a row of the sidebar (`GlassTabBarAction`), or null.
 - `sidebarHeader`: `Widget?`. What stands above the rows of the tab sidebar, such as the app's name (`GlassTabSidebar.header`), or null.
 - `sidebarTopBackground`: `Widget?`. What fills the band at the top of the tab sidebar, under its button, such as an app's area that drags its window (`GlassTabSidebar.topBackground`), or null.
+- `sidebarToggleIcon`: `Widget?`. The icon of the button that shows and hides the tab sidebar (`GlassTabSidebar.toggleIcon`), or null for the system's sidebar symbol.
 - `sidebarFooter`: `Widget?`. What stands at the bottom of the tab sidebar, such as the account (`GlassTabSidebar.footer`), or null.
 - `sidebarRowBuilder`: `GlassTabSidebarRowBuilder?`. Draws the rows of the tab sidebar an app's own way (`GlassTabSidebar.rowBuilder`), or null for `GlassTabSidebarRow`s.
 - `sidebarStyle`: `GlassTabSidebarStyle?`. The look of the tab sidebar's rows (`GlassTabSidebar.style`), over the theme's `GlassTabSidebarStyle`.
@@ -671,6 +676,7 @@ Parameters of `GlassTabSidebar`:
 - `topBackground`: `Widget?`. What fills the band at the top, above the rows, under the window buttons and the sidebar's button, such as an app's area that drags its window, or null.
 - `action`: `GlassTabBarAction?`. The action of a row of its own, or null.
 - `onToggle`: `VoidCallback?`. Called when the sidebar's button at the top is pressed, which hides the sidebar or folds it into the rail; null leaves the button out.
+- `toggleIcon`: `Widget?`. The icon of the sidebar's button, or null for the system's sidebar symbol.
 - `toggleSemanticLabel`: `String?`. What accessibility reads for the sidebar's button; null reads Show Sidebar on the rail and Hide Sidebar elsewhere.
 - `toggleFocusNode`: `FocusNode?`. The focus node of the sidebar's button, or null for its own.
 - `railWidth`: `double`, by default `GlassTabLayout.defaultRailWidth`. The width at which, and below which, the sidebar is a rail.

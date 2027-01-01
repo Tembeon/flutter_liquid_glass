@@ -446,7 +446,8 @@ class _FollowedLabel(final GlassAnchor anchor) {
   /// A label that takes another width, as its date does with each day picked,
   /// takes no overlay along: that one stays under the finger that picks.
   ///
-  /// NEAR: what UIKit does with the overlay then is not captured.
+  /// Measured on the iOS 27.3 simulator: UIKit's calendar stays where it is
+  /// under a label at either side of the screen and in its middle.
   Offset? hangsFrom;
 
   /// Finds it; whether it is elsewhere than it was.

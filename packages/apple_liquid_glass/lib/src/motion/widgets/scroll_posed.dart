@@ -186,7 +186,6 @@ class _RenderScrollPosed({
 
   @override
   void resolve() {
-    if (!hasSize) return;
     final place = _place();
     if (place == null) return;
     final pose = poseAt(place).wornUnder(traits);

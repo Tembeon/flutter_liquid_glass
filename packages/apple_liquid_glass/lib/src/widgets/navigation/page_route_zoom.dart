@@ -30,6 +30,7 @@ class _ZoomState() extends State<_Zoom> {
       look: m.lookOpacity,
       lookOnTop: m.isLookOnTop,
       background: _backgroundOf(host.source),
+      ground: m.groundOpacity,
       content: at.content,
       lookAt: at.look,
       dimming: m.dimming,
@@ -71,8 +72,11 @@ class _ZoomState() extends State<_Zoom> {
   }
 
   void _resize() {
-    motion.displayRadius = displayCornersOf(context).topLeft.x;
-    motion.resize(motion.clock.now, MediaQuery.sizeOf(context));
+    final size = MediaQuery.sizeOf(context);
+    final corners = WindowCorners.of(context);
+    motion.displayRadius = corners.card.topLeft.x;
+    motion.windowRadius = corners.restOf(size).topLeft.x;
+    motion.resize(motion.clock.now, size);
   }
 
   bool get _canPop =>
@@ -306,6 +310,7 @@ typedef _ZoomPose = ({
   double look,
   bool lookOnTop,
   Color? background,
+  double ground,
   ZoomPlacement content,
   ZoomPlacement lookAt,
   double dimming,
@@ -670,9 +675,9 @@ class _RenderZoom({
     _ZoomPose pose,
   ) {
     final color = pose.background;
-    if (color == null || pose.look <= 0) return;
+    if (color == null || pose.ground <= 0) return;
     final paint = Paint();
-    paint.color = color.withValues(alpha: color.a * pose.look);
+    paint.color = color.withValues(alpha: color.a * pose.ground);
     context.canvas.drawRect(pose.rect.shift(offset), paint);
   }
 

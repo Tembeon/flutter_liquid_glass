@@ -86,6 +86,41 @@ abstract final class ZoomTuning() {
   static const Spring returnSpring = Spring.response(0.25);
 }
 
+/// The zoom of a sheet that rests floating out of a source that is not glass,
+/// and back into it by itself: its center and its size go on springs of their
+/// own and pass where they rest, and while it is small it is a capsule.
+///
+/// Measured on the iOS 27.3 simulator, a sheet at half the screen's height out
+/// of a card and out of a circle. NEAR: sideways iOS sends the center back at
+/// once, 0.1 s faster than up and down, and here the corners round with the
+/// size, from [LiquidZoomTuning.virtualRadius].
+///
+/// See also:
+///
+///  * [ZoomTuning], the springs of one that docks, and of one a finger let go.
+@internal
+abstract final class FloatingZoomTuning() {
+  /// The sheet's open.
+  static const RectAnimation open = RectAnimation(
+    center: Spring.response(0.34, dampingRatio: 0.79),
+    width: Spring.response(0.4, dampingRatio: 0.78),
+    height: Spring.response(0.4, dampingRatio: 0.78),
+  );
+
+  /// The sheet's close: its size at once, its center 0.03 s later.
+  static const RectAnimation close = RectAnimation(
+    center: Spring.response(0.397, dampingRatio: 0.79),
+    width: Spring.response(0.305, dampingRatio: 0.78),
+    height: Spring.response(0.305, dampingRatio: 0.78),
+    centerDelay: 0.03,
+  );
+
+  /// The share of its way at which a sheet is as round as a capsule, and has
+  /// the source's corners before. NEAR: iOS draws it round from its first
+  /// frame.
+  static const double roundAt = 0.2;
+}
+
 /// The springs of UIKit's liquid morph out of a glass source, which its
 /// zoom runs where both the source and the presentation are glass: the
 /// sheet's glass grows out of a droplet at the source as the source's glass
@@ -194,8 +229,8 @@ abstract final class ZoomFrame() {
   /// One that goes back by itself turns them as they are drawn, on the spring
   /// of its frame.
   ///
-  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are
-  /// about 10 points rounder here, and out of a card up to 2.
+  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are up
+  /// to 10 points rounder here, and out of a card up to 2.
   static double radius(
     double from,
     double to,
@@ -206,8 +241,8 @@ abstract final class ZoomFrame() {
       ? lerpDouble(from / sourceScale, to, reach)! * scale
       : lerpDouble(from, to, reach)!;
 
-  /// How fast the [radius] changes as the reach goes at [reachVelocity] and the
-  /// scale at [scaleVelocity].
+  /// How fast the [radius] changes as the reach goes at [reachVelocity], the
+  /// scale at [scaleVelocity] and the radius it turns to at [toVelocity].
   static double radiusVelocity(
     double from,
     double to,
@@ -216,10 +251,12 @@ abstract final class ZoomFrame() {
     required double sourceScale,
     required double reachVelocity,
     required double scaleVelocity,
+    double toVelocity = 0,
   }) {
-    if (sourceScale <= 0) return (to - from) * reachVelocity;
+    final turned = toVelocity * reach;
+    if (sourceScale <= 0) return (to - from) * reachVelocity + turned;
     final start = from / sourceScale;
-    return (to - start) * reachVelocity * scale +
+    return ((to - start) * reachVelocity + turned) * scale +
         lerpDouble(start, to, reach)! * scaleVelocity;
   }
 
@@ -339,8 +376,10 @@ abstract final class ZoomFrame() {
   /// With [lined] under 1 it is on its way there from where a look lies on a
   /// page with no such thing: from side to side at its top.
   ///
-  /// NEAR: iOS lets the app name the rectangle; what it does with one of other
-  /// proportions than the source was not measured.
+  /// On iOS the app names the rectangle, and the look lies as wide as that is
+  /// from its top: on one of the look's proportions both are the same. Here
+  /// [target] is a thing on the page instead, which a card seldom shows from
+  /// its top.
   static Rect partUnder(
     Size look, {
     required Size page,
@@ -357,13 +396,20 @@ abstract final class ZoomFrame() {
   /// ([partUnder]) fills it from side to side at the source, in the page's
   /// coordinates: the rest of the page comes in around it with [reach].
   ///
-  /// The container's sides go on springs of their own: what it is taller by
-  /// than the page has come in, it shows above and below the part in the
-  /// proportions the page has there. A part that is larger than the page, as
-  /// the middle of a photo that fills the page from edge to edge, ends where
-  /// the page goes on or the other way around: the container shows no more
-  /// than one of them fills, and by as much of the look as is drawn, [look],
-  /// from 0 to 1.
+  /// The look that lies over the part goes evenly, from as wide as the
+  /// container to the part's share of the page's width, and as evenly from the
+  /// container's top to where the part is on the page. The page goes with it,
+  /// whatever the container's proportions are: what that is taller by than the
+  /// page has come in, it shows below.
+  ///
+  /// A part that is larger than the page, as the middle of a photo that two
+  /// fingers enlarged, ends where the page goes on or the other way around: on
+  /// the way the container shows it from its middle, and no more than one of
+  /// them fills, by as much of the look as is drawn, [look], from 0 to 1.
+  ///
+  /// Measured on iOS. NEAR: a page that would end above the container's bottom
+  /// is drawn lower, and one whose part is larger than the page or goes past
+  /// its edges; neither is captured.
   static Rect shownAround(
     Rect part, {
     required Size page,
@@ -372,24 +418,55 @@ abstract final class ZoomFrame() {
     required double look,
   }) {
     final whole = Offset.zero & page;
-    final even = Rect.lerp(part, whole, reach)!;
+    final come =
+        reach * part.width / lerpDouble(page.width, part.width, reach)!;
+    final even = Rect.lerp(part, whole, come)!;
     final shape = frame.width / frame.height;
     double filled(Rect rect) => math.min(rect.width, rect.height * shape);
-    final alone = filled(whole);
-    final both = math.max(alone, filled(part));
-    final width = math.min(even.width, lerpDouble(alone, both, look)!);
-    final height = width / shape;
     double before(double start, double rest) =>
         rest == 0 ? 0.5 : (start / rest).clamp(0.0, 1.0);
+
+    final over = math.max(part.width / page.width, part.height / page.height);
+    final middled =
+        ((over - 1) / _larger).clamp(0.0, 1.0) *
+        ((1 - come) / _middled).clamp(0.0, 1.0) *
+        before(part.top, page.height - part.height);
+    double topOf(double height) => even.top + (even.height - height) * middled;
+
+    final alone = filled(whole);
+    final both = math.max(alone, filled(part));
+    final covers = math.min(even.width, lerpDouble(alone, both, look)!);
+    // The look covers what is wider than the page once it has come there from
+    // above and below too, as it has not where a finger cut the container.
+    final top = topOf(covers / shape);
+    final bare = math.max(
+      part.top - top,
+      top + covers / shape - part.bottom,
+    );
+    final width = lerpDouble(
+      math.min(even.width, alone),
+      covers,
+      (1 - bare / _bare).clamp(0.0, 1.0),
+    )!;
+    final height = width / shape;
+    final lowest = math.max(page.height, even.bottom) - height;
+    final shown = topOf(height);
     return Rect.fromLTWH(
       even.left +
           (even.width - width) * before(part.left, page.width - part.width),
-      even.top +
-          (even.height - height) * before(part.top, page.height - part.height),
+      math.max(math.min(shown, lowest), math.min(shown, 0)),
       width,
       height,
     );
   }
+
+  // How much larger than the page a part is that [shownAround] shows from its
+  // middle, the share of the way on which that gets there, and the points of
+  // the page by which its look may miss an end of the container that it alone
+  // fills from side to side.
+  static const double _larger = 0.02;
+  static const double _middled = 1 / 3;
+  static const double _bare = 8;
 }
 
 /// What a zoom fades in over what it leaves, or out from over what it goes to,
@@ -410,9 +487,10 @@ extension ZoomCrossfade on MotionValue<double> {
 /// ([SourceGeometry.laidOutSize]), which it may change while the look is drawn,
 /// as one that its list builds anew in a window that has turned.
 ///
-/// The look stays as it is under what comes over it, and goes to the source's
-/// size beside the container that goes back into the source, so that what it
-/// shows keeps the size it is drawn at. Another look that comes in its place,
+/// The look stays as it is under what comes over it until that is in, gone or
+/// not, as the parts the two share go by it, and goes to the source's size
+/// beside the container that goes back into the source, so that what it shows
+/// keeps the size it is drawn at. Another look that comes in its place,
 /// as the card's own where the preview of its context menu goes, has the
 /// source's size from the first: what draws the two keeps the one that goes at
 /// its own.
@@ -432,8 +510,8 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
   }
 
   /// The source is laid out at [source] at time [t], as its [look], one for as
-  /// long as it is the same, is [drawn] or not; what goes back into the source
-  /// has its size on [back].
+  /// long as it is the same, is [drawn], or what is drawn stands by where its
+  /// parts are; what goes back into the source has its size on [back].
   void follow(
     double t,
     Size source, {

@@ -25,11 +25,12 @@ import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart'
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
+import 'package:apple_liquid_glass/src/raw/window_corners.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
-import 'package:apple_liquid_glass/src/surfaces/surface.dart' show drawnPartOf;
+import 'package:apple_liquid_glass/src/surfaces/surface.dart'
+    show drawnPartOf, drawnTintOf;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_covers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart';
@@ -59,7 +60,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// 0.3, leaving its start at 8.77 widths a second; the page below moves aside
 /// by the width less 0.7 of it and dims under black at 10 percent, both with
 /// the page's progress; while they move, both pages are cards with the
-/// display's corners and the top one casts iOS's light shadow. A finger that
+/// display's corners and the top one casts iOS's light shadow. In a window
+/// whose corners are not known, as a desktop's, the card leaves its place
+/// square and rounds as it goes, and the page below stays square
+/// ([GlassEnvironment.windowCornerRadius] tells them). A finger that
 /// drags the page toward the trailing side pops it as UIKit's interactive pop
 /// does, from the leading edge (10 percent of the portrait width, 9 on phones
 /// 390 points wide or less) after 15 points, or from anywhere else after 30
@@ -103,8 +107,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// zoom-out spring and goes along with it, whatever moves that meanwhile. Where
 /// another [GlassZoomSource] shows the source by then, as the card of the photo
 /// a viewer turned to, it goes back into that one and shows nothing more of the
-/// one it came out of. Where nothing shows the source any more it lands where
-/// that stood, and is gone.
+/// one it came out of. A source that goes on the way has it land where that
+/// stood; where nothing shows the source as the page sets off, the page shrinks
+/// to the middle of the screen and fades out.
 /// Opened again on its way back, it comes out of its source once more, and the
 /// last one is gone. Under Reduce Motion a push or pop without a finger fades
 /// the page in and out in place instead, and the source stays shown; each goes
@@ -1031,7 +1036,7 @@ class _SourcePress(final MotionSource source) {
       radius: shape == LiquidShape.capsule
           ? null
           : glassCornerRadii(shape, inner.size).topLeft.x,
-      tint: description.tint,
+      tint: description.tint ?? drawnTintOf(glass),
       pressed: ({at}) => drawnPartOf(glass, at: at),
     ),
     content: () {
@@ -1107,7 +1112,8 @@ class const GlassZoomSource({
   /// A page grows taller than the stretched [child], which the zoom draws at
   /// its top. This color fills the rest of the growing page until the page's
   /// own content has faded in there; without one, what lies below the zoom
-  /// shows through there meanwhile. A page that goes back fills it itself.
+  /// shows through there meanwhile. A page that goes back fills it itself,
+  /// and fades out there over this color as it nears the source.
   ///
   /// UIKit: the `backgroundColor` of the source view.
   final Color? backgroundColor,
@@ -1318,7 +1324,9 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 /// does, such as the photo in the middle of a viewer: the zoom keeps the two
 /// one over the other.
 ///
-/// UIKit: the rectangle a zoom's `alignmentRectProvider` names.
+/// UIKit: the rectangle a zoom's `alignmentRectProvider` names, which the
+/// source lies over as wide as that is, from its top: name there what has the
+/// source's proportions, which this finds in the middle of [child].
 ///
 /// ```dart
 /// GlassPageRoute<void>(
@@ -1361,7 +1369,8 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 ///
 /// What the page shows beside [child] comes in around it. Give the source the
 /// color of the page's ground as its [GlassZoomSource.backgroundColor], the
-/// black of the page above, and it stands there until the page has faded in.
+/// black of the page above, and it stands there until the page has faded in,
+/// and as it fades out again on the way back.
 ///
 /// It works in a page and in a full screen cover ([GlassPageRoute.source],
 /// `glassFullScreenRoute`), and does nothing in a sheet or in a page that grows

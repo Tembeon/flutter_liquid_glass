@@ -66,6 +66,11 @@ abstract final class _Regular() {
   // as far as it stands above the bottom.
   static const double accessoryMargin = accessoryInset;
 
+  // The last strip of a side that leaves, which fades its glass: one so narrow
+  // shows nothing but the blur of what lies beside it, and its shadow would go
+  // all at once. The package's own.
+  static const double fadesUnder = 32;
+
   static const TextStyle selectedRow = TextStyle(fontWeight: FontWeight.w500);
   static const TextStyle groupTitle = TextStyle(fontWeight: FontWeight.w500);
 }
@@ -76,11 +81,12 @@ typedef _Side = ({bool shown, bool rail, double width});
 
 // The chrome of a regular width: the tab sidebar over the content or beside
 // it, its rail beside it, or its button alone, with the content's safe area
-// grown for them, and the bottom accessory over the content's bottom. The
-// button's circle and the side are one glass whose frame springs between
-// them, each one's content over it, clipped to it and fading with it. A
-// hand on the side's edge resizes the sidebar, folds it into the rail past
-// its minimum and hides the rail past its width.
+// grown for them, and the bottom accessory over the content's bottom. The side
+// slides in whole from the window's edge and back past it, and the content's
+// edge goes with its own. Its button goes along as far as the place it has
+// alone, and stays there as the side goes on without it. A hand on the side's
+// edge resizes the sidebar, folds it into the rail past its minimum and hides
+// the rail past its width.
 class const _RegularChrome({
   // The size the scaffold lays the chrome out in.
   required final Size size,
@@ -118,6 +124,7 @@ class const _RegularChrome({
   required final Widget? header,
   required final Widget? footer,
   required final Widget? topBackground,
+  required final Widget? toggleIcon,
   required final GlassTabSidebarRowBuilder? rowBuilder,
   required final Set<String> collapsedGroups,
   required final ValueChanged<Set<String>> onCollapsedGroups,
@@ -139,33 +146,25 @@ class _RegularChromeState() extends State<_RegularChrome> {
   late final _motion = TabSidebarMotion(
     clock: _clock,
     side: widget.side.width,
-    acrossRest: () => _restOver(_acrossSpan),
-    downRest: () => _restOver(_downSpan),
-    roomRest: () => _restOver(_side.target + 2 * widget.margin),
+    rest: () => MotionRest.scale(_side.target + 2 * widget.margin),
   );
-  MotionValue<double> get _across => _motion.acrossValue;
-  MotionValue<double> get _down => _motion.downValue;
+  MotionValue<double> get _reveal => _motion.revealValue;
   MotionValue<double> get _room => _motion.roomValue;
   MotionValue<double> get _side => _motion.sideValue;
+  // The side's glass, how far its content stands from its place, and its
+  // button, for the place the chrome lays them out in.
   late MotionSelection<GlassFrame> _frame;
-  late final _buttonOpacity = MotionSelection(
-    () => 1 - _shareOf(_across),
-    clock: _clock,
-  );
-  late final _sidebarOpacity = MotionSelection(
-    () => _shareOf(_down),
-    clock: _clock,
-  );
+  late MotionSelection<Offset> _slide;
+  late MotionSelection<Offset> _toggleAt;
+  late final _revealed = MotionSelection(_shown, clock: _clock);
   late final _dimming = MotionSelection(
-    () => _shareOf(_down) * _widths.openAt(_side.value),
+    () => _shown() * _widths.openAt(_side.value),
     clock: _clock,
   );
   late final _dismiss = TapInteraction(
     onTap: (_, _) => widget.onSidebar(false),
   );
-  // The button that shows the side, and the side's own.
-  final _showFocus = FocusNode(debugLabel: 'GlassTabScaffold show sidebar');
-  final _hideFocus = FocusNode(debugLabel: 'GlassTabScaffold hide sidebar');
+  final _toggleFocus = FocusNode(debugLabel: 'GlassTabScaffold sidebar');
   // The content's leading inset, made for whether the layout stands the
   // sidebar beside the content, and for the side's margin.
   late MotionSelection<double> _inset;
@@ -175,7 +174,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
   _Reserve? _reserve;
   // The side's width, as its box and its edge are laid out.
   late MotionSelection<double> _width;
-  // Whether a build put the side or the glass at once where they go. The
+  // Whether a build put the side or its width at once where they go. The
   // values drawn from them tell of it in the next frame, so the build that
   // did it takes them anew and lays out where they are.
   bool _put = true;
@@ -183,77 +182,58 @@ class _RegularChromeState() extends State<_RegularChrome> {
   ColumnFold? _fold;
   bool? _rail;
   _Place? _place;
-  bool? _toSidebar;
+  bool? _shows;
   bool _beside = false;
-  // Whether the glass rests at the button or the side, and whether the
-  // side's width rests.
-  bool _morphed = true;
+  // Whether the side rests in the window or past its edge, and whether its
+  // width rests.
+  bool _slid = true;
   bool _sized = true;
   bool _aiming = false;
 
-  List<MotionValue<double>> get _values => [_across, _down, _side];
+  List<MotionValue<double>> get _values => [_reveal, _side];
 
-  static double _shareOf(MotionValue<double> value) =>
-      value.value.clamp(0.0, 1.0);
+  double _shown() => _reveal.value.clamp(0.0, 1.0);
 
-  // A progress rests where the glass it moves over [span] stops moving.
-  static double _restOver(double span) => MotionRest.scale(span);
+  // How far the side stands past the window's edge: with its margin on both
+  // sides, which the content leaves it too, so the two stay as far apart.
+  double _away(double margin) =>
+      (1 - _reveal.value) * (_side.value + 2 * margin);
 
-  double get _acrossSpan {
-    final place = _place;
-    if (place == null) return 0;
-    final width = _side.target;
-    final left = place.rtl
-        ? place.size.width - place.margin - width
-        : place.margin;
-    return math.max(
-      (left - place.button.left).abs(),
-      (width - place.button.width).abs(),
-    );
-  }
-
-  double get _downSpan {
-    final place = _place;
-    if (place == null) return 0;
-    return math.max(
-      (place.button.top - place.margin).abs(),
-      (place.size.height - 2 * place.margin - place.button.height).abs(),
-    );
-  }
-
-  // The glass at the progress of [_across] and [_down] between the button
-  // and the side of [place]; a page that hides the tab bar leaves the
-  // button in place.
   MotionSelection<GlassFrame> _frameAt(_Place place) => MotionSelection(() {
-    final button = place.button;
-    final size = place.size;
-    final margin = place.margin;
-    final across = _across.value;
-    final down = _down.value;
+    final _Place(:size, :margin, :rtl) = place;
     final side = _side.value;
-    final width = button.width + (side - button.width) * across;
-    final height =
-        button.height + (size.height - 2 * margin - button.height) * down;
-    final start = place.rtl ? size.width - margin - side : margin;
-    final left = button.left + (start - button.left) * across;
-    final grown = _shareOf(_down);
-    final tint = place.tint;
+    final start = margin - _away(margin);
     return GlassFrame(
-      shape: LiquidRoundedSuperellipse(
-        radius: math.min(
-          _lerp(_Regular.circle / 2, place.radius, grown),
-          math.min(width, height) / 2,
-        ),
-      ),
+      shape: LiquidRoundedSuperellipse(radius: place.radius),
       rect: Rect.fromLTWH(
-        left,
-        button.top + (margin - button.top) * down,
-        width,
-        height,
+        rtl ? size.width - start - side : start,
+        margin,
+        side,
+        size.height - 2 * margin,
       ),
-      tint: tint,
-      tintAmount: tint == null ? 1 : grown,
-      opacity: place.opaque ? 1 - grown : 1,
+      opacity: ((start + side) / _Regular.fadesUnder).clamp(0.0, 1.0),
+    );
+  }, clock: _clock);
+
+  MotionSelection<Offset> _slideAt(_Place place) => MotionSelection(() {
+    final away = _away(place.margin);
+    return Offset(place.rtl ? away : -away, 0);
+  }, clock: _clock);
+
+  // The side's button: on the side as far as the side carries it, and where it
+  // stands alone from there on. On a rail it may stand nearer the edge than
+  // that, and goes the way between as the rail does.
+  MotionSelection<Offset> _toggleAtIn(_Place place) => MotionSelection(() {
+    final _Place(:size, :margin, :rtl, :toggle, :alone) = place;
+    final on = toggle.on(_side.value).translate(margin, 0);
+    final shown = _shown();
+    final start = math.max(
+      on.dx - _away(margin),
+      _lerp(alone.dx, math.min(alone.dx, on.dx), shown),
+    );
+    return Offset(
+      rtl ? size.width - start - _Regular.circle : start,
+      _lerp(alone.dy, on.dy, shown),
     );
   }, clock: _clock);
 
@@ -301,28 +281,28 @@ class _RegularChromeState() extends State<_RegularChrome> {
   bool get _placedNow =>
       widget.side.shown && (widget.beside || widget.side.rail);
 
-  // Sends the glass to the side or the button, and the content clear of the
-  // side or back: at once on the first build and on a change between over and
-  // beside (a rotated window is laid out anew), else on the morph's springs.
-  void _aim({required bool toSidebar, required bool beside}) {
-    final first = _toSidebar == null;
+  // Slides the side in or out, and the content clear of it or back: at once
+  // on the first build and on a change between over and beside (a rotated
+  // window is laid out anew), else on their spring.
+  void _aim({required bool shown, required bool beside}) {
+    final first = _shows == null;
     if (first) {
       for (final value in _values) {
         value.addListener(_rest);
       }
     }
     final jump = first || beside != _beside;
-    _toSidebar = toSidebar;
+    _shows = shown;
     _beside = beside;
     _aiming = true;
     final now = _clock.now;
     if (jump) {
-      _motion.jump(now, toSidebar: toSidebar, beside: _placedNow);
+      _motion.jump(now, shown: shown, beside: _placedNow);
       _put = true;
-      _morphed = true;
+      _slid = true;
     } else {
-      _motion.morph(now, toSidebar: toSidebar, beside: _placedNow);
-      _morphed = _across.settledAt(now) && _down.settledAt(now);
+      _motion.show(now, shown: shown, beside: _placedNow);
+      _slid = _reveal.settledAt(now);
     }
     _aiming = false;
   }
@@ -330,12 +310,11 @@ class _RegularChromeState() extends State<_RegularChrome> {
   void _rest() {
     if (_aiming) return;
     final now = _clock.now;
-    final morphed =
-        _morphed || (_across.settledAt(now) && _down.settledAt(now));
+    final slid = _slid || _reveal.settledAt(now);
     final sized = _sized || (_fold == null && _side.settledAt(now));
-    if (morphed == _morphed && sized == _sized) return;
+    if (slid == _slid && sized == _sized) return;
     setState(() {
-      _morphed = morphed;
+      _slid = slid;
       _sized = sized;
     });
   }
@@ -369,28 +348,28 @@ class _RegularChromeState() extends State<_RegularChrome> {
   }, clock: _clock);
 
   // How far the bottom accessory moves toward the trailing side: beside, as
-  // far as the content; over the content, past the side as the glass grows
-  // into it, so it stands in the middle of what the side leaves, above the
-  // dimming (tab bar minimize passport, an iPad's sidebar over the content).
+  // far as the content; over the content, past the side as it slides in, so it
+  // stands in the middle of what the side leaves, above the dimming (tab bar
+  // minimize passport, an iPad's sidebar over the content).
   MotionSelection<double> _accessoryShiftAt({
     required bool beside,
     required double margin,
   }) => beside
       ? _inset
       : MotionSelection(
-          () => (_side.value + 2 * margin) * _shareOf(_down),
+          () => (_side.value + 2 * margin) * _shown(),
           clock: _clock,
         );
 
-  // Sends the side to the rail's width or the sidebar's: on the fold's
-  // spring when the form turns, or when the side comes back before the glass
-  // reached its button, at once otherwise. A hand on the edge moves it alone,
-  // and a side that hides takes the width it has along to the button.
+  // Sends the side to the rail's width or the sidebar's: on the fold's spring
+  // when the form turns, or when the side comes back before it was gone, at
+  // once otherwise. A hand on the edge moves it alone, and a side that hides
+  // keeps the width it has.
   void _aimSide(_Side side) {
     final (:shown, :rail, :width) = side;
     if (!shown) return;
     final to = rail ? widget.railWidth : width;
-    final springs = (_toSidebar ?? false) ? _rail != rail : !_morphed;
+    final springs = (_shows ?? false) ? _rail != rail : !_slid;
     _rail = rail;
     if (_fold != null || _side.target == to) return;
     _aiming = true;
@@ -537,29 +516,32 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final step = GlassColumnDivider.keyStepOf(room);
     return Positioned.fill(
       key: const ValueKey('edge'),
-      child: CustomSingleChildLayout(
-        delegate: _SideLayout(
-          _width,
-          rtl: rtl,
-          margin: widget.margin,
-          edge: true,
-        ),
-        child: _read(
-          2,
-          GlassColumnDivider(
-            range: AdjustRange.of(
-              _formWidth,
-              min: _forms.first.min,
-              max: widget.maxSidebarWidth,
+      child: MotionTransition(
+        offset: _slide,
+        child: CustomSingleChildLayout(
+          delegate: _SideLayout(
+            _width,
+            rtl: rtl,
+            margin: widget.margin,
+            edge: true,
+          ),
+          child: _read(
+            2,
+            GlassColumnDivider(
+              range: AdjustRange.of(
+                _formWidth,
+                min: _forms.first.min,
+                max: widget.maxSidebarWidth,
+              ),
+              value: value(_formWidth),
+              increasedValue: value(_stepped(step).width),
+              decreasedValue: value(_stepped(-step).width),
+              onDragStart: _dragStarted,
+              onDragUpdate: _dragged,
+              onDragEnd: _released,
+              onStep: _step,
+              onReset: widget.onSidebarReset,
             ),
-            value: value(_formWidth),
-            increasedValue: value(_stepped(step).width),
-            decreasedValue: value(_stepped(-step).width),
-            onDragStart: _dragStarted,
-            onDragUpdate: _dragged,
-            onDragEnd: _released,
-            onStep: _step,
-            onReset: widget.onSidebarReset,
           ),
         ),
       ),
@@ -568,7 +550,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
 
   void _aimAll() {
     _aimSide(widget.side);
-    _aim(toSidebar: widget.side.shown, beside: widget.beside);
+    _aim(shown: widget.side.shown, beside: widget.beside);
   }
 
   @override
@@ -581,32 +563,16 @@ class _RegularChromeState() extends State<_RegularChrome> {
   void didUpdateWidget(_RegularChrome oldWidget) {
     super.didUpdateWidget(oldWidget);
     _aimAll();
-    if (widget.side.shown != oldWidget.side.shown) _carryFocus();
-  }
-
-  // The side's button and the one that shows the side are one to a reader: the
-  // keyboard goes on from the button that takes the pressed one's place.
-  void _carryFocus() {
-    final shown = widget.side.shown;
-    if (!(shown ? _showFocus : _hideFocus).hasFocus) return;
-    // After the frame: it builds the button the focus goes to, and where the
-    // focus is moves nothing.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || widget.side.shown != shown) return;
-      final to = shown ? _hideFocus : _showFocus;
-      if (to.context != null) to.requestFocus();
-    });
   }
 
   @override
   void dispose() {
-    if (_toSidebar != null) {
+    if (_shows != null) {
       for (final value in _values) {
         value.removeListener(_rest);
       }
     }
-    _showFocus.dispose();
-    _hideFocus.dispose();
+    _toggleFocus.dispose();
     super.dispose();
   }
 
@@ -636,20 +602,19 @@ class _RegularChromeState() extends State<_RegularChrome> {
     );
     final sideLook = _sidebarLook(context, widget.sidebarStyle);
     final place = (
-      button: button,
       size: size,
       rtl: rtl,
       margin: widget.margin,
       radius: widget.margin > 0 ? _floatingRadius(context, widget.margin) : 0.0,
-      opaque: widget.opaque,
-      tint: widget.opaque || sideLook.backgroundColor == null
-          ? null
-          : GlassDynamicColor.resolve(sideLook.backgroundColor!, context),
+      toggle: GlassTabSidebar._toggleSpot(context, _widths, beside: beside),
+      alone: Offset(rtl ? sides.right : sides.left, rowTop),
     );
     if (_put) _width = _widthNow();
     if (_put || place != _place) {
       _place = place;
       _frame = _frameAt(place);
+      _slide = _slideAt(place);
+      _toggleAt = _toggleAtIn(place);
     }
     final margin = widget.margin;
     if (_put || (beside, margin) != _insetFor) {
@@ -663,9 +628,15 @@ class _RegularChromeState() extends State<_RegularChrome> {
       _controls = _controlsAt(reserve);
     }
     _put = false;
-    final withButton = !shown || !_morphed;
-    final withSidebar = shown || !_morphed;
-    final over = !beside && withSidebar && (!rail || !_sized);
+    final withSide = shown || !_slid;
+    final over = !beside && withSide && (!rail || !_sized);
+    final strings = GlassLocalizations.of(context);
+    final toggle = shown
+        ? widget.toggle
+        : (
+            onPressed: () => widget.onSidebar(true),
+            semanticLabel: strings.showSidebarLabel,
+          );
     return MotionScope(
       motion: _motion,
       child: ChromeHost(
@@ -708,8 +679,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
                       child: InputRegion(
                         interactions: [_dismiss],
                         semantics: SemanticsProperties(
-                          label: GlassLocalizations.of(context)
-                              .hideSidebarLabel,
+                          label: strings.hideSidebarLabel,
                           button: true,
                         ),
                         child: ColoredBox(
@@ -756,66 +726,47 @@ class _RegularChromeState() extends State<_RegularChrome> {
                   ),
                 ),
               ),
-            Positioned.fill(
-              key: const ValueKey('glass'),
-              child: GlassSurface.live(
-                role: GlassRole.bar,
-                frame: _frame,
-                glass: Glass.regular(
-                  tint: widget.look.backgroundColor?.resolve(const {}),
-                ),
-                child: const SizedBox.expand(),
-              ),
-            ),
-            if (widget.opaque)
+            if (withSide)
               Positioned.fill(
-                key: const ValueKey('panel'),
-                child: CustomPaint(
-                  painter: _FlushPanel.of(
-                    context,
-                    sideLook,
-                    fill: widget.background,
-                    frame: _frame,
-                    grown: _sidebarOpacity,
-                  ),
-                ),
+                key: const ValueKey('glass'),
+                child: widget.opaque
+                    ? CustomPaint(
+                        painter: _FlushPanel.of(
+                          context,
+                          sideLook,
+                          fill: widget.background,
+                          frame: _frame,
+                        ),
+                      )
+                    : GlassSurface.live(
+                        role: GlassRole.bar,
+                        frame: _frame,
+                        glass: Glass.regular(
+                          tint:
+                              sideLook.backgroundColor ??
+                              widget.look.backgroundColor?.resolve(const {}),
+                        ),
+                        child: const SizedBox.expand(),
+                      ),
               ),
             Positioned.fill(
-              key: const ValueKey('content'),
-              child: ClipRect(
-                clipper: _FrameClip(_frame),
-                clipBehavior: _morphed && _sized ? Clip.none : Clip.hardEdge,
-                child: _read(
-                  0,
-                  Stack(
-                    children: [
-                      if (withButton)
-                        Positioned.fromRect(
-                          key: const ValueKey('button'),
-                          rect: button,
+              key: const ValueKey('side'),
+              child: _read(
+                0,
+                _SideParts(
+                  side: !withSide
+                      ? null
+                      : ClipRect(
+                          clipper: _FrameClip(_frame),
+                          clipBehavior: _sized ? Clip.none : Clip.hardEdge,
                           child: MotionTransition(
-                            opacity: _buttonOpacity,
-                            child: Leaving(
-                              leaving: shown,
-                              child: _SidebarButton(
-                                onPressed: () => widget.onSidebar(true),
-                                focusNode: _showFocus,
-                                look: widget.look,
+                            offset: _slide,
+                            child: CustomSingleChildLayout(
+                              delegate: _SideLayout(
+                                _width,
+                                rtl: rtl,
+                                margin: widget.margin,
                               ),
-                            ),
-                          ),
-                        ),
-                      if (withSidebar)
-                        Positioned.fill(
-                          key: const ValueKey('sidebar'),
-                          child: CustomSingleChildLayout(
-                            delegate: _SideLayout(
-                              _width,
-                              rtl: rtl,
-                              margin: widget.margin,
-                            ),
-                            child: MotionTransition(
-                              opacity: _sidebarOpacity,
                               child: Leaving(
                                 leaving: !shown,
                                 child: GlassTabSidebar(
@@ -832,10 +783,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
                                   onCollapsedGroupsChanged:
                                       widget.onCollapsedGroups,
                                   action: action,
-                                  onToggle: widget.toggle?.onPressed,
-                                  toggleSemanticLabel:
-                                      widget.toggle?.semanticLabel,
-                                  toggleFocusNode: _hideFocus,
                                   railWidth: widget.railWidth,
                                   minWidth: widget.minSidebarWidth,
                                   panel: null,
@@ -845,8 +792,26 @@ class _RegularChromeState() extends State<_RegularChrome> {
                             ),
                           ),
                         ),
-                    ],
-                  ),
+                  toggleAt: _toggleAt,
+                  toggle: toggle == null
+                      ? null
+                      : _circle(
+                          onPressed: toggle.onPressed,
+                          semanticLabel: toggle.semanticLabel,
+                          focusNode: _toggleFocus,
+                          background: widget.look.backgroundColor?.resolve(
+                            const {},
+                          ),
+                          child: _ToggleGlyph(
+                            revealed: _revealed,
+                            onSide: GlassTheme.tintOf(context),
+                            alone: StateColors(
+                              context,
+                              const {},
+                            )(widget.look.foregroundColor),
+                            icon: widget.toggleIcon,
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -864,6 +829,53 @@ class const _ChromeParts({required final List<Widget> children})
   @override
   Widget build(BuildContext context) => TabbedParts(
     child: Stack(fit: StackFit.expand, children: children),
+  );
+}
+
+// The side's content and its button over it at [toggleAt], which comes before
+// the rows in reading and for Tab, wherever the two stand.
+class const _SideParts({
+  required final Widget? side,
+  required final ValueListenable<Offset> toggleAt,
+  required final Widget? toggle,
+}) extends StatelessWidget {
+  static final _order = OrderedTraversalPolicy();
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    explicitChildNodes: true,
+    child: FocusTraversalGroup(
+      policy: _order,
+      child: Stack(
+        children: [
+          if (side case final side?)
+            Positioned.fill(
+              key: const ValueKey('sidebar'),
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                sortKey: const OrdinalSortKey(1),
+                child: _GlassTabSidebarState._tabbed(1, side),
+              ),
+            ),
+          if (toggle case final toggle?)
+            Positioned(
+              key: const ValueKey('button'),
+              left: 0,
+              top: 0,
+              child: MotionTransition(
+                offset: toggleAt,
+                child: Semantics(
+                  container: true,
+                  sortKey: const OrdinalSortKey(0),
+                  child: _GlassTabSidebarState._tabbed(0, toggle),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
   );
 }
 

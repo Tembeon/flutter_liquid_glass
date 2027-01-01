@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart'
     show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
+import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart'
     show ofSamePresentation;
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';

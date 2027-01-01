@@ -25,7 +25,6 @@ import 'package:apple_liquid_glass/src/motion_laws/tab_bar_hiding_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:apple_liquid_glass/src/surfaces/ground.dart';
-import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list.dart';
@@ -166,19 +165,20 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// layout stands the sidebar beside the content
 /// ([GlassTabLayout.sidebarBeside]) it shows by itself, and the content
 /// gets its width as its leading safe area, a list tab's column running
-/// under it, the sidebar's width wider; the safe area comes and goes on a
-/// spring as the sidebar does. Elsewhere it covers the content,
-/// dimmed, until a tap on the content or its button hides it. The button
-/// alone stands where the first item of the content's navigation bar would
-/// stand, the content's bars starting past it as they start past the window
-/// buttons, and keeps the content's safe area; a page that hides the tab
-/// bar leaves the button in place. [GlassTabController.showsSidebar] keeps
-/// what the buttons chose.
+/// under it, the sidebar's width wider. Elsewhere it covers the content,
+/// dimmed, until a tap on the content or its button hides it. It slides out
+/// whole past the side of the window and back in, the content's safe area at
+/// its edge all the way. Its button goes with it as far as where the first item
+/// of the content's navigation bar would stand and stays there alone, the
+/// content's bars starting past it as they start past the window buttons, and
+/// keeps the content's safe area; a page that hides the tab bar leaves the
+/// button in place. [GlassTabController.showsSidebar] keeps what the buttons
+/// chose.
 ///
 /// The sidebar stands on the layout's [GlassTabLayout.sidebarPanel]:
 /// UIKit's glass to the window's edges by default; part of the window, an
-/// opaque fill with a hairline on the content's side that the button's
-/// glass fades into as it grows ([GlassTabSidebarPanel.flush]); or glass
+/// opaque fill with a hairline on the content's side
+/// ([GlassTabSidebarPanel.flush]); or glass
 /// [GlassTabLayout.sidebarMargin] from the window's edges, the content
 /// beside it past the margin ([GlassTabSidebarPanel.floating]). A sidebar
 /// over the content floats on every panel but UIKit's.
@@ -192,7 +192,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// window under the sidebar stands still. 50 points past the minimum the
 /// sidebar folds into a rail of its tabs' icons [GlassTabLayout.railWidth]
 /// wide, which stands beside the content in either layout, and 50 points past
-/// the rail the rail hides into the button alone; the same drag brings them
+/// the rail the rail hides and leaves its button; the same drag brings them
 /// back, the sidebar at the width it had. A layout that does not fold the
 /// sidebar or hide it ([GlassTabLayout.sidebarFolds],
 /// [GlassTabLayout.sidebarHides]) leaves that form out, and the sidebar's
@@ -237,10 +237,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// 11 inch iPad Pro, which a 1210 point wide landscape puts beside the content;
 /// the automatic policy stands it beside from 1024 points wide in landscape
 /// (tab sidebar passport, "Landscape"; iPad window passport, "Tab sidebar in a
-/// window"). Fitted to iOS 27.2 simulator frames: the glass's morph between the
-/// button and the sidebar, on the springs UIKit's bar at the top morphs on, and
-/// the content's way out of the sidebar's and back (tab sidebar passport, "A
-/// split view in each tab"). NEAR: the search page's bar stacks its field under
+/// window"). Fitted to iOS 27.2 simulator frames: the spring of the content's
+/// way out of the sidebar's and back (tab sidebar passport, "A split view in
+/// each tab"). NEAR: the search page's bar stacks its field under
 /// the titles, where UIKit puts a search button at the bar's end. Not ported:
 /// UIKit's bar of the tabs at the top, left out as it takes the content's first
 /// row; where UIKit puts one (834 and 1032 point wide portraits) this scaffold
@@ -252,11 +251,11 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// [action]'s circle, which stands as a prominent tab's.
 /// The sidebar has no Edit mode and its rows no swipes. Not ported in the bar:
 /// the four tabs and More that UIKit shows in place of more than five. Not
-/// measured: the dimming, how the button's and the sidebar's content fade as
-/// the glass morphs, the press of a row, whether UIKit's tab sidebar resizes,
-/// and what UIKit draws where its sidebar's glass meets the window's edges. The
-/// sidebar's edge, its rail and their numbers, the flush and floating panels,
-/// their margin and the sidebar's button alone are this package's own.
+/// measured: the dimming, the press of a row, whether UIKit's tab sidebar
+/// resizes, and what UIKit draws where its sidebar's glass meets the window's
+/// edges. That the sidebar slides, where UIKit turns its bar of tabs into it,
+/// its edge, its rail and their numbers, the flush and floating panels, their
+/// margin and the sidebar's button alone are this package's own.
 ///
 /// See also:
 ///
@@ -337,6 +336,12 @@ class const GlassTabScaffold({
   /// such as an app's area that drags its window
   /// ([GlassTabSidebar.topBackground]), or null.
   final Widget? sidebarTopBackground,
+
+  /// The icon of the button that shows and hides the tab sidebar
+  /// ([GlassTabSidebar.toggleIcon]), or null for the system's sidebar symbol.
+  ///
+  /// The button that shows a list tab's column has an icon of its own.
+  final Widget? sidebarToggleIcon,
 
   /// What stands at the bottom of the tab sidebar, such as the account
   /// ([GlassTabSidebar.footer]), or null.
@@ -1455,6 +1460,7 @@ class _GlassTabScaffoldState()
         header: widget.sidebarHeader,
         footer: widget.sidebarFooter,
         topBackground: widget.sidebarTopBackground,
+        toggleIcon: widget.sidebarToggleIcon,
         rowBuilder: widget.sidebarRowBuilder,
         collapsedGroups: controller.collapsedGroups,
         onCollapsedGroups: (value) => controller.collapsedGroups = value,

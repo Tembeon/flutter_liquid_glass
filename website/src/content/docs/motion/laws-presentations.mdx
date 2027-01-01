@@ -96,7 +96,7 @@ A window decides the form of a sheet, and `SheetStance.of` says which. It gives 
 | Stance | How the sheet stands |
 | --- | --- |
 | `EdgeAttachedSheetStance` | On the bottom edge and as wide as the window: a phone held upright, a narrow tablet window |
-| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
+| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most, or 662 on the small display held sideways: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
 | `FloatingSheetStance` | Clear of the edges at every height, all corners 32 points: a wide tablet window |
 | `FormSheetStance` | A card in the middle that stays put under a finger. It leaves when the drag ends 450 points down or faster than 1000 a second |
 | `FullScreenSheetStance` | Over everything: a window too low for more, such as a phone on its side |
@@ -219,6 +219,9 @@ late final scale = hold.select((hold) => 1 + hold.growth / 300);
 longer side. It opens no menu itself. Call `down` and `release` from your long press, and open the menu after 0.78
 seconds, `ContextHoldMotion.openAfter`, or when a finger lifts after `ContextHoldMotion.commitAfter`, 0.42. A finger that
 lifts earlier opens nothing, and the view drops back. Under Reduce Motion the view does not grow.
+
+A row of a list also leaves its place as it starts to grow. `isLifted` says when to draw it in front of the rows around
+it, and `shadow` how dark its shadow is by then, from 0 to 1, whole after 0.58 seconds.
 
 ## Point at something
 

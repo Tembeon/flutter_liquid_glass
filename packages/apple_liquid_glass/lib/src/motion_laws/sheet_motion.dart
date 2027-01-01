@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
+import 'package:apple_liquid_glass/src/motion_laws/window_corner.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
@@ -88,8 +89,10 @@ part 'package:apple_liquid_glass/src/motion_laws/sheet_zoom.dart';
 /// Presented with a source it heard of ([sourceMoved]), the sheet zooms out
 /// of it and back into it, as UIKit's sheet with the zoom transition does:
 /// a container that grows from the source's frame to the sheet's rect at
-/// its detent on UIKit's zoom-in spring (0.34 s, critically damped) and
-/// shrinks back on its zoom-out spring (0.34 s, damping 0.92) ([zoom]).
+/// its detent and shrinks back ([zoom]). One that docks does so on UIKit's
+/// zoom-in spring (0.34 s, critically damped) and its zoom-out spring (0.34 s,
+/// damping 0.92); one that floats swings past where it rests, its center and
+/// its size on springs of their own, and is a capsule while it is small.
 /// Dragged below its smallest detent it does not slide: the container
 /// follows the finger as a zoomed page does, shrinking about where the
 /// finger holds it ([dragStart]), 0.4 of its size per 0.6 of its height of
@@ -239,6 +242,10 @@ final class SheetMotion extends Motion
   }
 
   double? _displayRadius;
+
+  // What the window cuts the corners of a sheet that fills it to, or null where
+  // that is the display's.
+  double? _windowRadius;
 
   /// The index of the detent that docks the sheet edge to edge, or null
   /// when no detent does.
@@ -782,6 +789,10 @@ final class SheetMotion extends Motion
   double get _displayRadiusInZoom =>
       _stance is InsetSheetStance ? 0 : displayRadius ?? fallbackDisplayRadius;
 
+  // The radius of the corners in the window's of a sheet that a zoom draws.
+  double get _windowRadiusInZoom =>
+      _stance is InsetSheetStance ? 0 : _windowRadius ?? _displayRadiusInZoom;
+
   /// The radii of the corners now, in unscaled pixels.
   ///
   /// The top ones are [preferredRadius], or iOS's own where the app gives
@@ -804,8 +815,10 @@ final class SheetMotion extends Motion
   /// rests square too, and a large-only sheet keeps the display's. A docked
   /// one that a [zoom] draws has the display's as well, [fallbackDisplayRadius]
   /// where the platform reports none, and is square where a finger took it at
-  /// rest. On iPhone Duo they are square wherever the sheet is docked, and turn
-  /// so in step with the docking progress under a finger too.
+  /// rest. They turn from the window's own over the last of its way in, where
+  /// those are not the display's. On iPhone Duo they are square wherever the
+  /// sheet is docked, and turn so in step with the docking progress under a
+  /// finger too.
   ///
   /// All four turn to the capsule's as the sheet becomes one ([capsule]).
   ///
@@ -2005,6 +2018,11 @@ extension SheetMotionLiquid on SheetMotion {
   /// still zooms back then.
   set landing(SheetMotion? value) => _landing = value;
 
+  /// What the window cuts the corners of a sheet that lies in its own to, which
+  /// those of the display turn from and back into while a zoom draws the sheet
+  /// ([WindowCorner]), or null where the two are one.
+  set windowRadius(double? value) => _windowRadius = value;
+
   /// Nothing draws the sheet any more: no other goes on from it.
   void sheetGone() => _gone = true;
 
@@ -2020,8 +2038,8 @@ extension SheetMotionLiquid on SheetMotion {
   /// floats with.
   ///
   /// Measured on a phone (sheets passport, "Spec - sheet on sheet, dimming,
-  /// Reduce Motion"), and at rest on the Duo, on the iOS 27.3 simulator. NEAR:
-  /// the Duo's on their way.
+  /// Reduce Motion") and on both displays of the Duo, on the iOS 27.3
+  /// simulator.
   BorderRadius cornersUnder(BorderRadius corners, double depth) {
     final _ = now;
     Radius toward(Radius from, double to) =>

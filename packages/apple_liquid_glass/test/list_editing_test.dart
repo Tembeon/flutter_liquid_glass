@@ -580,7 +580,7 @@ void main() {
   for (final direction in TextDirection.values) {
     for (final (name, title, subtitle, detail) in const [
       ('goes under its title', 'xxxxxxxxxx', null, 'value of'),
-      ('goes under a subtitle', 'Stop 0', 'xxxxxx yyyyyy', 'value of'),
+      ('goes under a subtitle', 'Stop 0', 'xxxxx yyyyyy', 'value of'),
     ]) {
       testWidgets('a detail that $name as its row goes into editing slides '
           'there and back by a straight line, with the row '

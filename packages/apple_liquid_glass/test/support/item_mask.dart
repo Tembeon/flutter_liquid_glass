@@ -18,3 +18,15 @@ Rect? itemMaskOf(WidgetTester tester, Finder finder) {
     box.localToGlobal(clip.outerRect.bottomRight),
   );
 }
+
+/// How much of the item of a layout that holds [object] shows, from 0 to 1,
+/// with every fade it stands in.
+double itemOpacityOf(RenderObject object) {
+  var opacity = 1.0;
+  for (RenderObject? box = object; box != null; box = box.parent) {
+    if (box.debugLayer case final MotionTransitionLayer layer) {
+      opacity *= (layer.alpha ?? 255) / 255;
+    }
+  }
+  return opacity;
+}

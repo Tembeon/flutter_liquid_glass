@@ -66,9 +66,9 @@ page is `color` even on glass, and what it holds counts as on an opaque fill.
   same.
 </Aside>
 
-A fill only knows it is on glass if something above it says so. A [sheet](/widgets/sheet/) does, and
-nothing else in the package. On a panel of your own, put a `GlassMaterialScope` around the content.
-Without it the fill is a plain `color`:
+A fill only knows it is on glass if something above it says so. A [sheet](/widgets/sheet/) and a
+[popover](/widgets/popover/) do, and nothing else in the package. On a panel of your own, put a
+`GlassMaterialScope` around the content. Without it the fill is a plain `color`:
 
 ```dart
 const GlassSurface(

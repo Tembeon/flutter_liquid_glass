@@ -45,15 +45,14 @@ final class FakeGlassFieldImage {
     _shares = shares;
     _cols = field.columns;
     _rows = field.rows;
-    return _image = _drawNodes(
-      field,
-      shares,
-      width: _whole(field.columns),
-      height: _whole(field.rows),
-    );
+    return _image = _drawNodes([
+      (
+        colors: _nodeColors(_fieldColors(field), shares),
+        columns: field.columns,
+        rows: field.rows,
+      ),
+    ], grain: _grain);
   }
-
-  int _whole(int nodes) => (nodes / _grain).ceil() * _grain;
 
   /// Releases the image it holds.
   void dispose() {
@@ -93,60 +92,107 @@ final class FakeGlassShapeNodes {
   }
 }
 
-/// The node images fake glass shades a [GlassJoin] from, two a look: as much
-/// of the glass as wears it, and as much as its face has to cover for that
-/// once the looks painted after it lie over it.
-final class FakeGlassJoinImages {
-  final List<FakeGlassFieldImage> _edges = [];
-  final List<FakeGlassFieldImage> _faces = [];
-  GlassJoin? _join;
-  List<double> _coverages = const [];
-  List<Float32List?> _faceShares = const [];
+/// Where the nodes of a field lie: in `image`, from its row `top` down.
+typedef FakeGlassNodes = ({ui.Image image, int top});
 
-  /// The images of the looks of [join], in their order, whose faces cover
-  /// what lies under them by [coverages].
-  List<({ui.Image face, ui.Image edges})> of(
-    GlassJoin join,
-    List<double> coverages,
+/// The nodes fake glass shades one look of a [GlassJoin] from: as much of the
+/// glass as wears it, and as much as its face has to cover for that once the
+/// looks painted after it lie over it.
+typedef FakeGlassJoinNodes = ({FakeGlassNodes face, FakeGlassNodes edges});
+
+/// The nodes of every [GlassJoin] a layer draws, below one another in one
+/// image: shapes that move against each other have theirs drawn every frame,
+/// and an image costs the GPU a pass of its own however small it is.
+final class FakeGlassJoinImages {
+  // More rows than this start another image: a GPU takes one of 4096 at least.
+  static const _mostRows = 4096;
+
+  final int _grain = FullGlass.shaderFilters ? 1 : 64;
+  List<ui.Image> _images = const [];
+  List<Float32List> _samples = const [];
+  List<List<double>> _coverages = const [];
+  List<List<FakeGlassJoinNodes>> _nodes = const [];
+
+  /// The nodes of the looks of each of [joins], in their order, whose faces
+  /// cover what lies under them by [coverages].
+  List<List<FakeGlassJoinNodes>> of(
+    List<GlassJoin> joins,
+    List<List<double>> coverages,
   ) {
-    final looks = join.looks;
-    if (!identical(_join?.field.samples, join.field.samples) ||
-        !listEquals(_coverages, coverages)) {
-      _faceShares = _sharesOfFaces(join, coverages);
-      _coverages = coverages;
+    if (_holds(joins, coverages)) return _nodes;
+    dispose();
+    final sheets = <List<_Nodes>>[];
+    final places = <({int sheet, int top})>[];
+    var top = 0;
+    int place(_Nodes nodes) {
+      if (sheets.isEmpty || top + nodes.rows > _mostRows) {
+        sheets.add([]);
+        top = 0;
+      }
+      sheets.last.add(nodes);
+      places.add((sheet: sheets.length - 1, top: top));
+      top += nodes.rows + _between;
+      return places.length - 1;
     }
-    _join = join;
-    _fit(_edges, looks.length);
-    _fit(_faces, looks.length);
-    return [
-      for (final (i, JoinLook(:shares)) in looks.indexed)
+
+    final looks = [
+      for (final (i, join) in joins.indexed)
         () {
-          final edges = _edges[i].of(join.field, shares: shares);
-          final face = _faceShares[i];
-          return (
-            face: identical(face, shares)
-                ? edges
-                : _faces[i].of(join.field, shares: face),
-            edges: edges,
-          );
+          final GlassJoin(:field, :looks) = join;
+          final colors = _fieldColors(field);
+          int placeOf(Float32List? shares) => place((
+            colors: _nodeColors(colors, shares),
+            columns: field.columns,
+            rows: field.rows,
+          ));
+          final faces = _sharesOfFaces(join, coverages[i]);
+          return [
+            for (final (at, JoinLook(:shares)) in looks.indexed)
+              () {
+                final edges = placeOf(shares);
+                final face = identical(faces[at], shares)
+                    ? edges
+                    : placeOf(faces[at]);
+                return (face: face, edges: edges);
+              }(),
+          ];
         }(),
+    ];
+    _images = [for (final sheet in sheets) _drawNodes(sheet, grain: _grain)];
+    _samples = [for (final join in joins) join.field.samples];
+    _coverages = coverages;
+    FakeGlassNodes nodesAt(int place) =>
+        (image: _images[places[place].sheet], top: places[place].top);
+    return _nodes = [
+      for (final join in looks)
+        [
+          for (final (:face, :edges) in join)
+            (face: nodesAt(face), edges: nodesAt(edges)),
+        ],
     ];
   }
 
-  static void _fit(List<FakeGlassFieldImage> images, int count) {
-    while (images.length > count) {
-      images.removeLast().dispose();
+  // A join that moved has the samples it had.
+  bool _holds(List<GlassJoin> joins, List<List<double>> coverages) {
+    if (joins.length != _samples.length) return false;
+    for (final (i, join) in joins.indexed) {
+      if (!identical(join.field.samples, _samples[i]) ||
+          !listEquals(coverages[i], _coverages[i])) {
+        return false;
+      }
     }
-    while (images.length < count) {
-      images.add(FakeGlassFieldImage());
-    }
+    return true;
   }
 
   /// Releases the images it holds.
   void dispose() {
-    _fit(_edges, 0);
-    _fit(_faces, 0);
-    _join = null;
+    for (final image in _images) {
+      image.dispose();
+    }
+    _images = const [];
+    _samples = const [];
+    _coverages = const [];
+    _nodes = const [];
   }
 }
 
@@ -182,14 +228,51 @@ List<Float32List?> _sharesOfFaces(GlassJoin join, List<double> coverages) {
 // Vertices one Uint16 index list reaches.
 const _indexedVertices = 1 << 16;
 
-ui.Image _drawNodes(
-  LiquidGlassField field,
-  Float32List? shares, {
+// The colors of a field's nodes, row by row.
+typedef _Nodes = ({Int32List colors, int columns, int rows});
+
+// Between the nodes of two fields in one image: the half a texel each is drawn
+// past its own ends in the middle of it.
+const _between = 1;
+
+// An image of [sheet], one below the other, that measures whole multiples of
+// [grain].
+ui.Image _drawNodes(List<_Nodes> sheet, {required int grain}) {
+  int whole(int nodes) => (nodes / grain).ceil() * grain;
+  final width = whole(
+    [for (final nodes in sheet) nodes.columns].reduce(math.max),
+  );
+  final height = whole(
+    sheet.fold(-_between, (rows, nodes) => rows + nodes.rows + _between),
+  );
+  final recorder = ui.PictureRecorder();
+  final canvas = ui.Canvas(recorder);
+  var top = 0;
+  for (final (i, nodes) in sheet.indexed) {
+    _drawMesh(
+      canvas,
+      nodes,
+      top: top,
+      width: width,
+      height: i == sheet.length - 1 ? height - top : nodes.rows,
+    );
+    top += nodes.rows + _between;
+  }
+  final picture = recorder.endRecording();
+  final image = picture.toImageSync(width, height);
+  picture.dispose();
+  return image;
+}
+
+// Draws [nodes] over [width] and [height] from the row [top] down.
+void _drawMesh(
+  ui.Canvas canvas,
+  _Nodes nodes, {
+  required int top,
   required int width,
   required int height,
 }) {
-  final LiquidGlassField(:samples, columns: cols, :rows) = field;
-  final colors = _nodeColors(samples, shares, cols, rows);
+  final (:colors, columns: cols, :rows) = nodes;
   // A ring of vertices half a texel outside the image repeats the outer
   // nodes, across what the image is larger than the field by, so every
   // texel's center lies inside the mesh, a node's on its own vertex,
@@ -198,26 +281,24 @@ ui.Image _drawNodes(
   final down = rows + 2;
   final bandRows = _indexedVertices ~/ across;
   assert(bandRows >= 2, 'A field $cols nodes wide is too wide to draw.');
-  final recorder = ui.PictureRecorder();
-  final canvas = ui.Canvas(recorder);
   final paint = ui.Paint()..blendMode = ui.BlendMode.src;
-  for (var top = 0; top < down - 1; top += bandRows - 1) {
-    final bottom = math.min(top + bandRows - 1, down - 1);
-    final count = (bottom - top + 1) * across;
+  for (var first = 0; first < down - 1; first += bandRows - 1) {
+    final last = math.min(first + bandRows - 1, down - 1);
+    final count = (last - first + 1) * across;
     final positions = Float32List(count * 2);
     final vertexColors = Int32List(count);
-    for (var b = top; b <= bottom; b++) {
+    for (var b = first; b <= last; b++) {
       final node = (b - 1).clamp(0, rows - 1) * cols;
       for (var a = 0; a < across; a++) {
-        final at = (b - top) * across + a;
+        final at = (b - first) * across + a;
         positions[at * 2] = (a > cols ? width + 1 : a) - 0.5;
-        positions[at * 2 + 1] = (b > rows ? height + 1 : b) - 0.5;
+        positions[at * 2 + 1] = top + (b > rows ? height + 1 : b) - 0.5;
         vertexColors[at] = colors[node + (a - 1).clamp(0, cols - 1)];
       }
     }
-    final indices = Uint16List((bottom - top) * (across - 1) * 6);
+    final indices = Uint16List((last - first) * (across - 1) * 6);
     var at = 0;
-    for (var b = 0; b < bottom - top; b++) {
+    for (var b = 0; b < last - first; b++) {
       for (var a = 0; a < across - 1; a++) {
         final corner = b * across + a;
         indices
@@ -240,36 +321,38 @@ ui.Image _drawNodes(
     canvas.drawVertices(vertices, ui.BlendMode.dst, paint);
     vertices.dispose();
   }
-  final picture = recorder.endRecording();
-  final image = picture.toImageSync(width, height);
-  picture.dispose();
-  return image;
 }
 
 // Each node's distance, and the direction of the field's own gradient,
-// which an owner turns near a corner as real glass reads it.
-Int32List _nodeColors(
-  Float32List samples,
-  Float32List? shares,
-  int cols,
-  int rows,
-) {
+// which an owner turns near a corner as real glass reads it, with no alpha.
+Int32List _fieldColors(LiquidGlassField field) {
+  final LiquidGlassField(:samples, :columns, :rows) = field;
   int channel(double value) => (value.clamp(0.0, 1.0) * 255).round();
-  int shareLevel(double share) =>
-      (fakeFieldShareFloor + share * (255 - fakeFieldShareFloor)).round();
   const span = fakeFieldInside + fakeFieldOutside;
-  final colors = Int32List(cols * rows);
-  for (var node = 0; node < cols * rows; node++) {
+  final colors = Int32List(columns * rows);
+  for (var node = 0; node < colors.length; node++) {
     final at = node * 4;
     final gx = samples[at + 1];
     final gy = samples[at + 2];
     final length = math.sqrt(gx * gx + gy * gy);
     final (nx, ny) = length > 1e-9 ? (gx / length, gy / length) : (0.0, 0.0);
     colors[node] =
-        (shares == null ? 255 : shareLevel(shares[node])) << 24 |
         channel((samples[at] + fakeFieldInside) / span) << 16 |
         channel(nx * 0.5 + 0.5) << 8 |
         channel(ny * 0.5 + 0.5);
   }
   return colors;
+}
+
+// [colors] with the share of the glass each node has as its alpha.
+Int32List _nodeColors(Int32List colors, Float32List? shares) {
+  final nodes = Int32List(colors.length);
+  for (var node = 0; node < nodes.length; node++) {
+    final share = shares == null
+        ? 255
+        : (fakeFieldShareFloor + shares[node] * (255 - fakeFieldShareFloor))
+              .round();
+    nodes[node] = share << 24 | colors[node];
+  }
+  return nodes;
 }

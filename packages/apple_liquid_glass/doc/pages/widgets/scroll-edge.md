@@ -287,7 +287,8 @@ Fields of `GlassScrollEdgeDetails`:
 - `presence`: `ValueListenable<double>`. How present the effect is, 0 to 1; a renderer follows it below build.
 - `background`: `Color`. What lies behind the content, resolved: the color the content fades toward under the bar.
 - `systemExtent`: `double`. How much of `extent` the system's own bar takes at the edge: the status bar's height at the top of a full-screen scroll view, 0 elsewhere.
-- `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by; null for nothing past it.
+- `strength`: `ValueListenable<double>?`. How strong the effect is, 0 to 1, read as it paints: its blur, its saturation and brightness and its fade toward `background`, while its hairline is there whole; null for all of it. Less than that is the effect under a bar a finger brings back over the content.
+- `reach`: `ValueListenable<double>?`. How far past `extent` the band reaches now, read as it paints: the height of a section header pinned under the bar, which UIKit's band grows by, less what of the bar the content has away; null for nothing past it.
 - `mask`: `GlassScrollEdgeMask?`. The content the band lies over, when it fades that content toward what lies under it rather than toward `background`: a scroll view's content on glass. A band a `RenderGlassScrollEdge` draws fades it by its own fade.
 
 `presence` changes on every frame of a fade. Listen to it from a painter's `repaint`, as the dots do,

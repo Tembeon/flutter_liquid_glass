@@ -54,9 +54,10 @@ const _allowed = {
   // or leave, which its container's resolve hands on.
   'GlassIslandMotion.showContent',
   'GlassIslandMotion.leaveContent',
-  // The app's own variant of the container law: the spring its islands move
-  // on, and the springs of the partner's swell and push.
+  // The app's own variant of the container law: the springs its islands come,
+  // go and move on, and the springs of the partner's swell and push.
   'GlassContainerVariant.GlassContainerVariant',
+  'GlassContainerVariant.moveSpring',
   'GlassContainerVariant.spring',
   'GlassPartnerMotionStyle.GlassPartnerMotionStyle',
   'GlassPartnerMotionStyle.kickBack',

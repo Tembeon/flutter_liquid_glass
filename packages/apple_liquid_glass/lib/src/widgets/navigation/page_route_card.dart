@@ -1,8 +1,8 @@
 part of 'page_route.dart';
 
-/// A page in a slide, as a card with the display's corners, moved by its
-/// progress, with a light shadow while it moves. Under a cross-fade it fades
-/// instead.
+/// A page in a slide, as a card with the corners of [WindowCorners], moved by
+/// its progress, with a light shadow while it moves. Under a cross-fade it
+/// fades instead.
 class const _Card({
   required final ValueListenable<double> presence,
   required final ValueListenable<PageFadeOpacity?> fade,
@@ -12,7 +12,7 @@ class const _Card({
   _RenderCard createRenderObject(BuildContext context) => _RenderCard(
     presence: presence,
     fade: fade,
-    radius: displayCornersOf(context),
+    corners: WindowCorners.of(context),
     pixels: GlassTraits.of(context).viewPixelRatio,
     rtl: context.isRightToLeft,
     top: true,
@@ -22,7 +22,7 @@ class const _Card({
   void updateRenderObject(BuildContext context, _RenderCard renderObject) {
     renderObject.presence = presence;
     renderObject.fade = fade;
-    renderObject.radius = displayCornersOf(context);
+    renderObject.corners = WindowCorners.of(context);
     renderObject.pixels = GlassTraits.of(context).viewPixelRatio;
     renderObject.rtl = context.isRightToLeft;
     renderObject.following = followsMotion(context);
@@ -35,7 +35,7 @@ class const _Card({
 class _RenderCard({
   required var ValueListenable<double>? _presence,
   required var ValueListenable<PageFadeOpacity?>? _fade,
-  required var BorderRadius _radius,
+  required var WindowCorners _corners,
   required var double _pixels,
   required var bool _rtl,
   required final bool top,
@@ -44,7 +44,7 @@ class _RenderCard({
     _hear();
   }
 
-  final _clip = LayerHandle<ClipRSuperellipseLayer>();
+  final _clip = WindowCornersClip();
   final _offset = LayerHandle<OffsetLayer>();
   final _opacity = LayerHandle<OpacityLayer>();
   final _transform = LayerHandle<TransformLayer>();
@@ -125,12 +125,16 @@ class _RenderCard({
   double _shownBy(PageFadeOpacity fade) =>
       (top ? fade.page : fade.below).clamp(0.0, 1.0);
 
-  BorderRadius get radius => _radius;
-  set radius(BorderRadius value) {
-    if (value == _radius) return;
-    _radius = value;
+  WindowCorners get corners => _corners;
+  set corners(WindowCorners value) {
+    if (value == _corners) return;
+    _corners = value;
     markNeedsPaint();
   }
+
+  // The corners of the page where it is now.
+  BorderRadius get _radii =>
+      top ? _corners.at(_laidOut, (_) => _shift.abs()) : _corners.covered;
 
   // The view's device pixels per logical pixel.
   double get pixels => _pixels;
@@ -149,7 +153,7 @@ class _RenderCard({
 
   @override
   void dispose() {
-    _clip.layer = null;
+    _clip.clear();
     _offset.layer = null;
     _opacity.layer = null;
     _transform.layer = null;
@@ -236,14 +240,14 @@ class _RenderCard({
   void _paintMoved(PaintingContext context, Offset offset) {
     final p = _progress;
     if (p == null) {
-      _clip.layer = null;
+      _clip.clear();
       _offset.layer = null;
       _opacity.layer = null;
       super.paint(context, offset);
       return;
     }
     if (_faded case final fade?) {
-      _clip.layer = null;
+      _clip.clear();
       _offset.layer = null;
       _opacity.layer = context.pushOpacity(
         offset,
@@ -255,19 +259,13 @@ class _RenderCard({
     }
     _opacity.layer = null;
     if (_rests) {
-      _clip.layer = null;
+      _clip.clear();
       _offset.layer = null;
       super.paint(context, offset);
       return;
     }
     final box = Offset.zero & size;
-    final card = RSuperellipse.fromRectAndCorners(
-      box,
-      topLeft: _radius.topLeft,
-      topRight: _radius.topRight,
-      bottomLeft: _radius.bottomLeft,
-      bottomRight: _radius.bottomRight,
-    );
+    final radii = _radii;
     final at = offset.translate(_shift, 0);
     final layer = _offset.layer ??= OffsetLayer();
     layer.offset = at;
@@ -281,20 +279,19 @@ class _RenderCard({
           BlurStyle.normal,
           _cardShadowRadius / 2,
         );
-        LiquidRoundedSuperellipse.vertical(
-          top: _radius.topLeft.x,
-          bottom: _radius.bottomLeft.x,
-        ).paintInterior(
+        _corners.fill(
           context.canvas,
           box.shift(offset + const Offset(0, _cardShadowOffset)),
+          radii,
           shadow,
         );
       }
-      _clip.layer = context.pushClipRSuperellipse(
-        needsCompositing,
+      _clip.push(
+        context,
         offset,
         box,
-        card,
+        _corners,
+        radii,
         (context, offset) {
           context.paintChild(child!, offset);
           if (!top) {
@@ -305,7 +302,7 @@ class _RenderCard({
             context.canvas.drawRect(offset & size, dim);
           }
         },
-        oldLayer: _clip.layer,
+        needsCompositing: needsCompositing,
       );
     }, Offset.zero);
   }
@@ -327,7 +324,7 @@ class const _Covered({
   _RenderCovered createRenderObject(BuildContext context) =>
       _RenderCovered(
           covers: covers,
-          radius: displayCornersOf(context),
+          corners: WindowCorners.of(context),
           pixels: GlassTraits.of(context).viewPixelRatio,
           rtl: context.isRightToLeft,
         )
@@ -338,7 +335,7 @@ class const _Covered({
   void updateRenderObject(BuildContext context, _RenderCovered renderObject) {
     renderObject.around = around;
     renderObject.covers = covers;
-    renderObject.radius = displayCornersOf(context);
+    renderObject.corners = WindowCorners.of(context);
     renderObject.pixels = GlassTraits.of(context).viewPixelRatio;
     renderObject.rtl = context.isRightToLeft;
     renderObject.following = followsMotion(context);
@@ -347,7 +344,7 @@ class const _Covered({
 
 class _RenderCovered({
   required var ValueListenable<List<GlassPageRoute<Object?>>> _covers,
-  required super.radius,
+  required super.corners,
   required super.pixels,
   required super.rtl,
 }) extends _RenderCard {
@@ -651,8 +648,8 @@ class _PosedUnderState() extends State<_PosedUnder> {
   );
 }
 
-/// A page as [pose] has it, cut to the display's corners while it moves, where
-/// a page at rest is cut by the display itself.
+/// A page as [pose] has it, cut to the corners of [WindowCorners] while it
+/// moves, where a page at rest is cut by the window itself.
 class const _InPose({
   required final MotionSelection<MotionPose> pose,
   required final AlignmentGeometry alignment,
@@ -664,7 +661,7 @@ class const _InPose({
     alignment: alignment,
     child: _Corners(
       pose: pose,
-      radius: displayCornersOf(context),
+      corners: WindowCorners.of(context),
       child: child,
     ),
   );
@@ -672,74 +669,88 @@ class const _InPose({
 
 class const _Corners({
   required final ValueListenable<MotionPose> pose,
-  required final BorderRadius radius,
+  required final WindowCorners corners,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderCorners createRenderObject(BuildContext context) =>
-      _RenderCorners(pose, radius)..following = followsMotion(context);
+      _RenderCorners(pose, corners)..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCorners renderObject) =>
       renderObject
-        ..cut(pose, radius)
+        ..cut(pose, corners)
         ..following = followsMotion(context);
 }
 
 class _RenderCorners(
   var ValueListenable<MotionPose> _pose,
-  var BorderRadius _radius,
+  var WindowCorners _corners,
 ) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
     _hear();
   }
 
-  final _clip = LayerHandle<ClipRSuperellipseLayer>();
-  bool _cuts = false;
+  final _clip = WindowCornersClip();
+  // The corners it is cut to, or null while the page is as at rest.
+  BorderRadius? _cut;
+
+  // What a layout of the page may not read of its parents.
+  Size _laidOut = Size.zero;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _laidOut = size;
+  }
 
   void _hear() => motionFollow.hear([(_pose, _posed)]);
 
   void _posed() {
-    if (_pose.value.isIdentity == _cuts) markNeedsPaint();
+    if (_radii != _cut) markNeedsPaint();
   }
 
-  /// Cuts the page to [radius] while [pose] changes how it looks.
-  void cut(ValueListenable<MotionPose> pose, BorderRadius radius) {
-    if (identical(pose, _pose) && radius == _radius) return;
+  BorderRadius? get _radii {
+    if (_pose.value.isIdentity) return null;
+    final moved = Matrix4.identity();
+    parent!.applyPaintTransform(this, moved);
+    return _corners.at(_laidOut, (corner) {
+      final at = corner.alongSize(_laidOut);
+      return (MatrixUtils.transformPoint(moved, at) - at).distance;
+    });
+  }
+
+  /// Cuts the page to [corners] while [pose] changes how it looks.
+  void cut(ValueListenable<MotionPose> pose, WindowCorners corners) {
+    if (identical(pose, _pose) && corners == _corners) return;
     _pose = pose;
-    _radius = radius;
+    _corners = corners;
     _hear();
     markNeedsPaint();
   }
 
   @override
   void dispose() {
-    _clip.layer = null;
+    _clip.clear();
     super.dispose();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    _cuts = !_pose.value.isIdentity;
-    if (!_cuts || _radius == BorderRadius.zero) {
-      _clip.layer = null;
+    final radii = _cut = _radii;
+    if (radii == null || radii == BorderRadius.zero) {
+      _clip.clear();
       super.paint(context, offset);
       return;
     }
-    final box = Offset.zero & size;
-    _clip.layer = context.pushClipRSuperellipse(
-      needsCompositing,
+    _clip.push(
+      context,
       offset,
-      box,
-      RSuperellipse.fromRectAndCorners(
-        box,
-        topLeft: _radius.topLeft,
-        topRight: _radius.topRight,
-        bottomLeft: _radius.bottomLeft,
-        bottomRight: _radius.bottomRight,
-      ),
+      Offset.zero & size,
+      _corners,
+      radii,
       super.paint,
-      oldLayer: _clip.layer,
+      needsCompositing: needsCompositing,
     );
   }
 }

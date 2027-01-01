@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,24 +8,18 @@ final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
 /// Where the handles draw their dots, by x, against the line at [y].
 Map<double, String> _dots(WidgetTester tester, double y) {
+  final text = tester.renderObject<RenderBox>(find.byType(HandlesWithText));
   final dots = <double, String>{};
-  final painted = find.byWidgetPredicate(
-    (widget) =>
-        widget is CustomPaint && '${widget.painter.runtimeType}' == '_Lollipop',
+  expect(
+    text,
+    paints..everything((method, arguments) {
+      if (method == #drawCircle) {
+        final at = text.localToGlobal(arguments[0] as Offset);
+        dots[at.dx] = at.dy < y ? 'above' : 'below';
+      }
+      return true;
+    }),
   );
-  for (final element in painted.evaluate()) {
-    final box = element.renderObject! as RenderCustomPaint;
-    Offset? dot;
-    expect(
-      box,
-      paints..everything((method, arguments) {
-        if (method == #drawCircle) dot = arguments[0] as Offset;
-        return true;
-      }),
-    );
-    final at = box.localToGlobal(dot!);
-    dots[at.dx] = at.dy < y ? 'above' : 'below';
-  }
   return dots;
 }
 

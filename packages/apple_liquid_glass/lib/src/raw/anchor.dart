@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/place_on_screen.dart';
 import 'package:apple_liquid_glass/src/raw/text_place.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -16,6 +17,12 @@ export 'package:apple_liquid_glass/motion/widgets.dart' show MotionSource;
 /// ([locate]), so it follows a widget that scrolls, reflows or slides with
 /// a page, in the frame it moves. An anchor whose widget leaves keeps the
 /// presentation where it last pointed.
+///
+/// A widget in a row of a lazy list does not leave as the row is scrolled out
+/// of view: while a popover points at it the list keeps the row, as it keeps
+/// one whose text field has the focus ([AutomaticKeepAlive]), and the popover
+/// goes along with its place in the list. A list built with
+/// `addAutomaticKeepAlives: false` lets the row go.
 ///
 /// See also:
 ///
@@ -62,7 +69,8 @@ sealed class const GlassAnchor._() {
       _TextAnchor;
 
   /// Where the anchor is now, in global coordinates, or null when nothing
-  /// laid out shows it: its widget left or is not laid out.
+  /// laid out shows it: its widget left or is not laid out. In a row that a
+  /// lazy list keeps alive out of view it is where the row has its place.
   ///
   /// Read it after layout, as a render object's resolve phase does
   /// (`MotionResolveHost`), or later in the frame.
@@ -89,6 +97,21 @@ extension GlassAnchorInternal on GlassAnchor {
         _OpeningAnchor(:final at) when !found => at,
         _ => null,
       };
+
+  /// Has the lazy lists that the anchor's widget is in keep its rows until
+  /// [until] is notified or the widget leaves by itself.
+  ///
+  /// Not for a [GlassAnchor.source], which does not say what widget shows it.
+  void keepAlive(KeepAliveHandle until) => KeepAliveNotification(
+    until,
+  ).dispatch(_shownBy);
+
+  BuildContext? get _shownBy => switch (this) {
+    _OpeningAnchor(:final anchor) => anchor._shownBy,
+    _ContextAnchor(:final context) => context.mounted ? context : null,
+    _TextAnchor(:final field) => editableTextOf(field)?.context,
+    _RectAnchor() || _SourceAnchor() => null,
+  };
 }
 
 final class const _OpeningAnchor(
@@ -124,10 +147,7 @@ final class const _ContextAnchor(
     // `findRenderObject` asserts; its render object is detached by then.
     final box = (context as Element).renderObject;
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-    return MatrixUtils.transformRect(
-      box.getTransformTo(null),
-      rect ?? Offset.zero & box.size,
-    );
+    return placeOnScreen(box, rect ?? Offset.zero & box.size);
   }
 
   @override
@@ -189,12 +209,7 @@ final class const _TextAnchor(
   Rect? locate() {
     final text = editableTextOf(field);
     final rect = text == null ? null : rectOfText(text, range);
-    return rect == null
-        ? null
-        : MatrixUtils.transformRect(
-            text!.renderEditable.getTransformTo(null),
-            rect,
-          );
+    return rect == null ? null : placeOnScreen(text!.renderEditable, rect);
   }
 
   @override

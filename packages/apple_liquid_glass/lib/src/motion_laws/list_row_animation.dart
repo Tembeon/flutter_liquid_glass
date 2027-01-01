@@ -25,6 +25,13 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// slides over it. NEAR: a second change so soon after the first was not
 /// measured.
 ///
+/// Where rows show what lies under them ([isSeeThrough]), as cards on the glass
+/// of a sheet do, no row goes under another by itself: one that leaves fades
+/// out in its place, its card with it, and one that arrives fades in where it
+/// will stand, on the spring the rows below slide on, as SwiftUI's `List` has
+/// them. UIKit's table slides its rows there too, text over text and the card
+/// twice as dark.
+///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
 /// With [levelOf] and the [GlassListRowAnimation.automatic] animation, rows
@@ -40,7 +47,10 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 ///
 /// Measured on the iOS 27.2 simulator: the table spring and poses (list-api
 /// passport, "Table animations") and the outline's expansion (lists passport,
-/// "Accessory glyphs, outline rows and expand animation").
+/// "Accessory glyphs, outline rows and expand animation"). Measured on the iOS
+/// 27.3 simulator: rows that come and go on see-through cards, at the end and
+/// in the middle (lists passport, "Sections and rows that come or go out of
+/// view, and last rows that go").
 ///
 /// See also:
 ///
@@ -58,6 +68,10 @@ final class const ListRowPlanner({
   /// A row that heads an outline section without being a level of it (a header
   /// row) is level -1.
   final int? Function(Object id)? levelOf,
+
+  /// Whether what lies under a row shows through it, asked with each change, or
+  /// null for rows that cover it.
+  final bool Function()? isSeeThrough,
 }) extends LayoutPlanner {
   /// Plans changes with [rowAnimation].
   this;
@@ -79,22 +93,30 @@ final class const ListRowPlanner({
     if (rowAnimation.kind == ListRowAnimationKind.pose) {
       return _posed(change, spring);
     }
+    final kind =
+        rowAnimation.kind == ListRowAnimationKind.automatic &&
+            (isSeeThrough?.call() ?? false)
+        ? ListRowAnimationKind.fade
+        : rowAnimation.kind;
     final under = _underTheLast(change);
     final endBefore = _endBefore(change);
     return {
-      if (spring != null) ..._goAlong(change, spring, under: under),
+      if (spring != null && _slidesUnder(kind))
+        ..._goAlong(change, spring, under: under),
       for (final MapEntry(:key, :value) in change.entries.entries)
         key:
             outline[key] ??
             switch (value) {
               LayoutStaying() => LayoutPlan(animation: spring),
               LayoutEntering(:final to, :final shown) => _enter(
+                kind,
                 to,
                 spring,
                 endBefore: endBefore,
                 mask: shown == null ? null : _listOf(change),
               ),
               LayoutLeaving(:final from) => _leave(
+                kind,
                 from,
                 spring,
                 under: under,
@@ -252,7 +274,7 @@ final class const ListRowPlanner({
     Spring spring, {
     required _UnderTheLast? under,
   }) {
-    if (change.leaving.isEmpty || !_slidesUnder) return const {};
+    if (change.leaving.isEmpty) return const {};
     final end = change.entries.values
         .map(
           (entry) => switch (entry) {
@@ -294,7 +316,7 @@ final class const ListRowPlanner({
   }
 
   // Whether a row that leaves goes under others, all there, and does not fade.
-  bool get _slidesUnder => switch (rowAnimation.kind) {
+  static bool _slidesUnder(ListRowAnimationKind kind) => switch (kind) {
     ListRowAnimationKind.automatic ||
     ListRowAnimationKind.top ||
     ListRowAnimationKind.bottom => true,
@@ -324,14 +346,15 @@ final class const ListRowPlanner({
       if (entry case LayoutStaying(:final to) || LayoutEntering(:final to)) to,
   ].reduce((a, b) => a.expandToInclude(b));
 
-  LayoutPlan _enter(
+  static LayoutPlan _enter(
+    ListRowAnimationKind kind,
     Rect to,
     Spring? spring, {
     required double endBefore,
     required Rect? mask,
   }) {
     final up = to.translate(0, -math.max(to.height, to.bottom - endBefore));
-    return switch (rowAnimation.kind) {
+    return switch (kind) {
       // Planned before, with the poses the app gave ([_posed]).
       ListRowAnimationKind.pose ||
       ListRowAnimationKind.none => const LayoutPlan(),
@@ -365,11 +388,12 @@ final class const ListRowPlanner({
     };
   }
 
-  LayoutPlan _leave(
+  static LayoutPlan _leave(
+    ListRowAnimationKind kind,
     Rect from,
     Spring? spring, {
     required _UnderTheLast? under,
-  }) => switch (rowAnimation.kind) {
+  }) => switch (kind) {
     ListRowAnimationKind.pose ||
     ListRowAnimationKind.none => const LayoutPlan(),
     ListRowAnimationKind.fade => LayoutPlan(animation: spring, absent: _fade),
@@ -402,14 +426,16 @@ final class const ListRowPlanner({
   bool operator ==(Object other) =>
       other is ListRowPlanner &&
       other.rowAnimation == rowAnimation &&
-      other.levelOf == levelOf;
+      other.levelOf == levelOf &&
+      other.isSeeThrough == isSeeThrough;
 
   @override
-  int get hashCode => Object.hash(rowAnimation, levelOf);
+  int get hashCode => Object.hash(rowAnimation, levelOf, isSeeThrough);
 
   @override
   String toString() =>
-      'ListRowPlanner($rowAnimation${levelOf == null ? '' : ', has levelOf'})';
+      'ListRowPlanner($rowAnimation${levelOf == null ? '' : ', has levelOf'}'
+      '${isSeeThrough == null ? '' : ', has isSeeThrough'})';
 }
 
 /// The end of a list that rows leave: where it stands without them, how far

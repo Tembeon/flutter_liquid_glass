@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motion/widgets/slivers_before.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -24,7 +25,8 @@ import 'package:flutter/widgets.dart';
 /// or where they never were, of as many as high as those of the lists before
 /// it. A [SliverList] always keeps one, so of a page of many lists most of what
 /// builds with it is out of view. What shows stays in its place as the list
-/// takes its rows up again and they turn out higher or lower.
+/// takes its rows up again and they turn out higher or lower, and as whole
+/// slivers with a [key] come or go before it in a scroll view that is scrolled.
 ///
 /// ```dart
 /// CustomScrollView(
@@ -117,8 +119,9 @@ class RenderSliverJumpList({required super.childManager})
     if (_rests && rowCount != _rows) markNeedsLayout();
   }
 
-  /// How much further along the last layout found the rows than they were: the
-  /// correction it asked the scroll view for, with which they stay in place.
+  /// How much further along the last layout found the rows than they were. It
+  /// asked the scroll view for the same correction where one of them shows,
+  /// with which they stay in place.
   double shifted = 0;
 
   // The list's length as it was last laid out or reckoned, for how many rows,
@@ -150,9 +153,25 @@ class RenderSliverJumpList({required super.childManager})
     return known - length;
   }
 
+  /// How far the scroll has to go for the list to stay where it is in the view,
+  /// as whole slivers came or went before it.
+  double takeSliversBefore() => takeBefore(this);
+
+  /// The same for [sliver], which holds the list.
+  @protected
+  double takeBefore(RenderSliver sliver) {
+    final by = SliversBefore.takeAlong(sliver);
+    if (by != 0) _Landing.on(this)?.end += by;
+    return by;
+  }
+
   @override
   void performLayout() {
     shifted = 0;
+    if (takeSliversBefore() case final by when by != 0) {
+      geometry = SliverGeometry(scrollOffsetCorrection: by);
+      return;
+    }
     final length = keepsRows && _rows == rowCount && _sizedFor == _size
         ? _length
         : null;
@@ -168,11 +187,20 @@ class RenderSliverJumpList({required super.childManager})
     }
     _rests = false;
     if (_walkBack() case final moved when moved != 0) return goAlong(moved);
+    final ahead = _liesAhead && _sizedFor == _size ? _known : null;
     super.performLayout();
     final laid = geometry!;
     if (laid.scrollOffsetCorrection != null) return;
     _passed = false;
-    _tell(laid.scrollExtent);
+    if (ahead == null) {
+      _tell(laid.scrollExtent);
+    } else {
+      // The first row, kept in any case, says less of the others than they did.
+      _length = ahead;
+      _rows = rowCount!;
+      _told = false;
+      geometry = SliverGeometry(scrollExtent: ahead, maxPaintExtent: ahead);
+    }
     if (mayRest) _rest();
     _land(reckoned);
   }
@@ -185,6 +213,13 @@ class RenderSliverJumpList({required super.childManager})
     geometry = SliverGeometry(scrollOffsetCorrection: moved);
   }
 
+  /// The rows before those laid out take up [by] more than they were reckoned
+  /// to, and the list ends as much further along.
+  @protected
+  void lengthen(double by) {
+    if (_length case final length?) _length = length + by;
+  }
+
   // The list is laid out, and was [reckoned] so long before: at the end of the
   // scroll view the scroll goes along with what that was off.
   void _land(double? reckoned) {
@@ -194,7 +229,10 @@ class RenderSliverJumpList({required super.childManager})
     if (landing == null) return;
     landing.off += off;
     if (landing.off == 0 || !_isLast) return;
-    final by = landing.settle();
+    final beyond = length == null
+        ? 0.0
+        : length - constraints.scrollOffset - constraints.remainingPaintExtent;
+    final by = landing.settle(beyond: beyond);
     if (by != 0) geometry = SliverGeometry(scrollOffsetCorrection: by);
   }
 
@@ -277,6 +315,11 @@ class RenderSliverJumpList({required super.childManager})
     final now = count == _rows ? length : length * count / _rows;
     return now > 0 ? now : null;
   }
+
+  // Whether all of the list lies after what the scroll view keeps.
+  bool get _liesAhead =>
+      constraints.scrollOffset <= 0 &&
+      constraints.remainingCacheExtent <= precisionErrorTolerance;
 
   // Remembers what the rows laid out say of the list and of those like it.
   void _tell(double length) {
@@ -450,12 +493,15 @@ class RenderSliverJumpList({required super.childManager})
   // Lays out the rows from the first one laid out back to where the scroll
   // comes to, and answers how far they lie from where the rows before them say.
   // Where the list was longer or shorter than reckoned, [RenderSliverList]
-  // would put its first row at its start and what shows elsewhere.
+  // would put its first row at its start and what shows elsewhere. Where the
+  // scroll has jumped past all the rows none shows that it would move: they go
+  // to their places, and the scroll stays.
   double _walkBack() {
     final first = firstChild;
     if (first == null) return 0;
     var at = _placeOf(first).layoutOffset;
     if (at == null) return 0;
+    final shows = !leaps || _shows;
     final from = _from;
     final box = constraints.asBoxConstraints();
     var length = 0.0;
@@ -497,7 +543,16 @@ class RenderSliverJumpList({required super.childManager})
       to = 0;
     } else if (at <= 0) {
       // No room is left for the rows before it.
-      to = index * (length > 0 ? length / rows : tall);
+      final each = length > 0 ? length / rows : tall;
+      if (!shows && each > 0) {
+        childManager
+          ..didStartLayout()
+          ..setDidUnderflow(false);
+        collectGarbage(childCount, 0);
+        _start(each, near: (0, 0));
+        return 0;
+      }
+      to = index * each;
     } else {
       return 0;
     }
@@ -509,13 +564,31 @@ class RenderSliverJumpList({required super.childManager})
     }
     _placeOf(firstChild!).layoutOffset = to;
     if ((to - at).abs() < precisionErrorTolerance) return 0;
-    // The list ends as much further along or back.
-    if (_length case final length?) _length = length + to - at;
+    lengthen(to - at);
+    if (!shows) {
+      shifted = to - at;
+      return 0;
+    }
     // No further back than the scroll view goes.
     return math.max(
       to - at,
       -constraints.precedingScrollExtent - constraints.scrollOffset,
     );
+  }
+
+  // Whether a row that is laid out shows where the scroll stands, or what
+  // follows the list.
+  bool get _shows {
+    final from = constraints.scrollOffset;
+    final to = from + constraints.remainingPaintExtent;
+    final length = _length;
+    if (length == null || length < to) return true;
+    for (var row = firstChild; row != null; row = childAfter(row)) {
+      final at = _placeOf(row).layoutOffset;
+      if (at == null || !row.hasSize) continue;
+      if (at < to && at + paintExtentOf(row) > from) return true;
+    }
+    return false;
   }
 
   // Where the scroll has gone far past the rows laid out, as by a jump to the
@@ -603,14 +676,20 @@ final class _Landing._(final ScrollPosition _scroll) {
   /// How far the scroll goes to stand at the end as it did, or not past it. One
   /// that stands past the end already was taken there by another sliver, which
   /// knows where it goes.
-  double settle() {
+  ///
+  /// The last list reaches [beyond] the view. Where that is further than the
+  /// reckoning has it, as after a list on the move that is longer than it was,
+  /// the scroll stands nowhere near the end, and goes nowhere: another step
+  /// would show other rows, and have the lists reckon anew.
+  double settle({required double beyond}) {
     final at = _scroll.pixels;
     final past = at - end;
+    final isKnown = beyond + past <= off + precisionErrorTolerance;
     end = math.max(_scroll.minScrollExtent, end + off);
-    final by = past.abs() < precisionErrorTolerance
-        ? off
-        : past > 0
+    final by = !isKnown || past > precisionErrorTolerance
         ? 0.0
+        : past > -precisionErrorTolerance
+        ? off
         : math.min<double>(0, end - at);
     off = 0;
     return by.abs() < precisionErrorTolerance

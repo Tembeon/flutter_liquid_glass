@@ -170,7 +170,7 @@ class _RenderZones<T extends Object>(
       if (!state._base.takes.contains(InputKind.pointer)) {
         return content.hitTest(result, position: position);
       }
-      final sight = _look(result);
+      final sight = _look(result, null);
       final from = result.path.length;
       content.hitTest(result, position: position);
       // The host's own interactions hear a touch between the zones.
@@ -179,7 +179,7 @@ class _RenderZones<T extends Object>(
       );
       return true;
     }
-    final sight = _look(result);
+    final sight = _look(result, zone);
     final from = result.path.length;
     // The content is hit where the zone is nearest, as a region's child is.
     final at = switch (zone.frame) {
@@ -196,7 +196,8 @@ class _RenderZones<T extends Object>(
     return true;
   }
 
-  ScrollSight _look(BoxHitTestResult result) {
+  ScrollSight _look(BoxHitTestResult result, _ZoneState<T>? zone) {
+    state._line.hitWheel(result, zone?.target);
     final sight = ScrollSight(state.context);
     result.add(HitTestEntry(sight));
     return sight;

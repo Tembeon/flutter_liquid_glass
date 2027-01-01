@@ -1098,8 +1098,8 @@ void main() {
     });
 
     testWidgets("the selected tab's badge travels from the title's end to "
-        "the minimized circle, 7 inside the glyph's trailing edge and 2 "
-        "below the circle's top", (tester) async {
+        "the minimized circle, 4 past the circle's trailing edge and flush "
+        'with its top', (tester) async {
       for (final direction in TextDirection.values) {
         final ltr = direction == TextDirection.ltr;
         await tester.pumpWidget(
@@ -1134,12 +1134,12 @@ void main() {
         await _scrollDown(tester, from: const Offset(437, 200));
         expect(
           fromGlyph(const Key('badge')).dx,
-          closeTo(ltr ? 20 - 7 : 7 - 18, 0.01),
+          closeTo(ltr ? 10 + 22 + 4 - 18 : 10 - 22 - 4, 0.01),
           reason: '$direction',
         );
         expect(
           fromGlyph(const Key('badge')).dy,
-          closeTo((22 - 22 + 2) - (22 - 10), 0.01),
+          closeTo(10 - 22, 0.01),
           reason: '$direction',
         );
         await tester.pumpWidget(const SizedBox());

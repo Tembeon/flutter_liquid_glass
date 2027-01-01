@@ -144,6 +144,18 @@ bool drawnInPass(Layer layer) {
   return false;
 }
 
+/// Whether an opacity fades [layer] into the nearest pass around it that
+/// starts on a backdrop, or into the screen's own.
+@internal
+bool fadedInPass(Layer layer) {
+  for (var above = layer.parent; above != null; above = above.parent) {
+    final draws = layerDraws(above);
+    if (draws.alpha != 255) return true;
+    if (draws.readsBackdrop) return false;
+  }
+  return false;
+}
+
 /// Where on the screen, in logical pixels, the pass begins that a backdrop
 /// read of [layer] runs in ([passAround]): at the corner of the screen, or of
 /// the pass a layer above opens.

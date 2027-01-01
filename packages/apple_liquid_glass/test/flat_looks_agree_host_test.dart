@@ -21,6 +21,7 @@ Future<ByteData> _pixels(
   GlassRenderer renderer, {
   required Glass glass,
   required GlassTraitsOverrideData traits,
+  Color page = const Color(0xFF3060C0),
 }) async {
   final at = GlobalKey();
   await tester.pumpWidget(
@@ -37,9 +38,7 @@ Future<ByteData> _pixels(
               size: _box,
               child: Stack(
                 children: [
-                  const Positioned.fill(
-                    child: ColoredBox(color: Color(0xFF3060C0)),
-                  ),
+                  Positioned.fill(child: ColoredBox(color: page)),
                   Positioned.fromRect(
                     rect: _body,
                     // Its sides are straight and on whole pixels where they
@@ -94,6 +93,12 @@ void main() {
     for (final (name, glass, reduceTransparency) in const [
       ('regular glass', Glass.regular(), false),
       ('tinted glass', Glass.regular(tint: tint), false),
+      (
+        'glass of a light tint',
+        Glass.regular(tint: Color(0xFFFFE680)),
+        false,
+      ),
+      ('white glass', Glass.regular(tint: Color(0xFFFFFFFF)), false),
       ('clear glass', Glass.clear(), false),
       ('tinted clear glass', Glass.clear(tint: tint), false),
       ('regular glass under Reduce Transparency', Glass.regular(), true),
@@ -136,5 +141,43 @@ void main() {
         }
       });
     }
+  }
+
+  for (final (name, renderer) in const [
+    ('flat glass', FlatGlassRenderer()),
+    ('the stand-in of full glass', LiquidGlassRenderer()),
+  ]) {
+    testWidgets('$name tinted as white as its page keeps the edge it has with '
+        'no tint', (tester) async {
+      debugOverrideLiquidGlassSupport(
+        const LiquidGlassSupport.unavailable('For the test.'),
+      );
+      const white = Color(0xFFFFFFFF);
+      final [own, tinted] = [
+        for (final glass in const [
+          Glass.regular(),
+          Glass.regular(tint: white),
+        ])
+          await _pixels(
+            tester,
+            renderer,
+            glass: glass,
+            traits: const GlassTraitsOverrideData(brightness: .light),
+            page: white,
+          ),
+      ];
+      final width = (_box.width * _ratio).round();
+      final edge = Offset(_body.left * _ratio, _body.center.dy * _ratio);
+      final at = (edge.dy.round() * width + edge.dx.round()) * 4;
+      expect(own.getUint8(at), inInclusiveRange(200, 235));
+      for (final Offset(:dx, :dy) in _through()) {
+        final at = (dy.round() * width + dx.round()) * 4;
+        expect(
+          tinted.getUint8(at),
+          closeTo(own.getUint8(at), 1),
+          reason: 'at $dx, $dy',
+        );
+      }
+    });
   }
 }

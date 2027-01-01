@@ -390,6 +390,62 @@ void main() {
     expect(places, [60]);
   });
 
+  testWidgets('a host that was never laid out is passed by, and what it was '
+      'scheduled for runs in the frame that lays it out', (tester) async {
+    final places = <double>[];
+    final cover = OverlayEntry(
+      opaque: true,
+      builder: (context) => const _Probe('cover'),
+    );
+    addTearDown(
+      () => cover
+        ..remove()
+        ..dispose(),
+    );
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Overlay(
+          initialEntries: [
+            OverlayEntry(
+              maintainState: true,
+              builder: (context) => Stack(
+                children: [
+                  const _Probe('below', child: _ScreenPlaced()),
+                  Positioned(
+                    left: 30,
+                    top: 0,
+                    width: 200,
+                    height: 100,
+                    child: _Settled(places),
+                  ),
+                ],
+              ),
+            ),
+            cover,
+          ],
+        ),
+      ),
+    );
+    final settled = tester.renderObject<_RenderSettled>(
+      find.byType(_Settled, skipOffstage: false),
+    );
+    expect(settled.hasSize, isFalse);
+    settled.scheduleResolve();
+    tester.renderObject(find.byType(_Probe)).markNeedsLayout();
+    await tester.pump();
+    expect(_log.where((entry) => entry == 'resolve cover'), hasLength(2));
+    expect(_log, isNot(contains('resolve below')));
+    expect(settled.resolves, 0);
+    expect(places, isEmpty);
+
+    cover.opaque = false;
+    await tester.pump();
+    expect(_log, contains('resolve below'));
+    expect(settled.resolves, 1);
+    expect(places, [30]);
+  });
+
   testWidgets('the resolve phase leaves the view with its last host', (
     tester,
   ) async {
@@ -673,11 +729,13 @@ class const _Settled(final List<double> places) extends LeafRenderObjectWidget {
 class _RenderSettled(final List<double> places)
     extends RenderBox
     with MotionResolveHost {
+  int resolves = 0;
+
   @override
   void performLayout() => size = constraints.biggest;
 
   @override
-  void resolve() {}
+  void resolve() => resolves++;
 
   @override
   void didResolve() => places.add(localToGlobal(Offset.zero).dx);
