@@ -854,6 +854,72 @@ void main() {
     },
   );
 
+  testWidgets(
+    'under Reduce Motion a row that goes from its list into a target fades '
+    'where the hand let it go',
+    (tester) async {
+      const red = Color(0xFFFF0000);
+      var items = ['a', 'b'];
+      await tester.pumpWidget(
+        dragApp(
+          MotionTraitsOverride(
+            reduceMotion: true,
+            child: StatefulBuilder(
+              builder: (context, setState) => Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: CustomScrollView(
+                      slivers: [
+                        SliverMotionDragList<String>(
+                          items: items,
+                          itemBuilder: (context, item) => ColoredBox(
+                            color: item == 'a' ? red : const Color(0xFF000000),
+                            child: SizedBox(height: 60, child: Text(item)),
+                          ),
+                          onDrop: (_) {},
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: MotionDropTarget<String>(
+                      onDrop: (drop) => setState(
+                        () => items = [
+                          for (final item in items)
+                            if (!drop.items.contains(item)) item,
+                        ],
+                      ),
+                      child: const SizedBox(height: 200),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      const hand = Offset(600, 110);
+      final finger = await liftThing(tester, 'a');
+      await carryThing(tester, finger, dragCenter(tester, 'a'), hand);
+      const at = Offset(620, 90);
+      var held = (await _shown(tester, at)).r;
+      expect(held, 1);
+      await finger.up();
+      while (dragPlaces(tester).running.isNotEmpty) {
+        await tester.pump(dragFrame);
+        final last = held;
+        held = (await _shown(tester, at)).r;
+        expect(held, lessThanOrEqualTo(last));
+        expect(last - held, lessThan(0.4));
+      }
+      expect(held, 0);
+      expect(items, ['b']);
+      await tester.pumpAndSettle(dragFrame);
+      expectDragRest(tester);
+    },
+  );
+
   for (final (operation, frames) in [
     for (final operation in MotionDragOperation.values)
       for (final frames in [0, 3, 8, 14]) (operation, frames),
