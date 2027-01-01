@@ -719,6 +719,10 @@ class _Frame(
           if (item.next == null && !item.given) item,
       ],
       8,
+      // One that is gone in a body and one that comes out of it are two.
+      apart: (item, old) =>
+          item.inLike(items, item.alpha, (item) => item.was) &&
+          old.inLike(last.items, old.alpha, (item) => item.next),
     );
     // However far it went at that, where what lies on it went along.
     for (final item in items) {
@@ -872,13 +876,19 @@ class _Frame(
         !now.containsKey((item.owner, item.kind, item.picture)),
   );
 
-  static void _pair(List<_Item> made, List<_Item> had, double within) {
+  static void _pair(
+    List<_Item> made,
+    List<_Item> had,
+    double within, {
+    bool Function(_Item item, _Item old)? apart,
+  }) {
     final pairs = [
       for (final item in made)
         for (final old in had)
           if (old.kind == item.kind &&
               old.text == item.text &&
-              !item.startsUnder(old))
+              !item.startsUnder(old) &&
+              !(apart?.call(item, old) ?? false))
             if (old.owner == item.owner ||
                 item.likeIn(old) && !item.lightsRow(old))
               if (item.apart(old) case final apart
