@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_glow.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:meta/meta.dart';
@@ -270,12 +271,6 @@ extension type const DrawnGlow._(LiquidGlassGlow _glow)
     final drawn = DrawnGlow._(glow);
     return drawn.drawsWash || drawn.drawsSpot ? drawn : null;
   }
-
-  /// Whether the spot brightens anything: it has a gain and a sigma.
-  bool get drawsSpot => gain > 0 && sigma > 0;
-
-  /// Whether the wash raises the channels.
-  bool get drawsWash => wash > 0;
 }
 
 /// A shape a final shader draw lights: its glow, from its own coordinates

@@ -171,8 +171,8 @@ Values of `LiquidGlassStandIn`:
 
 Flat glass is the default because it costs least. It is a translucent fill in the color the glass would have,
 its tint included, with a hairline and the shadows. Shapes of a [blend group](renderer/blending) still
-flow together. It reads nothing of the page, so what lies under it shows through as it is, and it draws no
-touch glow.
+flow together. It reads nothing of the page, so what lies under it shows through as it is, and a touch glow
+brightens only the fill.
 
 For the look of fake glass, name it beside the policy:
 

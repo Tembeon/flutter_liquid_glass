@@ -560,6 +560,17 @@ class _SharedBody._(
         canvas.restore();
       },
     );
+    for (final (place, member) in members.indexed) {
+      final LiquidGlassPlacedShape(:shape, :size, :transform) = _found[place];
+      canvas.save();
+      canvas.transform(transform.storage);
+      member._paintGlow(
+        canvas,
+        LiquidGlassSilhouette.shape(shape, Offset.zero & size),
+        member._fillNow(),
+      );
+      canvas.restore();
+    }
     if (!whole) {
       _fusion.paintColors(
         canvas,
