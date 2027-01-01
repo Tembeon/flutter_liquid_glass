@@ -44,9 +44,9 @@ final class const GlassListStyle({
   /// tertiary label on a disabled row.
   final WidgetStateProperty<Color?>? foregroundColor,
 
-  /// A row's subtitle and detail, and a section's header and footer; the
-  /// secondary label of [GlassTheme.colorsOf] by default, and its quaternary
-  /// label on a disabled row.
+  /// A row's subtitle, detail and `GlassListAccessory.label`, and a section's
+  /// header and footer; the secondary label of [GlassTheme.colorsOf] by
+  /// default, and its quaternary label on a disabled row.
   final WidgetStateProperty<Color?>? secondaryColor,
 
   /// A row's leading symbol, checkmark and info button; the theme's primary
@@ -87,8 +87,8 @@ final class const GlassListStyle({
   /// Its color does nothing: [secondaryColor] colors the subtitle.
   final TextStyle? subtitleTextStyle,
 
-  /// A row's detail value, over the theme's body style, 17 point regular
-  /// text.
+  /// A row's detail value and its `GlassListAccessory.label`, over the theme's
+  /// body style, 17 point regular text.
   ///
   /// Its color does nothing: [secondaryColor] colors the detail.
   final TextStyle? detailTextStyle,

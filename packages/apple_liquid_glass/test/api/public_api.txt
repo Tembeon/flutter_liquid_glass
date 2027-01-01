@@ -2334,6 +2334,11 @@ final class GlassListAccessory
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
+  const GlassListAccessory.label(
+    Widget child, {
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
   const GlassListAccessory.multiselect({bool hidden = ...})
   const GlassListAccessory.outlineDisclosure({
     void Function()? onPressed,

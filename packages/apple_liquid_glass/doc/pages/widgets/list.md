@@ -212,9 +212,10 @@ rows to bend.
 
 - `title` is the main text.
 - `subtitle` stands under it, smaller and in the secondary color.
-- `detail` is a value at the trailing side. When it doesn't fit beside the title it moves under it,
-  and at the accessibility text sizes it always stands there. A long subtitle wraps beside it, as long
-  as half of the row is left to it: give the subtitle `maxLines` and an `overflow` to cut it short.
+- `detail` is a value at the trailing side. When the title or the subtitle doesn't fit beside it on one
+  line, it moves under them, and at the accessibility text sizes it always stands there. For a text that
+  stays at the side whatever the others say, such as the time of a message, list a
+  `GlassListAccessory.label` instead.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
@@ -268,6 +269,9 @@ The whole demo: [`list/accessories.dart`](https://github.com/Tembeon/flutter_liq
 - `GlassListAccessory.checkmark` for the row that is chosen.
 - `GlassListAccessory.detail` for an info button that does something else than the row.
 - `GlassListAccessory.outlineDisclosure` for a row that opens and closes the rows under it.
+- `GlassListAccessory.label` for a short text, such as a time, that looks like a `detail` and never moves
+  under the title. Long texts wrap before it: give the subtitle `maxLines` and an `overflow` to cut it
+  short.
 - `GlassListAccessory.custom` for a widget of your own: a switch, a badge, a menu.
 - `GlassListAccessory.delete`, `GlassListAccessory.insert`, `GlassListAccessory.reorder` and
   `GlassListAccessory.multiselect` for a list that is being edited, see [Editing, moving and
@@ -276,7 +280,7 @@ The whole demo: [`list/accessories.dart`](https://github.com/Tembeon/flutter_liq
 The first two are marks: they take no touch, and the row's `onPressed` does the work. The info button
 has an `onPressed` of its own, a 44 point target and its own place in the Tab order.
 
-A row shows one info button or one outline chevron, and your own accessories stand before it.
+A row shows one info button or one outline chevron, and labels and your own accessories stand before it.
 Accessories take their room first. The title keeps at least its longest word, up to half the row, and
 a custom accessory narrows to leave it that.
 
@@ -797,7 +801,7 @@ Fields of `GlassListStyle`:
 - `overlayColor`: `WidgetStateProperty<Color?>?`. The fill of a pressed row; `GlassColors.systemGray4`, the grouped cell's highlighted color, by default.
 - `separatorColor`: `WidgetStateProperty<Color?>?`. The separators between rows; `GlassColors.separator` by default.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. A row's title; the label of `GlassTheme.colorsOf` by default, and its tertiary label on a disabled row.
-- `secondaryColor`: `WidgetStateProperty<Color?>?`. A row's subtitle and detail, and a section's header and footer; the secondary label of `GlassTheme.colorsOf` by default, and its quaternary label on a disabled row.
+- `secondaryColor`: `WidgetStateProperty<Color?>?`. A row's subtitle, detail and `GlassListAccessory.label`, and a section's header and footer; the secondary label of `GlassTheme.colorsOf` by default, and its quaternary label on a disabled row.
 - `iconColor`: `WidgetStateProperty<Color?>?`. A row's leading symbol, checkmark and info button; the theme's primary color, else `GlassColors.systemBlue`, by default.
 - `destructiveColor`: `Color?`. The title and the symbol of a destructive row; the destructive color of `GlassTheme.colorsOf`, systemRed, by default. A disabled one takes the colors of any disabled row.
 - `disclosureColor`: `WidgetStateProperty<Color?>?`. The disclosure chevron; the tertiary label of `GlassTheme.colorsOf` by default.
@@ -805,7 +809,7 @@ Fields of `GlassListStyle`:
 - `hoverColor`: `Color?`. What a mouse over a row or an info button fills under it; null for `overlayColor` at half strength, and a transparent color shows none.
 - `titleTextStyle`: `TextStyle?`. A row's title, over the theme's body style, 17 point regular text.
 - `subtitleTextStyle`: `TextStyle?`. The line under a row's title, over the theme's subheadline style, 15 point regular text.
-- `detailTextStyle`: `TextStyle?`. A row's detail value, over the theme's body style, 17 point regular text.
+- `detailTextStyle`: `TextStyle?`. A row's detail value and its `GlassListAccessory.label`, over the theme's body style, 17 point regular text.
 - `headerTextStyle`: `TextStyle?`. A section's header label, over the theme's headline style, 17 point semibold text.
 - `footerTextStyle`: `TextStyle?`. A section's footer label, over the theme's footnote style, 13 point regular text.
 - `minRowHeight`: `double?`. The least height of a row, in points; 53 by default, the least height UIKit gives an inset grouped table's row, with its text centered in it.
@@ -920,7 +924,7 @@ Parameters of `GlassListRow`:
 
 - `title`: `Widget?`. The primary text, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html), or a text field where the row shows a `detail`, a `subtitle` or `accessories` with it.
 - `subtitle`: `Widget?`. The secondary line below `title`.
-- `detail`: `Widget?`. The value in the secondary color: at the trailing edge, or under the text when the two do not fit side by side.
+- `detail`: `Widget?`. The value in the secondary color: at the trailing edge, or under the text when the two do not fit side by side, each text on one line.
 - `leading`: `Widget?`. The symbol or image before the text, usually an [`Icon`](https://api.flutter.dev/flutter/widgets/Icon-class.html); 22 points in the icon color unless it sets its own.
 - `accessories`: `List<GlassListAccessory>`, by default `const []`. The row's accessories: its trailing glyphs and the app's own widgets in the order it lists them, and the edit controls it shows while its list edits. A row in a list that reorders shows the reorder grip, and a row with an `id` in a list that edits and selects the selection circle, unless it lists that accessory itself; at most one info button or outline chevron, and not a delete and an insert control together.
 - `child`: `Widget?`. Content that fills the text area instead of `title` and `subtitle`.
