@@ -258,9 +258,11 @@ final class const FlatGlassLook({
           fill: backing == null ? fill : Color.alphaBlend(fill, backing),
           untinted: tint == null ? null : own,
           backing: backing,
-          rim: tint != null
-              ? _tintedRim
-              : GlassDynamicColor.resolveWith(_rim, traits),
+          rim: _rimOver(
+            tint == null ? null : fill,
+            own: own,
+            rim: GlassDynamicColor.resolveWith(_rim, traits),
+          ),
           shadow: floating
               ? GlassDynamicColor.resolveWith(_shadow, traits)
               : null,
@@ -284,6 +286,21 @@ final class const FlatGlassLook({
     darkColor: Color(0x33FFFFFF),
   );
   static const _tintedRim = Color(0x33FFFFFF);
+
+  // The hairline of a body filled with [tint], whose [own] fill has [rim]. A
+  // tint as light as that fill is lost on a light page as the fill would be,
+  // and keeps its hairline; one that is darker by half parts the body by itself
+  // and has the light one. The renderer's flat glass turns it the same way
+  // (`flatGlassColors`).
+  static Color _rimOver(Color? tint, {required Color own, required Color rim}) {
+    if (tint == null) return rim;
+    final ground = own.withValues(alpha: 1);
+    final darker =
+        ground.computeLuminance() -
+        Color.alphaBlend(tint, ground).computeLuminance();
+    return Color.lerp(rim, _tintedRim, (2 * darker).clamp(0.0, 1.0))!;
+  }
+
   static const _platter = Color(0xFFFFFFFF);
 
   /// The platter of a selection lens with no tint, UIKit's: white, and in the
