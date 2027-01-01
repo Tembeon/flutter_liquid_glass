@@ -748,6 +748,7 @@ final class GlassBarButton extends GlassBarItem
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool sharesBackground = ...,
+    bool removesPadding = ...,
     GlassBarItemPriority visibilityPriority = ...,
     GlassMenuEntry? menuRepresentation,
   })
@@ -803,6 +804,7 @@ final class GlassBarCustomItem extends GlassBarItem
     required Widget child,
     LocalKey? key,
     bool sharesBackground = ...,
+    bool removesPadding = ...,
     GlassBarItemPriority visibilityPriority = ...,
     GlassMenuEntry? menuRepresentation,
   })
@@ -814,6 +816,7 @@ sealed class GlassBarItem extends GlassBarEntry
     required Widget child,
     LocalKey? key,
     bool sharesBackground,
+    bool removesPadding,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   })
@@ -834,6 +837,7 @@ sealed class GlassBarItem extends GlassBarEntry
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool sharesBackground,
+    bool removesPadding,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   })
@@ -863,6 +867,7 @@ sealed class GlassBarItem extends GlassBarEntry
   })
   final LocalKey? key
   final GlassMenuEntry? menuRepresentation
+  final bool removesPadding
   final bool sharesBackground
   static GlassBarItemStyle styleFrom({
     Color? foregroundColor,
@@ -11117,11 +11122,13 @@ final class GlassBarButtonSpec
   const GlassBarButtonSpec(
     Object id,
     double contentWidth,
-    GlassBarButtonKind kind,
-  )
+    GlassBarButtonKind kind, {
+    bool removesPadding = ...,
+  })
   final double contentWidth
   final Object id
   final GlassBarButtonKind kind
+  final bool removesPadding
   overrides: ==, hashCode, toString
 final class GlassBarCapsuleLayout
   const GlassBarCapsuleLayout(

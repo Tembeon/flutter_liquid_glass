@@ -253,6 +253,7 @@ bool _drawnAlike(List<GlassBarEntry> x, List<GlassBarEntry> y) {
             identical(p.statesController, q.statesController) &&
             identical(p.focusNode, q.focusNode) &&
             p.sharesBackground == q.sharesBackground &&
+            p.removesPadding == q.removesPadding &&
             p.visibilityPriority == q.visibilityPriority &&
             identical(p.menuRepresentation, q.menuRepresentation),
       _ => false,
@@ -273,11 +274,13 @@ bool _sameEntries(List<GlassBarEntry> x, List<GlassBarEntry> y) {
             (p.menuChildren == null) == (q.menuChildren == null) &&
             (p.onPressed == null) == (q.onPressed == null) &&
             p.prominent == q.prominent &&
-            p.sharesBackground == q.sharesBackground,
+            p.sharesBackground == q.sharesBackground &&
+            p.removesPadding == q.removesPadding,
       (final GlassBarCustomItem p, final GlassBarCustomItem q) =>
         _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
             Widget.canUpdate(p.child, q.child) &&
-            p.sharesBackground == q.sharesBackground,
+            p.sharesBackground == q.sharesBackground &&
+            p.removesPadding == q.removesPadding,
       (final GlassBarSearchItem p, final GlassBarSearchItem q) =>
         _ItemIdentity.of(p) == _ItemIdentity.of(q) &&
             identical(p.controller, q.controller),

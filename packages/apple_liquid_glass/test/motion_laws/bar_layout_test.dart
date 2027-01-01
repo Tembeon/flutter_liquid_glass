@@ -1061,6 +1061,89 @@ void main() {
     });
   });
 
+  group('a button that removes its padding, as iOS 27.3 lays it out', () {
+    GlassBarCapsuleLayout capsule(
+      List<GlassBarButtonSpec> buttons,
+      GlassBarMetrics metrics,
+    ) => layoutGlassBar(
+      leading: const [],
+      trailing: [GlassBarCapsuleSpec(buttons)],
+      width: 402,
+      top: 0,
+      leadingInset: 16,
+      trailingInset: 16,
+      metrics: metrics,
+    ).single;
+
+    GlassBarButtonSpec button(
+      double width,
+      GlassBarButtonKind kind, {
+      bool removesPadding = true,
+    }) => GlassBarButtonSpec(
+      (width, kind),
+      width,
+      kind,
+      removesPadding: removesPadding,
+    );
+
+    const navigation = GlassBarMetrics.navigation;
+    const toolbar = GlassBarMetrics.toolbar;
+    for (final (name, metrics, kind, content, padded, bare) in [
+      ('a view', navigation, GlassBarButtonKind.custom, 80.0, 88.0, 80.0),
+      ('a view', toolbar, GlassBarButtonKind.custom, 80.0, 90.0, 80.0),
+      ('a label', toolbar, GlassBarButtonKind.label, 30.3, 62.3, 52.3),
+      ('an icon', navigation, GlassBarButtonKind.icon, 22.0, 44.0, 44.0),
+      ('an icon', toolbar, GlassBarButtonKind.icon, 22.0, 48.0, 48.0),
+    ]) {
+      test('$name alone, $content wide in a capsule ${metrics.capsuleHeight} '
+          'tall, from $padded to $bare', () {
+        for (final removes in [false, true]) {
+          final laidOut = capsule([
+            button(content, kind, removesPadding: removes),
+          ], metrics);
+          final width = removes ? bare : padded;
+          expect(laidOut.rect.width, closeTo(width, 1e-9));
+          expect(laidOut.rect.right, closeTo(402 - 16, 1e-9));
+          expect(
+            laidOut.items.single.rect.center.dx,
+            closeTo(laidOut.rect.center.dx, 1e-9),
+          );
+        }
+      });
+    }
+
+    test('stands 12 from a view that keeps its own, and two that remove it 8 '
+        'apart', () {
+      const view = GlassBarButtonKind.custom;
+      for (final (second, gap, end) in [(false, 12.0, 4.0), (true, 8.0, 0.0)]) {
+        final laidOut = capsule([
+          button(80, view),
+          button(60, view, removesPadding: second),
+        ], navigation);
+        final [a, b] = [for (final item in laidOut.items) item.rect];
+        expect(a.left, closeTo(laidOut.rect.left, 1e-9));
+        expect(b.left - a.right, closeTo(gap, 1e-9));
+        expect(laidOut.rect.right - b.right, closeTo(end, 1e-9));
+      }
+    });
+
+    test('leaves an icon among others in its place', () {
+      List<GlassBarButtonSpec> three({required bool removes}) => [
+        for (var i = 0; i < 3; i++)
+          GlassBarButtonSpec(
+            i,
+            24,
+            GlassBarButtonKind.icon,
+            removesPadding: removes && i == 1,
+          ),
+      ];
+      expect(
+        capsule(three(removes: true), navigation),
+        capsule(three(removes: false), navigation),
+      );
+    });
+  });
+
   test('a capsule a fixed space follows stands that much further from the '
       'one before it, in every run', () {
     const metrics = GlassBarMetrics.toolbar;
