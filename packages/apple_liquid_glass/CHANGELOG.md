@@ -86,6 +86,12 @@ Windows and Linux, and in flat glass on the web.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
+- A mouse drags the wheels of every picker, the pages of a `GlassPageView` and
+  the scroll indicator, which shows as the mouse points at it, and a notch of
+  its wheel turns a picker by one row. An app that put a mouse into
+  `ScrollBehavior.dragDevices` for their sake can take it out. In a scroll view
+  that a mouse does not drag, a press of it answers at once:
+  `PointerDownInput.scrollAxes` is empty there.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffRegion` hands the finger back.
