@@ -19,8 +19,8 @@ enum GlassTabPlacement() {
   /// A window without the column has them at the [bottom].
   column,
 
-  /// A tab sidebar, which folds into a rail of icons and hides into its
-  /// button alone, as its [GlassTabLayout] allows, as on an iPad.
+  /// A tab sidebar, which folds into a rail of icons and hides to leave its
+  /// button alone, as its [GlassTabLayout] allows.
   sidebar,
 }
 
@@ -276,8 +276,8 @@ abstract base class const GlassTabLayoutPolicy() {
   /// not stand beside the
   /// content, where UIKit puts the bar at the top: the bar then lays out
   /// wide (`GlassTabBar.metricsOf`). From `sidebarBesideFrom` points wide in
-  /// landscape the tabs are a sidebar beside the content, which hides into
-  /// its button alone. A list tab stands its list beside its pages where a
+  /// landscape the tabs are a sidebar beside the content, which hides and
+  /// leaves its button. A list tab stands its list beside its pages where a
   /// split view as wide as the content beside a sidebar would
   /// ([GlassSplitViewMode.automatic]), or from `listBesideFrom` points of
   /// the window when it is given, and hides it narrower, where its button

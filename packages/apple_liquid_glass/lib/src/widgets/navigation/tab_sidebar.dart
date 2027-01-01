@@ -251,10 +251,11 @@ class const GlassTabSidebar({
     final buttons = GlassEnvironment.of(context).windowControls;
     final reach = context.isRightToLeft ? buttons.right : buttons.left;
     if (reach == null) return 0;
-    final top = MediaQuery.paddingOf(context).top;
     return math.max(
       0,
-      buttons.lineIn(context) + GlassWindowControls.rowCenter - top,
+      buttons.lineIn(context) +
+          GlassWindowControls.rowCenter -
+          BarRoom.rowTopOf(context),
     );
   }
 
@@ -264,7 +265,7 @@ class const GlassTabSidebar({
     required bool beside,
   }) => _ToggleSpot(
     widths: widths,
-    top: MediaQuery.paddingOf(context).top,
+    top: BarRoom.rowTopOf(context),
     railDrop: _railDrop(context),
     beside: beside,
   );

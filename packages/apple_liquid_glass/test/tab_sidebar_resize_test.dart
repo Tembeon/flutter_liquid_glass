@@ -107,11 +107,13 @@ Future<void> _pump(
   GlassTabSidebarStyle? sidebarStyle,
   GlassWindowControls windowControls = GlassWindowControls.none,
   double? windowCornerRadius,
+  GlassFormFactor? formFactor,
+  FakeViewPadding padding = const FakeViewPadding(top: 64, bottom: 40),
   bool leading = false,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
-  tester.view.padding = const FakeViewPadding(top: 64, bottom: 40);
+  tester.view.padding = padding;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     WidgetsApp(
@@ -124,6 +126,7 @@ Future<void> _pump(
         textDirection: direction,
         child: GlassTestScope(
           child: GlassEnvironmentOverride(
+            formFactor: formFactor,
             windowControls: windowControls,
             windowCornerRadius: windowCornerRadius,
             child: GlassTabScaffold(
@@ -940,6 +943,56 @@ void main() {
       const GlassWindowControls(left: 76, right: 54, lineCenter: 54),
     );
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets("in a desktop's window without a title bar the sidebar's "
+        "button stands on the line of the content's bar, and the rail's under "
+        'the window buttons (${direction.name})', (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      final item = find.byKey(const ValueKey('One leading'));
+      Future<void> pump({
+        required bool hides,
+        bool controls = true,
+      }) => _pump(
+        tester,
+        controller,
+        _iPadPro11Landscape,
+        layout: GlassTabLayoutPolicy.desktop(hides: hides),
+        windowControls: !controls
+            ? GlassWindowControls.none
+            : direction == TextDirection.ltr
+            ? const GlassWindowControls(left: 78)
+            : const GlassWindowControls(right: 78),
+        formFactor: GlassFormFactor.desktop,
+        padding: FakeViewPadding.zero,
+        direction: direction,
+        leading: true,
+      );
+      double top() => tester.getRect(scaffoldSidebarButton).top;
+
+      await pump(hides: true);
+      final line = GlassWindowControls.rowCenterOf(tester.element(item));
+      expect(line, 30);
+      expect(tester.getCenter(item).dy, line);
+      expect(tester.getCenter(scaffoldSidebarButton).dy, line);
+      final row = tester.getRect(find.byType(GlassTabSidebarRow).first).top;
+      expect(row, greaterThan(tester.getRect(scaffoldSidebarButton).bottom));
+
+      controller.showsSidebar = false;
+      await tester.settleMotion();
+      expect(tester.getCenter(scaffoldSidebarButton).dy, line);
+
+      controller
+        ..showsSidebar = true
+        ..showsSidebarAsRail = true;
+      await pump(hides: false);
+      expect(top(), 52);
+
+      await pump(hides: false, controls: false);
+      expect(top(), 8);
+    });
+  }
 
   testWidgets("a list tab's column at the window's edge starts its bar past "
       'the button alone, the column beside it does not', (tester) async {

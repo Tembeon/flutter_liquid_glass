@@ -305,6 +305,8 @@ Windows and Linux, and in flat glass on the web.
   its glass grew out of its button and shrank back into it. The scaffold's
   button is one on the sidebar and alone, outside the `GlassTabSidebar`: a test
   of yours that looks for it there finds it under the `GlassTabScaffold`.
+  In a desktop's window without a title bar it stands 8 points lower, on the
+  line of the content's bar (`GlassWindowControls.rowCenterOf`).
 - `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
   `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
   was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
