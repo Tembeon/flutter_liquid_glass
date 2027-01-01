@@ -2499,10 +2499,12 @@ final class GlassListRowBodyDetails
     required bool onCard,
     required GlassListStyle style,
     required Widget content,
+    bool isSelected = ...,
   })
   final Widget content
   final ValueListenable<double> highlight
   final bool highlights
+  final bool isSelected
   final bool onCard
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable

@@ -383,6 +383,10 @@ Windows and Linux, and in flat glass on the web.
   of yours that looks for it there finds it under the `GlassTabScaffold`.
   In a desktop's window without a title bar it stands 8 points lower, on the
   line of the content's bar (`GlassWindowControls.rowCenterOf`).
+- What a row of a sidebar holds dims under a finger, and the row takes no gray:
+  in a `GlassListLayout.sidebar` and in the tab sidebar. For the gray, give the
+  style's `overlayColor` a color for `WidgetState.pressed`. A row's builder of
+  yours finds the row selected in `GlassListRowBodyDetails.isSelected`.
 - `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
   `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
   was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
