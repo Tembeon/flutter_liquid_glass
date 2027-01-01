@@ -12442,7 +12442,11 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
-  static Rect insetFrame(Size size, EdgeInsets padding)
+  static Rect insetFrame(
+    Size size,
+    EdgeInsets padding, {
+    bool compactHeight = ...,
+  })
   static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
