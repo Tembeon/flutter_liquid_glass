@@ -131,7 +131,7 @@ The wheels show every month of every year from 1 to 9999. One outside the bounds
 ## Set the bounds
 
 `minimumDate` and `maximumDate` limit every picker with a date or a time. `selectableDayPredicate`
-closes single days of a calendar.
+closes single days of a calendar, in place or opened by `GlassCompactDatePicker`.
 
 <Demo
   id="date_picker/bounds"
@@ -147,12 +147,10 @@ closes single days of a calendar.
   shows it as it is.
 - The arrows and swipes stop at the months the bounds reach. If the minimum is later than the
   maximum, both are ignored.
-- The day of `value` has to pass the predicate. In debug mode an assertion says so.
+- The day of `value` has to pass the predicate. In debug mode an assertion says so. A compact picker of a
+  time alone asks no predicate.
 - The month wheels move past closed days: they pick the open day nearest to the one you had. In a month
   without an open day the calendar shows that month, but keeps the day you had and calls nothing.
-
-`GlassCompactDatePicker` takes the bounds but no predicate. For one in a form, open a
-`GlassDatePicker` from a button with `showGlassPopover`.
 
 `GlassDateBounds` is the range as the pickers read it. It moves a moment, a day or a month into the
 range and says whether a day or a month lies in it, so a "Tomorrow" button beside the calendar can keep
