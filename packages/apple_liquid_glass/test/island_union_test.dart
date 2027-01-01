@@ -721,7 +721,7 @@ void main() {
     final leaving = _unions(tester).last;
     expect(leaving.rect!.width, lessThan(before.rect!.width / 2));
     expect(leaving.rect!.center.dx, lessThan(before.rect!.center.dx));
-    expect(leaving.opacity, lessThan(0.5));
+    expect(leaving.opacity, 1);
     expect(widest, greaterThan(1.05));
     await tester.pumpAndSettle();
     expect(_unions(tester), hasLength(1));

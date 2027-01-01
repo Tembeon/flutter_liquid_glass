@@ -755,7 +755,11 @@ void main() {
     final drawn = _drawnOf(tester, 'cdef');
     expect(drawn.width, lessThan(box.width - 4));
     expect(drawn.center.dx, lessThan(box.center.dx - 4));
-    expect(_frameOf(tester, 'cdef').opacity, inExclusiveRange(0, 1));
+    expect(_frameOf(tester, 'cdef').opacity, 1);
+    expect(
+      contentOpacityOf(tester, find.byKey(const ValueKey('content-cdef'))),
+      inExclusiveRange(0, 1),
+    );
     expect(
       _contentCenter(tester) - drawn.center,
       within(distance: 1e-6, from: Offset.zero),
@@ -784,15 +788,15 @@ void main() {
     await tester.pump();
     var shrinking = 0;
     for (var i = 0; i < 60 && content.evaluate().isNotEmpty; i++) {
-      final presence = _frameOf(tester, 'cdef').opacity;
+      final drawn = tester.getRect(content);
+      final presence = (drawn.width / box.width - 0.2) / 0.8;
       if (presence > 0 && presence < 1) {
         shrinking++;
-        final drawn = tester.getRect(content);
-        final scale = 0.2 + 0.8 * presence;
+        expect(_frameOf(tester, 'cdef').opacity, 1, reason: 'frame $i');
         expect(
-          drawn.width,
-          moreOrLessEquals(box.width * scale, epsilon: 1e-6),
-          reason: 'frame $i, presence $presence',
+          contentOpacityOf(tester, content),
+          moreOrLessEquals(presence, epsilon: 1 / 255),
+          reason: 'frame $i',
         );
         expect(
           drawn.center - _drawnOf(tester, 'cdef').center,
@@ -905,7 +909,10 @@ void main() {
       await tester.pump();
       await tester.pumpMotionFrames(layout == null ? 6 : 30);
       expect(find.byKey(const ValueKey('cdef')), findsOneWidget);
-      expect(_frameOf(tester, 'cdef').opacity, lessThan(0.9));
+      expect(
+        contentOpacityOf(tester, find.byKey(const ValueKey('content-cdef'))),
+        lessThan(0.9),
+      );
       change(['ab', 'cdef']);
       await tester.pump();
       var pushed = 0.0;

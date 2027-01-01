@@ -11286,8 +11286,10 @@ final class GlassIslandMomentum
     double presenceVelocity = ...,
     RectVelocity velocity = ...,
     double denseFrom = ...,
+    Color? neighbourTint,
   })
   final double denseFrom
+  final Color? neighbourTint
   final double presence
   final double presenceVelocity
   GlassIslandMomentum under(double opacity)
@@ -11299,6 +11301,7 @@ final class GlassIslandMotion extends Motion
     Color? tint,
     double presence, {
     required bool materializing,
+    Color? from,
   })
   GlassFrame get bodyContent
   bool comeBack(
