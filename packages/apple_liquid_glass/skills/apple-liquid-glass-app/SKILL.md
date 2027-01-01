@@ -49,6 +49,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | --- | --- | --- |
 | an app with tabs, a sidebar on a tablet | `GlassTabScaffold` of `GlassTab`s | `widgets/tab-scaffold` |
 | groups and row menus in the sidebar | `GlassTab.group`, `GlassTab.menuChildren` | `widgets/tab-scaffold#group-the-rows` |
+| more than five tabs: the rest in the sidebar alone | `GlassTab.sidebarOnly` | `widgets/tab-scaffold#keep-tabs-out-of-the-bar` |
 | tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
 | buttons in a bar | `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |
