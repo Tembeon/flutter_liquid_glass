@@ -270,9 +270,11 @@ class _RawGlassListRowState()
     role: InteractionRole.content,
     onStart: (t) => widget.onLongPress?.call(),
   );
-  late final _pressed = [_press, _follow];
+  // The highlight before the press: a tap takes the finger from what has not
+  // heard it lift yet, and that is a highlight that goes at once.
+  late final _pressed = [_follow, _press];
   late final _held = [_longPress];
-  late final _both = [_press, _follow, _longPress];
+  late final _both = [_follow, _press, _longPress];
   late final _unpressed = [_Unpressed()];
 
   // The focus of a row that takes no press, whose swipe actions or context menu
