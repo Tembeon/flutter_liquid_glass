@@ -376,9 +376,11 @@ class _SheetViewState()
     _liveKeyboard = live;
     _restKeyboard = GlassKeyboard.of(context).restHeight;
     _fingers.arm(context);
-    widget.sheet.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
-      context,
-    )?.bottomLeft.x;
+    widget.sheet.motion
+      ..displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
+        context,
+      )?.bottomLeft.x
+      ..windowRadius = WindowCorners.of(context).window.bottomLeft.x;
     _stand();
     _publish();
   }

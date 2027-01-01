@@ -206,8 +206,8 @@ abstract final class ZoomFrame() {
       ? lerpDouble(from / sourceScale, to, reach)! * scale
       : lerpDouble(from, to, reach)!;
 
-  /// How fast the [radius] changes as the reach goes at [reachVelocity] and the
-  /// scale at [scaleVelocity].
+  /// How fast the [radius] changes as the reach goes at [reachVelocity], the
+  /// scale at [scaleVelocity] and the radius it turns to at [toVelocity].
   static double radiusVelocity(
     double from,
     double to,
@@ -216,10 +216,12 @@ abstract final class ZoomFrame() {
     required double sourceScale,
     required double reachVelocity,
     required double scaleVelocity,
+    double toVelocity = 0,
   }) {
-    if (sourceScale <= 0) return (to - from) * reachVelocity;
+    final turned = toVelocity * reach;
+    if (sourceScale <= 0) return (to - from) * reachVelocity + turned;
     final start = from / sourceScale;
-    return (to - start) * reachVelocity * scale +
+    return ((to - start) * reachVelocity + turned) * scale +
         lerpDouble(start, to, reach)! * scaleVelocity;
   }
 

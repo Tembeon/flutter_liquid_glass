@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
+import 'package:apple_liquid_glass/src/motion_laws/window_corner.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/animation.dart' show Curves;
@@ -276,6 +277,31 @@ final class ZoomPageMotion({
   /// The radius of the display's corners, which the container's corners
   /// turn into.
   double displayRadius = SheetTuning.fallbackDisplayRadius;
+
+  // What the window cuts the corners of a page at rest to, or null where that
+  // is the display's.
+  double? _windowRadius;
+
+  // The radius of the page's own corners where the container has it now.
+  double get _pageRadius => WindowCorner.radius(
+    WindowCorner.apart(rect, _page),
+    window: _windowRadius ?? displayRadius,
+    display: displayRadius,
+  );
+
+  double _pageRadiusVelocity(double t) => WindowCorner.radiusVelocity(
+    WindowCorner.apart(rect, _page),
+    window: _windowRadius ?? displayRadius,
+    display: displayRadius,
+    apartVelocity: WindowCorner.apartVelocity(
+      rect,
+      _page,
+      RectVelocity(
+        center: Offset(_cx.velocityAt(t), _cy.velocityAt(t)),
+        size: Size(_w.velocityAt(t), _h.velocityAt(t)),
+      ),
+    ),
+  );
 
   late final _cx = own(
     MotionValue<double>(
@@ -1420,17 +1446,19 @@ final class ZoomPageMotion({
   /// by [reach], as the page's own corners are at the scale it is drawn at
   /// ([ZoomFrame.radius]); between the two as they are while the page commits,
   /// which fills the container. A page that goes back by itself turns them as
-  /// they are drawn, on the spring of its frame, from what they were.
+  /// they are drawn, on the spring of its frame, from what they were. In a
+  /// window that does not cut a page to the display's corners they turn to what
+  /// it does over the last of the way in, and back under a finger.
   ///
-  /// Measured on iOS.
+  /// Measured on iOS, but for such a window.
   double get radius => followed(
     _cornersBack
         ? math.max(0, _corners.valueAt(now))
         : _committing || _size.width <= 0
-        ? lerpDouble(_sourceRadius, displayRadius, reach)!
+        ? lerpDouble(_sourceRadius, _pageRadius, reach)!
         : ZoomFrame.radius(
             _sourceRadius,
-            displayRadius,
+            _pageRadius,
             reach,
             scale: rect.width / _size.width,
             sourceScale: _source.width / _size.width,
@@ -1440,17 +1468,19 @@ final class ZoomPageMotion({
   // How fast the corners turn by the zoom's reach.
   double _radiusVelocity(double t) {
     final reached = _reach.velocityAt(t);
+    final turned = _pageRadiusVelocity(t);
     if (_committing || _size.width <= 0) {
-      return (displayRadius - _sourceRadius) * reached;
+      return (_pageRadius - _sourceRadius) * reached + turned * reach;
     }
     return ZoomFrame.radiusVelocity(
       _sourceRadius,
-      displayRadius,
+      _pageRadius,
       reach,
       scale: rect.width / _size.width,
       sourceScale: _source.width / _size.width,
       reachVelocity: reached,
       scaleVelocity: _w.velocityAt(t) / _size.width,
+      toVelocity: turned,
     );
   }
 
@@ -1584,6 +1614,11 @@ typedef ZoomTarget = ({Object of, Rect rect});
 /// What a page's route does with its zoom.
 @internal
 extension ZoomPageMotionInternal on ZoomPageMotion {
+  /// What the window cuts the corners of the page at rest to, which those of
+  /// the display ([ZoomPageMotion.displayRadius]) turn from and back into
+  /// ([WindowCorner]), or null where the two are one.
+  set windowRadius(double? value) => _windowRadius = value;
+
   /// The zoom that last left the same source: gone as this one opens, where it
   /// still zooms back then.
   set landing(ZoomPageMotion? value) => _landing = value;

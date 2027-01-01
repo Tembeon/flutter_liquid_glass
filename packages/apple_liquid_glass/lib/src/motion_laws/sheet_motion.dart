@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
+import 'package:apple_liquid_glass/src/motion_laws/window_corner.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
@@ -232,6 +233,10 @@ final class SheetMotion extends Motion
   }
 
   double? _displayRadius;
+
+  // What the window cuts the corners of a sheet that fills it to, or null where
+  // that is the display's.
+  double? _windowRadius;
 
   /// The index of the detent that docks the sheet edge to edge, or null
   /// when no detent does.
@@ -772,6 +777,9 @@ final class SheetMotion extends Motion
   double get _displayRadiusInZoom =>
       _stance is InsetSheetStance ? 0 : displayRadius ?? fallbackDisplayRadius;
 
+  // The radius of the corners in the window's of a sheet that a zoom draws.
+  double get _windowRadiusInZoom => _windowRadius ?? _displayRadiusInZoom;
+
   /// The radii of the corners now, in unscaled pixels.
   ///
   /// The top ones are [preferredRadius], or iOS's own where the app gives
@@ -794,7 +802,9 @@ final class SheetMotion extends Motion
   /// rests square too, and a large-only sheet keeps the display's. A docked
   /// one that a [zoom] draws has the display's as well, [fallbackDisplayRadius]
   /// where the platform reports none, and is square where a finger took it at
-  /// rest. On iPhone Duo they are square wherever the sheet is docked.
+  /// rest. They turn from the window's own over the last of its way in, where
+  /// those are not the display's. On iPhone Duo they are square wherever the
+  /// sheet is docked.
   ///
   /// All four turn to the capsule's as the sheet becomes one ([capsule]).
   ///
@@ -1988,6 +1998,11 @@ extension SheetMotionLiquid on SheetMotion {
   /// The sheet that last left the same source: gone as this one opens, where it
   /// still zooms back then.
   set landing(SheetMotion? value) => _landing = value;
+
+  /// What the window cuts the corners of a sheet that lies in its own to, which
+  /// those of the display turn from and back into while a zoom draws the sheet
+  /// ([WindowCorner]), or null where the two are one.
+  set windowRadius(double? value) => _windowRadius = value;
 
   /// Nothing draws the sheet any more: no other goes on from it.
   void sheetGone() => _gone = true;
