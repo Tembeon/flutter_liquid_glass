@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -108,11 +107,13 @@ Future<void> _pump(
   GlassTabSidebarStyle? sidebarStyle,
   GlassWindowControls windowControls = GlassWindowControls.none,
   double? windowCornerRadius,
+  GlassFormFactor? formFactor,
+  FakeViewPadding padding = const FakeViewPadding(top: 64, bottom: 40),
   bool leading = false,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
-  tester.view.padding = const FakeViewPadding(top: 64, bottom: 40);
+  tester.view.padding = padding;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
     WidgetsApp(
@@ -125,6 +126,7 @@ Future<void> _pump(
         textDirection: direction,
         child: GlassTestScope(
           child: GlassEnvironmentOverride(
+            formFactor: formFactor,
             windowControls: windowControls,
             windowCornerRadius: windowCornerRadius,
             child: GlassTabScaffold(
@@ -168,17 +170,16 @@ Finder get _divider => find.byWidgetPredicate(
       widget.mouseCursor == SystemMouseCursors.resizeColumn,
 );
 
-GlassFrame _glassFrame(WidgetTester tester) => tester
-    .widget<GlassSurface>(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is GlassSurface &&
-            widget.role == GlassRole.bar &&
-            widget.frame != null,
-      ),
-    )
-    .frame!
-    .value;
+// The glass the side lies on.
+Finder get _sideGlass => find.byWidgetPredicate(
+  (widget) =>
+      widget is GlassSurface &&
+      widget.role == GlassRole.bar &&
+      widget.frame != null,
+);
+
+GlassFrame _glassFrame(WidgetTester tester) =>
+    tester.widget<GlassSurface>(_sideGlass).frame!.value;
 
 Rect _glass(WidgetTester tester) => _glassFrame(tester).rect!;
 
@@ -330,7 +331,7 @@ void main() {
   });
 
   testWidgets('a hand that hides a sidebar with no rail and lets go does not '
-      'widen it on its way to the button', (tester) async {
+      'widen it on its way out', (tester) async {
     for (final before in [0, 3]) {
       final controller = GlassTabController();
       addTearDown(controller.dispose);
@@ -344,16 +345,17 @@ void main() {
       await _move(tester, hand, -81);
       await hand.moveBy(const Offset(-50, 0));
       await tester.pumpMotionFrames(before);
-      final widths = [_glass(tester).width];
+      var last = _glass(tester);
       await hand.up();
       expect(controller.showsSidebar, isFalse);
-      for (var i = 0; i < 60; i++) {
+      for (var i = 0; i < 60 && _sidebar.evaluate().isNotEmpty; i++) {
+        final glass = _glass(tester);
+        expect(glass.width, last.width, reason: 'frame $i');
+        expect(glass.right, lessThanOrEqualTo(last.right), reason: 'frame $i');
+        last = glass;
         await tester.pump(glassPumpStep);
-        final glass = _glass(tester).width;
-        expect(glass, lessThanOrEqualTo(widths.last), reason: 'frame $i');
-        widths.add(glass);
       }
-      expect(widths.last, 44);
+      expect(_sidebar, findsNothing);
       controller.showsSidebar = true;
       await tester.settleMotion();
       expect(_edge(tester), 280, reason: 'the width it had');
@@ -362,7 +364,7 @@ void main() {
   });
 
   testWidgets('a sidebar a hand hid narrow comes back to its width without a '
-      'jump, also on its way to the button', (tester) async {
+      'jump, also on its way out', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape, layout: _withoutRail);
@@ -370,14 +372,16 @@ void main() {
     await _move(tester, hand, -81);
     await hand.moveBy(const Offset(-50, 0));
     await hand.up();
-    await tester.pumpMotionFrames(12);
-    var before = _glass(tester).width;
-    expect(before, inExclusiveRange(100, 200));
+    await tester.pumpMotionFrames(8);
+    var before = _glass(tester);
+    expect(before.right, inExclusiveRange(50, 150));
     controller.showsSidebar = true;
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
-      final glass = _glass(tester).width;
-      expect((glass - before).abs(), lessThan(30), reason: 'frame $i');
+      final glass = _glass(tester);
+      for (final by in [glass.left - before.left, glass.right - before.right]) {
+        expect(by.abs(), lessThan(30), reason: 'frame $i');
+      }
       before = glass;
     }
     expect(_edge(tester), 280);
@@ -421,7 +425,7 @@ void main() {
     await _move(tester, hand, -50);
     expect(controller.showsSidebar, isFalse, reason: 'past the rail: hidden');
     await tester.pumpMotionFrames(60);
-    expect(scaffoldSidebarButton, findsOneWidget);
+    expect(_sidebar, findsNothing);
     expect(_padding['One']!.left, 0);
 
     await _move(tester, hand, 50);
@@ -520,7 +524,7 @@ void main() {
     await tester.tapAt(const Offset(700, 700));
     await tester.settleMotion();
     expect(controller.showsSidebar, isFalse);
-    expect(scaffoldSidebarButton, findsOneWidget);
+    expect(_sidebar, findsNothing);
   });
 
   testWidgets('the arrow keys and a screen reader step the edge, fold at the '
@@ -683,13 +687,8 @@ void main() {
     addTearDown(controller.dispose);
     const desktop = GlassTabLayoutPolicy.desktop();
     await _pump(tester, controller, const Size(700, 834), layout: desktop);
-    expect(scaffoldSidebarButton, findsNothing);
     expect(_glass(tester).right, 280);
-    final button = find.descendant(
-      of: _sidebar,
-      matching: find.byType(GlassSidebarGlyph),
-    );
-    await tester.tap(button);
+    await tester.tap(scaffoldSidebarButton);
     await tester.settleMotion();
     expect(controller.showsSidebarAsRail, isTrue);
     expect(_glass(tester).right, moreOrLessEquals(72));
@@ -702,7 +701,7 @@ void main() {
     expect(controller.showsSidebar, isNot(isFalse));
     expect(_glass(tester).right, moreOrLessEquals(72));
 
-    await tester.tap(button);
+    await tester.tap(scaffoldSidebarButton);
     await tester.settleMotion();
     expect(controller.showsSidebarAsRail, isFalse);
     expect(_glass(tester).right, moreOrLessEquals(280));
@@ -729,8 +728,10 @@ void main() {
         backgroundColor: Color(0x33FF0000),
       ),
     );
-    expect(_glassFrame(tester).tint, const Color(0x33FF0000));
-    expect(_glassFrame(tester).tintAmount, 1);
+    expect(
+      tester.widget<GlassSurface>(_sideGlass).glass.tint,
+      const Color(0x33FF0000),
+    );
     expect(
       _glass(tester),
       Rect.fromLTWH(8, 8, 280, _iPadPro11Landscape.height - 16),
@@ -751,9 +752,7 @@ void main() {
     expect(_glass(tester).right, 328);
     expect(_padding['One']!.left, 336);
 
-    await tester.tap(
-      find.descendant(of: _sidebar, matching: find.byType(GlassSidebarGlyph)),
-    );
+    await tester.tap(scaffoldSidebarButton);
     await tester.settleMotion();
     expect(
       _glass(tester),
@@ -784,8 +783,8 @@ void main() {
   });
 
   testWidgets('a flush sidebar is an opaque fill with a hairline on the '
-      "content's side and no glass at rest; hidden it is the bar's glass "
-      'again, and over the content it floats', (tester) async {
+      "content's side and no glass, also as it slides out, and over the "
+      'content it floats', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     const style = GlassTabSidebarStyle(
@@ -802,11 +801,7 @@ void main() {
       ),
       sidebarStyle: style,
     );
-    expect(
-      _glass(tester),
-      Rect.fromLTWH(0, 0, 280, _iPadPro11Landscape.height),
-    );
-    expect(_glassFrame(tester).opacity, 0);
+    expect(tester.getCenter(_divider).dx, 280);
     expect(_padding['One']!.left, 280);
     await tester.tapAt(const Offset(700, 400));
     expect(_touches['One'], 1, reason: 'the panel takes no touch');
@@ -829,9 +824,17 @@ void main() {
     expect(hairline(pixel(279, 600)), isTrue);
 
     controller.showsSidebar = false;
+    await tester.pumpMotionFrames(6);
+    final edge = _padding['One']!.left.floor();
+    expect(edge, inExclusiveRange(100, 200));
+    pixel = await capture();
+    expect(pixel(edge - 3, 600), 0x101010FF);
+    expect(pixel(edge + 3, 600), isNot(0x101010FF));
+    expect(_sideGlass, findsNothing);
     await tester.settleMotion();
-    expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
-    expect(_glassFrame(tester).opacity, 1);
+    expect(_sidebar, findsNothing);
+    pixel = await capture();
+    expect(pixel(3, 600), isNot(0x101010FF));
 
     await _pump(
       tester,
@@ -848,14 +851,15 @@ void main() {
     );
     expect(_glassFrame(tester).opacity, 1);
     pixel = await capture();
-    final edge = _glass(tester).right.floor() - 1;
-    expect(hairline(pixel(edge, 600)), isFalse, reason: 'no flush panel');
+    final glassEdge = _glass(tester).right.floor() - 1;
+    expect(hairline(pixel(glassEdge, 600)), isFalse, reason: 'no flush panel');
   });
 
-  testWidgets('a sidebar that hides into its button leaves the button '
-      "alone where the content's first bar item would stand, past the window "
-      "buttons, the content's bars starting past it and its safe area "
-      'kept', (tester) async {
+  testWidgets('a hidden sidebar leaves its button alone where the '
+      "content's first bar item would stand, past the window buttons, the "
+      "content's bars starting past it and its safe area kept", (
+    tester,
+  ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     const controls = GlassWindowControls(left: 76);
@@ -879,12 +883,7 @@ void main() {
       tester.getRect(scaffoldSidebarButton),
       const Rect.fromLTWH(92, 32, 44, 44),
     );
-    expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
-    expect(
-      _glassFrame(tester).shape,
-      const LiquidRoundedSuperellipse(radius: 22),
-    );
-    expect(_glassFrame(tester).opacity, 1);
+    expect(_sideGlass, findsNothing);
     expect(_padding['One']!.top, 32);
     expect(
       GlassEnvironment.of(tester.element(item)).windowControls,
@@ -926,8 +925,6 @@ void main() {
     );
     await tester.settleMotion();
     expect(find.text('Next bar'), findsOneWidget);
-    expect(_glass(tester), const Rect.fromLTWH(92, 32, 44, 44));
-    expect(_glassFrame(tester).opacity, 1);
     expect(
       tester.getRect(scaffoldSidebarButton),
       const Rect.fromLTWH(92, 32, 44, 44),
@@ -946,6 +943,56 @@ void main() {
       const GlassWindowControls(left: 76, right: 54, lineCenter: 54),
     );
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets("in a desktop's window without a title bar the sidebar's "
+        "button stands on the line of the content's bar, and the rail's under "
+        'the window buttons (${direction.name})', (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      final item = find.byKey(const ValueKey('One leading'));
+      Future<void> pump({
+        required bool hides,
+        bool controls = true,
+      }) => _pump(
+        tester,
+        controller,
+        _iPadPro11Landscape,
+        layout: GlassTabLayoutPolicy.desktop(hides: hides),
+        windowControls: !controls
+            ? GlassWindowControls.none
+            : direction == TextDirection.ltr
+            ? const GlassWindowControls(left: 78)
+            : const GlassWindowControls(right: 78),
+        formFactor: GlassFormFactor.desktop,
+        padding: FakeViewPadding.zero,
+        direction: direction,
+        leading: true,
+      );
+      double top() => tester.getRect(scaffoldSidebarButton).top;
+
+      await pump(hides: true);
+      final line = GlassWindowControls.rowCenterOf(tester.element(item));
+      expect(line, 30);
+      expect(tester.getCenter(item).dy, line);
+      expect(tester.getCenter(scaffoldSidebarButton).dy, line);
+      final row = tester.getRect(find.byType(GlassTabSidebarRow).first).top;
+      expect(row, greaterThan(tester.getRect(scaffoldSidebarButton).bottom));
+
+      controller.showsSidebar = false;
+      await tester.settleMotion();
+      expect(tester.getCenter(scaffoldSidebarButton).dy, line);
+
+      controller
+        ..showsSidebar = true
+        ..showsSidebarAsRail = true;
+      await pump(hides: false);
+      expect(top(), 52);
+
+      await pump(hides: false, controls: false);
+      expect(top(), 8);
+    });
+  }
 
   testWidgets("a list tab's column at the window's edge starts its bar past "
       'the button alone, the column beside it does not', (tester) async {
@@ -1044,12 +1091,12 @@ void main() {
       expect(_edge(tester), 340);
       controller.showsSidebar = false;
       await tester.settleMotion();
-      expect(scaffoldSidebarButton, findsOneWidget);
+      expect(_sidebar, findsNothing);
       await _pump(tester, controller, const Size(834, 1194), layout: layout);
       await _pump(tester, controller, _iPadPro11Landscape, layout: layout);
       expect(
-        scaffoldSidebarButton,
-        remembers ? findsOneWidget : findsNothing,
+        _sidebar,
+        remembers ? findsNothing : findsOneWidget,
         reason: 'remembers: $remembers',
       );
       expect(controller.sidebarWidth, 340);
@@ -1112,7 +1159,7 @@ void main() {
       );
     addTearDown(next.dispose);
     await _pump(tester, next, _iPadPro11Landscape, list: true, layout: desktop);
-    expect(scaffoldSidebarButton, findsOneWidget);
+    expect(_sidebar, findsNothing);
     expect(next.splitOf('one').primaryWidth, 300);
     next.showsSidebar = true;
     await tester.settleMotion();
