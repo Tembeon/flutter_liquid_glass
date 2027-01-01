@@ -493,14 +493,12 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// "Presentations and the crease"), and its way between detents there (sheets
 /// passport, "Wide windows and the Duo"). Measured there on the iOS 27.3
 /// simulator: its corners, its capsule, a sheet stacked on another, the medium
-/// detent in portrait and a drag on the cover display. NEAR: the medium
-/// detent's 12 points from the crease are one reading, and its corners on the
-/// way between two detents, a drag on the inner display and the medium detent
-/// in the laptop posture are not measured. NEAR: a form sheet's release speed
-/// and travel lie inside measured bands (984 to 1032 points per second,
-/// 429.5 to 477.5 points on a 660 point card), and whether the travel follows a
-/// card of another height is not measured. NEAR: its glass is the floating page
-/// sheet's; UIKit's material is not measured. NEAR, not measured: a sheet's
+/// detent in portrait and in the laptop posture, and a drag on both displays.
+/// NEAR: a form sheet's release speed and travel lie inside measured bands (984
+/// to 1032 points per second, 429.5 to 477.5 points on a 660 point card), and
+/// whether the travel follows a card of another height is not measured. NEAR:
+/// its glass is the floating page sheet's; UIKit's material is not measured.
+/// NEAR, not measured: a sheet's
 /// width at text sizes past the default (896 points of content kept); where 936
 /// turns to 928 between landscape windows 834 and 1024 points tall; why its top
 /// stands lower in landscape; the frame of a sheet with one detent, which takes

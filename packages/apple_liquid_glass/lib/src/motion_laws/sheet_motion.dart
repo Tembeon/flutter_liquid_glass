@@ -804,13 +804,14 @@ final class SheetMotion extends Motion
   /// rests square too, and a large-only sheet keeps the display's. A docked
   /// one that a [zoom] draws has the display's as well, [fallbackDisplayRadius]
   /// where the platform reports none, and is square where a finger took it at
-  /// rest. On iPhone Duo they are square wherever the sheet is docked.
+  /// rest. On iPhone Duo they are square wherever the sheet is docked, and turn
+  /// so in step with the docking progress under a finger too.
   ///
   /// All four turn to the capsule's as the sheet becomes one ([capsule]).
   ///
   /// Measured on the device's clip layer (sheets passport, "Spec - corners"),
-  /// the Duo's at its detents on the iOS 27.3 simulator. NEAR: the Duo's
-  /// between two detents are not measured.
+  /// the Duo's on the iOS 27.3 simulator, at its detents and under a finger on
+  /// both displays.
   BorderRadius get borderRadius {
     final t = now;
     final top = _topRadiiAt(t);
