@@ -229,6 +229,10 @@ void main() {
         () => GlassTabStack.of(context),
         ['GlassTabStack.of', 'no tab', 'before', 'search', 'GlassPageRoute'],
       ),
+      (
+        () => GlassTabs.of(context),
+        ['GlassTabs.of', 'no GlassTabScaffold', 'before'],
+      ),
       (() => GlassSheet.of(context), ['GlassSheet.of', 'inside the sheet']),
       (
         () => GlassSearchController.of(context),

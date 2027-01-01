@@ -6218,6 +6218,14 @@ final class GlassTabStack
   void push(GlassPage<Object?> page)
   final String tab
   overrides: ==, hashCode, toString
+final class GlassTabs
+  final List<GlassTab> all
+  GlassTabController get controller
+  static GlassTabs? maybeOf(BuildContext context)
+  static GlassTabs of(BuildContext context)
+  void select(String id)
+  final GlassTab? selected
+  overrides: ==, hashCode, toString
 class GlassTextField extends StatelessWidget
   const GlassTextField({
     TextEditingController? controller,
@@ -14655,6 +14663,7 @@ typedef GlassTabSidebarRowBuilder (see package:apple_liquid_glass/apple_liquid_g
 class GlassTabSidebarRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabSidebarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabStack (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabs (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextFieldBorderStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
