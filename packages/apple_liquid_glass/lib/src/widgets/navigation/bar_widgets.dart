@@ -1465,11 +1465,27 @@ class const _BarItem({
         );
       case _:
     }
+    return _ItemBox(
+      bar: bar,
+      id: id,
+      page: button.page,
+      child: KeptChild(
+        around: (glyph) => _buttonOf(context, glyph),
+        child: _glyphOf(context, id, button),
+      ),
+    );
+  }
+
+  // The button around [glyph], whose widgets come and go with its parameters
+  // and the settings.
+  Widget _buttonOf(BuildContext context, Widget glyph) {
     final item = button.item;
+    final own = item is GlassBarButton
+        ? _asZoomSource(item.zoomSource, glyph)
+        : glyph;
     // A filling capsule lays its item out as wide as it stands, or as its glyph
     // where it is fitted; the glyph stands in its middle, as the menu's copy of
     // the capsule draws it.
-    final own = _glyphOf(context, id, button);
     final filled = button.fills
         ? Center(widthFactor: button.fitted ? 1 : null, child: own)
         : own;
@@ -1490,7 +1506,7 @@ class const _BarItem({
     final isBack =
         button.back != null ||
         item is GlassBarButton && item.icon is GlassBackChevron;
-    final glyph = isBack
+    final found = isBack
         ? KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn)
         : drawn;
     // With what its own page puts beside it: the page over that one has its
@@ -1518,50 +1534,54 @@ class const _BarItem({
     final controller = bar.inputOf(id).menu;
     // A menu that goes with its page closes into the item, which may have none
     // on the next.
-    if (menu == null && !controller.goesWithPage) {
-      return _ItemBox(bar: bar, id: id, page: button.page, child: glyph);
-    }
+    if (menu == null && !controller.goesWithPage) return found;
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
     // menu lies in its semantics, so they are read while it shows.
-    return _ItemBox(
+    return _OpenMenuSemantics(
       bar: bar,
       id: id,
-      page: button.page,
-      child: _OpenMenuSemantics(
-        bar: bar,
-        id: id,
-        child: ExcludeFocusTraversal(
-          child: MenuControlRead(
-            controller: controller,
-            child: LargeContentScope(
-              press: bar.inputOf(id).largeContent,
-              shows: showsLarge,
-              child: GlassMenuAnchor(
-                key: ValueKey(bar.inputOf(id).menuPlace),
-                menuChildren: menu ?? const [],
-                menuOrder: action.order,
-                enabled: menu != null,
-                onClose: menu == null ? bar.rebuild : null,
-                semanticLabel: item == null ? null : _BandState._labelOf(item),
-                controller: controller,
-                scalesOnTouch: false,
-                sourceOf: (overlay) => bar.menuSource(id, overlay),
-                heldSource: zones.sourceOf(id),
-                sourceLook: _capsuleLook(context, id),
-                child: menu == null
-                    ? glyph
-                    : _ItemSource(
-                        onPressed: action.onPressed ?? controller.open,
-                        child: glyph,
-                      ),
-              ),
+      child: ExcludeFocusTraversal(
+        child: MenuControlRead(
+          controller: controller,
+          child: LargeContentScope(
+            press: bar.inputOf(id).largeContent,
+            shows: showsLarge,
+            child: GlassMenuAnchor(
+              key: ValueKey(bar.inputOf(id).menuPlace),
+              menuChildren: menu ?? const [],
+              menuOrder: action.order,
+              enabled: menu != null,
+              onClose: menu == null ? bar.rebuild : null,
+              semanticLabel: item == null ? null : _BandState._labelOf(item),
+              controller: controller,
+              scalesOnTouch: false,
+              sourceOf: (overlay) => bar.menuSource(id, overlay),
+              heldSource: zones.sourceOf(id),
+              sourceLook: _capsuleLook(context, id),
+              child: menu == null
+                  ? found
+                  : _ItemSource(
+                      onPressed: action.onPressed ?? controller.open,
+                      child: found,
+                    ),
             ),
           ),
         ),
       ),
     );
   }
+
+  // What a button that a page or a sheet zooms out of shares with that goes
+  // with the zoom, forth and back.
+  static Widget _asZoomSource(MotionSource? source, Widget glyph) =>
+      source == null
+      ? glyph
+      : MatchedZoomScope(
+          source: source,
+          part: MatchedZoomPart.source,
+          child: glyph,
+        );
 
   // The capsule [id] stands in, as a presentation that holds it draws it in
   // the bar's place: the glyphs of its items, those [of] the ones given where
@@ -1868,14 +1888,13 @@ class const _CapsuleLook({
               child: GlassSurface(glass: glass, child: const SizedBox.expand()),
             ),
           Positioned.fill(
-            child: Flow.unwrapped(
+            child: _CapsuleFlow(
               delegate: _CapsuleItems(
                 bar,
                 item,
                 items,
                 source: MenuLookScope.maybeOf(context),
               ),
-              clipBehavior: Clip.none,
               children: [
                 for (final id in items)
                   KeyedSubtree(
@@ -1913,52 +1932,68 @@ class _CapsuleItems(
 }) extends FlowDelegate {
   this : super(repaint: Listenable.merge([bar.frames.inFrame, source]));
 
-  // As wide as the bar lays it out: a column's button is narrower than the
-  // chevron with the space around it.
+  // As the bar lays it out: a title item in the room its capsule leaves it,
+  // and any other as wide as its content, as a column's button is narrower
+  // than the chevron with the space around it.
   @override
-  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) =>
-      BoxConstraints(
-        maxHeight: bar.itemFrames[ids[i]]?.size.height ?? constraints.maxHeight,
-      );
+  BoxConstraints getConstraintsForChild(int i, BoxConstraints constraints) {
+    final id = ids[i];
+    final height = bar.itemFrames[id]?.size.height ?? constraints.maxHeight;
+    return bar.buttons[id]?.fills ?? false
+        ? bar.contentRoomOf(id).loosen().copyWith(maxHeight: height)
+        : BoxConstraints(maxHeight: height);
+  }
 
-  @override
-  void paintChildren(FlowPaintingContext context) {
+  /// Where the item [id], laid out at [child], is drawn in a look of [size]
+  /// now, and how much of it shows.
+  ({Matrix4 transform, double opacity})? _poseOf(
+    Object id,
+    Size child, {
+    required Size size,
+  }) {
     final capsule = bar._lookCapsuleOf(item);
-    if (capsule == null) return;
-    final corner =
-        context.size.center(Offset.zero) -
+    final frame = bar.itemFrames[id];
+    final center = bar
+        .lookItems(item)
+        .where((each) => each.$1 == id)
+        .firstOrNull
+        ?.$2;
+    if (capsule == null || frame == null || center == null) return null;
+    final at =
+        size.center(center) -
         switch (source) {
           final source? => bar.menuLookMiddle(item, capsule, source.value),
           null => capsule.rect.size.center(Offset.zero),
         };
     final zooms = source == null;
     final leaves = bar.itemFrames[item]?.leaving ?? false;
-    for (final (id, center) in bar.lookItems(item)) {
-      final child = ids.indexOf(id);
-      final frame = bar.itemFrames[id]!;
-      if (child < 0) continue;
-      final at = corner + center;
-      final half = context.getChildSize(child)!.center(Offset.zero);
-      // The next page's, which its own bar draws.
-      if (zooms && leaves && !frame.leaving && !capsule.leaving) continue;
-      final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
-      if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
-        final corner = at - half;
-        context.paintChild(
-          child,
-          opacity: share,
-          transform: Matrix4.translationValues(corner.dx, corner.dy, 0),
-        );
-      } else if (frame.presence > 0) {
-        context.paintChild(
-          child,
-          opacity: frame.presence * share,
-          transform: Matrix4.translationValues(at.dx, at.dy, 0)
-            ..rotateZ(frame.rotation)
-            ..scaleByDouble(frame.scale, frame.scale, 1, 1)
-            ..translateByDouble(-half.dx, -half.dy, 0, 1),
-        );
-      }
+    final half = child.center(Offset.zero);
+    // The next page's, which its own bar draws.
+    if (zooms && leaves && !frame.leaving && !capsule.leaving) return null;
+    final share = 1 - (bar.motion.handedOf(id) ?? 0.0);
+    if (capsule.leaving || zooms && (leaves || !frame.leaving)) {
+      final corner = at - half;
+      return (
+        transform: Matrix4.translationValues(corner.dx, corner.dy, 0),
+        opacity: share,
+      );
+    }
+    if (frame.presence <= 0) return null;
+    return (
+      transform: Matrix4.translationValues(at.dx, at.dy, 0)
+        ..rotateZ(frame.rotation)
+        ..scaleByDouble(frame.scale, frame.scale, 1, 1)
+        ..translateByDouble(-half.dx, -half.dy, 0, 1),
+      opacity: frame.presence * share,
+    );
+  }
+
+  @override
+  void paintChildren(FlowPaintingContext context) {
+    for (final (i, id) in ids.indexed) {
+      final pose = _poseOf(id, context.getChildSize(i)!, size: context.size);
+      if (pose == null) continue;
+      context.paintChild(i, opacity: pose.opacity, transform: pose.transform);
     }
   }
 
@@ -1967,6 +2002,39 @@ class _CapsuleItems(
 
   @override
   bool shouldRelayout(_CapsuleItems oldDelegate) => true;
+}
+
+/// The items of a capsule's look, told apart from a [Flow] by where they are
+/// between two paints: a [Flow] has each where it painted it last, and nowhere
+/// before its first paint, and what follows an item, as a `Matched` in it does,
+/// asks before the frame's paint.
+class const _CapsuleFlow({
+  required _CapsuleItems super.delegate,
+  required super.children,
+}) extends Flow {
+  this : super.unwrapped(clipBehavior: Clip.none);
+
+  @override
+  _RenderCapsuleFlow createRenderObject(BuildContext context) =>
+      _RenderCapsuleFlow(delegate: delegate, clipBehavior: clipBehavior);
+}
+
+class _RenderCapsuleFlow({required super.delegate, super.clipBehavior})
+    extends RenderFlow {
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final items = delegate as _CapsuleItems;
+    var i = 0;
+    for (
+      var before = childBefore(child);
+      before != null;
+      before = childBefore(before)
+    ) {
+      i++;
+    }
+    final pose = items._poseOf(items.ids[i], child.size, size: size);
+    if (pose != null) transform.multiply(pose.transform);
+  }
 }
 
 /// The chevron of a back button as a bar item's icon, in the icon theme's

@@ -209,6 +209,37 @@ void main() {
     }
   }
 
+  for (final (what, open) in _presentations) {
+    testWidgets('a source that grows under $what on its way in leaves its look '
+        'as it is, which the parts the two share go by', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final source = MotionSource();
+      final app = GlobalKey<NavigatorState>();
+      final card = ValueNotifier(_cardSize);
+      addTearDown(card.dispose);
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: app,
+          home: Center(
+            child: ValueListenableBuilder(
+              valueListenable: card,
+              builder: (_, size, _) => _cardOf(source, size),
+            ),
+          ),
+        ),
+      );
+      final navigator = app.currentState!;
+      unawaited(navigator.push(open(navigator.context, source)));
+      for (var frame = 0; frame < 20; frame++) {
+        if (frame == 12) card.value = const Size(320, 200);
+        await tester.pump(glassPumpStep);
+        expect(tester.getSize(_look), _cardSize, reason: 'frame $frame');
+      }
+      navigator.pop();
+      await tester.settleMotion();
+    });
+  }
+
   testWidgets('the look that shows beside a page goes on at the size it is '
       'drawn at as the page leaves before it is in, its source grown '
       'meanwhile', (tester) async {
