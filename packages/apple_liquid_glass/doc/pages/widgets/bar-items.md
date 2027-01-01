@@ -590,7 +590,7 @@ Fields of `GlassBarItemDetails`:
 - `item`: `GlassBarButton`. The button; for the back button (`isBackButton`) one the bar makes of it: a `GlassBackChevron` and, where the bar has room for one, the title it shows.
 - `states`: `Set<WidgetState>`. The button's states: pressed, hovered and focused as the bar hears them, disabled without an action or a menu, and selected.
 - `foregroundColor`: `Color`. The color the bar draws the button's glyph and label in.
-- `child`: `Widget`. The content the bar draws by default: the glyph or label, with the selection and the badge.
+- `child`: `Widget`. The content the bar draws by default: the glyph or label, which dims under a finger, with the selection and the badge.
 - `isBackButton`: `bool`. Whether this is a navigation bar's back button.
 
 `child` is what the bar would have drawn, with its badge and its selected capsule. Wrap it to add to
