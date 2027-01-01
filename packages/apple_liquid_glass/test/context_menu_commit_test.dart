@@ -233,12 +233,15 @@ void main() {
         ),
       );
       navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      final rest = tester.getRect(find.byKey(_held));
       final preview = await _open(tester);
+      final lifted = preview.width / rest.width;
+      if (!own) expect(lifted, greaterThan(1.1));
 
       await tester.tapAt(preview.center);
       await tester.pump();
       await tester.pump();
-      expect(_zoomCorners(tester), closeTo(own ? 32 : 22, 0.5));
+      expect(_zoomCorners(tester), closeTo(own ? 32 : 22 * lifted, 0.5));
       await tester.settleMotion();
 
       navigator.pop();

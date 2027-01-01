@@ -1176,6 +1176,66 @@ void main() {
     expect(corners.topRight, Radius.zero);
   });
 
+  testWidgets('corners fly from and to what shows of them, and one that draws '
+      'its flight hears them in its own box', (tester) async {
+    final draws = _Draws();
+    Widget scaled(double scale, Widget child) =>
+        Transform.scale(scale: scale, child: child);
+    await tester.pumpWidget(
+      _Swap(
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(
+                Offset.zero,
+                scaled(
+                  2,
+                  Matched(
+                    id: #shown,
+                    borderRadius: BorderRadius.circular(10),
+                    child: _box(_a, 40),
+                  ),
+                ),
+              )
+            else
+              _at(
+                const Offset(300, 300),
+                scaled(
+                  0.5,
+                  Matched(
+                    id: #shown,
+                    participant: draws,
+                    borderRadius: BorderRadius.circular(8),
+                    child: _box(_b, 40),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    double shown() => draws.membership!.presented!.borderRadius.topLeft.x;
+    double heard() => draws.heard.last!.borderRadius.topLeft.x;
+    expect(shown(), moreOrLessEquals(20, epsilon: 0.1));
+    expect(heard(), moreOrLessEquals(40, epsilon: 0.2));
+    await pumpFrames(tester, 4);
+    expect(shown(), inExclusiveRange(4, 20));
+    expect(heard(), moreOrLessEquals(shown() * 2, epsilon: 1e-6));
+    final box = draws.heard.last!;
+    expect(
+      box.borderRadius.topLeft.x / box.rect.width,
+      moreOrLessEquals(
+        shown() / draws.membership!.presented!.rect.width,
+        epsilon: 1e-6,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_matched(tester, _b).restGeometry().borderRadius.topLeft.x, 4);
+  });
+
   testWidgets('right to left a corner given by its start flies to the right', (
     tester,
   ) async {

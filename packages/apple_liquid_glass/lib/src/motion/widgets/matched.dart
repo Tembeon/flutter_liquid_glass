@@ -449,10 +449,15 @@ class RenderMatched({
     if (membership == null && !_isCopy || absent || !hasSize) return null;
     final drawn = _drawn;
     if (drawn == null) return null;
-    return SourceGeometry(
+    final place = SourceGeometry(
       rect: Offset.zero & size,
-      borderRadius: membership?.presented?.borderRadius ?? _borderRadius,
+      borderRadius: _borderRadius,
     ).transformed(getTransformTo(null)..multiply(drawn));
+    return SourceGeometry(
+      rect: place.rect,
+      borderRadius: membership?.presented?.borderRadius ?? place.borderRadius,
+      laidOutSize: place.laidOutSize,
+    );
   }
 
   /// Where this participant is laid out, in global coordinates.
@@ -623,9 +628,15 @@ class RenderMatched({
   /// global coordinates, kept so that a departure in the next build knows it
   /// without a frame of its own.
   SourceGeometry? _lastPresented() {
-    final rect = lastPresented();
-    if (rect == null) return null;
-    return _standing(SourceGeometry(rect: rect, borderRadius: _borderRadius));
+    final drawn = lastDrawn();
+    if (drawn == null) return null;
+    final (toScreen, size) = drawn;
+    return _standing(
+      SourceGeometry(
+        rect: Offset.zero & size,
+        borderRadius: _borderRadius,
+      ).transformed(toScreen),
+    );
   }
 
   // Where the participant stands ([MatchedParticipant.standsAt]) in the box
