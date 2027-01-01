@@ -31,6 +31,8 @@ bool _packageCuts(
   bool of(String owner) => item.contains(owner);
   // The first of its names are of what draws it, the last of what holds it.
   final drawn = item.split(' < ').take(5).join();
+  // A handle of a selection: of a field of glass, and of Flutter's own.
+  final handle = of('_RenderHandlesWithText') || of('_SelectionHandleOverlay');
   return
   // "Opened again on its way back, it comes out of its source once more, and
   // the last one is gone" (`GlassPageRoute`), and so does a sheet.
@@ -81,11 +83,11 @@ bool _packageCuts(
       of('_RenderDayCell') && const {'appears', 'vanishes'}.contains(what) ||
       of('GlassDatePickerArrowChevron') && what == 'opacity' ||
       // The handles of a selection go with it at once.
-      of('_SelectionHandleOverlay') && what == 'vanishes' ||
+      handle && what == 'vanishes' ||
       // Each stands where the selection ends, between two letters:
       // along the line it steps from one to the next under a
       // finger, and to another word as that is selected.
-      of('_SelectionHandleOverlay') && const {'left', 'right'}.contains(what) ||
+      handle && const {'left', 'right'}.contains(what) ||
       // "The bottom accessory takes its new place at once as the bar minimizes
       // or expands, as UIKit's does under Prefer Cross-Fade Transitions"
       // (`TabBarMinimizeMotion.crossFades`).

@@ -72,6 +72,7 @@ mixin GlassEditable<T extends StatefulWidget>
   late final TextSelectionGestureDetectorBuilder _gestures = _EditableGestures(
     this,
   );
+  late final _selectionHandles = TextHandles(text: _editableKey);
   RestorableTextEditingController? _ownController;
   TextEditingController? _lastGiven;
   bool _handles = false;
@@ -420,7 +421,12 @@ mixin GlassEditable<T extends StatefulWidget>
     Set<WidgetState> states = const {},
     double? height,
   }) {
-    final content = withStates(builder);
+    // Around the field's own surface, which cuts what it holds to its shape: a
+    // line of a search field leaves less room than a handle's dot takes.
+    final content = HandlesWithText(
+      handles: _selectionHandles,
+      child: withStates(builder),
+    );
     return Semantics(
       container: true,
       onLongPress: onRowLongPress,
@@ -557,7 +563,7 @@ mixin GlassEditable<T extends StatefulWidget>
                   ? LollipopControls(
                       handleColor ??
                           GlassColors.selectionHandleFor(cursorColor),
-                      text: _editableKey,
+                      handles: _selectionHandles,
                       textDirection: Directionality.of(context),
                       run: _handleRun,
                     )

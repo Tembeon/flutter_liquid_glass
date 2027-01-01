@@ -100,11 +100,33 @@ class const GlassHighlightPaint({required final Widget child, super.key})
   Widget build(BuildContext context) => child;
 }
 
-// Named as what holds a handle of a selection.
+// Named as what holds a handle of a selection in Flutter's own fields.
 class const _SelectionHandleOverlay({required final Widget child})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => child;
+}
+
+// Named as what draws the handles of a field of glass.
+class const _HandlesWithText() extends LeafRenderObjectWidget {
+  @override
+  _RenderHandlesWithText createRenderObject(BuildContext context) =>
+      _RenderHandlesWithText();
+}
+
+class _RenderHandlesWithText() extends RenderBox {
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      constraints.constrain(const Size(12, 24));
+
+  @override
+  void performLayout() => size = getDryLayout(constraints);
+
+  @override
+  void paint(PaintingContext context, Offset offset) => context.canvas.drawRect(
+    offset & size,
+    Paint()..color = const Color(0xFF0088FF),
+  );
 }
 
 // Named as what draws the spinner of a refresh.
@@ -3460,34 +3482,44 @@ void main() {
     }
   });
 
-  testWidgets("leaves alone a selection's handle that goes to another letter, "
-      'and names one that leaves its line', (tester) async {
-    Widget handle(double left, {double top = 0}) => Align(
-      alignment: Alignment.topLeft,
-      child: Padding(
-        padding: EdgeInsets.only(left: left, top: top),
-        child: const _SelectionHandleOverlay(
-          child: ColoredBox(
-            color: Color(0xFF0088FF),
-            child: SizedBox(width: 12, height: 24),
-          ),
+  for (final (field, drawn) in const [
+    ('of glass', _HandlesWithText()),
+    (
+      "of Flutter's own",
+      _SelectionHandleOverlay(
+        child: ColoredBox(
+          color: Color(0xFF0088FF),
+          child: SizedBox(width: 12, height: 24),
         ),
       ),
-    );
-    await tester.pumpWidget(handle(40));
-    final probe = GlassContinuityProbe(tester);
-    await probe.pump(3);
-    for (final left in [52.0, 98.0]) {
-      await tester.pumpWidget(handle(left));
+    ),
+  ]) {
+    testWidgets("leaves alone a selection's handle that goes to another letter "
+        'in a field $field, and names one that leaves its line', (
+      tester,
+    ) async {
+      Widget handle(double left, {double top = 0}) => Align(
+        alignment: Alignment.topLeft,
+        child: Padding(
+          padding: EdgeInsets.only(left: left, top: top),
+          child: drawn,
+        ),
+      );
+      await tester.pumpWidget(handle(40));
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      for (final left in [52.0, 98.0]) {
+        await tester.pumpWidget(handle(left));
+        probe.sample();
+        await probe.pump(3);
+      }
+      expect(probe.takeJumps(), isEmpty);
+      await tester.pumpWidget(handle(98, top: 40));
       probe.sample();
       await probe.pump(3);
-    }
-    expect(probe.takeJumps(), isEmpty);
-    await tester.pumpWidget(handle(98, top: 40));
-    probe.sample();
-    await probe.pump(3);
-    expect(probe.takeJumps().map((jump) => jump.value), contains('top'));
-  });
+      expect(probe.takeJumps().map((jump) => jump.value), contains('top'));
+    });
+  }
 
   testWidgets('leaves alone a lens that sets off and turns into glass, and '
       'names one that is carried away', (tester) async {

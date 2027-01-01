@@ -13,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'presentations/support.dart' show focusedLabel;
+import 'support/selection_handles.dart';
 
 const _field = Key('field');
 
@@ -832,11 +833,6 @@ void main() {
     "a double tap on a word shows UIKit's two lollipop handles "
     'on a touch screen, none to a pointer',
     (tester) async {
-      final lollipops = find.byWidgetPredicate(
-        (widget) =>
-            widget is CustomPaint &&
-            '${widget.painter.runtimeType}' == '_Lollipop',
-      );
       final controller = TextEditingController(text: 'Hello world');
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(GlassTextField(controller: controller)));
@@ -851,12 +847,12 @@ void main() {
         const TextSelection(baseOffset: 0, extentOffset: 5),
       );
       if (defaultTargetPlatform == TargetPlatform.macOS) {
-        expect(lollipops, findsNothing);
+        expect(selectionHandles, findsNothing);
         return;
       }
-      expect(lollipops, findsNWidgets(2));
+      expect(selectionHandles, findsNWidgets(2));
       final line = tester.getSize(find.byType(EditableText)).height;
-      for (final handle in lollipops.evaluate()) {
+      for (final handle in selectionHandles.evaluate()) {
         final size = (handle.renderObject! as RenderBox).size;
         expect(size, Size(16.5, line + 13.5));
       }
@@ -1242,7 +1238,7 @@ void main() {
     (tester) async {
       final handles = LollipopControls(
         const Color(0xFFFF0000),
-        text: GlobalKey(),
+        handles: TextHandles(text: GlobalKey()),
       );
       await tester.pumpWidget(
         _app(GlassTextField(selectionControls: handles)),
