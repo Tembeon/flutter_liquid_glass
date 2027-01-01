@@ -195,6 +195,125 @@ void main() {
     expect(motion.lookOpacity, closeTo(1, 1e-3));
   });
 
+  // Measured on iOS, by how far the page is from its source.
+  test('the page shows over the look by its way, as it comes and as it '
+      'goes', () {
+    final motion = opened(reduceMotion: false)..start(0);
+    double way() => (motion.rect.width - 120) / (402 - 120);
+    var t = 0.0;
+    for (final (at, shown) in const [
+      (0.23, 0.35),
+      (0.34, 0.54),
+      (0.46, 0.75),
+      (0.55, 0.90),
+      (0.64, 1.0),
+    ]) {
+      while (way() < at) {
+        motion.advance(t += 1 / 1200);
+      }
+      expect(motion.fade, closeTo(shown, 0.06), reason: 'in, $at');
+    }
+    motion
+      ..advance(t = 2)
+      ..leave(2);
+    for (final (at, shown) in const [
+      (0.89, 0.84),
+      (0.78, 0.66),
+      (0.66, 0.48),
+      (0.54, 0.26),
+      (0.44, 0.09),
+      (0.27, 0.0),
+    ]) {
+      while (way() > at) {
+        motion.advance(t += 1 / 1200);
+      }
+      expect(1 - motion.lookOpacity, closeTo(shown, 0.06), reason: 'back, $at');
+    }
+  });
+
+  // Measured on iOS, by how far the page still is from its source.
+  for (final (what, target, shown) in <(String, Rect?, List<(double, double)>)>[
+    (
+      'a page',
+      null,
+      [(0.54, 0.94), (0.44, 0.83), (0.27, 0.60), (0.21, 0.48), (0.12, 0.30)],
+    ),
+    (
+      'a page with a photo that its source shows too',
+      const Rect.fromLTWH(51, 100, 300, 120),
+      [(0.61, 0.98), (0.50, 0.90), (0.40, 0.79), (0.24, 0.54), (0.11, 0.26)],
+    ),
+  ]) {
+    test('beside the look that comes over it $what goes back in its own '
+        'time', () {
+      final motion = opened(reduceMotion: false)
+        ..target = target == null ? null : (() => (of: 'photo', rect: target))
+        ..start(0)
+        ..advance(2)
+        ..leave(2);
+      var t = 2.0;
+      for (final (way, shown) in shown) {
+        while (motion.reach > way) {
+          motion.advance(t += 1 / 1200);
+        }
+        expect(motion.fade, closeTo(shown, 0.03), reason: '$way');
+      }
+    });
+  }
+
+  // Measured on iOS, every 60th of a second.
+  for (final target in [null, const Rect.fromLTWH(51, 100, 300, 120)]) {
+    test('a page that sets off back with nothing at its source goes to the '
+        'middle of the screen and fades out as it gets there, '
+        '${target == null ? 'alone' : 'whatever it shows'}', () {
+      final motion = opened(reduceMotion: false)
+        ..target = target == null ? null : (() => (of: 'photo', rect: target))
+        ..start(0)
+        ..advance(1.5)
+        ..sourceMoved(1.5, null)
+        ..advance(2)
+        ..leave(2);
+      var t = 2.0;
+      while (motion.rect.width > 393) {
+        motion.advance(t += 1 / 12000);
+      }
+      for (final (size, shown) in const [
+        (Size(393, 851), 0.98),
+        (Size(362, 781), 0.91),
+        (Size(322, 688), 0.81),
+        (Size(279, 589), 0.70),
+        (Size(238, 494), 0.58),
+        (Size(201, 407), 0.48),
+        (Size(168, 332), null),
+        (Size(141, 269), 0.30),
+        (Size(119, 217), null),
+        (Size(100, 175), 0.17),
+        (Size(86, 142), null),
+        (Size(75, 116), 0.10),
+        (Size(66, 96), null),
+        (Size(60, 81), 0.04),
+      ]) {
+        motion.advance(t);
+        expect(motion.rect.width, closeTo(size.width, 2), reason: '$size');
+        expect(motion.rect.height, closeTo(size.height, 4), reason: '$size');
+        expect(
+          motion.rect.center,
+          offsetMoreOrLessEquals(const Offset(201, 437), epsilon: 0.01),
+        );
+        expect(motion.contentPlacement.shift, Offset.zero);
+        if (shown != null) {
+          expect(motion.fade, closeTo(shown, 0.05), reason: '$size');
+        }
+        t += 1 / 60;
+      }
+      motion.advance(4);
+      expect(motion.fade, closeTo(0, 1e-3));
+      expect(motion.rect.width, closeTo(44, 1e-3));
+      expect(motion.rect.height, closeTo(44, 1e-3));
+      expect(motion.radius, closeTo(22, 1e-3));
+    });
+  }
+
   test('a page that sets off back with nothing at its source fades out alone, '
       'and takes the look in where the source comes back', () {
     ZoomPageMotion left() => opened(reduceMotion: false)

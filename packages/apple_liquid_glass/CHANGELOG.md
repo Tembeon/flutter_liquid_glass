@@ -94,6 +94,11 @@ Windows and Linux, and in flat glass on the web.
   scrolls sideways: a list with a `controller` of its own, a `GlassTextView` and
   a `PageView` kept that swipe before. Answer `zoomDismissShouldBegin` with
   false where such a swipe has a use of its own.
+- A page with a `GlassZoomTarget` goes back as on iOS: beside its photo it fades
+  out on the last quarter of the way, where it hid all that lies below until it
+  landed. Give the `GlassZoomSource` a `backgroundColor` where the screen below
+  should not show through there. A page whose source is gone as it goes back
+  shrinks to the middle of the screen, no longer to where the source was.
 - A sheet goes along with the drags of every vertical scroll view in it, as on
   iOS: a list with a `controller` of its own, one of a `Navigator` in the sheet
   and any list on a desktop only scrolled before, without

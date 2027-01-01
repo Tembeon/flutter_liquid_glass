@@ -38,6 +38,10 @@ bool _packageCuts(
       // "Where nothing shows the source any more it lands where that stood, and
       // is gone" (`GlassPageRoute`).
       landed && what == 'vanishes' ||
+      // "The share of its way on which a zoom has faded in what it goes to"
+      // (`ZoomTuning.crossfade`) takes a page seven frames, its first among
+      // them: one of a tenth of a second brings all of it.
+      of('_ZoomBox') && what == 'appears' && time > 6 ||
       // "What that page shows in it stands there whole from the first frame"
       // (`GlassBarItem`).
       inBarItem && const {'appears', 'vanishes'}.contains(what) ||
