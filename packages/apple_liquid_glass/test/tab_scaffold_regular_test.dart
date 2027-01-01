@@ -66,6 +66,17 @@ class const _Page(final String name, {final bool hidesTabBar = false})
   }
 }
 
+class const _OwnIcon({super.key}) extends StatefulWidget {
+  @override
+  State<_OwnIcon> createState() => _OwnIconState();
+}
+
+class _OwnIconState() extends State<_OwnIcon> {
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: IconTheme.of(context).size);
+}
+
 Future<void> _pump(
   WidgetTester tester,
   GlassTabController controller,
@@ -81,6 +92,7 @@ Future<void> _pump(
   GlassTestWindow? pose,
   GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
   Widget? sidebarTopBackground,
+  Widget? sidebarToggleIcon,
   WidgetBuilder? one,
   GlassThemeData theme = const GlassThemeData(),
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
@@ -124,6 +136,7 @@ Future<void> _pump(
                 bottomAccessory: accessory,
                 action: action,
                 sidebarTopBackground: sidebarTopBackground,
+                sidebarToggleIcon: sidebarToggleIcon,
                 tabs: [
                   GlassTab(
                     id: 'one',
@@ -172,19 +185,18 @@ Finder _buttons(String label) => find.byWidgetPredicate(
       (widget is GlassButton && widget.semanticLabel == label),
 );
 
-// Where the glass of the sidebar's button and of the sidebar is drawn.
-Rect _glass(WidgetTester tester) => tester
-    .widget<GlassSurface>(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is GlassSurface &&
-            widget.role == GlassRole.bar &&
-            widget.frame != null,
-      ),
-    )
-    .frame!
-    .value
-    .rect!;
+// The glass the sidebar lies on.
+Finder get _glass => find.byWidgetPredicate(
+  (widget) =>
+      widget is GlassSurface &&
+      widget.role == GlassRole.bar &&
+      widget.frame != null,
+);
+
+GlassFrame _glassFrame(WidgetTester tester) =>
+    tester.widget<GlassSurface>(_glass).frame!.value;
+
+Rect _glassAt(WidgetTester tester) => _glassFrame(tester).rect!;
 
 // A clock that notes each read made while the sidebar chrome builds.
 base class _BuildSpyClock() extends ManualMotionClock {
@@ -267,6 +279,45 @@ void main() {
     );
   });
 
+  testWidgets("an app's icon stands in the sidebar button, hidden side and "
+      'shown, and takes its color on both', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    const red = Color(0xFFFF0000);
+    const green = Color(0xFF00FF00);
+    final icon = find.byKey(const ValueKey('own'));
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+      sidebarToggleIcon: const _OwnIcon(key: ValueKey('own')),
+      theme: const GlassThemeData(
+        primaryColor: green,
+        styles: [
+          GlassTabBarStyle(foregroundColor: WidgetStatePropertyAll(red)),
+        ],
+      ),
+    );
+    expect(find.byType(GlassSidebarGlyph), findsNothing);
+    final state = tester.state(icon);
+    IconThemeData look() => IconTheme.of(tester.element(icon));
+    expect(
+      tester.getCenter(icon),
+      tester.getCenter(scaffoldSidebarButton),
+    );
+    expect((look().color, look().size), (red, 21));
+    await tester.tap(scaffoldSidebarButton);
+    await tester.settleMotion();
+    expect(controller.showsSidebar, isTrue);
+    expect(
+      tester.getCenter(icon),
+      tester.getCenter(scaffoldSidebarButton),
+    );
+    expect((look().color, look().size), (green, 21));
+    expect(tester.state(icon), same(state));
+  });
+
   testWidgets('the sidebar button shows the sidebar over the content, which '
       'it dims, and a tap on the dimming hides it', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -284,7 +335,11 @@ void main() {
     await tester.settleMotion();
     expect(controller.showsSidebar, isTrue);
     expect(heard, 1);
-    expect(scaffoldSidebarButton, findsNothing);
+    expect(
+      tester.getRect(scaffoldSidebarButton),
+      const Rect.fromLTWH(220, _top, 44, 44),
+      reason: 'on the sidebar',
+    );
     expect(
       tester.getRect(_sidebar),
       const Rect.fromLTWH(0, 0, 280, 1376),
@@ -303,13 +358,13 @@ void main() {
     await tester.settleMotion();
     expect(controller.showsSidebar, isFalse);
     expect(_sidebar, findsNothing);
+    expect(_glass, findsNothing);
     expect(scaffoldSidebarButton, findsOneWidget);
     semantics.dispose();
   });
 
-  testWidgets("the sidebar's morph keeps its delayed stage to itself: a "
-      'MotionLayout changed with the sidebar starts at once on the '
-      "app's spring", (tester) async {
+  testWidgets("the sidebar's slide keeps its spring to itself: a MotionLayout "
+      "changed with the sidebar moves on the app's", (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     final ids = ValueNotifier(['a', 'b']);
@@ -354,10 +409,10 @@ void main() {
     }
   });
 
-  testWidgets("the sidebar's morph takes Reduce Motion from the traits of "
+  testWidgets("the sidebar's slide takes Reduce Motion from the traits of "
       "its place: an app override, a MotionTraitsOverride or the platform's "
       'report', (tester) async {
-    Future<(Rect, Rect)> morph({
+    Future<double> leftAfter150ms({
       GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
       Widget Function(Widget child)? wrap,
     }) async {
@@ -373,44 +428,34 @@ void main() {
       );
       controller.showsSidebar = true;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 400));
-      final early = _glass(tester);
+      await tester.pump(const Duration(milliseconds: 150));
+      final left = _glassAt(tester).left;
       await tester.settleMotion();
-      final settled = _glass(tester);
+      expect(_glassAt(tester).left, 0);
       await tester.pumpWidget(const SizedBox());
-      return (early, settled);
+      return left;
     }
 
-    bool settles((Rect, Rect) morphed) =>
-        (morphed.$1.top - morphed.$2.top).abs() < 0.5 &&
-        (morphed.$1.height - morphed.$2.height).abs() < 0.5;
-
-    expect(settles(await morph()), isFalse);
+    expect(await leftAfter150ms(), lessThan(-50));
     expect(
-      settles(
-        await morph(traits: const GlassTraitsOverrideData(reduceMotion: true)),
+      await leftAfter150ms(
+        traits: const GlassTraitsOverrideData(reduceMotion: true),
       ),
-      isTrue,
+      greaterThan(-10),
     );
     expect(
-      settles(
-        await morph(
-          wrap: (child) =>
-              MotionTraitsOverride(reduceMotion: true, child: child),
-        ),
+      await leftAfter150ms(
+        wrap: (child) => MotionTraitsOverride(reduceMotion: true, child: child),
       ),
-      isTrue,
+      greaterThan(-10),
     );
     // Where GlassPlatformScope writes the platform's report, macOS's Reduce
     // Motion among it (platform_scope_test).
     expect(
-      settles(
-        await morph(
-          wrap: (child) =>
-              MotionPlatformTraits(reduceMotion: true, child: child),
-        ),
+      await leftAfter150ms(
+        wrap: (child) => MotionPlatformTraits(reduceMotion: true, child: child),
       ),
-      isTrue,
+      greaterThan(-10),
     );
   });
 
@@ -559,7 +604,11 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _iPadPro11Landscape);
-    expect(scaffoldSidebarButton, findsNothing);
+    expect(
+      tester.getRect(scaffoldSidebarButton),
+      const Rect.fromLTWH(226, _top, 44, 44),
+      reason: 'on the sidebar',
+    );
     expect(find.semantics.byLabel('Hide Sidebar'), findsOneWidget);
     expect(tester.getRect(_sidebar), const Rect.fromLTWH(0, 0, 280, 834));
     expect(_padding['One']!.left, 280);
@@ -1163,88 +1212,157 @@ void main() {
     await tester.runMotionClock(clock, const Duration(seconds: 1));
     controller.showsSidebar = false;
     await tester.runMotionClock(clock, const Duration(seconds: 1));
-    expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
+    expect(_sidebar, findsNothing);
     expect(clock.reads, isEmpty);
   });
 
-  testWidgets("the glass of the sidebar's button morphs into the sidebar, "
-      'across first and down 0.105 s later, and back, up first and across '
-      '0.13 s later', (tester) async {
-    final controller = GlassTabController();
-    addTearDown(controller.dispose);
-    await _pump(
+  for (final (beside, direction) in [
+    for (final beside in [true, false])
+      for (final direction in TextDirection.values) (beside, direction),
+  ]) {
+    testWidgets('the sidebar slides in whole from the side of the window and '
+        'back past it, the content and the button with it, '
+        '${beside ? 'beside' : 'over'} the content, ${direction.name}', (
       tester,
-      controller,
-      _iPadPro13Portrait,
-      layout: _overInPortrait,
-    );
-    final bar = tester.getRect(scaffoldSidebarButton);
-    expect(_glass(tester), bar);
-    const sidebar = Rect.fromLTWH(0, 0, 280, 1376);
+    ) async {
+      final rtl = direction == TextDirection.rtl;
+      final size = beside ? _iPadPro11Landscape : _iPadPro13Portrait;
+      final controller = GlassTabController()..showsSidebar = false;
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller,
+        size,
+        layout: _overInPortrait,
+        direction: direction,
+      );
+      // Read from the edge the sidebar stands at, whichever it is.
+      double from(Rect rect) => rtl ? size.width - rect.right : rect.left;
+      Rect button() => tester.getRect(scaffoldSidebarButton);
+      double content() => rtl ? _padding['One']!.right : _padding['One']!.left;
+      final alone = from(button());
 
-    controller.showsSidebar = true;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    var now = _glass(tester);
-    expect(now.left, lessThan(bar.left));
-    expect(now.width, isNot(bar.width));
-    expect(now.top, bar.top, reason: 'down waits 0.105 s');
-    expect(now.height, bar.height);
-    expect(
-      scaffoldSidebarButton,
-      findsOneWidget,
-      reason: 'both stand while it moves',
-    );
-    expect(_sidebar, findsOneWidget);
+      for (final shown in [true, false]) {
+        final way = shown ? 'in' : 'out';
+        controller.showsSidebar = shown;
+        await tester.pump();
+        var last = shown ? -280.0 : 0.0;
+        var moved = 0;
+        for (var i = 0; i < 60; i++) {
+          await tester.pump(glassPumpStep);
+          if (_glass.evaluate().isEmpty) break;
+          final glass = _glassAt(tester);
+          final at = from(glass);
+          final reason = '$way, frame $i';
+          expect(glass.size, Size(280, size.height), reason: reason);
+          expect(glass.top, 0, reason: reason);
+          expect(
+            at,
+            shown ? greaterThanOrEqualTo(last) : lessThanOrEqualTo(last),
+            reason: reason,
+          );
+          if (at != last) moved++;
+          last = at;
+          expect(
+            from(tester.getRect(_rows.first)) - at,
+            moreOrLessEquals(20),
+            reason: '$reason, the rows on the glass',
+          );
+          expect(
+            content(),
+            moreOrLessEquals(beside ? at + 280 : 0),
+            reason: "$reason, the content at the sidebar's edge",
+          );
+          expect(
+            from(button()),
+            moreOrLessEquals(math.max(alone, at + (beside ? 226 : 220))),
+            reason: '$reason, the button',
+          );
+        }
+        expect(moved, greaterThan(15), reason: way);
+        await tester.settleMotion();
+        expect(_glass, shown ? findsOneWidget : findsNothing);
+        expect(_sidebar, shown ? findsOneWidget : findsNothing);
+        expect(content(), shown && beside ? 280 : 0);
+      }
+      expect(from(button()), alone);
+    });
+  }
 
-    await tester.pump(const Duration(milliseconds: 140));
-    now = _glass(tester);
-    expect(now.top, inExclusiveRange(sidebar.top, bar.top));
-    expect(now.height, inExclusiveRange(bar.height, sidebar.height));
-    await tester.settleMotion();
-    expect(_glass(tester), sidebar);
-    expect(scaffoldSidebarButton, findsNothing);
-
+  testWidgets('a sidebar turned back on its way keeps its place and its speed, '
+      'and so does its button', (tester) async {
+    final controller = GlassTabController()..showsSidebar = false;
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro11Landscape);
+    for (final (shown, frames) in [(true, 8), (false, 5), (true, 3)]) {
+      controller.showsSidebar = shown;
+      await tester.pumpMotionFrames(frames);
+    }
     controller.showsSidebar = false;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 60));
-    now = _glass(tester);
-    expect(now.height, lessThan(sidebar.height));
-    expect(now.left, sidebar.left, reason: 'across waits 0.13 s');
-    expect(now.width, sidebar.width);
-    await tester.pump(const Duration(milliseconds: 140));
-    now = _glass(tester);
-    expect(now.left, inExclusiveRange(sidebar.left, bar.left));
+    final sides = [_glassAt(tester).left];
+    final buttons = [tester.getRect(scaffoldSidebarButton).left];
+    expect(sides.single, inExclusiveRange(-280, 0));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(glassPumpStep);
+      sides.add(_glassAt(tester).left);
+      buttons.add(tester.getRect(scaffoldSidebarButton).left);
+    }
+    for (final places in [sides, buttons]) {
+      for (var i = 2; i < places.length; i++) {
+        final turn =
+            (places[i] - places[i - 1]) - (places[i - 1] - places[i - 2]);
+        expect(turn.abs(), lessThan(16), reason: '$places');
+      }
+    }
     await tester.settleMotion();
-    expect(_glass(tester), bar);
     expect(_sidebar, findsNothing);
   });
 
-  testWidgets('a hide before the sidebar starts down drops the down stage: '
-      "the glass goes back across at the button's height", (tester) async {
+  testWidgets('the glass of a sidebar that leaves is gone by the time it is '
+      "past the window's edge, and whole until its last strip", (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(
-      tester,
-      controller,
-      _iPadPro13Portrait,
-      layout: _overInPortrait,
-    );
-    final bar = tester.getRect(scaffoldSidebarButton);
-    controller.showsSidebar = true;
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 50));
+    await _pump(tester, controller, _iPadPro11Landscape);
+    expect(_glassFrame(tester).opacity, 1);
     controller.showsSidebar = false;
     await tester.pump();
-    var tallest = 0.0;
-    for (var i = 0; i < 90; i++) {
+    var faded = false;
+    while (_glass.evaluate().isNotEmpty) {
+      final frame = _glassFrame(tester);
+      final strip = frame.rect!.right;
+      if (strip >= 32) {
+        expect(frame.opacity, 1, reason: '$strip');
+      } else {
+        faded = true;
+        expect(frame.opacity, moreOrLessEquals(strip / 32), reason: '$strip');
+      }
       await tester.pump(glassPumpStep);
-      tallest = math.max(tallest, _glass(tester).height);
     }
-    expect(tallest, bar.height);
-    expect(_glass(tester), bar);
-    expect(_sidebar, findsNothing);
-    expect(scaffoldSidebarButton, findsOneWidget);
+    expect(faded, isTrue);
+  });
+
+  testWidgets('a button pressed by the keyboard keeps the focus as the sidebar '
+      'goes and comes back', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _iPadPro11Landscape);
+    bool onButton() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<GlassButton>() ==
+        tester.widget(scaffoldSidebarButton);
+    for (var i = 0; i < 9 && !onButton(); i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+    }
+    expect(onButton(), isTrue);
+    for (final shown in [false, true]) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpMotionFrames(4);
+      expect(controller.showsSidebar, shown);
+      expect(onButton(), isTrue);
+      await tester.settleMotion();
+      expect(onButton(), isTrue);
+    }
   });
 
   testWidgets("the search page keeps the bottom bar's field alone, and a "

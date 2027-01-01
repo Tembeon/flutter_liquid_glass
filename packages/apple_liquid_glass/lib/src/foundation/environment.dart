@@ -198,7 +198,8 @@ extension GlassWindowControlsInternal on GlassWindowControls {
   /// window without one, its edge: iOS has no such window, and a capsule flush
   /// with the edge reads as cut off by it.
   ///
-  /// NEAR, ours.
+  /// Measured on macOS 27.3, where AppKit stands the glass of a window's
+  /// toolbar as far under the edge.
   static const double desktopRowTop = 8;
 
   /// The top of the first row of bars in the window of [context]: under its top
@@ -281,7 +282,9 @@ final class const GlassEnvironment({
   /// known.
   ///
   /// Glass that stands in from the window's edges rounds its corners concentric
-  /// with them, as a floating tab sidebar does.
+  /// with them, as a floating tab sidebar does, and a page that slides or zooms
+  /// has them as it moves. Where they are not known, a page leaves its place
+  /// square and rounds on the way, but on an iPhone, whose display it fits.
   final double? windowCornerRadius,
 }) {
   /// Creates an environment; the defaults are a phone in portrait with no

@@ -291,6 +291,31 @@ void main() {
     expect(tall.shift.dy, lessThan(0));
   });
 
+  // As on the iOS 27.3 simulator, a card of 200 by 100 near the foot and one
+  // that hangs over it.
+  for (final top in [735.0, 800.0]) {
+    test('a preview that hangs over the foot from $top comes up just into the '
+        'room, the menu above it', () {
+      final held = Rect.fromLTWH(101, top, 200, 100);
+      final placed = MenuMotion.placeAttached(
+        attachment: MenuAttachment(
+          held: held,
+          preview: Rect.fromCenter(
+            center: held.center,
+            width: 226,
+            height: 113,
+          ),
+        ),
+        size: const Size(250, 188),
+        bounds: _screen,
+        padding: const EdgeInsets.only(top: 62, bottom: 34),
+      );
+      expect(placed.down, isFalse);
+      expect(held.center.dy + 113 / 2 + placed.shift.dy, 824);
+      expect(placed.rect.bottom, 824 - 113 - 16);
+    });
+  }
+
   test('a menu whose preview has an accessory stands below it, the column '
       'shifted as far as the safe area asks', () {
     const size = Size(250, 208);

@@ -207,53 +207,71 @@ void main() {
     });
   }
 
-  testWidgets("the selected tab's badge travels to the minimized circle, "
-      "from 5 to 7 inside the glyph's trailing edge and from 2 below the "
-      "button's top to 2 below the circle's (iOS 27.2 simulator)", (
-    tester,
-  ) async {
-    GlassTestWindows.iPhone.apply(tester);
-    await tester.pumpWidget(
-      _app(
-        behavior: GlassTabBarMinimizeBehavior.onScrollDown,
-        composited: true,
-        badge: const RepaintBoundary(
-          key: Key('badge'),
-          child: SizedBox.square(dimension: 18),
-        ),
-      ),
-    );
-    await tester.pump();
-    // The badge from the glyph, in the selected copy's own space.
-    Offset badgeFromGlyph() {
-      final selected = find.byWidgetPredicate(
-        (widget) => switch (widget.key) {
-          ValueKey(value: (1, _)) => true,
-          _ => false,
-        },
-        skipOffstage: false,
-      );
-      Offset at(Key key) {
-        final box = tester.renderObject<RenderBox>(
-          find.descendant(
-            of: selected,
-            matching: find.byKey(key, skipOffstage: false),
-            skipOffstage: false,
-          ),
-        );
-        return (box.debugLayer! as OffsetLayer).offset;
-      }
+  for (final direction in TextDirection.values) {
+    for (final (landscape, circle, top) in [(false, 48, 2), (true, 44, 0)]) {
+      testWidgets("the selected tab's badge travels to the minimized circle of "
+          "$circle points, $top below its top and 4 past its trailing edge "
+          'however wide, ${direction.name} (iOS 27.3 simulator)', (
+        tester,
+      ) async {
+        (landscape ? GlassTestWindows.iPhoneLandscape : GlassTestWindows.iPhone)
+            .apply(tester);
+        final rtl = direction == TextDirection.rtl;
+        for (final width in const [18.0, 30.0]) {
+          await tester.pumpWidget(
+            KeyedSubtree(
+              key: ValueKey(width),
+              child: _app(
+                behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+                direction: direction,
+                landscape: landscape,
+                composited: true,
+                badge: RepaintBoundary(
+                  key: const Key('badge'),
+                  child: SizedBox(width: width, height: 18),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          // The badge from the glyph, in the selected copy's own space.
+          Offset badgeFromGlyph() {
+            final selected = find.byWidgetPredicate(
+              (widget) => switch (widget.key) {
+                ValueKey(value: (1, _)) => true,
+                _ => false,
+              },
+              skipOffstage: false,
+            );
+            Offset at(Key key) {
+              final box = tester.renderObject<RenderBox>(
+                find.descendant(
+                  of: selected,
+                  matching: find.byKey(key, skipOffstage: false),
+                  skipOffstage: false,
+                ),
+              );
+              return (box.debugLayer! as OffsetLayer).offset;
+            }
 
-      return at(const Key('badge')) - at(const Key('boundary 0'));
+            return at(const Key('badge')) - at(const Key('boundary 0'));
+          }
+
+          if (!landscape) {
+            final rest = badgeFromGlyph();
+            expect(rest.dx, closeTo(rtl ? 5 - width : 24 - 5, 0.01));
+            expect(rest.dy, closeTo((4 + 2) - (24 - 12), 0.01));
+          }
+          await dragContentUp(tester, 200);
+          expect(_expanded(tester), isFalse);
+          final end = 12 + circle / 2 + 4;
+          final there = badgeFromGlyph();
+          expect(there.dx, closeTo(rtl ? 24 - end : end - width, 0.01));
+          expect(there.dy, closeTo(top - (circle / 2 - 12), 0.01));
+        }
+      });
     }
-
-    expect(badgeFromGlyph().dx, closeTo(24 - 5, 0.01));
-    expect(badgeFromGlyph().dy, closeTo((4 + 2) - (24 - 12), 0.01));
-    await dragContentUp(tester, 200);
-    expect(_expanded(tester), isFalse);
-    expect(badgeFromGlyph().dx, closeTo(24 - 7, 0.01));
-    expect(badgeFromGlyph().dy, closeTo(2 - (24 - 12), 0.01));
-  });
+  }
 
   testWidgets('an accessory set or taken away materializes over 0.3 s, '
       "easing in and out, as UIKit's setBottomAccessory(animated:) does", (

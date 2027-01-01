@@ -17,6 +17,8 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/raw/centered.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
+import 'package:apple_liquid_glass/src/raw/date_picker_values.dart'
+    show dateOnly;
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
@@ -159,6 +161,14 @@ class const GlassCompactDatePicker({
   /// The time wheels honor its time on the boundary day.
   final DateTime? maximumDate,
 
+  /// Whether a day, given at midnight, can be picked; null for every day
+  /// between [minimumDate] and [maximumDate].
+  ///
+  /// The calendar disables the other days; the time wheels do not ask it.
+  /// Where the picker shows a date, [value]'s day must be one it allows. See
+  /// [GlassDatePicker.selectableDayPredicate].
+  final bool Function(DateTime day)? selectableDayPredicate,
+
   /// Whether times use 24 hours; null follows the platform's
   /// [MediaQueryData.alwaysUse24HourFormat] (the device's 24-Hour Time
   /// setting on iOS), as UIKit follows the locale's.
@@ -242,6 +252,12 @@ class const GlassCompactDatePicker({
           'maximumDate',
           maximumDate,
           defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<bool Function(DateTime day)>.has(
+          'selectableDayPredicate',
+          selectableDayPredicate,
         ),
       )
       ..add(
@@ -443,6 +459,13 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   void _changed(DateTime value) => tellApp(() => widget.onChanged?.call(value));
 
+  DateTime get _day => dateOnly(
+    GlassDateBounds(
+      widget.minimumDate,
+      widget.maximumDate,
+    ).clamp(widget.value),
+  );
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -471,6 +494,11 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      widget.mode == GlassDatePickerMode.time ||
+          (widget.selectableDayPredicate?.call(_day) ?? true),
+      'The picked day $_day must satisfy selectableDayPredicate.',
+    );
     final loc = GlassLocalizations.of(context);
     final value = widget.roundsToMinuteInterval
         ? _floorToMinuteInterval(widget.value, widget.minuteInterval)

@@ -202,24 +202,29 @@ void main() {
         expect(states.value, isEmpty);
       });
 
-      testWidgets('a mouse dragging a wheel does not turn it, so its states '
-          'do not show dragged', (tester) async {
+      testWidgets('a mouse dragging a wheel turns it, and its states show '
+          'dragged until it is let go', (tester) async {
         final states = WidgetStatesController();
         addTearDown(states.dispose);
         await tester.pumpWidget(
           pickerApp(picker.build(statesController: states)),
         );
+        final row = find.text(picker.second).last;
+        final from = tester.getCenter(row);
         final mouse = await tester.startGesture(
-          tester.getCenter(find.text(picker.second).last),
+          from,
           kind: PointerDeviceKind.mouse,
         );
-        for (var i = 0; i < 3; i++) {
-          await mouse.moveBy(const Offset(0, -20));
-          await tester.pump(const Duration(milliseconds: 20));
-          expect(states.value, isNot(contains(WidgetState.dragged)));
-        }
+        await mouse.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 20));
+        await mouse.moveBy(const Offset(0, -20));
+        await tester.pump(const Duration(milliseconds: 20));
+        expect(states.value, contains(WidgetState.dragged));
+        expect(tester.getCenter(row).dy, lessThan(from.dy - 20));
         await mouse.up();
         await tester.pump();
+        expect(states.value, isNot(contains(WidgetState.dragged)));
+        await settlePicker(tester);
       });
 
       testWidgets('a finger on a disabled picker does not show dragged', (

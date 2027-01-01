@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/raw/window_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
@@ -181,21 +182,19 @@ class _PaneBarsState() extends State<_PaneBars> {
 
   @override
   Widget build(BuildContext context) {
-    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
-      context,
-    );
     final (:left, :top, :right, :bottom) = widget.sides;
     final fills = left && top && right && bottom;
-    final place = fills ? null : _place();
-    GlassBarGift<T>? given<T extends Object>(GlassBarGift<T>? gift) =>
-        place == null ? gift : gift?.at(place);
+    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
+      context,
+      place: fills ? null : _place(),
+    );
     return GlassOwnBars(
       own: !fills,
       child: GlassBarSupplement(
-        trailing: given(trailing),
-        beforeBack: given(beforeBack),
-        back: given(back),
-        places: [...places, ?place],
+        trailing: trailing,
+        beforeBack: beforeBack,
+        back: back,
+        places: places,
         child: widget.child,
       ),
     );
@@ -272,20 +271,23 @@ class const GlassBandPane({
   }
 
   @override
-  Widget build(BuildContext context) => _writePane(
-    context,
-    sides: (
-      left: _reachesStart(frame.left),
-      top: _reachesStart(frame.top),
-      right: _reachesEnd(frame.right, within.width),
-      bottom: _reachesEnd(frame.bottom, within.height),
+  Widget build(BuildContext context) => WindowExtent(
+    size: WindowExtent.of(context),
+    child: _writePane(
+      context,
+      sides: (
+        left: _reachesStart(frame.left),
+        top: _reachesStart(frame.top),
+        right: _reachesEnd(frame.right, within.width),
+        bottom: _reachesEnd(frame.bottom, within.height),
+      ),
+      leading: leading,
+      covered: covered,
+      frame: frame,
+      band: band,
+      underColumn: underColumn,
+      child: child,
     ),
-    leading: leading,
-    covered: covered,
-    frame: frame,
-    band: band,
-    underColumn: underColumn,
-    child: child,
   );
 }
 

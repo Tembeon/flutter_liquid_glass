@@ -390,9 +390,14 @@ void _cases() {
     expect(tester.renderObject(_look), paintsNothing);
   });
 
-  testWidgets('under Reduce Motion it slides in and out, the source showing', (
-    tester,
-  ) async {
+  // How much of the sheet and of the dimming behind it shows.
+  (double, double) shows(WidgetTester tester) {
+    final motion = sheetMotion(tester);
+    return (motion.zoom?.opacity ?? 1, motion.entry);
+  }
+
+  testWidgets('under Reduce Motion it fades in and out where it rests, the '
+      'dimming with it, the source showing', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
@@ -401,17 +406,129 @@ void _cases() {
     );
     await tester.tap(find.byKey(_card));
     await tester.pump();
-    await tester.pump(glassPumpStep);
-    expect(_drawn(tester).width, resting.width);
-    expect(link.isHidden, isFalse);
-    expect(tester.renderObject(_look), paintsNothing);
+    var (opacity, entry) = shows(tester);
+    expect((opacity, entry), (0, 0));
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(glassPumpStep);
+      final next = shows(tester);
+      expect(next.$1, greaterThanOrEqualTo(opacity), reason: 'frame $i');
+      expect(next.$2, closeTo(next.$1, 0.01), reason: 'frame $i');
+      if (i == 4) expect(next.$1, inExclusiveRange(0.1, 0.9));
+      (opacity, entry) = next;
+      expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+      expect(sheetMotion(tester).zoom?.look ?? 0, 0);
+      expect(link.isHidden, isFalse);
+    }
     await tester.settleMotion();
-    expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+    expect(shows(tester), (1, 1));
+    expect(sheetMotion(tester).zoom, isNull);
+
     Navigator.of(tester.element(find.byKey(_sheet))).pop();
-    await tester.pumpMotionFrames(4);
-    expect(_drawn(tester).width, resting.width);
+    (opacity, entry) = (1, 1);
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      final next = shows(tester);
+      expect(next.$1, lessThanOrEqualTo(opacity), reason: 'frame $i');
+      expect(next.$2, closeTo(next.$1, 0.01), reason: 'frame $i');
+      if (i == 4) expect(next.$1, inExclusiveRange(0.1, 0.9));
+      (opacity, entry) = next;
+      expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+      expect(link.isHidden, isFalse);
+    }
     await tester.settleMotion();
     expect(find.byKey(_sheet), findsNothing);
+  });
+
+  testWidgets('under Reduce Motion a finger takes it as a zoom, the source '
+      'hidden meanwhile: short of the threshold it grows back to its detent, '
+      'past it goes into its source', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(link, (c) => _show(c, link), reduceMotion: true),
+    );
+    await tester.tap(find.byKey(_card));
+    await tester.settleMotion();
+    final resting = _drawn(tester);
+    final touch = resting.topCenter + const Offset(0, 20);
+
+    var (gesture, time) = await _drag(tester, touch, [
+      for (var i = 0; i < 3; i++) const Offset(0, 30),
+      ..._hold,
+    ]);
+    expect(_drawn(tester).width, lessThan(resting.width - 10));
+    expect(shows(tester), (1, 1));
+    expect(link.isHidden, isTrue);
+    await gesture.up(timeStamp: time);
+    await tester.settleMotion();
+    expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+    expect(sheetMotion(tester).zoom, isNull);
+    expect(link.isHidden, isFalse);
+
+    (gesture, time) = await _drag(tester, touch, [
+      for (var i = 0; i < 10; i++) const Offset(0, 30),
+    ]);
+    final held = _drawn(tester);
+    await gesture.up(timeStamp: time);
+    await tester.pumpMotionFrames(6);
+    expect(_drawn(tester).width, lessThan(held.width - 20));
+    expect(sheetMotion(tester).zoom!.look, greaterThan(0));
+    expect(shows(tester).$1, 1);
+    expect(link.isHidden, isTrue);
+    await tester.settleMotion();
+    expect(find.byKey(_sheet), findsNothing);
+    expect(link.isHidden, isFalse);
+  });
+
+  testWidgets('under Reduce Motion one that fades in goes back as it came from '
+      'code, and a finger takes it as a zoom with no jump', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final resting = await rest(tester);
+    for (final byFinger in [false, true]) {
+      final link = MotionSource();
+      await tester.pumpWidget(
+        _app(link, (c) => _show(c, link), reduceMotion: true),
+      );
+      await tester.tap(find.byKey(_card));
+      await tester.pumpMotionFrames(5);
+      final (before, _) = shows(tester);
+      expect(before, inExclusiveRange(0.1, 0.9));
+      if (byFinger) {
+        var (gesture, time) = await _drag(
+          tester,
+          resting.topCenter + const Offset(0, 20),
+          [const Offset(0, 24)],
+        );
+        expect(
+          shows(tester).$1,
+          inExclusiveRange(before, 1),
+          reason: 'it goes on coming in',
+        );
+        expect(link.isHidden, isTrue);
+        for (final move in _hold) {
+          time += const Duration(milliseconds: 16);
+          await gesture.moveBy(move, timeStamp: time);
+          await tester.pump(glassPumpStep);
+        }
+        await gesture.up(timeStamp: time);
+        await tester.settleMotion();
+        expect(shows(tester), (1, 1));
+        expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+        Navigator.of(tester.element(find.byKey(_sheet))).pop();
+      } else {
+        Navigator.of(tester.element(find.byKey(_sheet))).pop();
+        await tester.pump();
+        expect(shows(tester).$1, closeTo(before, 0.02));
+        for (var i = 0; i < 8; i++) {
+          await tester.pump(glassPumpStep);
+          expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+        }
+        expect(shows(tester).$1, lessThan(before));
+      }
+      await tester.settleMotion();
+      expect(find.byKey(_sheet), findsNothing);
+      expect(link.isHidden, isFalse);
+    }
   });
 
   for (final reduced in [true, false]) {

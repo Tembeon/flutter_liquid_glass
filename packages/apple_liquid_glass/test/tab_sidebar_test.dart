@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart'
+    show GlassSidebarGlyph;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -207,6 +209,29 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Hide Sidebar'));
     expect(toggled, 1);
     handle.dispose();
+  });
+
+  testWidgets("the button shows an app's icon in its color and size", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabSidebar(
+          destinations: const [
+            GlassTabDestination(icon: SizedBox(), label: Text('One')),
+          ],
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          onToggle: () {},
+          toggleIcon: const Text('own'),
+        ),
+      ),
+    );
+    final icon = find.text('own');
+    final look = IconTheme.of(tester.element(icon));
+    expect(look.color, GlassTheme.tintOf(tester.element(icon)));
+    expect(look.size, 21);
+    expect(find.byType(GlassSidebarGlyph), findsNothing);
   });
 
   testWidgets('the sidebar stands on glass, a flush fill with a hairline, '

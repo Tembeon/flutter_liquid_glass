@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,23 @@ final class _Host() extends Interaction {
   }
 }
 
+/// Hears the wheel before the list does.
+final class _Wheel() extends Interaction {
+  final List<Offset> deltas = [];
+
+  @override
+  Set<InputKind> get takes => const {InputKind.wheel};
+
+  @override
+  bool goesBeforeScrolls(Axis axis) => axis == Axis.vertical;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is PointerScrollInput) deltas.add(input.scrollDelta);
+    return InteractionUpdate.none;
+  }
+}
+
 /// A hundred rows of [_height] as zones above the list that shows them.
 class const _Rows({
   required final ScrollController scroll,
@@ -29,6 +47,7 @@ class const _Rows({
   required final Interaction host,
   final bool slides = false,
   final bool takesStops = false,
+  final List<Interaction> ofFirst = const [],
 }) extends StatefulWidget {
   @override
   State<_Rows> createState() => _RowsState();
@@ -54,7 +73,10 @@ class _RowsState() extends State<_Rows> {
     child: InputZones<int>(
       zones: [
         for (var i = 0; i < 100; i++)
-          InputZone(id: i, interactions: [_presses[i]]),
+          InputZone(
+            id: i,
+            interactions: [_presses[i], if (i == 0) ...widget.ofFirst],
+          ),
       ],
       frameOf: _frameOf,
       frames: widget.scroll,
@@ -221,6 +243,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(taps, isEmpty);
   }, variant: _drags);
+
+  testWidgets('the wheel scrolls the list, unless the zone under it or the '
+      'host goes before the scrolls', (tester) async {
+    final ofHost = _Wheel();
+    final ofFirst = _Wheel();
+    Future<void> roll(double y) async {
+      await tester.sendEventToBinding(
+        PointerScrollEvent(
+          position: Offset(400, y),
+          scrollDelta: const Offset(0, 30),
+        ),
+      );
+      await tester.pump();
+    }
+
+    await tester.pumpWidget(
+      _Rows(scroll: scroll, taps: taps, host: host, ofFirst: [ofFirst]),
+    );
+    await roll(_height / 2);
+    expect(ofFirst.deltas, const [Offset(0, 30)]);
+    expect(scroll.offset, 0);
+    await roll(_height * 3 / 2);
+    expect(ofFirst.deltas, hasLength(1));
+    expect(scroll.offset, 30);
+    await tester.pumpWidget(_Rows(scroll: scroll, taps: taps, host: ofHost));
+    await roll(_height * 3 / 2);
+    expect(ofHost.deltas, const [Offset(0, 30)]);
+    expect(scroll.offset, 30);
+  });
 
   testWidgets('a zone on a bar above the gliding list takes the touch', (
     tester,

@@ -1004,12 +1004,23 @@ extension MotionValueCourse<T> on MotionValue<T> {
   /// change that waits included. With a [share] it has only that part of the
   /// way to go, and is there as [other] is.
   void goAlong(MotionValue<T> other, {required (T, T) by, double share = 1}) {
-    _go(other._way.sharedBy(share));
-    _before = other._before?.sharedBy(share);
+    final shares = Float64List(_n)..fillRange(0, _n, share);
+    _go(other._way.sharedBy(shares));
+    _before = other._before?.sharedBy(shares);
     _named = other._named;
     final (from, to) = by;
     shift(from, to);
     _takenOver();
+  }
+
+  /// Leaves each component only its part of [shares] of the way it has to go,
+  /// in the order the converter writes them: it ends where and when it was to.
+  void shorten(List<double> shares) {
+    final left = Float64List.fromList(shares);
+    final before = _before?.sharedBy(left);
+    _go(_way.sharedBy(left));
+    _before = before;
+    _afterCommand();
   }
 
   /// Whether curves or a simulation move the value, and not a spring alone.
@@ -1073,22 +1084,23 @@ final class _Way(
     pending: pending?.movedBy(by),
   );
 
-  /// The same way to where it ends, [share] as long all along.
-  _Way sharedBy(double share) {
-    if (share == 1) return this;
+  /// The same way to where it ends, each component's as long as its part of
+  /// [shares] all along.
+  _Way sharedBy(Float64List shares) {
+    if (shares.every((share) => share == 1)) return this;
     final end = pending?.target ?? target;
     return _Way(
       origin,
-      _toward(end, y0, share),
-      _sharedBy(v0, share),
-      _toward(end, target, share),
+      _toward(end, y0, shares),
+      _sharedBy(v0, shares),
+      _toward(end, target, shares),
       spring: spring,
       tracking: tracking,
-      composed: composed?.sharedBy(share),
+      composed: composed?.sharedBy(shares),
       moved: moved,
       atRest: atRest,
       restedAt: restedAt,
-      swing: swing * share,
+      swing: swing * shares.reduce(math.max),
       pending: pending,
     );
   }
@@ -1102,18 +1114,18 @@ Float64List _movedBy(Float64List place, Float64List by) {
   return moved;
 }
 
-Float64List _sharedBy(Float64List way, double share) {
+Float64List _sharedBy(Float64List way, Float64List shares) {
   final shared = Float64List.fromList(way);
   for (var i = 0; i < shared.length; i++) {
-    shared[i] *= share;
+    shared[i] *= shares[i];
   }
   return shared;
 }
 
-Float64List _toward(Float64List from, Float64List to, double share) {
+Float64List _toward(Float64List from, Float64List to, Float64List shares) {
   final at = Float64List.fromList(from);
   for (var i = 0; i < at.length; i++) {
-    at[i] += (to[i] - from[i]) * share;
+    at[i] += (to[i] - from[i]) * shares[i];
   }
   return at;
 }
@@ -1130,10 +1142,10 @@ final class _Composed(final _Course? course) {
       for (final seg in curves) seg.copy(),
     ]);
 
-  _Composed sharedBy(double share) =>
-      _Composed(course?.sharedBy(share))
+  _Composed sharedBy(Float64List shares) =>
+      _Composed(course?.sharedBy(shares))
         ..curves.addAll([
-          for (final seg in curves) seg.sharedBy(share),
+          for (final seg in curves) seg.sharedBy(shares),
         ]);
 
   /// When the last of them ends.
@@ -1277,11 +1289,11 @@ final class _CurveSegment(
     Float64List.fromList(span),
   )..cutoff = cutoff;
 
-  _CurveSegment sharedBy(double share) => _CurveSegment(
+  _CurveSegment sharedBy(Float64List shares) => _CurveSegment(
     start,
     timing,
-    _sharedBy(step, share),
-    _sharedBy(span, share),
+    _sharedBy(step, shares),
+    _sharedBy(span, shares),
   )..cutoff = cutoff;
 
   double get end => math.min(start + timing.duration, cutoff);
@@ -1333,8 +1345,9 @@ final class _Course(
   /// simulation.
   final double Function(double offset, double velocity) bound, {
 
-  /// The part of the simulations' way the value goes.
-  final double share = 1,
+  /// The part of its simulation's way each component goes, or null for the
+  /// whole of it.
+  final Float64List? shares,
 }) {
   this : end = ends.reduce(math.max);
 
@@ -1343,16 +1356,25 @@ final class _Course(
   /// When a later plain curve takes the value over.
   double cutoff = double.infinity;
 
-  _Course copy() => sharedBy(1);
+  _Course copy() => _sharing(shares);
 
-  _Course sharedBy(double share) => _Course(
+  _Course sharedBy(Float64List shares) => _sharing(
+    switch (this.shares) {
+      final before? => _sharedBy(before, shares),
+      null => shares,
+    },
+  );
+
+  _Course _sharing(Float64List? shares) => _Course(
     origin,
     ends,
     target,
     simulations,
     bound,
-    share: this.share * share,
+    shares: shares,
   )..cutoff = cutoff;
+
+  double _shareOf(int i) => shares?[i] ?? 1;
 
   double get until => math.min(end, cutoff);
 
@@ -1360,6 +1382,7 @@ final class _Course(
     final dt = t - origin;
     for (var i = 0; i < target.length; i++) {
       if (t >= ends[i]) continue;
+      final share = _shareOf(i);
       outY[i] += (simulations[i].x(dt) - target[i]) * share;
       if (outV != null) outV[i] += simulations[i].dx(dt) * share;
     }
@@ -1368,7 +1391,7 @@ final class _Course(
   double reachAt(double t, int i) {
     final dt = t - origin;
     return bound(simulations[i].x(dt) - target[i], simulations[i].dx(dt)) *
-        share;
+        _shareOf(i);
   }
 }
 

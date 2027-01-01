@@ -48,9 +48,10 @@ extension _SheetGeometry on SheetMotion {
     final docked = _dockedRadius;
     final double radius;
     if (d >= 1 && _zoom.draws) {
-      radius = _zoom.squareBelow ? 0 : _displayRadiusInZoom;
+      radius = _turnsBelow ? _zoom.cornerInWindow : 0;
     } else if (_drag != null) {
-      radius = docked - (docked - floating) * (1 - d) * (1 - d);
+      final left = _stance is InsetSheetStance ? 1 - d : (1 - d) * (1 - d);
+      radius = docked - (docked - floating) * left;
     } else if (_toDocked) {
       if (_height.restsAt(t)) {
         radius = _squareAtRest && _offset.restsAt(t) ? 0 : docked;
@@ -69,10 +70,15 @@ extension _SheetGeometry on SheetMotion {
     return math.max(0, radius);
   }
 
+  // Whether the corners at the top, and those at the bottom, of a sheet that
+  // its zoom draws turn from the window's into the display's.
+  bool get _turnsAbove => _fullScreen;
+  bool get _turnsBelow => _dockAt(now) >= 1 && !_zoom.squareBelow;
+
   _Sides _topRadiiAt(double t) {
     if (_fullScreen) {
       return SheetMotion._bothSides(
-        _zoom.draws ? _displayRadiusInZoom : _dockedRadius,
+        _zoom.draws ? _zoom.cornerInWindow : _dockedRadius,
       );
     }
     if (preferredRadius case final preferred?) {

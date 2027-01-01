@@ -262,6 +262,71 @@ void main() {
     );
   }
 
+  testWidgets('the keyboard of a field that a press focuses comes up as the '
+      'finger lifts, or the touch is taken', (tester) async {
+    for (final taken in [false, true]) {
+      await tester.pumpWidget(const SizedBox());
+      await _field(tester);
+      final text = tester.getRect(find.byType(EditableText));
+      final finger = await _touch(
+        tester,
+        text.centerLeft + const Offset(100, 0),
+      );
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.testTextInput.isVisible, isFalse);
+      }
+      expect(_text(tester).widget.focusNode.hasFocus, isTrue);
+      expect(_lens, findsOneWidget);
+      await finger.moveBy(const Offset(20, 0));
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isFalse);
+      await (taken ? finger.cancel() : finger.up());
+      await tester.pump();
+      expect(tester.testTextInput.isVisible, isTrue);
+      await tester.pumpAndSettle();
+      expect(tester.testTextInput.isVisible, isTrue);
+    }
+  }, variant: _ios);
+
+  testWidgets('a press on another field leaves the keyboard up', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [GlassTextField(), GlassTextField()],
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GlassTextField).first);
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pump();
+
+    final finger = await _touch(
+      tester,
+      tester.getCenter(find.byType(EditableText).last),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.testTextInput.isVisible, isTrue);
+    }
+    expect(
+      tester
+          .widget<EditableText>(find.byType(EditableText).last)
+          .focusNode
+          .hasFocus,
+      isTrue,
+    );
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+  }, variant: _ios);
+
   testWidgets(
     'the second tap of a double tap by the caret waits the long delay',
     (tester) async {

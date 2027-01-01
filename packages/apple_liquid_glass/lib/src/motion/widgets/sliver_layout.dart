@@ -45,7 +45,9 @@ import 'package:flutter/widgets.dart';
 /// Once the start of the list has scrolled out of view, what the reader sees
 /// stays where it is, whatever arrives, leaves or grows before it, in this
 /// list or in one that has scrolled away whole: the scroll offset takes the
-/// change instead. Rows in view that are put into another order hold nothing.
+/// change instead. So it does as whole slivers come or go there, such as the
+/// sections of a page, which need a [key] for it. Rows in view that are put
+/// into another order hold nothing.
 ///
 /// Rects are in the list's scroll offsets, so a scroll during a change moves
 /// the rows together and neither starts nor bends a motion. Rows are drawn
@@ -1021,6 +1023,13 @@ class _RenderSliverRows({required super.childManager})
     super.rowsGiven();
   }
 
+  // The host has asked before it laid the rows out.
+  @override
+  double takeSliversBefore() => 0;
+
+  /// What [takeSliversBefore] is for the host.
+  double takeBeforeHost() => takeBefore(_host);
+
   @override
   void performLayout() {
     _layouts++;
@@ -1101,6 +1110,7 @@ class _RenderSliverRows({required super.childManager})
     // laid out for while the end of the list is on its way.
     final by = math.max(offset - to, -constraints.scrollOffset - ahead);
     if (by.abs() < precisionErrorTolerance) offset = to;
+    if (!_host.state._changed) lengthen(offset - to);
     final moved = ScrollBack.takesAlong(_host, by);
     _placeOf(row).layoutOffset = offset;
     for (var at = childBefore(row); at != null; at = childBefore(at)) {
@@ -1250,12 +1260,17 @@ class _RenderSliverHost(
   }
 
   void _hear() => motionFollow.hear([
-    (_endLag, markNeedsLayout),
+    (_endLag, _endMoved),
     (
       state.motion.select((_) => child == null ? null : _list.passed),
       () => child?.markNeedsLayout(),
     ),
   ]);
+
+  void _endMoved() {
+    _scrollBack?.step();
+    markNeedsLayout();
+  }
 
   _RenderSliverRows get _list => child! as _RenderSliverRows;
 
@@ -1342,11 +1357,11 @@ class _RenderSliverHost(
 
   @override
   void performLayout() {
-    _scrollBack = ScrollBack.of(this);
-    if (_scrollBack?.step(this) case final by? when by != 0) {
+    if (_list.takeBeforeHost() case final by when by != 0) {
       geometry = SliverGeometry(scrollOffsetCorrection: by);
       return;
     }
+    _scrollBack = ScrollBack.of(this)?..follow(this);
     var lag = this.lag;
     // The list lies before the view, all of it.
     final isPast =
@@ -1356,7 +1371,6 @@ class _RenderSliverHost(
     _layOutRows(lag);
     var laid = child!.geometry!;
     if (laid.scrollOffsetCorrection != null) {
-      _goAlong(_rowsShifted);
       geometry = laid;
       return;
     }
@@ -1417,7 +1431,6 @@ class _RenderSliverHost(
     }
     _layOutRows(lag);
     laid = child!.geometry!;
-    if (laid.scrollOffsetCorrection != null) _goAlong(_rowsShifted);
     final room =
         _scrollBack?.roomFor(this, spare) ?? (scrolled: 0.0, drawn: 0.0);
     geometry =
@@ -1432,16 +1445,14 @@ class _RenderSliverHost(
     scheduleResolve();
   }
 
-  double get _rowsShifted => (child! as _RenderSliverRows).shifted;
-
-  // A layout moves the scroll offset, and the rows with it by [moved]: to the
-  // motion they stay.
-  void _goAlong(double moved) {
+  // A layout moves the rows by [moved], and with them the scroll offset where
+  // it [scrolls]: to the motion they stay.
+  void _goAlong(double moved, {bool scrolls = true}) {
     if (moved == 0) return;
     state.motion.shiftAll(state.motion.clock.now, constraints.offsetOf(moved));
     _list.shiftPassing(moved);
     _length += moved;
-    _scrollBack?.shift(moved);
+    if (scrolls) _scrollBack?.shift(moved);
     _seen += moved;
     state._laidMoved += moved;
     for (final probe in probes) {
@@ -1602,6 +1613,9 @@ class _RenderSliverHost(
       state.motion.aimScroll(state.motion.clock.now, constraints.offsetOf(by));
 
   @override
+  void dropScrollLag() => state.motion.stopScroll(state.motion.clock.now);
+
+  @override
   void detach() {
     _scrollBack?.leave(this);
     super.detach();
@@ -1671,6 +1685,12 @@ class _RenderSliverHost(
               cacheOrigin: math.max(constraints.cacheOrigin, -to),
             ),
       parentUsesSize: true,
+    );
+    final shifted = _list.shifted;
+    _list.shifted = 0;
+    _goAlong(
+      shifted,
+      scrolls: child!.geometry!.scrollOffsetCorrection == shifted,
     );
   }
 

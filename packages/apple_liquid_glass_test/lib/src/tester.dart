@@ -376,12 +376,12 @@ extension GlassTester on WidgetTester {
   /// The buttons are found by what a screen reader reads for them, Show
   /// Sidebar or Hide Sidebar in the app's `GlassLocalizations`. Where
   /// several shells show one, as a scaffold whose tab is a split view does,
-  /// [shell] says whose to tap: a finder of the scaffold, the sidebar or
-  /// the split view.
+  /// [shell] says whose to tap: a finder of the scaffold, its sidebar, a
+  /// sidebar of your own or the split view.
   Future<void> toggleGlassSidebar([Finder? shell]) async {
     final semantics = await _readSemantics();
     try {
-      final owner = shell == null
+      final found = shell == null
           ? null
           : element(
               _single(
@@ -398,6 +398,11 @@ extension GlassTester on WidgetTester {
                     .firstOrNull,
               ),
             );
+      // A sidebar with no button of its own is its scaffold's.
+      final owner = switch (found?.widget) {
+        GlassTabSidebar(onToggle: null) => _shellOf(found!) ?? found,
+        _ => found,
+      };
       final buttons = find.glassSidebarButton().evaluate().where(
         (button) => owner == null || _shellOf(button) == owner,
       );
@@ -1166,9 +1171,9 @@ extension GlassTester on WidgetTester {
   /// the shorter way.
   ///
   /// The finger drags slowly and holds still before it lifts, so the wheel
-  /// snaps to the row under it without a glide. The wheel's value must
-  /// follow its `onChanged`; it fails when 4 drags do not bring the wheel
-  /// to [row].
+  /// snaps to the row under it without a glide. A mouse turns it with its own
+  /// wheel, a notch a row. The wheel's value must follow its `onChanged`; it
+  /// fails when 4 turns do not bring the wheel to [row].
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
     final RawGlassWheel(
@@ -1192,13 +1197,11 @@ extension GlassTester on WidgetTester {
       }
       if (rows == 0) return;
       if (drags == 4) break;
-      final rolls = _inside<Scrollable>(raw);
       if (_byMouse) {
-        _reached(raw);
-        await _wheelBy(rolls, rows * extent);
+        await _turnBy(_reached(raw), rows);
       } else {
         final gesture = await _press(_reached(raw));
-        await _dragScroll(gesture, rolls, rows * extent);
+        await _dragScroll(gesture, _inside<Scrollable>(raw), rows * extent);
         await gesture.up();
       }
       await settleMotion();
@@ -2569,6 +2572,24 @@ extension on WidgetTester {
       if (position.pixels == before) break;
     }
     return (target - position.pixels).abs();
+  }
+
+  // What a notch of a mouse's wheel scrolls on Windows.
+  static const double _notch = 100;
+
+  // Turns the mouse's wheel over the picker's wheel at [at] by a notch for
+  // each of [rows].
+  Future<void> _turnBy(Offset at, int rows) async {
+    await _mouseAt(at);
+    for (var turned = 0; turned < rows.abs(); turned++) {
+      await sendEventToBinding(
+        PointerScrollEvent(
+          position: at,
+          scrollDelta: Offset(0, _notch * rows.sign),
+        ),
+      );
+      await pump(glassPumpStep);
+    }
   }
 
   // The one widget [finder] finds, which [what] names in the failure where it

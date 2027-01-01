@@ -308,10 +308,6 @@ void main() {
         height: axis == Axis.vertical ? extent : 300,
       ),
     );
-    final pulled = ScrollHandoffController.drag(
-      DragInteraction(axis: Axis.vertical),
-    );
-    addTearDown(pulled.dispose);
 
     for (final (what, inner, at, ways)
         in <(String, Widget, double?, Set<AxisDirection>)>[
@@ -345,7 +341,17 @@ void main() {
             40,
             {up, down, left},
           ),
-          ('one that pulls its container', box(pulled), null, {up, down}),
+          (
+            'one that pulls its container',
+            ScrollHandoffRegion(
+              handoff: ScrollHandoff.drag(
+                DragInteraction(axis: Axis.vertical),
+              ),
+              child: box(scroll),
+            ),
+            0,
+            {up, down},
+          ),
           (
             'one in a region that has its drags',
             ScrollHandoffRegion(

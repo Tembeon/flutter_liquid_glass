@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/islands.dart' show contentOpacityOf;
+
 class const _Counter(final String name) extends StatefulWidget {
   @override
   State<_Counter> createState() => _CounterState();
@@ -262,6 +264,64 @@ const _phone = Size(402, 874);
 const _iPadPro11 = Size(834, 1210);
 
 void main() {
+  testWidgets('a link that opens two pages at once leaves the islands of the '
+      'one below alone until it shows, and there they stand whole', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassTabController()
+      ..setPages('mail', [
+        GlassPage(
+          child: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Folder')),
+            child: Align(
+              alignment: Alignment.bottomCenter,
+              child: GlassContainer(
+                child: Row(
+                  children: [
+                    for (final id in ['field', 'send'])
+                      GlassIsland(
+                        id: id,
+                        child: SizedBox.square(
+                          dimension: 50,
+                          child: Text(id),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        GlassPage(child: _page('Thread')),
+      ]);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassTabScaffold(
+          controller: controller,
+          tabs: [
+            GlassTab(
+              id: 'mail',
+              icon: const SizedBox.square(dimension: 24),
+              label: const Text('Mail'),
+              builder: (context) => _page('Root'),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final field = find.text('field', skipOffstage: false);
+    expect(tester.renderObject<RenderBox>(field).hasSize, isFalse);
+    controller.pop('mail');
+    await tester.pump();
+    await tester.pump(glassPumpStep);
+    for (final id in ['field', 'send']) {
+      expect(contentOpacityOf(tester, find.text(id)), 1, reason: id);
+    }
+  });
+
   testWidgets('of any count of pages an app gives a tab at once the top one '
       'has its bars', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

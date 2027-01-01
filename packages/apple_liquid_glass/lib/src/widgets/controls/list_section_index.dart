@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/raw/section_index.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
@@ -108,11 +109,11 @@ final class const GlassSectionIndexStyle({
 /// its top to its bottom, its titles 11 point semibold in the theme's tint,
 /// 13.79 points apart around its middle, with no background, unless the
 /// [style] or the theme's says otherwise. It is 15 points wide beside the
-/// sections of a plain or grouped layout and 18.33 beside inset grouped
+/// sections of a layout without them and 18.33 beside inset grouped
 /// cards, as the sections in [child] say, or [layout]. [child] sees its
 /// trailing padding grown by what of that width the cards' margin does not
-/// already leave, so the sections end beside the strip, as UIKit's inset
-/// grouped cards narrow beside its index.
+/// already leave, so inset grouped cards narrow beside the strip, and plain and
+/// grouped rows run under it with their content beside it, as UIKit's do.
 ///
 /// A touch picks the title under it at once and a slide picks every title it
 /// passes, each with the selection haptic: the index jumps to the section
@@ -132,9 +133,7 @@ final class const GlassSectionIndexStyle({
 /// the iOS 27.2 simulator's touches: the letters picked 13.56 apart around the
 /// same middle (list API passport, "Index glyphs and scrubbing"). Not
 /// measured: the strip inside the safe area's trailing side in landscape. A
-/// plain section's rows narrow beside the strip here, while UIKit keeps the
-/// cells as wide as the table; a list longer than the strip is cut off, where
-/// UIKit drops titles.
+/// list longer than the strip is cut off, where UIKit drops titles.
 ///
 /// See also:
 ///
@@ -368,14 +367,19 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     }
     final layout = widget.layout ?? _followed;
     // Until a section has said its layout the padding is the least one, that of
-    // cards: a section adds what it lacks, and none could take back a padding a
-    // SliverSafeArea has spent.
-    final inset = switch (layout) {
-      null || GlassListLayout.insetGrouped => GlassSectionIndex._insetOf(
-        GlassListLayout.insetGrouped,
+    // a sidebar: a section adds what it lacks, and none could take back a
+    // padding a SliverSafeArea has spent. It is never 0 then: the least double
+    // moves nothing, and a section sees by it whether a safe area spent it.
+    final margin =
         GlassTheme.styleOf<GlassListStyle>(context)?.sectionMargin ??
-            GlassListSection.margin,
+        GlassListSection.margin;
+    final inset = switch (layout) {
+      null => math.max(
+        GlassSectionIndex._insetOf(GlassListLayout.sidebar, margin),
+        double.minPositive,
       ),
+      GlassListLayout.insetGrouped ||
+      GlassListLayout.sidebar => GlassSectionIndex._insetOf(layout, margin),
       GlassListLayout.grouped ||
       GlassListLayout.plain => GlassSectionIndex._insetOf(layout, 0),
     };
@@ -415,18 +419,24 @@ class const SectionIndexRoom({
   this;
 
   /// How far a section of [layout], its card [margin] in from the padding, ends
-  /// before that margin to clear the index above [context]; 0 without one.
-  static double lackingOf(
+  /// before that margin to clear the index above [context], 0 without one, and
+  /// whether a safe area around the section has spent the index's [inset].
+  static ({double lacking, bool spent}) of(
     BuildContext context, {
     required GlassListLayout layout,
     required double margin,
   }) {
     final room = context.dependOnInheritedWidgetOfExactType<SectionIndexRoom>();
-    if (room == null) return 0;
+    if (room == null) return (lacking: 0, spent: false);
     room.tell(layout);
-    return math.max(
-      0,
-      GlassSectionIndex._insetOf(layout, margin) - room.inset,
+    final padding = MediaQuery.paddingOf(context);
+    final end = context.isRightToLeft ? padding.left : padding.right;
+    return (
+      lacking: math.max(
+        0,
+        GlassSectionIndex._insetOf(layout, margin) - room.inset,
+      ),
+      spent: end < room.inset,
     );
   }
 

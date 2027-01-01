@@ -279,6 +279,26 @@ GlassTabScaffold(
 )
 ```
 
+What the action opens can grow out of its button. Give the action a `MotionSource` as its `zoomSource`
+and pass the same one to `showGlassSheet` or `GlassPageRoute`. The sheet and the circle are one body of
+glass on the way, and where the action is a row of the sidebar, the sheet grows out of the row:
+
+```dart
+GlassTabScaffold(
+  action: GlassTabBarAction.prominent(
+    icon: const Icon(CupertinoIcons.paperplane_fill),
+    semanticLabel: 'Send',
+    zoomSource: source,
+    onPressed: () => showGlassSheet<void>(
+      context: context,
+      source: source,
+      builder: (context) => const Composer(),
+    ),
+  ),
+  tabs: tabs,
+)
+```
+
 On a bar of your own, the same place takes a circle you draw yourself:
 
 ```dart

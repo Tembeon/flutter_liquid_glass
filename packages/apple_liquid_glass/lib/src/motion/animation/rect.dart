@@ -259,6 +259,61 @@ final class MotionRect(
     changed();
   }
 
+  /// Moves the rect's whole course at [t] with a box that got another size
+  /// while the rect was on its way there, as in a window that gets narrower:
+  /// it heads for [to], as far from it as it was from [from] ([shift]),
+  /// keeping its velocity and the time it has left.
+  ///
+  /// A width or a height on its way up gets no smaller for it. Where that
+  /// distance would leave it smaller than it is drawn, or below zero, it goes
+  /// on from the size it has, and each edge has as much less of its way to go
+  /// as the size has; a way both edges go together stays as it is.
+  //
+  // NEAR: iOS was measured for a sheet on its way in a window that gets
+  // narrower, which stays as far from its place in points, and has no size to
+  // run out of.
+  void refit(double t, Rect from, Rect to) {
+    final narrower = to.width < from.width;
+    final lower = to.height < from.height;
+    final drawn = narrower || lower ? valueAt(t).size : Size.zero;
+    _center.shift(from.center, to.center);
+    _width.shift(from.width, to.width);
+    _height.shift(from.height, to.height);
+    final way = narrower || lower
+        ? _center.valueAt(t) - _center.target
+        : Offset.zero;
+    final across = narrower ? _leftOf(_width, t, drawn.width) : 1.0;
+    final down = lower ? _leftOf(_height, t, drawn.height) : 1.0;
+    if (across != 1 || down != 1) {
+      _center.shorten([
+        _centerLeft(way.dx, _width.target - _width.valueAt(t), across),
+        _centerLeft(way.dy, _height.target - _height.valueAt(t), down),
+      ]);
+      _width.shorten([across]);
+      _height.shorten([down]);
+    }
+    changed();
+  }
+
+  // The part of its way that [length] has left to go where it starts no
+  // smaller than it was [drawn], or than it ends.
+  static double _leftOf(MotionValue<double> length, double t, double drawn) {
+    final end = length.target;
+    final least = math.min(drawn, end);
+    final now = length.valueAt(t);
+    return now < least ? (end - least) / (end - now) : 1;
+  }
+
+  // The part of its [way] that the center has left to go between two edges that
+  // are to get [growth] further apart and have [left] of that: all it goes with
+  // both of them, and [left] of the rest.
+  static double _centerLeft(double way, double growth, double left) {
+    if (left == 1) return 1;
+    if (way == 0) return left;
+    final together = math.max(0, way.abs() - growth / 2) / way.abs();
+    return together + left * (1 - together);
+  }
+
   /// Puts the rect at [value] with [velocity] (none when null) at [t],
   /// keeping its target, as `MotionValue.setPresentation` puts a value. An
   /// axis that ran a curve goes on from there on its last spring.

@@ -175,6 +175,64 @@ GoldenCell _sectionCell(
   },
 );
 
+GoldenCell _sidebarCell(
+  WidgetTester tester, {
+  required Brightness brightness,
+  bool pressed = false,
+  TextDirection textDirection = TextDirection.ltr,
+}) {
+  final states = WidgetStatesController();
+  addTearDown(states.dispose);
+  return GoldenCell(
+    brightness: brightness,
+    textDirection: textDirection,
+    child: _Page(
+      color: GlassColors.secondarySystemBackground,
+      child: GlassListSection(
+        layout: GlassListLayout.sidebar,
+        header: const Text('Mailboxes'),
+        footer: const Text('Updated just now'),
+        children: [
+          GlassListRow(
+            leading: const _Square(GlassColors.systemBlue, size: 20),
+            title: const Text('Inbox'),
+            detail: const Text('12'),
+            isSelected: true,
+            onPressed: () {},
+          ),
+          GlassListRow(
+            leading: const _Square(GlassColors.systemGreen, size: 20),
+            title: const Text('Sent'),
+            accessories: const [GlassListAccessory.disclosureIndicator()],
+            statesController: states,
+            onPressed: () {},
+          ),
+          GlassListRow(
+            title: const Text('Archive'),
+            subtitle: const Text('Two folders'),
+            onPressed: () {},
+          ),
+          GlassListRow(
+            title: const Text('Trash'),
+            enabled: false,
+            onPressed: () {},
+          ),
+        ],
+      ),
+    ),
+    act: pressed ? (tester) => holdDown(tester, find.text('Sent')) : null,
+    verify: () {
+      expect(states.value, {if (pressed) WidgetState.pressed});
+      expect(
+        tester.getSemantics(find.text('Inbox')),
+        isSemantics(isSelected: true),
+      );
+      final row = tester.getRect(find.byType(GlassListRow).first);
+      expect((row.left, row.height), (GlassListSection.margin, 44.0));
+    },
+  );
+}
+
 GoldenCell _editingCell(
   WidgetTester tester, {
   required Brightness brightness,
@@ -352,10 +410,11 @@ void main() {
         columns: [for (final brightness in _brightnesses) brightness.name],
         rows: {
           for (final layout in GlassListLayout.values)
-            layout.name: [
-              for (final brightness in _brightnesses)
-                _sectionCell(tester, layout, brightness: brightness),
-            ],
+            if (layout != GlassListLayout.sidebar)
+              layout.name: [
+                for (final brightness in _brightnesses)
+                  _sectionCell(tester, layout, brightness: brightness),
+              ],
           'editing': [
             for (final brightness in _brightnesses)
               _editingCell(tester, brightness: brightness),
@@ -369,6 +428,38 @@ void main() {
               for (final brightness in _brightnesses)
                 _swipeCell(tester, brightness: brightness, side: side),
             ],
+        },
+      );
+    },
+    skip: skipGlassGoldens,
+  );
+
+  testWidgets(
+    'a sidebar with a selected row, a pressed one and right to left, in light '
+    'and dark',
+    (tester) async {
+      await expectGoldenGrid(
+        tester,
+        'goldens/glass_list_sidebar.png',
+        cellSize: const Size(320, 320),
+        columns: [for (final brightness in _brightnesses) brightness.name],
+        rows: {
+          'selected': [
+            for (final brightness in _brightnesses)
+              _sidebarCell(tester, brightness: brightness),
+          ],
+          'selected, another pressed': [
+            for (final brightness in _brightnesses)
+              _sidebarCell(tester, brightness: brightness, pressed: true),
+          ],
+          'right to left': [
+            for (final brightness in _brightnesses)
+              _sidebarCell(
+                tester,
+                brightness: brightness,
+                textDirection: TextDirection.rtl,
+              ),
+          ],
         },
       );
     },
@@ -504,10 +595,11 @@ class const _Page({
 
 /// A rounded square in [color] in a row's leading slot, as a settings row
 /// shows its symbol on a colored tile.
-class const _Square(final Color color) extends StatelessWidget {
+class const _Square(final Color color, {final double size = 24})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox.square(
-    dimension: 24,
+    dimension: size,
     child: DecoratedBox(
       decoration: BoxDecoration(
         color: GlassDynamicColor.resolve(color, context),

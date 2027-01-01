@@ -247,10 +247,7 @@ class _RenderBarItems(
         }
         box.layout(const BoxConstraints());
       } else if ((button?.fills ?? false) && !fitted.containsKey(id)) {
-        child.layout(
-          BoxConstraints.tight(bar.fillSizeOf(id)),
-          parentUsesSize: true,
-        );
+        child.layout(bar.contentRoomOf(id), parentUsesSize: true);
       }
       child = childAfter(child);
     }
@@ -258,15 +255,11 @@ class _RenderBarItems(
 
   // How wide the content of a fitted title item is in [room].
   double _fit(Object id, double room) {
+    bar._fitRooms[id] = room;
     var child = firstChild;
     while (child != null) {
       if (_idOf(child) == id) {
-        child.layout(
-          BoxConstraints.tightFor(
-            height: bar.metrics.buttonHeight,
-          ).copyWith(maxWidth: room),
-          parentUsesSize: true,
-        );
+        child.layout(bar.contentRoomOf(id), parentUsesSize: true);
         return child.size.width;
       }
       child = childAfter(child);
@@ -682,7 +675,8 @@ class _RenderOpenMenuSemantics(
 /// gives it stands whole from the first frame. Only a title item, and any item
 /// of a bar that cross-fades with its page, dissolves out of what it showed
 /// ([_Bar.dissolves], [BarItemMotion.turn]): the two add up, so what both draw
-/// alike stays as it is.
+/// alike stays as it is. On one page a button whose width changes with what it
+/// shows does too, each growing or shrinking on the way ([_Bar.redraw]).
 class const _ItemBox({
   required final _Bar bar,
   required final Object id,
@@ -764,6 +758,10 @@ class _RenderContentBox(
   ui.Image? _was;
   Size _wasSize = Size.zero;
 
+  // Whether that shrinks and what the item shows now grows as they dissolve, as
+  // on a page that stays.
+  bool _shrinks = false;
+
   // Whether the frame's change has yet to dissolve it ([turn]).
   bool _waits = false;
 
@@ -779,6 +777,19 @@ class _RenderContentBox(
   /// How far around its box an item draws: a badge, the ground of a selected
   /// button.
   static const double _overhang = 16;
+
+  // The scale a button's old look goes to and its new one comes from.
+  //
+  // Measured on the iOS 27.3 simulator, with Reduce Motion and without it.
+  static const double _shrunk = 0.7;
+
+  // Whether the page gave a button that takes another width for it.
+  bool get _takesOther {
+    final was = _painted;
+    return was != null &&
+        _bar.buttons[id]?.item is GlassBarButton &&
+        (was.width - size.width).abs() >= MotionRest.length;
+  }
 
   /// The page that gives the content, set before the content is: the layer
   /// still holds what the page before gave.
@@ -816,12 +827,17 @@ class _RenderContentBox(
       _drop();
       return super.markNeedsPaint();
     }
+    _shrinks = false;
+    _take();
+  }
+
+  void _take() {
     final drawn = layer;
     final size = _painted;
     if (drawn is! OffsetLayer || size == null || size.isEmpty) return;
     // Reads past the renderer: an item keeps an image of its own content's
-    // layer, not the backdrop, once as another page gives the content. A
-    // dissolve under way is in it.
+    // layer, not the backdrop, once as another page gives the content or its
+    // own gives another. A dissolve under way is in it.
     final image = drawn.toImageSync(
       (Offset.zero & size).inflate(_overhang),
       pixelRatio: pixelRatio,
@@ -841,12 +857,17 @@ class _RenderContentBox(
   }
 
   /// The frame's layout is over: what the page before gave dissolves with the
-  /// change at [time], or is gone at once with none.
+  /// change at [time], or is gone at once with none, and so does what the page
+  /// itself gave a button that it gives another width now.
   void turn(double? time) {
     _turns = false;
+    if (time != null && !_waits && _bar.redraws && _takesOther) {
+      _shrinks = true;
+      _take();
+    }
     if (!_waits) return;
     _waits = false;
-    if (time == null || !_bar.dissolves(id)) {
+    if (time == null || !_shrinks && !_bar.dissolves(id)) {
       _drop();
     } else {
       _bar.motion.turn(time, id);
@@ -900,12 +921,30 @@ class _RenderContentBox(
       content(context, offset);
       return;
     }
-    final alpha = Color.getAlphaFromOpacity(_bar.motion.turnOf(id) ?? 1);
+    final turned = _bar.motion.turnOf(id) ?? 1;
+    final alpha = Color.getAlphaFromOpacity(turned);
+    final middle = size.center(
+      -(_bar.itemFrames[id]?.asideInItem ?? Offset.zero),
+    );
+    final wasScale = _shrinks ? lerpDouble(1, _shrunk, turned)! : 1.0;
     final from = Rect.fromCenter(
-      center: size.center(-(_bar.itemFrames[id]?.asideInItem ?? Offset.zero)),
-      width: _wasSize.width,
-      height: _wasSize.height,
-    ).inflate(_overhang);
+      center: middle,
+      width: (_wasSize.width + 2 * _overhang) * wasScale,
+      height: (_wasSize.height + 2 * _overhang) * wasScale,
+    );
+    final scale = _shrinks ? lerpDouble(_shrunk, 1, turned)! : 1.0;
+    void grown(PaintingContext context, Offset offset) {
+      layers.grown.layer = context.pushTransform(
+        true,
+        offset,
+        Matrix4.translationValues(middle.dx, middle.dy, 0)
+          ..scaleByDouble(scale, scale, 1, 1)
+          ..translateByDouble(-middle.dx, -middle.dy, 0, 1),
+        content,
+        oldLayer: layers.grown.layer,
+      );
+    }
+
     // The two add up on a layer that holds nothing else.
     layers.both.layer = context.pushClipRect(
       true,
@@ -915,7 +954,7 @@ class _RenderContentBox(
         layers.now.layer = context.pushOpacity(
           offset,
           alpha,
-          content,
+          scale == 1 ? content : grown,
           oldLayer: layers.now.layer,
         );
         context.canvas.drawImageRect(
@@ -938,10 +977,12 @@ class _RenderContentBox(
 final class _DissolveLayers() {
   final both = LayerHandle<ClipRectLayer>();
   final now = LayerHandle<OpacityLayer>();
+  final grown = LayerHandle<TransformLayer>();
 
   void drop() {
     both.layer = null;
     now.layer = null;
+    grown.layer = null;
   }
 }
 

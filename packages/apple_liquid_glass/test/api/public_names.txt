@@ -809,7 +809,6 @@ ScrollAway
 ScrollDeceleration
 ScrollGlide
 ScrollHandoff
-ScrollHandoffController
 ScrollHandoffRegion
 ScrollIndicatorMotion
 ScrollStep

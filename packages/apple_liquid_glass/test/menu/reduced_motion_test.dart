@@ -205,9 +205,38 @@ void main() {
     });
   }
 
-  test('under Reduce Motion a menu chosen from after a finger stretched it '
-      'stays faded out while its presentation waits for the stretch to '
-      'settle', () {
+  for (final reduceMotion in [true, false]) {
+    test('the open menu ${reduceMotion ? 'stands still' : 'stretches'} under a '
+        'finger and lights up there, Reduce Motion '
+        '${reduceMotion ? 'on' : 'off'}', () {
+      for (final motion in [
+        _buttonMenu(reduceMotion: reduceMotion),
+        _barMenu(reduceMotion: reduceMotion),
+        _contextMenu(reduceMotion: reduceMotion),
+      ]) {
+        motion
+          ..advance(0)
+          ..open(0)
+          ..advance(3);
+        final menu = motion.menuRect;
+        final start = menu.center;
+        motion.pointerDown(3, start);
+        var t = 3.0;
+        for (var i = 1; i <= 60; i++) {
+          motion
+            ..pointerMove(t += 1 / 60, start.translate(0, i * 5))
+            ..advance(t);
+          if (reduceMotion) expect(motion.flexedMenuRect, menu, reason: 't $t');
+        }
+        expect(motion.touchGlow, isNotNull);
+        expect(motion.flexedMenuRect == menu, reduceMotion);
+      }
+    });
+  }
+
+  test('under Reduce Motion a menu chosen from after a finger went over it '
+      'stays faded out while its presentation waits for what the finger left '
+      'to settle', () {
     final motion = _buttonMenu(reduceMotion: true);
     motion.advance(0);
     motion.open(0);
@@ -339,9 +368,9 @@ void main() {
     expect(reduced.glassOpacity, lessThan(0.01));
   });
 
-  test('under Reduce Motion a context menu keeps its open morph, leaves the '
-      'held view in place, and closes fading and sliding toward its preview '
-      'over the space between them on a critically damped 0.4 s spring', () {
+  test('under Reduce Motion a context menu keeps its open morph, hides the '
+      'held view, and closes fading and sliding toward its preview over the '
+      'space between them on a critically damped 0.4 s spring', () {
     final reduced = _contextMenu(reduceMotion: true);
     final morphing = _contextMenu(reduceMotion: false);
     for (final motion in [reduced, morphing]) {
@@ -349,7 +378,7 @@ void main() {
       motion.open(0);
       motion.advance(0.1);
     }
-    expect(reduced.hidesSource, isFalse);
+    expect(reduced.hidesSource, isTrue);
     expect(morphing.hidesSource, isTrue);
     expect(reduced.fadesInPlace, isFalse);
     _expectRect(reduced.menuBlob.rect, morphing.menuBlob.rect);

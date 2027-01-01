@@ -39,7 +39,8 @@ abstract final class NavigationTuning() {
   /// The drag progress, rubber banded past either end of its travel as UIKit
   /// does: at most half the page's width past an end.
   ///
-  /// NEAR: the coefficient 0.55 is a scroll view's, assumed for touch.
+  /// Measured on the iOS 27.3 simulator with a finger that went back past where
+  /// it began: seven places lie on a scroll view's coefficient, 0.55.
   static const RubberBand band = RubberBand(0, 1, dimension: 0.5);
 
   /// The cross-fade a push or pop without a finger runs instead of sliding

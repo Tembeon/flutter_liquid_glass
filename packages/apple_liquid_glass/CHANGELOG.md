@@ -23,6 +23,9 @@ Windows and Linux, and in flat glass on the web.
 
 ### If you took the package from Git before
 
+- Islands with equal `union`s in one `GlassContainer` are one glass body, also
+  where their `id`s have a `namespace` of another container. They were one body
+  to a namespace: to keep them apart, give them unions of their own.
 - An app stays at the display's full rate on a device whose frames take longer
   than its vsync gap. It went down to 60 frames a second for half a minute
   there, longer each time. To have motion spare a device, set
@@ -39,13 +42,36 @@ Windows and Linux, and in flat glass on the web.
   it cannot. If you put a `LiquidGlassTheme` with `LiquidGlassFallback.always`
   over glass of the renderer's own, add `standIn: LiquidGlassStandIn.fake` to
   keep it blurred.
+- A page that slides or zooms in a window whose corners nobody tells, as a
+  desktop's and Android's before 12, leaves its place square and rounds as it
+  goes, where it had an iPhone's corners from the first frame, and is cut to
+  plain arcs: the continuous corners are iOS's. If you know your window's, give
+  them to `GlassEnvironmentOverride.windowCornerRadius`, and a page has those
+  all the way.
+- A glass island that only moves slides to its place without overshoot, as on
+  iOS, and so does what `withGlassContainerAnimation` takes along. In a
+  container with a `GlassContainerVariant` of your own it moves on the variant's
+  `spring` as before, or on its `moveSpring`.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.
+- Under Reduce Motion a sheet with a `source` fades in and out where it stands,
+  as on iOS, where it slid, and a finger that drags it down shrinks it into its
+  source as without the setting.
+- A popover on a large phone held sideways is a sheet over the whole window, as
+  on iOS. To keep the popover there, pass
+  `GlassPopoverAdaptation(compactHeight: GlassPopoverAdaptsTo.popover)`. For a
+  popover on every screen pass `GlassPopoverAdaptation.none`:
+  `compactWidth: GlassPopoverAdaptsTo.popover` alone leaves the sheet on a phone
+  held sideways.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
   the finger's rest from the touch.
+- A `GlassRenderer` of yours that draws scroll edges itself reads
+  `GlassScrollEdgeDetails.strength`, how strong the effect under a bar a finger
+  brings back is, and a `reach` below 0, by which its band falls short of the
+  bar. `RenderGlassScrollEdge` does both.
 - A `Spring.settling` moves as UIKit's spring for that duration and damping
   ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
   at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
@@ -53,6 +79,9 @@ Windows and Linux, and in flat glass on the web.
   after half a second, where it crept on for three. `settlingDuration`, and a
   `MotionAnimator` with it, is up to 5 % longer for a spring that swings past,
   and as long as the motion takes for one with a bounce below 0.
+- A sheet that rests clear of the screen's edges comes out of a card as on iOS:
+  round while it is small, and swinging a little past the size it rests at. It
+  grew as a zoomed page does, which one at full height still does.
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
@@ -71,8 +100,15 @@ Windows and Linux, and in flat glass on the web.
   `GlassScrollEdgeBand`, `GlassScrollEdgeMasked`, `RenderGlassScrollEdge`,
   `RenderGlassScrollEdgeMasked` and `LiquidGlassLensContent`. `dart fix` renames
   them.
+- The content of a popover stands on its glass, as on iOS: the cards of a list
+  let the glass through, and a page in a popover has no background. To keep both
+  solid, put a `GlassMaterialScope.opaque` around the content.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
+- The `detail` of a `GlassListRow` goes under the texts as soon as the subtitle
+  does not fit beside it on one line, as on iOS, where a long subtitle used to
+  wrap or be cut there. For a text that stays at the side, the time of a message
+  for one, use the new `GlassListAccessory.label`.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
@@ -86,6 +122,12 @@ Windows and Linux, and in flat glass on the web.
 - The render object of a `GlassScrollIndicator` is the package's own, as every
   other widget's is. A bar of your own moves by a `ScrollIndicatorMotion`, from
   `motion_laws.dart`: `dart fix` adds the import.
+- A mouse drags the wheels of every picker, the pages of a `GlassPageView` and
+  the scroll indicator, which shows as the mouse points at it, and a notch of
+  its wheel turns a picker by one row. An app that put a mouse into
+  `ScrollBehavior.dragDevices` for their sake can take it out. In a scroll view
+  that a mouse does not drag, a press of it answers at once:
+  `PointerDownInput.scrollAxes` is empty there.
 - A `DragInteraction` with an `axis` starts on no scroll view inside its region
   that scrolls along that axis: the list goes first, and a
   `ScrollHandoffRegion` hands the finger back.
@@ -94,23 +136,44 @@ Windows and Linux, and in flat glass on the web.
   scrolls sideways: a list with a `controller` of its own, a `GlassTextView` and
   a `PageView` kept that swipe before. Answer `zoomDismissShouldBegin` with
   false where such a swipe has a use of its own.
+- A page with a `GlassZoomTarget` goes back as on iOS: beside its photo it fades
+  out on the last quarter of the way, where it hid all that lies below until it
+  landed. Give the `GlassZoomSource` a `backgroundColor` where the screen below
+  should not show through there. A page whose source is gone as it goes back
+  shrinks to the middle of the screen, no longer to where the source was.
 - A sheet goes along with the drags of every vertical scroll view in it, as on
   iOS: a list with a `controller` of its own, one of a `Navigator` in the sheet
   and any list on a desktop only scrolled before, without
   `GlassSheet.scrollControllerOf`. A list with a `GlassSliverRefreshControl`
   keeps its drags, that controller or not, and one with another refresh
   indicator needs a `ScrollHandoffRegion` with `ScrollHandoff.none` around it.
-- A finger on a scroll bar's thumb scrolls the list wherever it stands: with a
-  `ScrollHandoffController`, that of a sheet for one, it moved the container.
+- `ScrollHandoffController` is gone: a `ScrollHandoffRegion` around the scroll
+  view does what it did. Give the region the same handoff,
+  `ScrollHandoffRegion(handoff: ScrollHandoff.drag(drag), child: list)`, and the
+  list a controller of Flutter's or none. Where the list may be short, keep an
+  `InputRegion` with the same drag around it. `GlassSheet.scrollControllerOf` is
+  a plain `ScrollController`: a list that fits and has it leaves the finger to
+  the sheet, and bounces only with `AlwaysScrollableScrollPhysics`. A
+  `ScrollHandoff` of your own has no `takesShortContent` to answer.
+- A finger on a scroll bar's thumb scrolls the list wherever it stands: in a
+  sheet, with the sheet's controller, it moved the sheet.
 - `ScrollHandoff.takes` and `keeps` answer how much of a move the container
   takes, no longer whether it takes it: the content scrolls by the rest. For
   true return `delta`, for false 0, and a part where the content comes to its
   start, or the container to its end, within the move.
+- On the cover display of iPhone Duo held sideways a sheet stands 8 points in
+  from the sides, as it does upright, and rests at its small detents too; it
+  covered the window. `GlassSheetDetent.medium` is inactive there: give a sheet
+  that has no other detent than it room for its full height.
 - `TapInteraction.onTap` hears where the tap was beside its time, as
   `SecondaryClickInteraction.onClick` does: `onTap: (t)` is `onTap: (t, _)`. An
   `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `GlassTabBarMetrics.circleBadgeOverhang` is in place of `circleBadgeInset`: the
+  badge on a minimized bar stands by the circle's trailing edge, as on iOS, not
+  by the glyph's, so a wider one grows over the glyph. Metrics of your own say
+  how far past the circle it reaches, 4 by default.
 - `GlassSheetDragHandleDetails` and `RawGlassSheetDragHandleDetails` have a
   `statesListenable`, which a test that makes one has to give. A drag handle of
   your own shows with it that the keyboard is there, in a `GlassHighlightPaint`
@@ -123,10 +186,18 @@ Windows and Linux, and in flat glass on the web.
 - `SliverMotionList` takes the type of its `ids`, and `itemBuilder` gets an id of
   it: drop the cast. An empty list written in place names the type,
   `<Task>[]`, and a test finds the list as `SliverMotionList<Task>`.
+- The rows of a list in the `grouped` and `plain` layouts run to the edges of
+  the screen, as on iOS, also beside a notch, under a tab sidebar and under a
+  `GlassSectionIndex`. A `GlassListRow` keeps what it holds in the safe area;
+  put a `SafeArea` inside a row of your own.
 - A `GlassSliverListSection`, a `SliverMotionList`, a `RawGlassList` and a
   `SliverJumpList` that is out of view holds no row, where it kept its first or
   its last: a `GlobalKey` in that row has no context until the list is scrolled
   to, and a test does not find it with `skipOffstage: false`.
+- Whole sections, and other slivers with a key, that come or go above the view
+  leave what shows where it is, as rows of a list do: the scroll offset takes
+  the change, where the page jumped by their height. An app that moved the
+  scroll itself to make up for it drops that.
 - `GlassLocalizations` has an `openLabel`, "Open", for a screen reader's action
   on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
   have the English word until they override it; ones that extend
@@ -135,6 +206,11 @@ Windows and Linux, and in flat glass on the web.
   `package:apple_liquid_glass/widgets.dart`, which answers the key and the title
   of the bar item a widget draws. In a test, `find.glassBarItem` of
   `apple_liquid_glass_test` does it for you.
+- Rows that come or go in a list on the glass of a sheet fade in their places,
+  as in SwiftUI, where they slid under rows one sees through. So do rows of any
+  card with a color one sees through, and the tabs of a `GlassTabSidebar`.
+  `GlassListRowAnimation.bottom` and `top` slide as before. A `ListRowPlanner`
+  of yours has `isSeeThrough` for it.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
 - `PointerDownInput.contestedAxes`, the axes along which gestures around may
@@ -147,6 +223,9 @@ Windows and Linux, and in flat glass on the web.
   until it has. It leaves a control inside the drags along an axis that is not
   among its `Interaction.contestedAxes`, by default its `dragAxes`: one that
   takes a dragging finger from the controls inside names its axes there.
+- A source under a `Transform` gives a zoom or a `Matched` flight the corners it
+  shows, scaled with it, where it gave them as they were laid out. If you scale
+  the corners of a `SourceGeometry` by hand before `transformed`, stop doing so.
 - `MatchedZoomScope` is no longer an `InheritedWidget`: what you draw of a zoom's
   source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
   one of your own around it.
@@ -199,6 +278,9 @@ Windows and Linux, and in flat glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `showsSeparators` of a `GlassListSection` and a `GlassSliverListSection` is a
+  `bool?`, null by default: its layout says then. Code that only sets it stays as
+  it is.
 - `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
   than its spacing, as the other renderers do, where it kept them apart. Give
   islands that should rest as separate pieces more room than the spacing.
@@ -301,9 +383,20 @@ Windows and Linux, and in flat glass on the web.
 - `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
   are gone, as each did what the value beside it does: write `never` and
   `minimal`.
-- `TabSidebarMotion.morph` and `jump` send the content along with the glass:
-  give them `beside`, whether the sidebar stands beside it, in place of a
-  `makeRoom` or a `jumpRoom` after them.
+- The tab sidebar slides in from the side of the window and back past it, where
+  its glass grew out of its button and shrank back into it. The scaffold's
+  button is one on the sidebar and alone, outside the `GlassTabSidebar`: a test
+  of yours that looks for it there finds it under the `GlassTabScaffold`.
+  In a desktop's window without a title bar it stands 8 points lower, on the
+  line of the content's bar (`GlassWindowControls.rowCenterOf`).
+- `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
+  `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
+  was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
+  in place of a `makeRoom` or a `jumpRoom` after them. `dart fix` renames the
+  calls. If you drew a shape that turns into another by `across` and `down`, give
+  it a `Motion` with two `MotionValue`s: `across` went on
+  `Spring.response(0.2)`, and `down` on `Spring.response(0.4, dampingRatio: 0.9)`
+  0.105 seconds later.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.
@@ -439,6 +532,8 @@ Windows and Linux, and in flat glass on the web.
   `rect` of that part, clear of the bars over it, in a list that grows from the
   bottom too.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
+- `GlassListAccessory.label` is a text at a row's trailing end that looks like
+  its detail and stays there whatever the title and the subtitle say.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
@@ -505,12 +600,15 @@ Windows and Linux, and in flat glass on the web.
   message field and send button (`GlassTabBar.maybeSlotOf`): the tabs become
   the field and the circle beside them the button.
 - `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
-  its row in a sidebar, for the one thing an app is about.
+  its row in a sidebar, for the one thing an app is about. With a `zoomSource`
+  a sheet or a page grows out of the action.
 - `GlassTab.group` stands the tabs of a `GlassTabGroup` under a header in the
   sidebar, which hides and shows their rows;
   `GlassTabController.collapsedGroups` is which are collapsed, and
   `GlassTabLayoutState` keeps it. `menuChildren` of a tab or a group is the
   context menu of its row. A bar shows every tab in its own order.
+- `GlassTabScaffold.sidebarToggleIcon` is an app's icon for the button that
+  shows and hides the sidebar.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the
   side of the screen, under the clock, and the tabs of a `GlassTabScaffold` at
   the foot (`GlassTabLayout.column`). `GlassBarColumnBehavior.disabled` turns it
@@ -678,6 +776,10 @@ Windows and Linux, and in flat glass on the web.
   `MotionDragScope.tellMoved` says so of a thing moved with none, as Move up and
   Move down of a reorder grip do; `MotionDragScope.takesFocus` leaves the keys to
   a list that has its own.
+- `GlassListLayout.sidebar` is a list with the look of a sidebar, for a column
+  beside an app's content: rows on the page with no card and no lines, and a
+  selected one on a gray capsule. It has all that the other layouts have:
+  sections, swipes, menus, a selection, editing and drags.
 - `GlassLocalizations.yearComesFirst` and `dayPeriodComesFirst` put the wheel of
   the years before the months and that of AM and PM before the hours, for a
   language that says them so; the English order stays the default.
@@ -713,9 +815,7 @@ Windows and Linux, and in flat glass on the web.
 - **A list that pulls what holds it:** a `ScrollHandoffRegion` with a
   `ScrollHandoff.drag` hands the drags of the scroll views in it to a
   `DragInteraction`, once the content is at its start or while its container is
-  on its way, as in a sheet. It asks nothing of their controllers;
-  `ScrollHandoffController.drag` is the controller of one scroll view that does
-  the same.
+  on its way, as in a sheet. It asks nothing of their controllers.
 - **A movement that answers a change:** `MotionReaction` plays a shake, a
   bounce or keyframes of poses, and a haptic with it, each time its trigger
   changes.

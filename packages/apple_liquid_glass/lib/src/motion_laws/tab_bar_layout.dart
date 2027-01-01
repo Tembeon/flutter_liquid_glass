@@ -183,20 +183,17 @@ final class const GlassTabBarMetrics({
   /// prominence and badges").
   final double badgeDrop = 2,
 
-  /// How far the selected tab's badge stands inside its glyph's trailing
-  /// edge on the minimized circle.
+  /// How far the selected tab's badge's trailing edge stands past the
+  /// minimized circle's: a wider badge reaches further over the glyph.
   ///
-  /// Measured on the iOS 27.2 simulator on the 48 point circle (tab-bar
-  /// passport, "Hiding, tabs, prominence and badges"); the wide
-  /// bar's 44 point circle is not measured and takes the same.
-  final double circleBadgeInset = 7,
+  /// Measured on the iOS 27.3 simulator on the 48 and the 44 point circles,
+  /// with one digit and with two.
+  final double circleBadgeOverhang = 4,
 
   /// How far the selected tab's badge's top stands below the minimized
-  /// circle's top.
+  /// circle's top: on [wide]'s circle it is flush with it.
   ///
-  /// Measured on the iOS 27.2 simulator on the 48 point circle (tab-bar
-  /// passport, "Hiding, tabs, prominence and badges"); the wide
-  /// bar's 44 point circle is not measured and takes the same.
+  /// Measured on the iOS 27.3 simulator on the 48 and the 44 point circles.
   final double circleBadgeDrop = 2,
 
   /// The space between a tab's glyph and the title beside it.
@@ -277,6 +274,7 @@ final class const GlassTabBarMetrics({
     circleSize: 44,
     minimizedSize: 44,
     minimizedInset: 0,
+    circleBadgeDrop: 0,
     inlineAccessoryHeight: 44,
     searchFieldHeight: 44,
     searchFieldShare: SearchTabGeometry.wideFocusedShare,

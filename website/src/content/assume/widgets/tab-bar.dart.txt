@@ -6,6 +6,14 @@ late List<GlassTab> tabs;
 late List<GlassTabDestination> destinations;
 late ValueChanged<int> select;
 void send() {}
+final source = MotionSource();
+
+class Composer extends StatelessWidget {
+  const Composer({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
 
 class NowPlaying extends StatelessWidget {
   const NowPlaying({super.key});

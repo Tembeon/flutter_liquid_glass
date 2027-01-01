@@ -325,11 +325,12 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   // The planner given, which knows the levels of the rows that leave.
   LayoutPlanner get _planner => switch (widget.planner) {
-    ListRowPlanner(:final rowAnimation, :final levelOf?)
+    ListRowPlanner(:final rowAnimation, :final levelOf?, :final isSeeThrough)
         when _levelsGone.isNotEmpty =>
       ListRowPlanner(
         rowAnimation: rowAnimation,
         levelOf: (id) => _levelsGone[id] ?? levelOf(id),
+        isSeeThrough: isSeeThrough,
       ),
     final planner => planner,
   };

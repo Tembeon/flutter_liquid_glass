@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/source_ride.dart';
+import 'package:apple_liquid_glass/src/motion_laws/window_corner.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:flutter/animation.dart' show Curves;
@@ -42,7 +43,7 @@ export 'package:apple_liquid_glass/motion/animation.dart' show PulledOpen;
 @internal
 abstract final class ZoomPageTuning() {
   /// The spring the container's center and width travel on toward the
-  /// page.
+  /// page, and the zoom's own course with them ([ZoomPageMotion.reach]).
   static const Spring openSpring = Spring.response(0.317);
 
   /// The spring the container's height grows on toward the page.
@@ -76,11 +77,19 @@ abstract final class ZoomPageTuning() {
   );
 
   /// The [ZoomPageMotion.reach] under which a page that goes back beneath the
-  /// source's look ([ZoomPageMotion.isLookOnTop]) fades: it is gone from under
-  /// a look one can see through, as glass, by the time the source shows again.
+  /// source's look ([ZoomPageMotion.isLookOnTop]) fades, slowly at first: what
+  /// shows of it beside the look is gone by the time the source shows again.
   ///
-  /// NEAR: iOS keeps the page whole until it has landed.
-  static const double landingReach = 0.05;
+  /// Measured on iOS, with a part of the page that shows what the source does
+  /// and without one, to 0.03 of its opacity.
+  static const double landingReach = 0.74;
+
+  /// The side of the circle in the middle of the page that one goes back to
+  /// where nothing shows its source as it sets off: it has faded before it is
+  /// there.
+  ///
+  /// Measured on iOS.
+  static const double goneSourceSide = 44;
 
   /// The spring the dimming rises on: UIKit's zoom-in spring.
   ///
@@ -277,6 +286,31 @@ final class ZoomPageMotion({
   /// turn into.
   double displayRadius = SheetTuning.fallbackDisplayRadius;
 
+  // What the window cuts the corners of a page at rest to, or null where that
+  // is the display's.
+  double? _windowRadius;
+
+  // The radius of the page's own corners where the container has it now.
+  double get _pageRadius => WindowCorner.radius(
+    WindowCorner.apart(rect, _page),
+    window: _windowRadius ?? displayRadius,
+    display: displayRadius,
+  );
+
+  double _pageRadiusVelocity(double t) => WindowCorner.radiusVelocity(
+    WindowCorner.apart(rect, _page),
+    window: _windowRadius ?? displayRadius,
+    display: displayRadius,
+    apartVelocity: WindowCorner.apartVelocity(
+      rect,
+      _page,
+      RectVelocity(
+        center: Offset(_cx.velocityAt(t), _cy.velocityAt(t)),
+        size: Size(_w.velocityAt(t), _h.velocityAt(t)),
+      ),
+    ),
+  );
+
   late final _cx = own(
     MotionValue<double>(
       0,
@@ -428,6 +462,9 @@ final class ZoomPageMotion({
   // Whether the page goes back with no look over it, as nothing showed its
   // source when it set off.
   bool _goesBare = false;
+  // Whether the page that goes back covered all that lies beneath it in the
+  // container as it set off.
+  bool _covered = false;
   // Where the source stood as the pull began: it recedes with the page below
   // while the page comes, and the finger measures from where it was.
   Rect? _pullSource;
@@ -500,9 +537,11 @@ final class ZoomPageMotion({
   /// with it, whatever moves it, and heads to a size it takes ([SourceRide]).
   /// One that nothing shows any more, as a row taken out of its list, is null:
   /// the page goes to where it last was, whole, and is gone once it is there.
+  /// One whose source is gone as it sets off goes to the middle of the screen
+  /// instead and fades out on its way
+  /// ([ZoomPageTuning.goneSourceSide]).
   ///
-  /// Measured on iOS. NEAR: a page whose source is gone as it sets off fades
-  /// out on its way.
+  /// Measured on iOS.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     advance(t);
@@ -525,23 +564,20 @@ final class ZoomPageMotion({
         radius != _sourceRadius ||
         resized ||
         geometry.opacity != _sourceOpacity) {
-      final turns =
-          (another || resized) && _started && !_cornersBack && !_inPlace;
-      final (was, went) = turns
-          ? (_radiusByReach, _radiusVelocity(t))
-          : (0.0, 0.0);
+      if ((another || resized) && _started && !_cornersBack && !_inPlace) {
+        _cornersTurn.turn(
+          t,
+          from: _sourceRadius,
+          to: radius,
+          was: _committing ? source.width : _source.width,
+          now: source.width,
+          animation: _w.spring,
+        );
+      }
       _source = source;
       _sourceRadius = radius;
       _sourceLaidOut = laidOut;
       _sourceOpacity = geometry.opacity;
-      if (turns) {
-        _cornersTurn.turn(
-          t,
-          by: was - _radiusByReach,
-          speed: went - _radiusVelocity(t),
-          animation: _w.spring,
-        );
-      }
       changed();
     }
     _sourceScale = ZoomPageTuning.recedeScale(_size.width, recede);
@@ -570,7 +606,7 @@ final class ZoomPageMotion({
     t,
     _sourceLaidOut,
     look: _lookOf?.call(),
-    drawn: _started && lookOpacity > 0,
+    drawn: _started && (lookOpacity > 0 || _shown && reach < 1),
     back: _shown || _leavesAfterPush ? null : _w.spring,
   );
 
@@ -605,7 +641,22 @@ final class ZoomPageMotion({
     _remains?.retarget(t, 1, spring: ZoomPageTuning.closeSpring);
     if (!_goesBare) return;
     _goesBare = false;
+    _landsFrom = math.min(ZoomPageTuning.landingReach, reach);
     _fadeBack(t);
+  }
+
+  // Nothing shows the source as the page sets off: it goes to the middle of
+  // what it filled.
+  void _goWithoutSource(double t) {
+    _source = Rect.fromCenter(
+      center: _page.center,
+      width: ZoomPageTuning.goneSourceSide,
+      height: ZoomPageTuning.goneSourceSide,
+    );
+    _sourceRadius = ZoomPageTuning.goneSourceSide / 2;
+    _sourceOpacity = 1;
+    _retarget(t, _source);
+    if (_cornersBack) _corners.retarget(t, _sourceRadius);
   }
 
   final _ride = SourceRide();
@@ -626,6 +677,8 @@ final class ZoomPageMotion({
       _set(t, _page);
     } else if ((_shown || _leavesAfterPush) && _started) {
       _retarget(t, _page);
+    } else if (_goesBare) {
+      _goWithoutSource(t);
     }
   }
 
@@ -641,7 +694,7 @@ final class ZoomPageMotion({
     changed();
     _lookOver = commits || _pull != null;
     _landsFrom = null;
-    _coversLook = false;
+    _coversLook = _goesBare = _covered = false;
     _look.snap(t, 1);
     _drawnOut.snap(t, 0);
     _remains?.snap(t, 1);
@@ -803,7 +856,7 @@ final class ZoomPageMotion({
       1,
       spring: ZoomPageTuning.openDimmingSpring,
     );
-    _reach.retarget(t, 1, spring: ZoomPageTuning.openDimmingSpring);
+    _reach.retarget(t, 1, spring: ZoomPageTuning.openSpring);
     _fade.crossfade(t, show: true, spring: _reach.spring);
     if (_lookOver) _look.crossfade(t, show: false, spring: _reach.spring);
   }
@@ -947,17 +1000,24 @@ final class ZoomPageMotion({
     }
     _goesBare =
         !_hasSource && _lookOver && _look.valueAt(t) < MotionRest.opacity;
+    final below = held
+        ? ZoomPageTuning.dismissDimmingSpring
+        : ZoomPageTuning.closeDimmingSpring;
     final bare = _goesBare || unlooked && !_hasSource;
     if (bare || _remains != null) {
-      _left.retarget(t, bare ? 0 : 1, spring: ZoomPageTuning.closeSpring);
+      _left.retarget(t, bare ? 0 : 1, spring: below);
     }
-    if (_lookOver || _coversLook) {
+    _covered = covers && !_goesBare;
+    if (_goesBare) {
+      _landsFrom = null;
+      _line(t);
+    } else if (_lookOver || _coversLook) {
       _landsFrom = math.min(ZoomPageTuning.landingReach, reach);
     }
     if (!held) {
       _corners
         ..snap(t, radius)
-        ..setVelocity(t, _radiusVelocity(t) + _cornersTurn.velocityAt(t))
+        ..setVelocity(t, _radiusVelocity(t))
         ..retarget(t, _sourceRadius, spring: ZoomPageTuning.closeSpring);
       _cornersBack = true;
       _zoomTo(t, _source, ZoomPageTuning.closeSpring);
@@ -969,14 +1029,9 @@ final class ZoomPageMotion({
         height: ZoomPageTuning.dismissHeightSpring,
       );
     }
+    if (bare) _goWithoutSource(t);
     for (final part in [_dim, _reach]) {
-      part.retarget(
-        t,
-        0,
-        spring: held
-            ? ZoomPageTuning.dismissDimmingSpring
-            : ZoomPageTuning.closeDimmingSpring,
-      );
+      part.retarget(t, 0, spring: below);
     }
     _fadeBack(t);
     _layLook(t);
@@ -985,10 +1040,11 @@ final class ZoomPageMotion({
 
   // Lines the look up with the thing on the page that the source shows too: it
   // goes along with that wherever it moves, and flies to one that comes in its
-  // place, unless none can tell, as the page sets off either way.
+  // place, unless none can tell, as the page sets off either way. A page that
+  // goes back with no look goes as one without such a thing.
   void _line(double t) {
     if (_committing) return;
-    final to = _target?.call();
+    final to = _goesBare ? null : _target?.call();
     final last = _lineUp;
     if (to == null && last == null) return;
     final way = _reach.valueAt(t);
@@ -1028,14 +1084,16 @@ final class ZoomPageMotion({
         of(a.bottom, b.bottom),
       );
 
-  // Whether the look lies over more than the page, as on a photo that fills the
-  // page from edge to edge: it goes on past the page's edges then, where only
-  // the look shows the photo.
+  // Whether the look lies over more than the page does, as on a photo that
+  // fills the page from edge to edge or is scrolled half way out of it: it goes
+  // on past the page's edges then, where only the look shows the photo.
+  //
+  // NEAR: beside a photo that is narrower than the page and goes past its top,
+  // nothing shows there. iOS is not captured.
   bool _outgrowsPage(double t) {
-    if (_lineUp == null) return false;
-    final part = _partAt(t).size;
-    return part.width - _size.width > MotionRest.length ||
-        part.height - _size.height > MotionRest.length;
+    if (_lineUp == null || _lookSize.valueAt(t).isEmpty) return false;
+    final page = (Offset.zero & _size).inflate(MotionRest.length);
+    return page.expandToInclude(_partAt(t)) != page;
   }
 
   bool _lookFills(double t) {
@@ -1091,6 +1149,7 @@ final class ZoomPageMotion({
   // as it lands, and as it goes without one.
   double _shownOfPage(double t) {
     final fade = _fade.valueAt(t).clamp(0.0, 1.0);
+    if (_goesBare) return fade * _left.valueAt(t);
     final from = _landsFrom;
     if (from == null) return fade;
     // One let go where it set out has no way to land on.
@@ -1434,42 +1493,49 @@ final class ZoomPageMotion({
   /// by [reach], as the page's own corners are at the scale it is drawn at
   /// ([ZoomFrame.radius]); between the two as they are while the page commits,
   /// which fills the container. A page that goes back by itself turns them as
-  /// they are drawn, on the spring of its frame, from what they were.
+  /// they are drawn, on the spring of its frame, from what they were. In a
+  /// window that does not cut a page to the display's corners they turn to what
+  /// it does over the last of the way in, and back under a finger.
   ///
-  /// Measured on iOS.
+  /// Measured on iOS, but for such a window.
   double get radius => followed(
     math.max(
       0,
       _cornersBack
           ? _corners.valueAt(now)
-          : _radiusByReach + _cornersTurn.valueAt(now),
+          : _committing || _size.width <= 0
+          ? lerpDouble(_radiusFrom(now), _pageRadius, reach)!
+          : ZoomFrame.radius(
+              _radiusFrom(now),
+              _pageRadius,
+              reach,
+              scale: rect.width / _size.width,
+              sourceScale: _source.width / _size.width,
+            ),
     ),
   );
 
-  double get _radiusByReach => _committing || _size.width <= 0
-      ? lerpDouble(_sourceRadius, displayRadius, reach)!
-      : ZoomFrame.radius(
-          _sourceRadius,
-          displayRadius,
-          reach,
-          scale: rect.width / _size.width,
-          sourceScale: _source.width / _size.width,
-        );
+  double _radiusFrom(double t) => _sourceRadius + _cornersTurn.valueAt(t);
 
   // How fast the corners turn by the zoom's reach.
   double _radiusVelocity(double t) {
     final reached = _reach.velocityAt(t);
+    final turned = _pageRadiusVelocity(t);
+    final left = _cornersTurn.velocityAt(t);
     if (_committing || _size.width <= 0) {
-      return (displayRadius - _sourceRadius) * reached;
+      return (_pageRadius - _radiusFrom(t)) * reached +
+          lerpDouble(left, turned, reach)!;
     }
     return ZoomFrame.radiusVelocity(
-      _sourceRadius,
-      displayRadius,
+      _radiusFrom(t),
+      _pageRadius,
       reach,
       scale: rect.width / _size.width,
       sourceScale: _source.width / _size.width,
       reachVelocity: reached,
       scaleVelocity: _w.velocityAt(t) / _size.width,
+      toVelocity: turned,
+      fromVelocity: left,
     );
   }
 
@@ -1534,9 +1600,12 @@ final class ZoomPageMotion({
 
   /// The opacity of the page's content.
   ///
-  /// On the way back it stays whole beneath the look that comes over it
-  /// ([isLookOnTop]) until the container has all but landed, so that nothing
-  /// below the zoom shows where the look does not reach.
+  /// On the way back it lies beneath the look that comes over it
+  /// ([isLookOnTop]) and stays longer than it shows through that: where the
+  /// look does not reach, it goes by [ZoomPageTuning.landingReach].
+  ///
+  /// NEAR: on iOS the page that comes shows sooner beside the look than over
+  /// it, whole at 0.54 of the way instead of [ZoomTuning.crossfade].
   double get fade => _shownOfPage(now).clamp(0.0, 1.0);
 
   /// The opacity of the source's look, which is whole under the page's content
@@ -1603,6 +1672,11 @@ typedef ZoomTarget = ({Object of, Rect rect});
 /// What a page's route does with its zoom.
 @internal
 extension ZoomPageMotionInternal on ZoomPageMotion {
+  /// What the window cuts the corners of the page at rest to, which those of
+  /// the display ([ZoomPageMotion.displayRadius]) turn from and back into
+  /// ([WindowCorner]), or null where the two are one.
+  set windowRadius(double? value) => _windowRadius = value;
+
   /// The zoom that last left the same source: gone as this one opens, where it
   /// still zooms back then.
   set landing(ZoomPageMotion? value) => _landing = value;
@@ -1626,6 +1700,16 @@ extension ZoomPageMotionInternal on ZoomPageMotion {
     if (!followsTarget) return;
     _line(t);
     if (_coversLook) _fadeBack(t);
+  }
+
+  /// The opacity of the source's background, which fills the container beneath
+  /// the look and the page: the look's own, and whole from the first under a
+  /// page that covers it as it goes back.
+  double get groundOpacity {
+    final look = lookOpacity;
+    return _covered && !_given
+        ? _remains?.valueAt(now).clamp(0.0, 1.0) ?? 1
+        : look;
   }
 
   /// The container and what it shows, on a source that a press draws at
