@@ -318,7 +318,7 @@ class _RawGlassSelectorState()
     _input,
   ];
   final _zones = InputZonesController<Object>();
-  final Map<Object, List<Interaction>> _presses = {};
+  final Map<Object, _ItemZone> _itemZones = {};
   bool _rtl = false;
   final _lensContent = ValueNotifier<GlassLensContent?>(null);
   late List<Object> _keys = _keysOf(widget);
@@ -467,7 +467,11 @@ class _RawGlassSelectorState()
       _built.removeWhere(
         (key, _) => !present.contains(key) && !_ghosts.contains(key),
       );
-      _presses.removeWhere((key, _) => !present.contains(key));
+      _itemZones.removeWhere((key, zone) {
+        if (present.contains(key)) return false;
+        zone.dispose();
+        return true;
+      });
       _keys = keys;
       if (widget._selected case final selected?) {
         _motion.selected = selected;
@@ -481,6 +485,9 @@ class _RawGlassSelectorState()
   void dispose() {
     _zones.removeListener(_zonesChanged);
     _zones.dispose();
+    for (final zone in _itemZones.values) {
+      zone.dispose();
+    }
     _leaveFrames();
     _lensContent.dispose();
     _input.active.dispose();
@@ -735,6 +742,17 @@ class _RawGlassSelectorState()
     if (widget._selected == null) _select(_motion.selected);
   }
 
+  _ItemZone _zoneOf(Object key) => _itemZones[key] ??= _ItemZone(this, key);
+
+  void _offered() {
+    if (mounted) setState(() {});
+  }
+
+  // Whether the item shows its copy: inside the lens, or in the circle.
+  bool _showsCopy(Object key) =>
+      (widget.collapse?.takesFinger ?? false) ||
+      _keys.indexOf(key) == widget._selected;
+
   // The selected item is the one the lens shows; when a collapse holds the
   // finger, the item in the circle is the only one there is.
   InputZoneFrame? _zoneFrame(Object key) {
@@ -755,7 +773,7 @@ class _RawGlassSelectorState()
       for (final (i, key) in _keys.indexed)
         InputZone<Object>(
           id: key,
-          interactions: _presses[key] ??= [_ItemPress(() => _activate(key))],
+          interactions: _zoneOf(key).interactions,
           enabled: _selectable(i),
           reach: glassTargetReach,
           autofocus: widget.autofocus && i == (selected ?? 0),
@@ -766,8 +784,8 @@ class _RawGlassSelectorState()
             selected: i == selected,
             inMutuallyExclusiveGroup: _segmented ? true : null,
             role: _segmented ? null : SemanticsRole.tab,
-            onLongPress: onRowLongPress,
-            customSemanticsActions: rowActions,
+            onLongPress: _zoneOf(key).onLongPress ?? onRowLongPress,
+            customSemanticsActions: _zoneOf(key).actionsAfter(rowActions),
           ),
         ),
     ];
@@ -778,7 +796,7 @@ class _RawGlassSelectorState()
   Widget _item(BuildContext context, int index, {required bool copy}) {
     final builder = widget.itemBuilder;
     final lensShare = _frames.lensShareOf(_keys[index]);
-    return _zones.withStates(
+    final item = _zones.withStates(
       _keys[index],
       (context, states) => Center(
         child: builder(
@@ -798,6 +816,7 @@ class _RawGlassSelectorState()
         ),
       ),
     );
+    return _zoneOf(_keys[index]).around(item);
   }
 
   // Each look keeps its layer: a selection repaints only the looks it

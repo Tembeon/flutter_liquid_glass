@@ -663,6 +663,10 @@ Windows and Linux, and in flat glass on the web.
 - **A held view with round corners:** `GlassContextMenu.borderRadius` says what
   they are. The page that `onPreviewPressed` opens grows out of them and goes
   back into them, and the focus ring and the hover have them.
+- **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
+  segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
+  is the item's: the context menu key and a screen reader find it on the item,
+  it adds no Tab stop, and what it lifts is the item as the lens shows it.
 - `GlassSwipeActions` with actions on the leading side alone leaves `trailing`
   out.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.

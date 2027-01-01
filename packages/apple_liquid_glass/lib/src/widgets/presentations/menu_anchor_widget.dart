@@ -312,6 +312,9 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   bool get _drawsSourceWhole => _told.bare;
 
   @override
+  final MotionSource _source = MotionSource();
+
+  @override
   MotionSource get _heldSource => widget.heldSource ?? _source;
 
   @override

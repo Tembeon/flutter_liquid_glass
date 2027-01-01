@@ -73,6 +73,11 @@ part of 'menu_anchor.dart';
 /// inside it (a row under the menu), which is then the one stop and keeps
 /// its own Space and Enter, ring and hover.
 ///
+/// Around what a selector or a sidebar shows for an item (the `itemBuilder` of
+/// a `RawGlassSelector`, the `rowBuilder` of a `GlassTabSidebar`) the menu is
+/// the item's: these keys on the focused item open it, screen readers find its
+/// actions there, and it is no Tab stop.
+///
 /// Screen readers find the menu's items as custom actions, as UIKit's
 /// `accessibilityCustomActions` give them: each enabled, shown
 /// [GlassMenuItem] with an action, through sections and enabled, shown
@@ -355,6 +360,18 @@ extension GlassContextMenuInternal on GlassContextMenu {
       Size(window.width, math.min(window.height, window.width * 574 / 402));
 }
 
+/// What the builds of one held view have as one: where a control draws a part
+/// twice, as a tab bar's lens does the tab in it, a touch is the first build's
+/// and the second one is what shows. Both grow under the hold and hide as the
+/// menu opens.
+class _HeldBuilds(MotionClock clock) {
+  final MotionSource source = MotionSource();
+  final ContextHoldMotion hold = ContextHoldMotion(clock: clock);
+
+  /// The second build, or null while there is none.
+  _ContextMenuState? copy;
+}
+
 class _ContextMenuState()
     extends _MenuHost<GlassContextMenu>
     with ControlFocus<GlassContextMenu> {
@@ -364,9 +381,23 @@ class _ContextMenuState()
 
   final _accessory = GlobalKey(debugLabel: 'GlassContextMenu.accessory');
 
-  late final _holdGrowth = ContextHoldMotion(
-    clock: MotionClockScope.of(context),
-  );
+  late final _HeldBuilds _builds = _sharedBuilds();
+
+  // The zone of a control that draws the held view twice, or null.
+  ZoneActions? _drawnTwice;
+
+  _HeldBuilds _sharedBuilds() {
+    _HeldBuilds make() => _HeldBuilds(MotionClockScope.of(context));
+    final zone = ZoneActions.maybeOf(context);
+    if (zone?.showsCopy == null) return make();
+    _drawnTwice = zone;
+    return zone!.shared(make);
+  }
+
+  ContextHoldMotion get _holdGrowth => _builds.hold;
+
+  @override
+  MotionSource get _source => _builds.source;
 
   // Each moment of a hold: the page may go under the finger in any.
   late final _holding = _holdGrowth.select(
@@ -471,7 +502,14 @@ class _ContextMenuState()
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MotionCopy.of(context)) _builds.copy = this;
+  }
+
+  @override
   void dispose() {
+    if (identical(_builds.copy, this)) _builds.copy = null;
     _holding.removeListener(_lift);
     _lay();
     _piece?.leave();
@@ -930,8 +968,13 @@ class _ContextMenuState()
       (motion) =>
           _compactAt == null && _layerVisible.value ? _fullDim * motion.dim : 0;
 
-  // The held view as it is drawn a second time, as it is where it stands.
-  Widget get _copy => InheritedPlace.of(context).wrap(widget.child);
+  // The held view as it is drawn a second time, as the build of it that shows
+  // is where it stands.
+  Widget get _copy {
+    final twice = _drawnTwice?.showsCopy?.call() ?? false;
+    final shown = (twice ? _builds.copy : null) ?? this;
+    return InheritedPlace.of(shown.context).wrap(shown.widget.child);
+  }
 
   // The preview with [corners] a page commits out of, while the app takes taps
   // on it.
@@ -1202,6 +1245,9 @@ class _ContextMenuState()
     _say(GlassMenuStyleInternal.resolve(context, widget.style));
     _readDim();
     _ground = HeldGround.maybeOf(context);
+    if (focusNode case final HeldStopNode own) {
+      own.stops = ZoneActions.maybeOf(context) == null;
+    }
     final enabled = widget.enabled;
     final actions = enabled
         ? menuActions(
@@ -1399,8 +1445,8 @@ class _RenderPreviewBox(var Size _window, var Size _lifted)
 }
 
 /// What the ring and the hover wash around a context menu's anchor follow:
-/// its region's states, not hovered while it holds a Tab stop, whose control
-/// answers the pointer itself.
+/// its region's states, not hovered where the view answers the pointer itself:
+/// while it holds a Tab stop, or as the content of a zone ([ZoneActions]).
 class _AnchorStates(
   final ValueListenable<Set<WidgetState>> _states,
   final FocusNode _focus,
@@ -1409,8 +1455,13 @@ class _AnchorStates(
     _states.addListener(notifyListeners);
   }
 
+  bool get _heldAnswers => switch (_focus) {
+    HeldStopNode(stops: false) => true,
+    final focus => holdsStop(focus),
+  };
+
   @override
-  Set<WidgetState> get value => holdsStop(_focus)
+  Set<WidgetState> get value => _heldAnswers
       ? _states.value.difference(const {WidgetState.hovered})
       : _states.value;
 

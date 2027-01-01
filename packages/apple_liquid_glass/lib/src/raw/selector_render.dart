@@ -345,6 +345,9 @@ class _RenderSelectorRow({
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    if (_collapse case final collapse? when collapse.takesFinger) {
+      return _hitTestCircled(result, position);
+    }
     for (final (item, _) in _live) {
       final hit = result.addWithPaintOffset(
         offset: (item.parentData! as _RowParentData).offset,
@@ -354,6 +357,19 @@ class _RenderSelectorRow({
       if (hit) return true;
     }
     return false;
+  }
+
+  // A touch on the circle is the item's that it shows, where that is drawn.
+  bool _hitTestCircled(BoxHitTestResult result, Offset position) {
+    final item = _live.elementAtOrNull(_motion.selected)?.$1;
+    if (item == null) return false;
+    final drawn = Matrix4.identity();
+    applyPaintTransform(item, drawn);
+    return result.addWithPaintTransform(
+      transform: drawn,
+      position: position,
+      hitTest: (result, local) => item.hitTest(result, position: local),
+    );
   }
 
   // The selected glyph's transform from the tab it stands on in [slot]: it

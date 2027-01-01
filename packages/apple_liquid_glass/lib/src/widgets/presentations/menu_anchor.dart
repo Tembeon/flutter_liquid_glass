@@ -131,7 +131,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   final _portal = PresentationPortalController();
   late final _content = MenuContent(onChanged: _contentChanged);
   bool _showing = false;
-  final _source = MotionSource();
+
+  /// What the menu grows out of.
+  MotionSource get _source;
 
   /// What the open menu holds, hidden by whatever shows it: by default the
   /// control, in its box of [_source].
@@ -318,10 +320,23 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// beside the menu for its own touches, which the menu follows none of.
   bool _isBeside(Offset at) => false;
 
+  // Whether the controller has been asked for since the host came to be.
+  bool _tookControl = false;
+
   @override
-  void initState() {
-    super.initState();
-    _controller?._host = this;
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_tookControl) return;
+    _tookControl = true;
+    _takeControl();
+  }
+
+  // A second build of what holds the menu leaves the controller to the first.
+  void _takeControl() {
+    final controller = _controller;
+    if (controller == null) return;
+    if (controller._host != null && MotionCopy.of(context)) return;
+    controller._host = this;
   }
 
   /// Takes all that this build says of the menu, with [style] its look: the
@@ -369,7 +384,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   void _controlled(GlassMenuController? old) {
     if (old == _controller) return;
     if (identical(old?._host, this)) old?._host = null;
-    _controller?._host = this;
+    _takeControl();
   }
 
   /// Whether the anchor is in the tree.
