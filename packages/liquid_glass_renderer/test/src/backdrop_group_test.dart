@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
@@ -143,6 +146,88 @@ void main() {
         group: BackdropKey(),
       );
       expect(keys, [isNull, isNull]);
+    });
+
+    testWidgets('fades in a BackdropGroup as it does alone', (tester) async {
+      debugUninstallGlassComposer();
+      const effect = LiquidGlassFilterEffect.frost(sigma: 8);
+      final view = CapturingView(
+        tester,
+        physicalSize: const Size(240, 120),
+        devicePixelRatio: 1,
+      );
+
+      Future<Uint8List> drawn({
+        required double opacity,
+        required bool grouped,
+      }) async {
+        Widget filter() => grouped
+            ? const LiquidGlassBackdropFilter.grouped(
+                effect: effect,
+                child: SizedBox.expand(),
+              )
+            : const LiquidGlassBackdropFilter(
+                effect: effect,
+                child: SizedBox.expand(),
+              );
+        await tester.pumpWidget(
+          wrapWithView: false,
+          View(
+            view: view,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0xFF6090C0)),
+                  ),
+                  for (var left = 0.0; left < 240; left += 40)
+                    Positioned(
+                      left: left,
+                      top: 0,
+                      bottom: 0,
+                      width: 20,
+                      child: const ColoredBox(color: Color(0xFF000000)),
+                    ),
+                  Positioned.fill(
+                    child: BackdropGroup(
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 20,
+                            top: 20,
+                            width: 80,
+                            height: 80,
+                            child: Opacity(opacity: opacity, child: filter()),
+                          ),
+                          Positioned(
+                            left: 140,
+                            top: 20,
+                            width: 80,
+                            height: 80,
+                            child: filter(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        return view.bytes(tester);
+      }
+
+      for (final opacity in [1.0, 0.75, 0.25, 1.0]) {
+        final alone = await drawn(opacity: opacity, grouped: false);
+        final grouped = await drawn(opacity: opacity, grouped: true);
+        var worst = 0;
+        for (final (i, byte) in grouped.indexed) {
+          worst = math.max(worst, (byte - alone[i]).abs());
+        }
+        expect(worst, lessThanOrEqualTo(2), reason: 'at opacity $opacity');
+      }
     });
   });
 
