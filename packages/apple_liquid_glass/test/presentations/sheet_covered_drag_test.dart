@@ -12,6 +12,7 @@ const _detents = [
 void main() {
   final app = GlobalKey<NavigatorState>();
   final tab = GlobalKey<NavigatorState>();
+  final page = GlobalKey();
   final inSheet = GlobalKey();
   final source = MotionSource();
   final menu = GlassMenuController();
@@ -68,7 +69,8 @@ void main() {
           key: tab,
           onGenerateRoute: (settings) => GlassPageRoute<void>(
             settings: settings,
-            builder: (_) => const SizedBox.expand(),
+            builder: (_) =>
+                ColoredBox(key: page, color: const Color(0xFFFFFFFF)),
           ),
         ),
       ),
@@ -120,6 +122,15 @@ void main() {
       final top = await present(tester, level);
       await drag(tester, top);
       expect(sheet.rect.value!.top, greaterThan(top + 100));
+    });
+
+    testWidgets('a touch above a sheet of the ${level.name} finds the page '
+        'before the sheet', (tester) async {
+      final top = await present(tester, level);
+      expect(
+        tester.hitTestOnBinding(Offset(200, top - 96)).path.first.target,
+        same(page.currentContext!.findRenderObject()),
+      );
     });
 
     for (final MapEntry(key: name, value: cover) in covers.entries) {

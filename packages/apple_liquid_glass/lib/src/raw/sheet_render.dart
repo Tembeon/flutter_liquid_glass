@@ -18,11 +18,11 @@ class const _SheetMeasure({
 }
 
 class _RenderSheetMeasure(final _SheetViewState _view)
-    extends RenderProxyBoxWithHitTestBehavior
+    extends RenderProxyBox
     with MotionResolveHost {
-  // In the path of a touch that the sheet lets through to the page too, which
-  // tells it from one that something over the sheet takes.
-  this : super(behavior: HitTestBehavior.translucent);
+  // While a sheet asks which one a touch comes down to, every sheet is in its
+  // path. In any other path a touch beside the sheet is the page's alone.
+  static bool _asked = false;
 
   _SheetPlace? _told;
 
@@ -30,11 +30,16 @@ class _RenderSheetMeasure(final _SheetViewState _view)
   /// over it.
   bool isReachedAt(Offset global) {
     final result = HitTestResult();
-    RendererBinding.instance.hitTestInView(
-      result,
-      global,
-      View.of(_view.context).viewId,
-    );
+    _asked = true;
+    try {
+      RendererBinding.instance.hitTestInView(
+        result,
+        global,
+        View.of(_view.context).viewId,
+      );
+    } finally {
+      _asked = false;
+    }
     return identical(
       result.path
           .map((entry) => entry.target)
@@ -42,6 +47,15 @@ class _RenderSheetMeasure(final _SheetViewState _view)
           .firstOrNull,
       this,
     );
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    if (super.hitTest(result, position: position)) return true;
+    if (_asked && size.contains(position)) {
+      result.add(BoxHitTestEntry(this, position));
+    }
+    return false;
   }
 
   void _measure() {
