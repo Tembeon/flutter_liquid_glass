@@ -371,7 +371,7 @@ void main() {
   }
 
   testWidgets(
-    "a sheet that zooms in beside the corners of an iPhone Duo's display stands "
+    "a sheet that zooms in beside the corners of an iPhone Duo's display is "
     'square there all along',
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     (tester) async {

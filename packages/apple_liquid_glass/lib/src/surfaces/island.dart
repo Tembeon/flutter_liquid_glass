@@ -1180,7 +1180,8 @@ final class _Frame(var _Ledger last) {
       <(MotionNamespace, Object), ({Rect rect, _GlassIslandState? of})>{};
 
   // The islands layout moved, as the ledger has them ([_Ledger.moving]), and
-  // those of them that slide there, which a union of theirs follows.
+  // those of them that slide there or stand there at once, as a union of theirs
+  // does with them.
   final moved = <_GlassIslandState, LayoutCarry>{};
   final slid = <_GlassIslandState>{};
 
@@ -2290,7 +2291,7 @@ class _GlassContainerState()
       ..places = _Ledger.movedPlaces(_frame.places, islands)
       ..unions = _Ledger.movedUnions(_frame.unions, unions);
     for (final slot in _letGoUnions.followedBy(_unions.values)) {
-      slot.motion.carry((bounds) => unions(slot, bounds));
+      slot.motion.carry(_clock.now, (bounds) => unions(slot, bounds));
     }
   }
 
@@ -3127,6 +3128,7 @@ class _GlassContainerState()
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
       if (!reshaped) {
         slot.motion.resized(
+          now,
           from: _boundsOf(previous.values)!,
           to: _boundsOf([
             for (final MapEntry(key: member, value: rect) in previous.entries)
@@ -3145,6 +3147,7 @@ class _GlassContainerState()
         bounds,
         animation: animation,
         delay: change?.wait ?? 0,
+        cuts: change != null && animation == null,
       );
       if (reshaped && change != null && animation != null) {
         final split = [
@@ -4237,7 +4240,7 @@ class _GlassContainerState()
         animation: animation,
         delay: change.wait,
       );
-      if (animation != null) frame.slid.add(island);
+      frame.slid.add(island);
     }
   }
 

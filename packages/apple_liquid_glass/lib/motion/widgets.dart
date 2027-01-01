@@ -1,23 +1,22 @@
 /// Motion and input bound to the widget tree.
 ///
 /// For the app developer, who animates layout and transitions without
-/// rebuilding widgets (`MotionLayout`, `SliverMotionList`,
-/// `MotionTransition`, `MotionDriven`, `MotionMeasure`, `MotionScroll`,
-/// `ScrollHandoffRegion`, `ScrollHandoffController`), and for the author of a
-/// control, whose input goes through one widget, `InputRegion` for a box or
-/// `InputZones` for the many moving parts one render object paints, and whose
-/// states live in one controller, `ControlStates` (`InputZonesController` for
-/// zones), and whose focus in one node, `ControlFocus`. A touch where no region
-/// lies yet reaches a control through `InputCapture`, and `ScrollThrough` lays
-/// a control over a scroll view that scrolls on under it. `MotionScope` keeps a
-/// motion on the clock while it is in the tree, `InputCommands` gives a part of
-/// the screen its keys and commands,
-/// `MotionTraitsOverride` gives a subtree its motion preferences,
+/// rebuilding widgets (`MotionLayout`, `SliverMotionList`, `MotionTransition`,
+/// `MotionDriven`, `MotionMeasure`, `MotionScroll`, `ScrollHandoffRegion`), and
+/// for the author of a control, whose input goes through one widget,
+/// `InputRegion` for a box or `InputZones` for the many moving parts one render
+/// object paints, and whose states live in one controller, `ControlStates`
+/// (`InputZonesController` for zones), and whose focus in one node,
+/// `ControlFocus`. A touch where no region lies yet reaches a control through
+/// `InputCapture`, and `ScrollThrough` lays a control over a scroll view that
+/// scrolls on under it. `MotionScope` keeps a motion on the clock while it is
+/// in the tree, `InputCommands` gives a part of the screen its keys and
+/// commands, `MotionTraitsOverride` gives a subtree its motion preferences,
 /// `MotionClockScope` its clock, and `FrameCadenceScope` the app its frame
 /// rate. `MotionSource` names what a presentation grows out of: a box
 /// (`MotionSourceBox`) or a zone. `Matched` gives a widget an identity in a
-/// `MotionNamespace` that its geometry keeps across the tree: a new
-/// participant takes it and flies from where the last was presented.
+/// `MotionNamespace` that its geometry keeps across the tree: a new participant
+/// takes it and flies from where the last was presented.
 ///
 /// Beside them: `MotionPosed`, which moves a child to the look a build gives
 /// it, and `MotionValueBuilder`, which does so with a value of any type;
@@ -182,7 +181,7 @@ export '../src/motion/widgets/scope.dart'
 export '../src/motion/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, revealOffsetOf, scrollOffsetOf;
 export '../src/motion/widgets/scroll_handoff.dart'
-    show DragInteraction, ScrollHandoff, ScrollHandoffController;
+    show DragInteraction, ScrollHandoff;
 export '../src/motion/widgets/scroll_handoff_region.dart'
     show ScrollHandoffRegion;
 export '../src/motion/widgets/scroll_posed.dart'

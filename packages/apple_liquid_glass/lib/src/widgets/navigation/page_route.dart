@@ -128,10 +128,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// a swipe down that begins with a vertical one at its top, or one back with a
 /// horizontal one at its leading edge, shrinks the page instead, as UIKit
 /// refuses the zoom's swipe only while a scroll view it tracks can scroll
-/// toward that edge. A scroll view in a [ScrollHandoffRegion] of the page, or
-/// with a [ScrollHandoffController], keeps its swipes. The source hides while
-/// the page shows over it; a page beside it, as a detail beside its list,
-/// leaves it alone. Without an attached source the page slides.
+/// toward that edge. A scroll view in a [ScrollHandoffRegion] of the page keeps
+/// its swipes. The source hides while the page shows over it; a page beside it,
+/// as a detail beside its list, leaves it alone. Without an attached source the
+/// page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers

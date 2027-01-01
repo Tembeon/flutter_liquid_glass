@@ -18,7 +18,7 @@ motion_still              no glass
 motion_scroll             frames 301  passes  7  copy 182k  levels 526k/1425k  halving 1k/1k  glass 580k  finished 102k/102k
 island_capsule_rest       frames  30  passes  3  copy 67k  levels 172k/276k  glass 268k
 island_capsule_flight     frames 116  passes  3  copy 109k  levels 277k/432k  glass 437k
-sheet_float_drag          frames 172  passes  1  copy 1469k  levels 300k/1164k  glass 1707k  finished 326k/326k
+sheet_float_drag          frames 172  passes  1  copy 1468k  levels 300k/1163k  glass 1706k  finished 326k/326k
 sheet_scroll_band         frames 228  passes  5  copy 199k  levels 227k/703k  glass 1451k  finished 634k/634k
 sheet_scroll_plain        frames 228  passes  0  copy 152k  levels 24k/92k  glass 1282k  finished 702k/702k
 sheet_scroll_own_rows     frames 228  passes  0  copy 165k  levels 24k/92k  glass 1274k  finished 465k/465k
@@ -34,10 +34,10 @@ sheet_liquid_zoom         frames 214  passes  0  copy 395k  levels 159k/603k  gl
 component_still           no glass
 component_slider          frames 171  passes  1  copy 39k  levels 30k/180k  glass 60k  finished 1486k/1486k
 component_slider_low      frames 171  passes  1  copy 37k  levels 27k/176k  glass 47k  finished 383k/383k
-component_panel           frames 171  passes  5  copy 75k  levels 233k/730k  glass 393k  finished 1630k/1630k
+component_panel           frames 171  passes  5  copy 74k  levels 228k/716k  glass 391k  finished 1632k/1632k
 component_menu            frames 172  passes  4  copy 74k  levels 178k/697k  glass 1175k  finished 1866k/1866k
-spinners_still            frames  11  passes  0  finished 1389k/1389k
-lava_still                frames  30  passes  7  copy 1846k  levels 220k/358k  glass 2104k
+spinners_still            frames  10  passes  0  finished 1389k/1389k
+lava_still                frames  30  passes  7  copy 1848k  levels 220k/358k  glass 2105k
 rows_scroll               frames 259  passes  6  copy 477k  levels 1180k/1797k  glass 1865k  finished 293k/293k
 video_still               frames  30  passes  6  copy 156k  levels 467k/1697k  glass 624k  finished 782k/782k
 feed_scroll               frames 287  passes  8  copy 146k  levels 550k/1549k  halving 4k/4k  glass 554k  finished 283k/283k

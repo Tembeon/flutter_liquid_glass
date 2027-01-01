@@ -50,7 +50,8 @@ extension _SheetGeometry on SheetMotion {
     if (d >= 1 && _zoom.draws) {
       radius = _turnsBelow ? _zoom.cornerInWindow : 0;
     } else if (_drag != null) {
-      radius = docked - (docked - floating) * (1 - d) * (1 - d);
+      final left = _stance is InsetSheetStance ? 1 - d : (1 - d) * (1 - d);
+      radius = docked - (docked - floating) * left;
     } else if (_toDocked) {
       if (_height.restsAt(t)) {
         radius = _squareAtRest && _offset.restsAt(t) ? 0 : docked;

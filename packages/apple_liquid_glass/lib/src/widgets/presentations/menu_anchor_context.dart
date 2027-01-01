@@ -715,6 +715,23 @@ class _ContextMenuState()
     _placePreview(motion);
   }
 
+  @override
+  void _moveWithRoom(
+    MenuMotion motion,
+    MenuSource source,
+    Size bounds,
+    EdgeInsets padding,
+  ) {
+    motion.roomChanged(
+      motion.clock.now,
+      source: source,
+      bounds: bounds,
+      padding: padding,
+      attachment: _attach(source.shape, bounds, padding),
+    );
+    _placePreview(motion);
+  }
+
   void _placePreview(MenuMotion motion) {
     _homeGrowth = 1;
     _liftedHeld = _heldSize;

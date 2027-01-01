@@ -30,9 +30,10 @@ final class const SheetZoom({
   /// The opacity of the whole sheet with all that its zoom draws, 0 to 1: the
   /// source's own at the source ([SourceGeometry.opacity]), and full on the
   /// sheet. One that sets off back with nothing at its source, and one whose
-  /// glass source goes on the way, fades out.
+  /// glass source goes on the way, fades out. NEAR: none of it is captured on
+  /// iOS.
   ///
-  /// NEAR: none of it is captured on iOS.
+  /// Under Reduce Motion a sheet fades in and out by it where it stands.
   final double opacity = 1,
 }) {
   /// Creates the zoom.
@@ -232,8 +233,14 @@ final class _SheetZoom(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
   late final _lookSize = ZoomLookSize(_own);
+
+  /// Whether the sheet fades in or out where it stands, as under Reduce Motion
+  /// without a finger, in place of zooming.
+  bool get inPlace => _inPlace;
+  bool _inPlace = false;
   // How much is left to see of a sheet that goes back with no look over it, as
-  // nothing showed its source when it set off, or null while that never was.
+  // nothing showed its source when it set off, or that fades where it stands;
+  // null while neither ever was.
   MotionValue<double>? _remains;
   bool _goesBare = false;
   bool _sourceShows = true;
@@ -312,6 +319,7 @@ final class _SheetZoom(
           !_laid.restsAt(_now) ||
           !_shade.restsAt(_now) ||
           !_reach.restsAt(_now) ||
+          !(_remains?.restsAt(_now) ?? true) ||
           (_liquid &&
               (!_drop.restsAt(_now) ||
                   !_rounding.restsAt(_now) ||
@@ -504,7 +512,7 @@ final class _SheetZoom(
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (_sourceShows != (geometry != null)) {
       _sourceShows = geometry != null;
-      if (phase == _ZoomPhase.closing) {
+      if (phase == _ZoomPhase.closing && !_inPlace) {
         _sourceShows ? _comeBackTo(t) : _leaveWithSource(t);
       }
     }
@@ -520,7 +528,7 @@ final class _SheetZoom(
         ? 1
         : geometry.opacity;
     _layLook(t);
-    if (phase != _ZoomPhase.closing) return;
+    if (phase != _ZoomPhase.closing || _inPlace) return;
     if (along) {
       final resized = geometry.laidOutSize != last!.laidOutSize;
       for (final (part, to) in [
@@ -653,7 +661,8 @@ final class _SheetZoom(
   }
 
   /// Whether another sheet that comes out of the source now replaces this one.
-  bool get isLanding => phase == _ZoomPhase.closing && !_given && !isIn;
+  bool get isLanding =>
+      phase == _ZoomPhase.closing && !_inPlace && !_given && !isIn;
 
   /// This sheet comes out of the source while [last] goes back into it: that is
   /// gone in the frame this one comes, as on iOS, and what lies below goes on
@@ -676,6 +685,8 @@ final class _SheetZoom(
   void open(double t) {
     final pull = _sheet._pull;
     if (phase == _ZoomPhase.none) {
+      _inPlace = _sheet.traits.reduceMotion && pull == null;
+      if (_inPlace) return _fadeIn(t);
       _glass = pull == null ? glassSource?.call() : null;
       _laid.snap(t, _heightAt(t));
       _rect.snap(t, _liquid ? _dropOf(_glassRect) : _sourceRect);
@@ -712,6 +723,29 @@ final class _SheetZoom(
     _shade.retarget(t, 1, spring: ZoomTuning.zoomIn);
     _reach.animate(t, 1, animation: _animation.width);
     if (pull != null) follow(t, pull);
+  }
+
+  // The sheet fades in where it is to rest, which a finger may take it from as
+  // a zoom ([takeUp]).
+  void _fadeIn(double t) {
+    phase = _ZoomPhase.opening;
+    _standAt(t, _landing);
+    squareBelow = _sheet._squareAtRest;
+    _animation = const RectAnimation.all(ZoomTuning.zoomIn);
+    _left
+      ..snap(t, 0)
+      ..retarget(t, 1, spring: ZoomTuning.zoomIn);
+    _shade
+      ..snap(t, 0)
+      ..retarget(t, 1, spring: ZoomTuning.zoomIn);
+  }
+
+  /// A finger takes the sheet from where the zoom has it.
+  void takeUp(double t) {
+    phase = _ZoomPhase.scrubbing;
+    if (!_inPlace) return;
+    _inPlace = false;
+    _growOut(t, _rect.valueAt(t));
   }
 
   /// The opening zoom heads to where the sheet rests now, from where it is; the
@@ -821,10 +855,21 @@ final class _SheetZoom(
   // The zoom takes over a sheet that slides or rests at [sheet], as it is
   // drawn.
   void _drawAt(double t, Rect sheet) {
+    _inPlace = false;
+    _standAt(t, sheet);
+    _growOut(t, sheet);
+  }
+
+  void _standAt(double t, Rect sheet) {
     _rect.snap(t, sheet);
     _laid.snap(t, _heightAt(t));
     _reach.snap(t, 1);
     _look.snap(t, 0);
+    _glass = null;
+  }
+
+  // The sheet at [sheet] is out of the glass of its source, where that has any.
+  void _growOut(double t, Rect sheet) {
     _glass = glassSource?.call();
     if (_liquid) {
       _drop.snap(t, _dropRest(sheet));
@@ -844,18 +889,30 @@ final class _SheetZoom(
   }
 
   /// Zooms the sheet back into its source from [t], moving down at [velocity]
-  /// where it slid until now.
-  void close(double t, double velocity) {
+  /// where it slid until now, or fades it out where it rests under Reduce
+  /// Motion, unless it goes [byHand].
+  void close(double t, double velocity, {required bool byHand}) {
     if (phase == _ZoomPhase.closing) return;
     // The scrub's frame goes on at its own velocity.
     final scrubbed = phase == _ZoomPhase.scrubbing;
     final shown = _sheet._lawEntry;
     if (!draws) {
-      _drawAt(t, _standing);
+      if (_sheet.traits.reduceMotion && !byHand) {
+        _standAt(t, _standing);
+        _inPlace = true;
+      } else {
+        _drawAt(t, _standing);
+      }
       squareBelow = _sheet._squareAtRest;
     }
     _shade.snap(t, shown);
     phase = _ZoomPhase.closing;
+    if (_inPlace) {
+      for (final part in [_left, _shade]) {
+        part.retarget(t, 0, spring: ZoomTuning.zoomOut);
+      }
+      return;
+    }
     _ride.setOff(t);
     _goesBare = !_sourceShows && _look.valueAt(t) < MotionRest.opacity;
     if (_goesBare || _remains != null) {

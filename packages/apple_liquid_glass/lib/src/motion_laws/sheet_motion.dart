@@ -100,13 +100,20 @@ part 'package:apple_liquid_glass/src/motion_laws/sheet_zoom.dart';
 /// not go away by a drag ([dismissible]) slides and resists there as any
 /// sheet does. A finger that catches the zoom on its way out takes it from
 /// where it is; NEAR: one that may not go away it puts at once where a
-/// sliding sheet would stand. Under Reduce Motion it slides and the source
-/// stays in place.
+/// sliding sheet would stand.
+///
+/// Under Reduce Motion the sheet fades in and out where it rests, on the
+/// springs of the zoom, and the source stays shown; a finger takes it and lets
+/// it go as without the setting, the source hidden meanwhile. The setting as it
+/// is when the sheet sets off says how it goes, whatever it came by, and one on
+/// its way goes back as it came. Measured on the iOS 27.3 simulator: the way
+/// out from code and under a finger. NEAR: the way in, which is the zoomed
+/// page's, and the dimming, which fades with the sheet.
 ///
 /// A finger that pulls the source opens the sheet as it opens a zoomed page
 /// ([PulledOpen]): the container keeps under it from the source, out of glass
-/// as out of a card, and a release sends it on to its detent or back. Under
-/// Reduce Motion the sheet slides in by itself as the pull begins.
+/// as out of a card, and a release sends it on to its detent or back, under
+/// Reduce Motion too.
 ///
 /// Measured: the docking, the press swell and drag stretch of a floating sheet
 /// and the release (sheets passport, "Spec - laws" and "Spec - release, checked
@@ -389,10 +396,9 @@ final class SheetMotion extends Motion
   // Where the sheet stands as it slides.
   Rect get _sheetRect => _slidRect(_layout!.size.height);
 
-  // Under Reduce Motion the sheet slides, unless a zoom draws it: that ends as
-  // it set out, as nothing would show the slide under it.
-  bool get _zooms =>
-      _zoom.hasSource && isLaidOut && (_zoom.draws || !traits.reduceMotion);
+  // Whether the sheet comes and goes by its source, which under Reduce Motion
+  // is a fade where it stands.
+  bool get _zooms => _zoom.hasSource && isLaidOut;
 
   // Whether a finger below the smallest detent scrubs the zoom, which may
   // take the sheet away.
@@ -405,8 +411,12 @@ final class SheetMotion extends Motion
   @override
   void didAdvance(double t) => _zoom.advanced(t);
 
+  // Under Reduce Motion the source is hidden only while the zoom has the sheet
+  // somewhere between the two.
   @override
-  bool get hidesSource => followed(_zoom.draws || !traits.reduceMotion);
+  double get sourceShown => followed(
+    (_zoom.draws ? _zoom.inPlace : traits.reduceMotion) ? 1 : 0,
+  );
 
   /// The source is at [geometry] at [t]: a sheet zooming back into it goes
   /// along with it, whatever moves it, and heads to a size it takes
@@ -427,7 +437,7 @@ final class SheetMotion extends Motion
 
   @override
   bool pullStarted(double t, AxisDirection direction) {
-    if (traits.reduceMotion || isLaidOut) return false;
+    if (isLaidOut) return false;
     advance(t);
     _hold = _PullHold(direction);
     changed();
@@ -778,9 +788,8 @@ final class SheetMotion extends Motion
       _stance is InsetSheetStance ? 0 : displayRadius ?? fallbackDisplayRadius;
 
   // The radius of the corners in the window's of a sheet that a zoom draws.
-  double get _windowRadiusInZoom => _stance is InsetSheetStance
-      ? 0
-      : _windowRadius ?? _displayRadiusInZoom;
+  double get _windowRadiusInZoom =>
+      _stance is InsetSheetStance ? 0 : _windowRadius ?? _displayRadiusInZoom;
 
   /// The radii of the corners now, in unscaled pixels.
   ///
@@ -806,13 +815,14 @@ final class SheetMotion extends Motion
   /// where the platform reports none, and is square where a finger took it at
   /// rest. They turn from the window's own over the last of its way in, where
   /// those are not the display's. On iPhone Duo they are square wherever the
-  /// sheet is docked.
+  /// sheet is docked, and turn so in step with the docking progress under a
+  /// finger too.
   ///
   /// All four turn to the capsule's as the sheet becomes one ([capsule]).
   ///
   /// Measured on the device's clip layer (sheets passport, "Spec - corners"),
-  /// the Duo's at its detents on the iOS 27.3 simulator. NEAR: the Duo's
-  /// between two detents are not measured.
+  /// the Duo's on the iOS 27.3 simulator, at its detents and under a finger on
+  /// both displays.
   BorderRadius get borderRadius {
     final t = now;
     final top = _topRadiiAt(t);
@@ -1335,13 +1345,16 @@ final class SheetMotion extends Motion
 
   /// Slides the sheet out below the screen, moving down at [velocity]
   /// pixels per second from where it is.
-  void dismiss(double t, {double velocity = 0}) {
+  void dismiss(double t, {double velocity = 0}) =>
+      _dismiss(t, velocity: velocity, byHand: false);
+
+  void _dismiss(double t, {required double velocity, required bool byHand}) {
     advance(t);
     _dismissing = true;
     final from = _lookAt(t);
     _keepingLook(t, () {
       if (_drag != null) _depart(t, _index, from);
-      if (_zooms) return _zoom.close(t, velocity);
+      if (_zooms) return _zoom.close(t, velocity, byHand: byHand);
       if (velocity != 0) _offset.setVelocity(t, velocity);
       _offset.retarget(t, hiddenOffset, spring: _spring);
     });
@@ -1445,6 +1458,8 @@ final class SheetMotion extends Motion
     // detent at once; the zoom heads there from where it is, and the height
     // it lays the sheet out at with it.
     final opening = _zoom.phase == _ZoomPhase.opening && _zoom.draws;
+    // One that fades out keeps to its place, wherever that goes.
+    final stays = opening || _zoom.phase == _ZoomPhase.closing && _zoom.inPlace;
     final h = _height.valueAt(t);
     final changed = _depart(t, index, from);
     _fillToward(t, _fillTarget);
@@ -1459,7 +1474,7 @@ final class SheetMotion extends Motion
       _height.retarget(t, to, spring: spring ?? (goesOn ? null : _spring));
     }
     if (_zoom.draws) _zoom.layAt(t, _heights[index]);
-    if (opening) _zoom.land(t);
+    if (stays) _zoom.land(t);
     if (_pull case final pull? when opening) {
       pull.source = null;
       _zoom.follow(t, pull);
@@ -1589,7 +1604,7 @@ final class SheetMotion extends Motion
     final caught =
         _scrubs && _zoom.draws && _zoom.phase != _ZoomPhase.closing && !form;
     final scrubbed = caught ? _drag?.scrubbed ?? 0 : 0;
-    _zoom.phase = caught ? _ZoomPhase.scrubbing : _ZoomPhase.none;
+    caught ? _zoom.takeUp(t) : _zoom.phase = _ZoomPhase.none;
     _flex.holdsStill = traits.reduceMotion;
     final flexes = scalesOnTouch && _dockAt(t) < 1 && !form;
     if (flexes) {
@@ -1801,7 +1816,7 @@ final class SheetMotion extends Motion
     final carried = goesOn && !leaving ? 0.0 : velocity * drag.slope;
     if (leaving) {
       if (_zooms) {
-        dismiss(t, velocity: carried);
+        _dismiss(t, velocity: carried, byHand: true);
       } else {
         _dismissing = true;
         final from = _lookAt(t);
