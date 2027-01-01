@@ -2410,6 +2410,7 @@ enum GlassListLayout
   insetGrouped,
   grouped,
   plain,
+  sidebar,
 class GlassListRow extends StatefulWidget
   const GlassListRow({
     Widget? title,
@@ -2530,7 +2531,7 @@ class GlassListSection extends StatelessWidget
     GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
-    bool showsSeparators = ...,
+    bool? showsSeparators,
     GlassListLayout layout = ...,
     GlassListStyle? style,
     Key? key,
@@ -2545,7 +2546,7 @@ class GlassListSection extends StatelessWidget
   final void Function(int, int)? onReorderItem
   final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
-  final bool showsSeparators
+  final bool? showsSeparators
   final GlassListStyle? style
   static GlassListStyle styleFrom({
     Color? backgroundColor,
@@ -4863,7 +4864,7 @@ class GlassSliverListSection extends StatelessWidget
     GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
-    bool showsSeparators = ...,
+    bool? showsSeparators,
     GlassListLayout layout = ...,
     GlassListStyle? style,
     Key? key,
@@ -4878,7 +4879,7 @@ class GlassSliverListSection extends StatelessWidget
   final void Function(int, int)? onReorderItem
   final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
-  final bool showsSeparators
+  final bool? showsSeparators
   final GlassListStyle? style
   overrides: build, debugFillProperties
 class GlassSliverRefreshControl extends StatelessWidget

@@ -73,7 +73,7 @@ rows to bend.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
-it from all of them.
+it from all of them. The rows of a [sidebar](#choose-a-layout) have none until the section asks for them.
 
 A section takes any widget as a row: the photo at the top of the cabin page is an `Image`, cut by
 the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFieldRow` draws a separator.
@@ -163,6 +163,30 @@ Its headers stand closer to their rows, and sections without a header or footer 
 
 In both full width layouts the rows run to the edges of the screen, on a phone held sideways too, and a
 `GlassListRow` keeps what it holds beside the notch. Put a `SafeArea` inside a row of your own.
+
+A sidebar list is for the column beside an app's content, such as the `primary` of a
+[split view](/widgets/split-view/). It has no cards: each row is 44 points tall on the color of the page,
+and the one with `isSelected` stands on a gray capsule. A row under a finger shows the same capsule, and
+one under a mouse half of it.
+
+```dart
+GlassListSection(
+  layout: GlassListLayout.sidebar,
+  header: const Text('Mailboxes'),
+  children: [
+    for (final box in ['Inbox', 'Drafts', 'Sent'])
+      GlassListRow(
+        leading: const Icon(CupertinoIcons.tray),
+        title: Text(box),
+        isSelected: box == 'Inbox',
+        onPressed: () => debugPrint('open $box'),
+      ),
+  ],
+)
+```
+
+The sidebar of a split view has a tint of its own, and the rows follow it. On any other page set the
+`backgroundColor` of the scaffold to `GlassColors.secondarySystemBackground`.
 
 ## Let rows pass under the bars
 
