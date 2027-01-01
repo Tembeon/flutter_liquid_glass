@@ -27,6 +27,11 @@ import 'package:meta/meta.dart';
 /// resolves its hosts from the shallowest down; after a bounded number of
 /// rounds the rest waits for the next frame.
 ///
+/// A host that was never laid out has nothing to place: the phase passes it
+/// by, and runs what was scheduled for it in the frame that lays it out. Such
+/// is a page built under one that covers it, as where an app opens two pages
+/// at once.
+///
 /// ```text
 /// build -> layout (hosts call scheduleResolve)
 ///   -> resolve phase, one round after another:
@@ -59,11 +64,12 @@ mixin MotionResolveHost on RenderObject {
   ///
   /// It is asked in each round at the host's turn, once the view is laid
   /// out and the round's shallower hosts have resolved, so a host may answer
-  /// from where what it follows stands then. It asks for no frames.
+  /// from where what it follows stands then. A host that was never laid out
+  /// is not asked. It asks for no frames.
   bool get resolvesEveryFrame => false;
 
-  /// Called on every host of the view once the rounds of a frame are over, if
-  /// any host resolved in it, whether this one did or not.
+  /// Called on every host of the view that was laid out, once the rounds of a
+  /// frame are over, if any host resolved in it, whether this one did or not.
   ///
   /// Everything stands where the frame draws it now, also what a round after
   /// this host's last [resolve], or a deeper host in the same one, moved. A
@@ -322,6 +328,15 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
 
   void _schedule(MotionResolveHost host) => _scheduled.add(host);
 
+  // Whether [host] has ever been laid out. One in a tree that is built and
+  // never laid out, as the page below an opaque one both pushed at once, has
+  // no size and no place on the screen.
+  static bool _isLaidOut(MotionResolveHost host) => switch (host) {
+    RenderBox(:final hasSize) => hasSize,
+    RenderSliver(:final geometry) => geometry != null,
+    _ => true,
+  };
+
   List<MotionResolveHost> _hostsInOrder() {
     final last = _inOrder;
     if (last != null) {
@@ -365,17 +380,19 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
   }
 
   void _resolveRounds() {
-    for (var round = 0; round == 0 || _scheduled.isNotEmpty; round++) {
+    for (var round = 0; round == 0 || _scheduled.any(_isLaidOut); round++) {
       if (round == resolveRounds) {
         SchedulerBinding.instance.scheduleFrame();
         break;
       }
-      final scheduled = Set<MotionResolveHost>.of(_scheduled);
-      _scheduled.clear();
+      final scheduled = _scheduled.where(_isLaidOut).toSet();
+      _scheduled.removeAll(scheduled);
       bool inView(MotionResolveHost host) =>
           host.attached && identical(host.owner, _view);
       bool asks(MotionResolveHost host) =>
-          inView(host) && (scheduled.contains(host) || host.resolvesEveryFrame);
+          inView(host) &&
+          _isLaidOut(host) &&
+          (scheduled.contains(host) || host.resolvesEveryFrame);
       final hosts = _hostsInOrder();
       final first = hosts.indexWhere(asks);
       if (first < 0) {
@@ -392,7 +409,8 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       _view.flushLayout();
     }
     notifyGuarded([
-      for (final host in _hosts) host.didResolve,
+      for (final host in _hosts)
+        if (_isLaidOut(host)) host.didResolve,
     ], 'while ending the resolve phase');
     _view.flushCompositingBits();
   }
