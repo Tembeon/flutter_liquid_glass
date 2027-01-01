@@ -87,6 +87,9 @@ final class _Button {
   // column keeps the toolbar's.
   final GlassBarLook? look;
 
+  // Whether it gives up its padding, as its item asks.
+  bool get unpadded => item?.removesPadding ?? false;
+
   // What the app says of it in its hint, or null for nothing.
   String? get tooltip => switch (item) {
     GlassBarButton(:final tooltip) => tooltip,
@@ -194,16 +197,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_fillSizes[item] case final rest?) return rest;
     return button?.field ?? false
         ? Size(metrics.titleItemMinWidth, metrics.capsuleHeight)
-        : Size(_leastTitleWidth, metrics.buttonHeight);
+        : Size(_leastTitleWidthOf(button), metrics.buttonHeight);
   }
 
   /// The size the item of [frame] is laid out at.
   Size sizeOf(BarItemFrame frame) => switch (buttons[frame.id]) {
     _Button(field: true) => frame.drawn,
-    _Button(follows: true) => Size(
+    final _Button button when button.follows => Size(
       math.max(
         frame.drawn.width,
-        math.min(frame.size.width, _leastTitleWidth),
+        math.min(frame.size.width, _leastTitleWidthOf(button)),
       ),
       frame.drawn.height,
     ),
@@ -214,9 +217,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // that expands does.
   final Set<Object> _expanded = {};
 
-  // The least room a title item's content has.
-  double get _leastTitleWidth =>
-      math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding);
+  // The least room the content of [button], a title item, has.
+  double _leastTitleWidthOf(_Button? button) =>
+      _titleContentIn(metrics.titleItemMinWidth, button, metrics);
+
+  // The room for the content of [button], a title item, in a capsule [width]
+  // wide.
+  static double _titleContentIn(
+    double width,
+    _Button? button,
+    GlassBarMetrics metrics,
+  ) => button?.unpadded ?? false
+      ? width
+      : math.max(0, width - 2 * metrics.capsulePadding);
 
   /// How much wider the search field [item] comes to rest in the layout than it
   /// is drawn now.
@@ -467,6 +480,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         _heldItems.any((held) => _capsuleOf(held)?.id == capsule);
   }
 
+  // The unions a presentation draws in the bar's place, with the items of each.
+  Map<_CapsuleUnion, Set<Object>> _heldUnions = const {};
+
+  /// Has the islands draw nothing of those of [unions], each with its items,
+  /// that a presentation has taken over ([inHeldCapsule]), nor of one it took
+  /// over that a change has emptied since: the presentation draws on for that
+  /// one too, so its glass goes nowhere.
+  void hideHeldUnions(Map<_CapsuleUnion, Set<Object>> unions) {
+    _heldUnions = {
+      for (final MapEntry(key: union, value: items) in _heldUnions.entries)
+        if (!unions.containsKey(union) && items.any(_heldItems.contains))
+          union: items,
+      for (final MapEntry(key: union, value: items) in unions.entries)
+        if (items.any(inHeldCapsule)) union: items,
+    };
+    islands.hiddenUnions = {..._heldUnions.keys};
+  }
+
   /// How much of [item] the bar draws itself: none while a presentation holds
   /// its capsule, and a part of it while it goes over to a menu whose capsule
   /// it came into, or comes back from one.
@@ -561,6 +592,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       (buttons[item]?.fills ?? false) ||
       (changes.lastOrNull?.spec ?? motion.spec).inPlace;
 
+  // Whether [item] is a button on its way from what it showed to what its page
+  // has it show now ([redraw]).
+  bool _redraws(Object item) => !dissolves(item) && motion.turnOf(item) != null;
+
   /// How far what the item of [frame] shows stands from the middle of its box:
   /// while a change stretches the box, it stands against the leading edge of
   /// it, as wide as it is laid out.
@@ -570,8 +605,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// that takes all the room there is stands in the middle of the box, since
   /// what it shows may be anywhere in it. NEAR: ours, a `titleView` of iOS's
   /// that changes its width is not captured.
+  ///
+  /// A button that dissolves into what it shows now on its page stands there
+  /// too, over what it showed ([redraw]).
   Offset _aside(BarItemFrame frame) {
     final BarItemFrame(:id, :center, :size, :drawn, :scale) = frame;
+    if (_redraws(id)) return Offset.zero;
     if (buttons[id]?.fills ?? false) {
       if (_expanded.contains(id)) return Offset.zero;
       final spare = (drawn.width - sizeOf(frame).width).abs() / 2 * scale;
@@ -933,6 +972,40 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     rebuild();
   }
 
+  // Whether the shown page's items show something else since the bar was last
+  // measured, and when that last moved the capsules of a bar at rest, or again
+  // at once after it had.
+  bool _redrawn = false;
+  double _redrawnAt = double.negativeInfinity;
+
+  /// Whether the capsules set off in this frame for what their items show now.
+  bool redraws = false;
+
+  /// Has the capsules go to the widths that what the shown page's items show
+  /// now gives them, as they go for items that come and go.
+  ///
+  /// Measured on the iOS 27.3 simulator: an item of a toolbar that shows
+  /// something else goes to its new width on the spring of the bar's items, its
+  /// neighbours with it, with Reduce Motion and without it, and nothing swells.
+  void redraw() {
+    _redrawn = true;
+    rebuild();
+  }
+
+  // How the capsules go where a layout moved them with no change waiting and no
+  // new width of the bar: what [redrawn] items show sends them off as a change
+  // of the items does. A width the app itself moves, which comes again before
+  // that has set off, they take as it is, as they do one of content that is
+  // laid out anew on its own; during a change all go on its own springs.
+  BarTransition? _moveOf({required bool redrawn}) {
+    if (redrawn && _redrewJustNow) return null;
+    if (!motion.isSettled) return motion.spec;
+    return redrawn ? BarTransition.standard : null;
+  }
+
+  bool get _redrewJustNow =>
+      host._now - _redrawnAt <= BarTransition.standard.frameDelay;
+
   /// The window the bar's view stands in: in the frame of a step the bar stands
   /// at once in what its page declares for the new one.
   final WindowStep window = WindowStep();
@@ -1168,6 +1241,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     this.sideInset = sideInset;
     this.bottomInset = bottomInset;
     _restyled = false;
+    final redrawn = _redrawn;
+    _redrawn = false;
+    redraws = false;
+    final moves = _moveOf(redrawn: redrawn);
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
       final shown = buttons[_backId]?.back?.shown;
@@ -1225,14 +1302,13 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
           final change = changes
               .where((change) => identical(change.page, page))
               .lastOrNull;
-          final under = motion.isSettled ? null : motion.spec;
           final glided = glides && change == null;
           final spec = comes || resized && !glides
               ? null
               : identical(page, host._swiped?._below)
               ? BarTransition.standard
               : change?.spec ??
-                    under ??
+                    moves ??
                     (glided ? BarTransition.standard : null);
           final follows = glided && _hasIds(was, layout);
           rooms.add((
@@ -1301,7 +1377,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _slid = slides;
       final page = stand.page;
       if (resized || !stand.seen) {
-        _go(_Change(page, host._now, null));
+        _go(
+          _Change(
+            page,
+            host._now,
+            null,
+            fromEmpty: !stand.seen && !identical(page, _stands),
+          ),
+        );
       } else if (!listEquals(_layoutFor(page), islandLayout)) {
         final change = waiting
             .where(
@@ -1322,13 +1405,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     _toOneLayout(pending).forEach(_go);
     final moved = stood != null && !listEquals(stood, layout);
     if (pending.isEmpty && !refits && (resized || moved)) {
-      // An item that changes its width during a change heads to its new place
-      // on the change's own springs, as all the others go on to theirs.
       final spec = glides
           ? BarTransition.standard
-          : resized || motion.isSettled
+          : resized
           ? null
-          : motion.spec;
+          : moves;
+      if (redrawn && moved && (motion.isSettled || _redrewJustNow)) {
+        _redrawnAt = host._now;
+      }
+      redraws = redrawn && spec != null;
       _go(_Change(host._shown, host._now, spec));
     }
     if (_navigation && host._swiped != null) host._drift();
@@ -1786,9 +1871,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final toolbar = spec?.toolbar;
     if (toolbar != null) _replaceToolbar(layout, before);
-    if (fromEmpty && spec != null) {
+    if (fromEmpty) {
       // What the bar shows comes in anew: the glass of a page that one which
-      // is not a glass page covers stood under that.
+      // is not a glass page covers stood under that, and one that slides out
+      // of the window takes its glass along.
       _leaveAtOnce(gone: before);
       // After the frame: a flag reset, the glass that stood under the page left
       // in the frame's build.
@@ -2137,8 +2223,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               else
                 GlassBarButtonSpec(
                   id,
-                  math.max(0, title - 2 * metrics.capsulePadding),
+                  _titleContentIn(title, button, metrics),
                   GlassBarButtonKind.custom,
+                  removesPadding: button.unpadded,
                 ),
             ],
           )
@@ -2148,7 +2235,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               if (button.back case final back?)
                 _backSpec(page, id, back)
               else
-                GlassBarButtonSpec(id, widths[id] ?? 0, button.kind),
+                GlassBarButtonSpec(
+                  id,
+                  widths[id] ?? 0,
+                  button.kind,
+                  removesPadding: button.unpadded,
+                ),
           ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
@@ -2311,6 +2403,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         id,
         fit(id, math.max(0, room - 2 * padding)),
         button.kind,
+        removesPadding: button.unpadded,
       );
       widest = math.min(widest, glassBarLoneWidth(item, metrics));
       title = math.min(title, widest);

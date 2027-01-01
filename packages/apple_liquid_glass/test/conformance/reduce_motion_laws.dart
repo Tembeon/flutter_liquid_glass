@@ -66,7 +66,7 @@ const _tabBar = HeldBy(
 );
 const _sidebar = HeldBy(
   'test/tab_scaffold_regular_test.dart',
-  "the sidebar's morph takes Reduce Motion from the traits of",
+  "the sidebar's slide takes Reduce Motion from the traits of",
 );
 const _search = HeldBy(
   'test/motion_laws/search_replay_test.dart',

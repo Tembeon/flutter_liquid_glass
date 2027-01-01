@@ -81,7 +81,8 @@ final class const PointerDownInput({
   /// The buttons it pressed.
   final int buttons = kPrimaryButton,
 
-  /// The axes of the scroll views around the region.
+  /// The axes of the scroll views around the region that what touched drags: a
+  /// mouse drags none, unless their `ScrollBehavior.dragDevices` has it.
   final Set<Axis> scrollAxes = const {},
 
   final ValueGetter<Set<Axis>>? _innerScrollAxes,
@@ -114,10 +115,9 @@ final class const PointerDownInput({
   /// [innerScrollAxes] from where it stands: not down over a list at its top,
   /// which has nothing above to bring on.
   ///
-  /// A scroll view whose drags something else inside the region has, a
-  /// `ScrollHandoffRegion` around it or its own `ScrollHandoffController`, goes
-  /// both ways along its axis wherever it stands. None when the input did not
-  /// say.
+  /// A scroll view whose drags a `ScrollHandoffRegion` inside the region has
+  /// goes both ways along its axis wherever it stands. None when the input did
+  /// not say.
   ///
   /// It says where they stand as it is read.
   Set<AxisDirection> get innerScrollDirections =>

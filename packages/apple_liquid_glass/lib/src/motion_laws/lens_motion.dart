@@ -234,6 +234,9 @@ final class LensMotion._({
   double? _previousVisible;
   bool _flag = false;
 
+  // Whether the lens stretches with its speed: a touch sends it, not the app.
+  bool _flexes = false;
+
   _Pointer? _pointer;
 
   // The press or the tap that lifted the lens last, which alone lands it: one
@@ -359,6 +362,7 @@ final class LensMotion._({
       _previousVisible = _visible(t);
       _deformation.prime(_visible(t));
     }
+    _flexes = false;
     _travel.animate(t, slot.center, animation: animation);
     _width.animate(t, slot.width, animation: animation);
     _loop.wake(t);
@@ -532,6 +536,7 @@ final class LensMotion._({
     if (pointer == null || !pointer.pressedSelected) return;
     if (!_tuning.liftsOnTouch && !pointer.grips) return;
     pointer.dragging = true;
+    _flexes = true;
     pointer.x = x + pointer.moved;
     pointer.unfollowed = true;
     _loop.wake(t);
@@ -590,8 +595,12 @@ final class LensMotion._({
     _lift.retarget(t, 0);
   }
 
-  /// Selects the clamped [index] without a touch: the lens travels without
-  /// lifting.
+  /// Selects the clamped [index] without a touch: the lens travels at the size
+  /// it rests in, neither lifted nor stretched by its speed.
+  ///
+  /// Measured on the iOS 27.3 simulator: a tab bar of three and of five tabs,
+  /// one tab away and across all of it, and a segmented control. NEAR: a lens
+  /// that a touch still stretches springs back to its size on the way.
   ///
   /// With [notify] false, reconciles the parent's selection and cancels pending
   /// touch reactions without raising [LensSelected].
@@ -609,7 +618,7 @@ final class LensMotion._({
     _selected = selected;
     if (notify) onEvent?.call(LensSelected(selected));
     final slot = _slots[selected];
-    _deformation.prime(_previousVisible ?? center);
+    _flexes = false;
     _travelTo(t, slot);
     _restWidth = slot.width;
   }
@@ -662,13 +671,13 @@ final class LensMotion._({
   void _retargetFlex(double t) {
     final width = _restWidth;
     final height = _height.target;
-    if (width <= 0 && !_reduced) return;
+    if (width <= 0 && !_reduced && _flexes) return;
     _deformation.retarget(
       t,
       size: _flag
           ? Size(width + _tuning.liftWidth, height + _tuning.liftHeight)
           : Size(width, height),
-      reduced: _reduced,
+      reduced: _reduced || !_flexes,
     );
   }
 
@@ -706,7 +715,7 @@ final class LensMotion._({
     if (lifts) {
       _flagOn(t);
     } else {
-      _deformation.prime(_previousVisible ?? center);
+      _primeFlex();
     }
     final start = t + startDelay;
     final distance = (slot.center - from).abs();
@@ -730,6 +739,11 @@ final class LensMotion._({
 
   void _flagOn(double t) {
     _flag = true;
+    _primeFlex();
+  }
+
+  void _primeFlex() {
+    _flexes = true;
     _deformation.prime(_previousVisible ?? center);
   }
 
@@ -803,6 +817,7 @@ extension LensMotionInternal on LensMotion {
     pointer.grips = true;
     pointer.unliftNotBefore = t;
     if (!_deformation.primed) _deformation.prime(_previousVisible ?? center);
+    _flexes = true;
     _flag = true;
     _lifter = pointer;
     _raise(t, pointer);

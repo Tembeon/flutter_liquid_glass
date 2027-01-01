@@ -158,7 +158,7 @@ The whole demo: [`sheet/detents.dart`](https://github.com/Tembeon/flutter_liquid
 Values of `GlassSheetDetent`:
 
 - `fitted`: `GlassSheetDetent`. A detent as tall as the sheet's content (SwiftUI `presentationSizing(.fitted)`), up to the maximum.
-- `medium`: `GlassSheetDetent`. UIKit's medium detent: 0.56 of the maximum in a container taller than 568 points, else 0.63.
+- `medium`: `GlassSheetDetent`. UIKit's medium detent: 0.56 of the maximum in a container taller than 568 points, else 0.63. A sheet has none on iPhone Duo's cover display in landscape.
 - `large`: `GlassSheetDetent`. UIKit's large detent: the whole maximum.
 
 Or make one: `GlassSheetDetent.height` takes points and `GlassSheetDetent.fraction` a share of the
@@ -612,7 +612,8 @@ the edges of any other phone. On the large display it is 653 points wide, in the
 stays visible beside it. A corner of the sheet that stands in a corner of the display follows its
 curve. On that display the sheet's own bars keep their buttons in rows. Half open, the sheet stands to
 the left of the fold. With the large display held upright the fold runs across the middle, and a sheet at
-the medium detent stands whole below it.
+the medium detent stands whole below it. With the small display held sideways there is no medium detent: the
+sheet is at a smaller one or at its full height.
 
 On the small display the sheet lies over [the bar column](guide/environment#the-iphone-duos-bar-column)
 of the page and has one of its own in the same place: the buttons of its bars and its tabs stand there,
@@ -727,8 +728,8 @@ over the growing sheet, and corners cut inside it would stretch along.
 
 A drag down on such a sheet shrinks it under the finger, and letting go sends it to where the source is
 now. Keep the `MotionSource` in a `State`, so both sides hold the same one across rebuilds. A sheet with a
-`backgroundBuilder` of its own zooms as a card from a glass button too, and under Reduce Motion every
-sheet slides.
+`backgroundBuilder` of its own zooms as a card from a glass button too. Under Reduce Motion a sheet with a
+source fades in and out in place, and still shrinks under a finger that drags it down.
 
 The source may change places while the sheet is up. Give it to another widget as `showGlassSheet` completes, and the
 sheet goes there: [a draft that folds](gallery/draft) pours its sheet into a pill of the toolbar.
@@ -1038,7 +1039,8 @@ back. The demo above is a whole one.
 - **Keys.** Tab reaches the grabber. The arrows and Page Up and Page Down go one detent, Home and End to the
   smallest and the largest. Escape closes the sheet while the focus is in it. At a detent that doesn't
   dim the page, a tap into a field there takes the focus along.
-- **Reduce Motion.** The sheet still slides, on the stock spring. It doesn't zoom out of a source.
+- **Reduce Motion.** A sheet with a source fades in and out in place while the source stays in sight, and
+  zooms only under a finger. One without still slides, on the stock spring.
 - **Reduce Transparency.** The glass keeps a wide blur and a nearly flat face.
 
 The words come from `GlassLocalizations`.

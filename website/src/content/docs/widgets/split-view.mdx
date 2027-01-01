@@ -23,7 +23,8 @@ over its own column. The sidebar button appears in those bars by itself: in the 
 shows, in the content's while it is hidden. A content page without a bar leaves no button to bring
 the sidebar back. The sidebar's scaffold takes the sidebar's tint, unless you give it a
 `backgroundColor`, and the cells of a grouped list there a shade of it. The rows of a plain list stand on
-the sidebar's own color.
+the sidebar's own color, and so do those of `GlassListLayout.sidebar`, which marks the chosen place with a
+gray capsule: see [Choose a layout](/widgets/list/#choose-a-layout).
 
 Show the secondary column when the user picks something: `controller.show(GlassSplitViewColumn.secondary)`.
 Side by side that does nothing, because the column is there. In a narrow window it pushes the page,

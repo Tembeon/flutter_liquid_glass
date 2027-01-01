@@ -279,6 +279,7 @@ const _libBans = [
       'lib/src/foundation/transform_between.dart',
       'lib/src/motion/presentation/page_over.dart',
       'lib/src/motion/presentation/shell.dart',
+      'lib/src/motion/presentation/under_routes.dart',
       'lib/src/motion/widgets/scroll_posed.dart',
       'lib/src/motion/widgets/sliver_layout.dart',
       'lib/src/motion/widgets/visible_ticker_mode.dart',
@@ -1261,8 +1262,8 @@ const _motionBans = [
         'hearing under a muted TickerMode. The input hosts hear input, '
         'not motion; a presentation hears its presence and the session '
         'its modality plainly, because Overlay mutes offstage routes that '
-        'must still finish. The stand-in of a portal hears of the portal, '
-        'no motion.',
+        'must still finish. The stand-in of a portal hears of the portal '
+        'and the way back of a scroll of who scrolls, no motion.',
     bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
       'lib/src/motion/widgets/follow.dart',
@@ -1271,6 +1272,7 @@ const _motionBans = [
       'lib/src/motion/widgets/input_target.dart',
       'lib/src/motion/widgets/input_zones.dart',
       'lib/src/motion/widgets/keyboard_use.dart',
+      'lib/src/motion/widgets/scroll_back.dart',
       // A gesture is over at the motion's rest, and as its page is covered.
       'lib/src/motion/presentation/route.dart',
       'lib/src/motion/presentation/portal_stand_in.dart',

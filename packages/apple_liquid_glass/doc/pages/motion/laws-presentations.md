@@ -404,7 +404,7 @@ A window decides the form of a sheet, and `SheetStance.of` says which. It gives 
 | Stance | How the sheet stands |
 | --- | --- |
 | `EdgeAttachedSheetStance` | On the bottom edge and as wide as the window: a phone held upright, a narrow tablet window |
-| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
+| `InsetSheetStance` | On the bottom edge, 8 points in from the sides and 653 wide at most, or 662 on the small display held sideways: an iPhone Duo. A corner that stands in one of the display's follows it, by the `displayCorners` you give `SheetStance.of` |
 | `FloatingSheetStance` | Clear of the edges at every height, all corners 32 points: a wide tablet window |
 | `FormSheetStance` | A card in the middle that stays put under a finger. It leaves when the drag ends 450 points down or faster than 1000 a second |
 | `FullScreenSheetStance` | Over everything: a window too low for more, such as a phone on its side |

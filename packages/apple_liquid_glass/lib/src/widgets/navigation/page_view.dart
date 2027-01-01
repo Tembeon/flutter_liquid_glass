@@ -43,6 +43,11 @@ enum GlassPageIndexDisplay() {
 /// UIKit scroll view's does, where Flutter waits 18; the pages' own
 /// recognizers take the same slop.
 ///
+/// A mouse drags the pages as a finger does, whatever the app's
+/// [ScrollBehavior.dragDevices], and turns one with a step of its wheel. Text
+/// it can select in them it selects, and a slider or another control that
+/// follows a drag keeps it.
+///
 /// Pages inside another scroll view of the same axis, such as those of a page,
 /// give it a drag that starts off their first or last page and has nowhere to
 /// go in them, for as long as the finger stays down: a fling there turns the
@@ -192,6 +197,9 @@ class _GlassPageViewState() extends State<GlassPageView> {
   final _pages = GlobalKey();
 
   final _hold = _ArenaHold();
+  late DragInteraction _mouse = _mouseAlong(widget.scrollDirection);
+  Drag? _drag;
+  double _dragged = 0;
   late final _around = _DragAround(this);
   late final _physics = WholePixelScrollPhysics(
     parent: _PagesInsidePhysics(
@@ -209,6 +217,14 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   PageController get _controller =>
       widget.controller ?? (_own ??= PageController());
+
+  @override
+  void didUpdateWidget(GlassPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scrollDirection != widget.scrollDirection) {
+      _mouse = _mouseAlong(widget.scrollDirection);
+    }
+  }
 
   @override
   void dispose() {
@@ -240,6 +256,52 @@ class _GlassPageViewState() extends State<GlassPageView> {
     );
     if (mounted && _picked.value == page) _picked.value = null;
   }
+
+  DragInteraction _mouseAlong(Axis axis) => _MouseDrag(
+    axis: axis,
+    onStart: (details) {
+      // Pages it catches as they move tell of no start.
+      _around.begins();
+      _drag = _controller.position.drag(DragStartDetails(), () => _drag = null);
+      _dragged = 0;
+      _dragOn(details);
+    },
+    onUpdate: _dragOn,
+    onEnd: (details) {
+      final along = details.heldStill ? 0.0 : _along(details.velocity);
+      _drag?.end(
+        DragEndDetails(
+          velocity: Velocity(pixelsPerSecond: _offsetOf(along)),
+          primaryVelocity: along,
+        ),
+      );
+    },
+    onCancel: (t) => _drag?.cancel(),
+  );
+
+  void _dragOn(DragInteractionDetails details) {
+    final along = _along(details.translation);
+    final moved = along - _dragged;
+    _dragged = along;
+    if (moved == 0) return;
+    _drag?.update(
+      DragUpdateDetails(
+        globalPosition: Offset.zero,
+        delta: _offsetOf(moved),
+        primaryDelta: moved,
+      ),
+    );
+  }
+
+  double _along(Offset offset) => switch (widget.scrollDirection) {
+    Axis.horizontal => offset.dx,
+    Axis.vertical => offset.dy,
+  };
+
+  Offset _offsetOf(double along) => switch (widget.scrollDirection) {
+    Axis.horizontal => Offset(along, 0),
+    Axis.vertical => Offset(0, along),
+  };
 
   // A count that shrinks under the page on show, or an offset Flutter
   // restores, turns the pages without a word to `onPageChanged`.
@@ -316,7 +378,7 @@ class _GlassPageViewState() extends State<GlassPageView> {
       );
     }
     pages = InputRegion(
-      interactions: [_hold],
+      interactions: [_hold, _mouse],
       child: NotificationListener<Notification>(
         onNotification: _heard,
         child: pages,
@@ -378,6 +440,29 @@ final class _ArenaHold() extends Interaction {
     ),
     _ => InteractionUpdate.none,
   };
+}
+
+/// A mouse that drags the pages, which Flutter's scroll views leave to the
+/// wheel ([ScrollBehavior.dragDevices]).
+///
+/// It is no recognizer of the pages' scroll view: past the 2 points a mouse
+/// moves before it selects text, that one would have taken the drag.
+final class _MouseDrag({
+  required super.axis,
+  required super.onStart,
+  required super.onUpdate,
+  required super.onEnd,
+  required super.onCancel,
+}) extends DragInteraction {
+  this : super(contendsWithControls: true, trackpadPans: false);
+
+  @override
+  bool accepts(PointerDownInput down) =>
+      super.accepts(down) && down.kind == PointerDeviceKind.mouse;
+
+  // A control that follows a drag keeps it, as in a row that swipes.
+  @override
+  Set<Axis> get contestedAxes => const {};
 }
 
 /// The drag of the pages in [_pages] while it moves the scroll view around

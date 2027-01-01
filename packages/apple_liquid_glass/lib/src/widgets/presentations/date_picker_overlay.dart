@@ -183,7 +183,10 @@ class _OverlayViewState() extends State<_OverlayView> {
     setState(() => _value = value);
   }
 
+  // A predicate may answer anew while it stays the same function.
   static bool _showsAlike(GlassCompactDatePicker a, GlassCompactDatePicker b) =>
+      a.selectableDayPredicate == null &&
+      b.selectableDayPredicate == null &&
       a.mode == b.mode &&
       a.style == b.style &&
       a.minuteInterval == b.minuteInterval &&
@@ -212,6 +215,7 @@ class _OverlayViewState() extends State<_OverlayView> {
           onChanged: _pick,
           minimumDate: _picker.minimumDate,
           maximumDate: _picker.maximumDate,
+          selectableDayPredicate: _picker.selectableDayPredicate,
           firstDayOfWeek: _picker.firstDayOfWeek,
           today: _picker.today,
           style: _picker.style,
@@ -442,7 +446,8 @@ class _FollowedLabel(final GlassAnchor anchor) {
   /// A label that takes another width, as its date does with each day picked,
   /// takes no overlay along: that one stays under the finger that picks.
   ///
-  /// NEAR: what UIKit does with the overlay then is not captured.
+  /// Measured on the iOS 27.3 simulator: UIKit's calendar stays where it is
+  /// under a label at either side of the screen and in its middle.
   Offset? hangsFrom;
 
   /// Finds it; whether it is elsewhere than it was.
