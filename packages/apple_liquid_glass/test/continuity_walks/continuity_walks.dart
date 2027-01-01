@@ -32,6 +32,7 @@ import 'package:apple_liquid_glass/widgets.dart'
         GlassListRow,
         GlassMenuRow,
         GlassPopoverBackground,
+        GlassSheetBackground,
         GlassSplitViewColumn,
         GlassZoomSource;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -307,6 +308,9 @@ class _Walk(
             jump.value == 'opacity' &&
             jump.from == 1 &&
             jump.widget.contains('GlassSourceContent') ||
+        // A sheet out of its source "stands where it rests from its first
+        // frame" under Reduce Motion (`SheetMotion`).
+        jump.frame < _sheetStands && jump.value == 'appears' ||
         // A page on its way back heads to the size its source takes
         // (`SourceRide`), where the words of its look break into other lines.
         jump.frame < _resized &&
@@ -490,6 +494,8 @@ class _Walk(
   int _caught = 0;
   int _resized = 0;
   int _zoomsBack = 0;
+  int _sheets = 0;
+  int _sheetStands = 0;
   final Map<Route<void>, bool> _slidIn = {};
   final Map<int, double> _mapShown = {};
   int _menuOut = 0;
@@ -712,6 +718,9 @@ class _Walk(
       if (_slidIn[gone] ?? false) _zoomsBack = probe.frame + 4;
     }
     if (page case final page?) _slidIn[page] ??= stage.reduced;
+    final sheets = find.byType(GlassSheetBackground).evaluate().length;
+    if (sheets > _sheets && stage.reduced) _sheetStands = probe.frame + 2;
+    _sheets = sheets;
     _page = page;
     Object? top = stage.pages;
     stage.nested.currentState?.popUntil((route) {
