@@ -505,19 +505,21 @@ final class const GlassTabStack._(
 /// how many tabs there are.
 ///
 /// ```dart
-/// final tabs = GlassTabs.of(context);
-/// return GlassListSection(
-///   header: const Text('Albums'),
-///   children: [
-///     for (final tab in tabs.all)
-///       if (tab.group?.id == 'albums')
-///         GlassListRow(
-///           leading: tab.icon,
-///           title: tab.label,
-///           onPressed: () => tabs.select(tab.id),
-///         ),
-///   ],
-/// );
+/// Widget albums(BuildContext context) {
+///   final tabs = GlassTabs.of(context);
+///   return GlassListSection(
+///     header: const Text('Albums'),
+///     children: [
+///       for (final tab in tabs.all)
+///         if (tab.group?.id == 'albums')
+///           GlassListRow(
+///             leading: tab.icon,
+///             title: tab.label,
+///             onPressed: () => tabs.select(tab.id),
+///           ),
+///     ],
+///   );
+/// }
 /// ```
 ///
 /// A widget on a page of a tab finds them, on a page pushed on it and on the
