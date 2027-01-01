@@ -174,6 +174,10 @@ a desktop window without a title bar that is 30 points below the edge, as the ba
 under it. `GlassWindowControls.none` takes the room away again, and
 `GlassWindowControls.isEmpty` tells a bar of your own that there is nothing to avoid.
 
+If you know how round the window's corners are, give `windowCornerRadius` beside the buttons. A
+floating sidebar then stands concentric with them, and a page that slides or zooms has them as it
+moves. Without it a page leaves its place square and rounds on the way.
+
 ## A phone that folds
 
 *Recording: A phone half open like a book. A photo of an aurora fills the left half and camera settings the right, with the crease free between them. An alert stands on the left half.*
