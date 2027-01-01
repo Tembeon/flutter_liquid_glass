@@ -699,8 +699,10 @@ const Map<String, String> _another = {
   'GlassTabScaffold.searchBuilder': 'shown while the search is open',
   'GlassTabScaffold.sidebarFooter': 'held as the footer of GlassTabSidebar',
   'GlassTabScaffold.sidebarHeader': 'held as the header of GlassTabSidebar',
+  'GlassTabScaffold.sidebarToggleIcon': 'shown with a tab sidebar alone',
   'GlassTabScaffold.sidebarTopBackground':
       'held as the topBackground of GlassTabSidebar',
+  'GlassTabSidebar.toggleIcon, onToggle': 'it stands in the button of onToggle',
   'GlassTextField.expands': 'given with no line counts',
   'GlassTextField.initialValue': 'a field of a form is one for its life',
   'GlassTextField.onSaved': 'a field of a form is one for its life',
@@ -753,6 +755,7 @@ const Map<String, String> _given = {
   'GlassSliverRefreshControl.onRefresh!': '() async {}',
   // A row without actions does not open.
   'GlassSwipeActions.trailing!': 'heldActions',
+  'GlassTabSidebar.onToggle!': '() {}',
   'GlassZoomSource.openRoute': '_route',
   'MotionDragSource.carries': "() => const ['a', 'b']",
   'MotionDragSource.item!': "'a'",

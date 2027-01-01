@@ -420,7 +420,7 @@ control and shrinks back into it. From a glass button the two are one body of gl
 />
 
 A button of a navigation bar or a toolbar takes the source as its `zoomSource` and needs no
-`GlassZoomSource`.
+`GlassZoomSource`, and so does [the action of a tab bar](/widgets/tab-bar/#put-an-action-beside-the-tabs).
 
 Anything else zooms as a card, crossfading from its own look into the sheet. Tell the
 `GlassZoomSource` the card's corners so the shape carries over:
@@ -450,6 +450,33 @@ A finger can pull the sheet out of its source as well. Set `GlassZoomSource.pull
 The keyboard raises the sheet by its own height and stops at the full one. A `GlassPageScaffold` in the
 sheet keeps its content above the keyboard; content without one reads what is covered from
 `MediaQuery.viewInsetsOf`. A capsule becomes a sheet while the keyboard is up, then a capsule again.
+
+A `GlassSheetDetent.fitted` sheet with a button under a list needs one thing more. Once it stands at
+its full height it can't rise, and the button stays under the keys. Take the keyboard off the room the
+content gets, and the list gives way instead:
+
+```dart {6,11}
+showGlassSheet<void>(
+  context: context,
+  detents: const [GlassSheetDetent.fitted],
+  builder: (context) => LayoutBuilder(
+    builder: (context, room) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: room.maxHeight - MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ListView(shrinkWrap: true, children: recipients),
+          ),
+          sendButton,
+        ],
+      ),
+    ),
+  ),
+)
+```
+
+Don't pad such content by the inset: a sheet with room above it has risen by the keyboard already.
 
 ## Show one sheet from another
 

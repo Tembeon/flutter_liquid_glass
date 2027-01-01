@@ -32,7 +32,7 @@ The popover goes on the app's outermost navigator. Its glass comes from a `Glass
 
 ## Decide what a phone shows
 
-A popover has little room on an upright phone, so there the same call opens a full-height sheet. Pass
+A popover has little room on a phone, so there the same call opens a full-height sheet. Pass
 `GlassPopoverAdaptation.none` for a popover on every screen. This is one button in a wide window:
 
 <Demo
@@ -53,16 +53,15 @@ A drag down closes it, but almost none of the page is left to tap, so give the c
 The sheet always holds the page back, whatever `modal` says.
 
 `GlassPopoverAdaptation` decides for each compact direction. By default a window that is compact
-across gets the sheet, and one that is only compact in height, a large phone held sideways, keeps the
-popover. This turns both around:
+across gets the sheet, and so does one that is only compact in height, a large phone held sideways, where
+the sheet covers the whole window. This keeps the popover there:
 
 ```dart
 showGlassPopover<void>(
   context: button,
   anchor: GlassAnchor.context(button),
   adaptation: const GlassPopoverAdaptation(
-    compactWidth: GlassPopoverAdaptsTo.popover,
-    compactHeight: GlassPopoverAdaptsTo.sheet,
+    compactHeight: GlassPopoverAdaptsTo.popover,
   ),
   builder: (context) => const Bookmarks(),
 )

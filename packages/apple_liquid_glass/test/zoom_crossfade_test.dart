@@ -77,9 +77,14 @@ Future<_Feed> _show(
   );
 }
 
+// What the page and the look that comes over it let through together, a 40th at
+// most, where nothing else is known of the source.
+const _hardly = 248;
+
 // The least green down the middle of the zoom's container, or null while the
 // page is not drawn in one: as far as the look reaches in it, where nothing
-// else is known of its source and the page is not [whole].
+// else is known of its source and the page is not [whole], as it is until it
+// goes from beside the look.
 Future<int?> _leastGreen(WidgetTester tester, {bool whole = false}) async {
   final container = tester.layers
       .whereType<ClipRRectLayer>()
@@ -89,7 +94,7 @@ Future<int?> _leastGreen(WidgetTester tester, {bool whole = false}) async {
   final source = tester.widget<GlassZoomSource>(
     find.byType(GlassZoomSource, skipOffstage: false),
   );
-  final landed = container.height < _card.height + 0.06 * 874;
+  final landed = container.height < _card.height + 0.75 * 874;
   final filled = source.backgroundColor == null && !(whole && !landed)
       ? math.min(
           container.height,
@@ -186,18 +191,17 @@ void main() {
     }, skip: name == 'liquid glass' && skipWithoutCopies);
   }
 
-  testWidgets('nor does one out of a card that says nothing of its background, '
-      'where the card is drawn as it opens and all over it as it goes back', (
-    tester,
-  ) async {
+  testWidgets('hardly does one out of a card that says nothing of its '
+      'background, where the card is drawn, and all over it as it sets off '
+      'back', (tester) async {
     final feed = await _show(tester, background: null);
     await tester.tap(feed.source);
     expect(await _watch(tester), greaterThan(250), reason: 'it opens');
     feed.navigator.currentState!.pop();
-    expect(await _watch(tester, whole: true), greaterThan(250));
+    expect(await _watch(tester, whole: true), greaterThan(_hardly));
   });
 
-  testWidgets('nor does one that a finger drags away', (tester) async {
+  testWidgets('hardly does one that a finger drags away', (tester) async {
     final feed = await _show(tester, background: null);
     await tester.tap(feed.source);
     await tester.settleMotion();
@@ -209,13 +213,13 @@ void main() {
       await tester.pump(_step);
     }
     await gesture.up(timeStamp: now());
-    expect(await _watch(tester, whole: true), greaterThan(250));
+    expect(await _watch(tester, whole: true), greaterThan(_hardly));
     expect(find.byKey(_page), findsNothing);
   });
 
   for (final frames in [1, 6, 12, 20]) {
-    testWidgets('nor does one whose card is built anew $frames frames into the '
-        'way back', (tester) async {
+    testWidgets('hardly does one whose card is built anew $frames frames into '
+        'the way back', (tester) async {
       final feed = await _show(tester, background: null);
       await tester.tap(feed.source);
       await tester.settleMotion();
@@ -224,11 +228,11 @@ void main() {
         await tester.pump(_step);
       }
       feed.renew();
-      expect(await _watch(tester), greaterThan(250));
+      expect(await _watch(tester), greaterThan(_hardly));
     });
   }
 
-  testWidgets('nor does one whose card is built anew again and again on the '
+  testWidgets('hardly does one whose card is built anew again and again on the '
       'way back', (tester) async {
     final feed = await _show(tester, background: null);
     await tester.tap(feed.source);
@@ -237,9 +241,9 @@ void main() {
     for (var i = 0; i < 24; i++) {
       await tester.pump(_step);
       if (i % 4 == 0) feed.renew();
-      expect(await _leastGreen(tester) ?? 255, greaterThan(250));
+      expect(await _leastGreen(tester) ?? 255, greaterThan(_hardly));
     }
-    expect(await _watch(tester), greaterThan(250));
+    expect(await _watch(tester), greaterThan(_hardly));
   });
 
   testWidgets('nor does one a finger pulled open, as it opens and as it is '

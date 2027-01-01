@@ -311,6 +311,8 @@ A sidebar over the content floats on every panel but `GlassTabSidebarPanel.glass
 - `GlassTab.atSidebarEnd` moves a tab's row down there too, above the footer: an account, an archive.
 - `sidebarTopBackground` fills the band beside the sidebar's button. On a desktop, put the area that
   drags the window there.
+- `sidebarToggleIcon` is the icon of the button that shows and hides the sidebar, in place of the
+  system's sidebar symbol.
 - `search` and `action` become rows. The search field moves into the navigation bar of the page that
   `searchBuilder` builds, so give that page a `GlassNavigationBar`. Without one there is no field.
 - `bottomAccessory` leaves the sidebar alone and floats over the bottom of the content, always on the
@@ -365,7 +367,8 @@ Row(
 ```
 
 Put a `GlassColumnDivider` on its edge if the user should drag it. With an `onToggle` it draws the
-sidebar's button too, and hiding or folding the box is then up to you.
+sidebar's button too, with your `toggleIcon` if you give one, and hiding or folding the box is then up
+to you.
 
 ## Keyboard, pointer and screen reader
 

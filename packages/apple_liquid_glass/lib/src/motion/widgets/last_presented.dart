@@ -2,7 +2,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/matched_identity.dart'
     show movedWithScroll;
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
 import 'package:flutter/rendering.dart';
-import 'package:meta/meta.dart' show protected;
+import 'package:meta/meta.dart' show internal, protected;
 
 /// A box that knows where it was presented: each paint keeps the transform
 /// from the box to its nearest repaint boundary and the box's size, and
@@ -71,7 +71,16 @@ mixin RenderLastPresented on RenderBox {
   ///
   /// Null before the first paint, and once the boundary the box left the
   /// tree with is disposed.
-  Rect? lastPresented() {
+  Rect? lastPresented() => switch (_lastDrawn()) {
+    (final toScreen, final size) => MatrixUtils.transformRect(
+      toScreen,
+      Offset.zero & size,
+    ),
+    null => null,
+  };
+
+  // The transform to the screen and the size [lastPresented] tells the rect of.
+  (Matrix4 toScreen, Size size)? _lastDrawn() {
     final boundary = _boundary;
     final toBoundary = _toBoundary;
     if (boundary == null || toBoundary == null) return null;
@@ -86,10 +95,13 @@ mixin RenderLastPresented on RenderBox {
     final scrolled = stands && _followsBoundary
         ? _ownScroll(boundary) - _boundaryScrolled
         : Offset.zero;
-    return MatrixUtils.transformRect(
-      global,
-      Offset.zero & _presentedSize,
-    ).shift(-scrolled);
+    return (
+      scrolled == Offset.zero
+          ? global
+          : (Matrix4.translationValues(-scrolled.dx, -scrolled.dy, 0)
+              ..multiply(global)),
+      _presentedSize,
+    );
   }
 
   /// Keeps the box's place in its nearest repaint boundary and its size as
@@ -174,4 +186,13 @@ mixin RenderLastPresented on RenderBox {
     layer.applyTransform(content, transform);
     return transform;
   }
+}
+
+/// How a box was drawn at its last paint, for what has more to place by it than
+/// its rect, as a `Matched` has its corners.
+@internal
+extension LastDrawn on RenderLastPresented {
+  /// The transform to the screen and the size of the box that
+  /// [RenderLastPresented.lastPresented] tells the rect of.
+  (Matrix4 toScreen, Size size)? lastDrawn() => _lastDrawn();
 }

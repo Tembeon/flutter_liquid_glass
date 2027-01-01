@@ -4032,6 +4032,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       quietSelection: on,
       header: _child,
+      onToggle: () {},
     ),
     'style': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4039,6 +4040,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       style: on ? const GlassTabSidebarStyle() : null,
       header: _child,
+      onToggle: () {},
     ),
     'collapsedGroups': ({required on}) => on
         ? GlassTabSidebar(
@@ -4047,12 +4049,14 @@ final Map<String, Map<String, _Change>> _written = {
             onDestinationSelected: (_) {},
             collapsedGroups: const {'a'},
             header: _child,
+            onToggle: () {},
           )
         : GlassTabSidebar(
             destinations: heldDestinations,
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             header: _child,
+            onToggle: () {},
           ),
     'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4060,6 +4064,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       onCollapsedGroupsChanged: on ? (_) {} : null,
       header: _child,
+      onToggle: () {},
     ),
     'footer': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4067,6 +4072,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       header: _child,
       footer: on ? heldOther : null,
+      onToggle: () {},
     ),
     'topBackground': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4074,6 +4080,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       header: _child,
       topBackground: on ? heldOther : null,
+      onToggle: () {},
     ),
     'action': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4081,6 +4088,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       header: _child,
       action: on ? heldAction : null,
+      onToggle: () {},
     ),
     'onToggle': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4089,11 +4097,20 @@ final Map<String, Map<String, _Change>> _written = {
       header: _child,
       onToggle: on ? () {} : null,
     ),
+    'toggleIcon': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      header: _child,
+      onToggle: () {},
+      toggleIcon: on ? heldOther : null,
+    ),
     'toggleSemanticLabel': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       header: _child,
+      onToggle: () {},
       toggleSemanticLabel: on ? 'other' : null,
     ),
     'toggleFocusNode': ({required on}) => GlassTabSidebar(
@@ -4101,6 +4118,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       header: _child,
+      onToggle: () {},
       toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
@@ -4109,6 +4127,7 @@ final Map<String, Map<String, _Change>> _written = {
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             header: _child,
+            onToggle: () {},
             railWidth: 1,
           )
         : GlassTabSidebar(
@@ -4116,12 +4135,14 @@ final Map<String, Map<String, _Change>> _written = {
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             header: _child,
+            onToggle: () {},
           ),
     'minWidth': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       header: _child,
+      onToggle: () {},
       minWidth: on ? 1 : null,
     ),
     'panel': ({required on}) => GlassTabSidebar(
@@ -4129,6 +4150,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       header: _child,
+      onToggle: () {},
       panel: on ? GlassTabSidebarPanel.values.last : null,
     ),
     'besideContent': ({required on}) => GlassTabSidebar(
@@ -4136,6 +4158,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       header: _child,
+      onToggle: () {},
       besideContent: on,
     ),
   },
@@ -4146,6 +4169,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       quietSelection: on,
       footer: _child,
+      onToggle: () {},
     ),
     'style': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4153,6 +4177,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       style: on ? const GlassTabSidebarStyle() : null,
       footer: _child,
+      onToggle: () {},
     ),
     'collapsedGroups': ({required on}) => on
         ? GlassTabSidebar(
@@ -4161,12 +4186,14 @@ final Map<String, Map<String, _Change>> _written = {
             onDestinationSelected: (_) {},
             collapsedGroups: const {'a'},
             footer: _child,
+            onToggle: () {},
           )
         : GlassTabSidebar(
             destinations: heldDestinations,
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             footer: _child,
+            onToggle: () {},
           ),
     'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4174,6 +4201,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       onCollapsedGroupsChanged: on ? (_) {} : null,
       footer: _child,
+      onToggle: () {},
     ),
     'header': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4181,6 +4209,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       header: on ? heldOther : null,
       footer: _child,
+      onToggle: () {},
     ),
     'topBackground': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4188,6 +4217,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       footer: _child,
       topBackground: on ? heldOther : null,
+      onToggle: () {},
     ),
     'action': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4195,6 +4225,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       footer: _child,
       action: on ? heldAction : null,
+      onToggle: () {},
     ),
     'onToggle': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4203,11 +4234,20 @@ final Map<String, Map<String, _Change>> _written = {
       footer: _child,
       onToggle: on ? () {} : null,
     ),
+    'toggleIcon': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      footer: _child,
+      onToggle: () {},
+      toggleIcon: on ? heldOther : null,
+    ),
     'toggleSemanticLabel': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       footer: _child,
+      onToggle: () {},
       toggleSemanticLabel: on ? 'other' : null,
     ),
     'toggleFocusNode': ({required on}) => GlassTabSidebar(
@@ -4215,6 +4255,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       footer: _child,
+      onToggle: () {},
       toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
@@ -4223,6 +4264,7 @@ final Map<String, Map<String, _Change>> _written = {
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             footer: _child,
+            onToggle: () {},
             railWidth: 1,
           )
         : GlassTabSidebar(
@@ -4230,12 +4272,14 @@ final Map<String, Map<String, _Change>> _written = {
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             footer: _child,
+            onToggle: () {},
           ),
     'minWidth': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       footer: _child,
+      onToggle: () {},
       minWidth: on ? 1 : null,
     ),
     'panel': ({required on}) => GlassTabSidebar(
@@ -4243,6 +4287,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       footer: _child,
+      onToggle: () {},
       panel: on ? GlassTabSidebarPanel.values.last : null,
     ),
     'besideContent': ({required on}) => GlassTabSidebar(
@@ -4250,6 +4295,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       footer: _child,
+      onToggle: () {},
       besideContent: on,
     ),
   },
@@ -4260,6 +4306,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       quietSelection: on,
       topBackground: _child,
+      onToggle: () {},
     ),
     'style': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4267,6 +4314,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       style: on ? const GlassTabSidebarStyle() : null,
       topBackground: _child,
+      onToggle: () {},
     ),
     'collapsedGroups': ({required on}) => on
         ? GlassTabSidebar(
@@ -4275,12 +4323,14 @@ final Map<String, Map<String, _Change>> _written = {
             onDestinationSelected: (_) {},
             collapsedGroups: const {'a'},
             topBackground: _child,
+            onToggle: () {},
           )
         : GlassTabSidebar(
             destinations: heldDestinations,
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             topBackground: _child,
+            onToggle: () {},
           ),
     'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4288,6 +4338,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       onCollapsedGroupsChanged: on ? (_) {} : null,
       topBackground: _child,
+      onToggle: () {},
     ),
     'header': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4295,6 +4346,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       header: on ? heldOther : null,
       topBackground: _child,
+      onToggle: () {},
     ),
     'footer': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4302,6 +4354,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       footer: on ? heldOther : null,
       topBackground: _child,
+      onToggle: () {},
     ),
     'action': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4309,6 +4362,7 @@ final Map<String, Map<String, _Change>> _written = {
       onDestinationSelected: (_) {},
       topBackground: _child,
       action: on ? heldAction : null,
+      onToggle: () {},
     ),
     'onToggle': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
@@ -4317,11 +4371,20 @@ final Map<String, Map<String, _Change>> _written = {
       topBackground: _child,
       onToggle: on ? () {} : null,
     ),
+    'toggleIcon': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      topBackground: _child,
+      onToggle: () {},
+      toggleIcon: on ? heldOther : null,
+    ),
     'toggleSemanticLabel': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       topBackground: _child,
+      onToggle: () {},
       toggleSemanticLabel: on ? 'other' : null,
     ),
     'toggleFocusNode': ({required on}) => GlassTabSidebar(
@@ -4329,6 +4392,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       topBackground: _child,
+      onToggle: () {},
       toggleFocusNode: on ? heldFocus : null,
     ),
     'railWidth': ({required on}) => on
@@ -4337,6 +4401,7 @@ final Map<String, Map<String, _Change>> _written = {
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             topBackground: _child,
+            onToggle: () {},
             railWidth: 1,
           )
         : GlassTabSidebar(
@@ -4344,12 +4409,14 @@ final Map<String, Map<String, _Change>> _written = {
             selectedIndex: 1,
             onDestinationSelected: (_) {},
             topBackground: _child,
+            onToggle: () {},
           ),
     'minWidth': ({required on}) => GlassTabSidebar(
       destinations: heldDestinations,
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       topBackground: _child,
+      onToggle: () {},
       minWidth: on ? 1 : null,
     ),
     'panel': ({required on}) => GlassTabSidebar(
@@ -4357,6 +4424,7 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       topBackground: _child,
+      onToggle: () {},
       panel: on ? GlassTabSidebarPanel.values.last : null,
     ),
     'besideContent': ({required on}) => GlassTabSidebar(
@@ -4364,6 +4432,137 @@ final Map<String, Map<String, _Change>> _written = {
       selectedIndex: 1,
       onDestinationSelected: (_) {},
       topBackground: _child,
+      onToggle: () {},
+      besideContent: on,
+    ),
+  },
+  'GlassTabSidebar, toggleIcon': {
+    'quietSelection': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      quietSelection: on,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'style': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      style: on ? const GlassTabSidebarStyle() : null,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'collapsedGroups': ({required on}) => on
+        ? GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            collapsedGroups: const {'a'},
+            onToggle: () {},
+            toggleIcon: _child,
+          )
+        : GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            onToggle: () {},
+            toggleIcon: _child,
+          ),
+    'onCollapsedGroupsChanged': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onCollapsedGroupsChanged: on ? (_) {} : null,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'header': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      header: on ? heldOther : null,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'footer': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      footer: on ? heldOther : null,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'topBackground': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      topBackground: on ? heldOther : null,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'action': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      action: on ? heldAction : null,
+      onToggle: () {},
+      toggleIcon: _child,
+    ),
+    'toggleSemanticLabel': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onToggle: () {},
+      toggleIcon: _child,
+      toggleSemanticLabel: on ? 'other' : null,
+    ),
+    'toggleFocusNode': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onToggle: () {},
+      toggleIcon: _child,
+      toggleFocusNode: on ? heldFocus : null,
+    ),
+    'railWidth': ({required on}) => on
+        ? GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            onToggle: () {},
+            toggleIcon: _child,
+            railWidth: 1,
+          )
+        : GlassTabSidebar(
+            destinations: heldDestinations,
+            selectedIndex: 1,
+            onDestinationSelected: (_) {},
+            onToggle: () {},
+            toggleIcon: _child,
+          ),
+    'minWidth': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onToggle: () {},
+      toggleIcon: _child,
+      minWidth: on ? 1 : null,
+    ),
+    'panel': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onToggle: () {},
+      toggleIcon: _child,
+      panel: on ? GlassTabSidebarPanel.values.last : null,
+    ),
+    'besideContent': ({required on}) => GlassTabSidebar(
+      destinations: heldDestinations,
+      selectedIndex: 1,
+      onDestinationSelected: (_) {},
+      onToggle: () {},
+      toggleIcon: _child,
       besideContent: on,
     ),
   },

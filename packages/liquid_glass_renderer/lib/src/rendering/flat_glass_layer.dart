@@ -16,7 +16,8 @@ const double _rimWidth = 0.5;
 
 /// What flat glass fills a body wearing [appearance] with under [system], and
 /// the hairline inside its edge: the face of its look ([GlassLook.flatFace])
-/// under its tint, faded by its visibility.
+/// under its tint, faded by its visibility. A tint about as light as the fill
+/// keeps the hairline of that, a darker one has the face's tinted one.
 @internal
 ({Color fill, Color rim}) flatGlassColors(
   WornAppearance appearance,
@@ -32,8 +33,20 @@ const double _rimWidth = 0.5;
       color.withValues(alpha: color.a * appearance.visibility);
   return (
     fill: shown(Color.alphaBlend(tint, fill)),
-    rim: shown(Color.lerp(rim, tintedRim, tint.a)!),
+    rim: shown(
+      Color.lerp(rim, tintedRim, _darkerUnder(tint, fill).clamp(0.0, 1.0))!,
+    ),
   );
+}
+
+// How far [tint] darkens [fill], 1 where by half of the way from black to white
+// or more: a body that light is lost on a light page without the hairline of
+// its untinted fill, and a darker one parts from it by itself.
+double _darkerUnder(Color tint, Color fill) {
+  final ground = fill.withValues(alpha: 1);
+  return 2 *
+      (ground.computeLuminance() -
+          Color.alphaBlend(tint, ground).computeLuminance());
 }
 
 /// The flat glass layer: each body its shapes form a fill and a hairline, and

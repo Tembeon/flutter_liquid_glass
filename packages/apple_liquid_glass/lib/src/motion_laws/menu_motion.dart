@@ -97,9 +97,8 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// closes, as iOS draws a bar item's and a button's menu
 /// ([MenuReducedMotion.tap]); a context menu keeps its open morph and fades
 /// and slides toward its preview as it closes
-/// ([MenuReducedMotion.context]), leaving the held view in place
-/// ([hidesSource]). The preference is taken from [traits] as the menu
-/// opens and kept until it has gone; a host that opens the menu before its
+/// ([MenuReducedMotion.context]). The preference is taken from [traits] as the
+/// menu opens and kept until it has gone; a host that opens the menu before its
 /// presentation holds it sets [traits] from its own place first. A context
 /// menu closed before its open morph has run in full closes by the same
 /// morph, so it never jumps to the faded frame.
@@ -109,12 +108,15 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// Measured on the iOS 27.2 and 27.3 simulators (context-menu passport,
 /// "Reduce Motion and large Dynamic Type, button menu"). NEAR: the dim of a
 /// context menu rises without its overshoot on iOS, its spring unmeasured, and
-/// keeps the dim's; a menu opened again on its way out, or closed on its way
-/// in, turns from as present as it is. Measured on the iOS 27.3 simulator: the
-/// open menu stands still under a finger and keeps its glow. Not measured under
-/// Reduce Motion and kept as without it: the context menu's preview and the
-/// submenu cards, which stand still under a finger as the menu does. A hold's
-/// menu lands on a bar capsule's edges as a tap's does, unmeasured.
+/// keeps the dim's; its preview goes to its place and back without an overshoot
+/// on iOS, its spring unmeasured, and keeps the menu's; a menu opened again on
+/// its way out, or closed on its way in, turns from as present as it is.
+/// Measured on the iOS 27.3 simulator: the open menu stands still under a
+/// finger and keeps its glow, and the view a context menu holds does not show
+/// while its preview is lifted. Not measured under Reduce Motion and kept as
+/// without it: the submenu cards, which stand still under a finger as the menu
+/// does. A hold's menu lands on a bar capsule's edges as a tap's does,
+/// unmeasured.
 ///
 /// See also:
 ///
@@ -463,15 +465,10 @@ final class MenuMotion._({
   /// its parts to settle.
   bool get fadesInPlace => followed(_fading);
 
-  /// A menu hides its source while it shows, and draws it; a context menu
-  /// under Reduce Motion leaves the held view in place under its preview,
-  /// as iOS 27.2 does, and one at a point holds nothing.
+  /// A menu hides its source while it shows, and draws it, a context menu the
+  /// preview of the held view; one at a point holds nothing.
   @override
-  bool get hidesSource => followed(
-    !(_reduced && _attachment != null) &&
-        !_source.shape.isEmpty &&
-        !_sourceShows,
-  );
+  bool get hidesSource => followed(!_source.shape.isEmpty && !_sourceShows);
 
   /// The source of a menu that goes with its page comes back there as the menu
   /// fades ([leaveWithPage]).
@@ -1581,9 +1578,11 @@ final class MenuMotion._({
   /// preview, its accessory and the menu fit inside the safe area minus
   /// [MenuAttachment.margin] that way, above it when they fit that
   /// way, and below it otherwise, the preview and the menu then shifting
-  /// together. A preview with an accessory above it has no menu there: the
-  /// column shifts instead. If their whole column cannot fit, the preview, or
-  /// its accessory, stays inside the safe top and the menu overlaps the
+  /// together. A preview that hangs over the foot of that room comes up into it
+  /// first, and no farther where the menu fits above it there, as on the iOS
+  /// 27.3 simulator. A preview with an accessory above it has no menu there:
+  /// the column shifts instead. If their whole column cannot fit, the preview,
+  /// or its accessory, stays inside the safe top and the menu overlaps the
   /// preview at the safe bottom. Across, the menu centers on the preview when
   /// that keeps [edgeMargin] from the safe area and aligns with the preview's
   /// nearer edge otherwise; a preview that leaves the safe area moves back
@@ -1604,15 +1603,15 @@ final class MenuMotion._({
     );
     final columnTop = preview.top - attachment.accessory;
     final below = preview.bottom + gap + size.height;
-    final above = preview.top - gap - size.height;
+    final intoRoom = math.min<double>(0, bottom - preview.bottom);
+    final above = preview.top + intoRoom - gap - size.height;
     var down = true;
     var dy = 0.0;
     if (columnTop >= top && below <= bottom) {
       down = true;
-    } else if (attachment.accessory == 0 &&
-        above >= top &&
-        preview.bottom <= bottom) {
+    } else if (attachment.accessory == 0 && above >= top) {
       down = false;
+      dy = intoRoom;
     } else {
       dy = math.min(0, bottom - below);
       if (columnTop + dy < top) dy = top - columnTop;

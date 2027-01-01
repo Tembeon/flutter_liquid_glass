@@ -714,7 +714,8 @@ case the touch becomes a scroll, and a shorter tap shows it at the release. It f
 0.3 seconds, and rows that come or go in the pose of a `GlassListRowAnimation`. Change the rows inside
 [`withSpring`](motion/values), since a change outside one jumps. Give it `levelOf`, how deep each row stands,
 and an outline unfolds from under its parent, on 0.25 seconds. That takes the default animation,
-`GlassListRowAnimation.automatic`.
+`GlassListRowAnimation.automatic`, and so does `isSeeThrough`: return true while your rows have no fill of
+their own, or a translucent one, and they fade in their places instead of sliding under each other.
 
 ```dart
 MotionLayout(

@@ -9,21 +9,24 @@ part of 'menu_anchor.dart';
 /// A finger resting on [child] grows it by UIKit's measured law (nothing for
 /// 0.184 s, then 32 points a second to 8 points, then 20 a second to 15 points
 /// along its longest side); a finger that moves drops it back, and so does one
-/// that lifts before 0.42 s. From then on the hold takes the touch, so a
-/// control in [child] does not run on the release, which opens the menu. Held
-/// for 0.78 s, the page dims (20 percent light, 48 percent dark), the preview
-/// lifts to 1.15 times its size (26 points at most), fitted into the safe area,
-/// and the menu grows out of its center beside it, on one spring of response
-/// 0.284 s. The finger then slides onto a row and chooses it on release; let go
-/// on the preview, it leaves the menu open. While the finger moves, the menu
-/// stands still and unlit, and the preview follows it a few points, across and
-/// away from the menu; a new finger on the open preview pulls it the same way.
-/// A tap outside, Escape and Back close the menu, which shrinks back toward the
-/// preview's center and clears on the way, its glass gone before it is there.
-/// [previewBuilder] draws the open preview in place of a copy of [child], at
-/// a size of its own, fading in as it lifts. [accessoryBuilder] puts a view of
-/// the app's own above it, such as a row of reactions: the menu then always
-/// stands below, and the whole column moves up to fit.
+/// that lifts before 0.42 s. A row of a list that the menu is around goes in
+/// front of its list as it starts to grow, on its piece of the card, and casts
+/// a shadow, whole after 0.58 s; its corners round as the menu opens. From 0.42
+/// s on the hold takes the touch, so a control in [child] does not run on the
+/// release, which opens the menu. Held for 0.78 s, the page dims (20 percent
+/// light, 48 percent dark), the preview lifts to 1.15 times its size (26 points
+/// at most), fitted into the safe area, and the menu grows out of its center
+/// beside it, on one spring of response 0.284 s. The finger then slides onto a
+/// row and chooses it on release; let go on the preview, it leaves the menu
+/// open. While the finger moves, the menu stands still and unlit, and the
+/// preview follows it a few points, across and away from the menu; a new finger
+/// on the open preview pulls it the same way. A tap outside, Escape and Back
+/// close the menu, which shrinks back toward the preview's center and clears on
+/// the way, its glass gone before it is there. [previewBuilder] draws the open
+/// preview in place of a copy of [child], at a size of its own, fading in as it
+/// lifts. [accessoryBuilder] puts a view of the app's own above it, such as a
+/// row of reactions: the menu then always stands below, and the whole column
+/// moves up to fit.
 ///
 /// A page that an item opens from a [GlassZoomSource] in [child] grows out of
 /// [child] in its place, while the lifted copy or the preview of a
@@ -43,10 +46,10 @@ part of 'menu_anchor.dart';
 /// width; a keyboard rising or falling leaves it open. Its dim follows a switch
 /// between light and dark while it shows.
 ///
-/// Under Reduce Motion the held view keeps its size and stays in place under
-/// the preview, which still lifts, the menu still grows out of it, and the menu
-/// closes at its size, fading and sliding over the 16 points to the preview on
-/// a critically damped spring of response 0.4 s.
+/// Under Reduce Motion the held view keeps its size under the finger. The
+/// preview still lifts, the menu still grows out of it, and the menu closes at
+/// its size, fading and sliding over the 16 points to the preview on a
+/// critically damped spring of response 0.4 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
@@ -80,11 +83,13 @@ part of 'menu_anchor.dart';
 /// menu's shape, glass and rows on the way out and back, and the preview under
 /// the finger (context menu passport, "The morph under the finger"); the
 /// close under Reduce Motion (context menu passport, "Reduce Motion and large
-/// Dynamic Type, button menu"). NEAR: under Reduce Motion the dim keeps its
-/// overshoot, where iOS's rises without it on a spring not measured, and the
-/// preview follows the finger as without it, not measured; the preview's way
-/// back is not measured and rides the menu's close; where the accessory stands
-/// and how it comes and goes are not measured.
+/// Dynamic Type, button menu"). Measured on the iOS 27.3 simulator: the ground
+/// and the shadow of a held row, and that [child] does not show while its
+/// preview is lifted, under Reduce Motion too. NEAR: under Reduce Motion the
+/// dim and the preview keep their overshoot, where iOS's go without it on
+/// springs not measured, and the preview follows the finger as without it, not
+/// measured; the preview's way back is not measured and rides the menu's close;
+/// where the accessory stands and how it comes and goes are not measured.
 ///
 /// See also:
 ///
@@ -354,7 +359,15 @@ class _ContextMenuState()
   late final _holdGrowth = ContextHoldMotion(
     clock: MotionClockScope.of(context),
   );
-  late final _growth = _holdGrowth.select((hold) => hold.growth);
+
+  // Each moment of a hold: the page may go under the finger in any.
+  late final _holding = _holdGrowth.select(
+    (hold) => hold.isHeld ? hold.now : null,
+  );
+  final _heldView = GlobalKey(debugLabel: 'GlassContextMenu.held');
+
+  // What draws the lifted row above its page.
+  OverlayEntry? _onTop;
 
   late final _rest = FollowInteraction(
     _FollowedTouch(onDown: _down, onMove: _move),
@@ -369,7 +382,7 @@ class _ContextMenuState()
     allowableMovement: TravelLimit.touchSlop,
     armAfter: ContextHoldMotion.commitAfter,
     onArmed: _armed,
-    onStart: (t) => _openUnder(t, _holdGrowth.release(t)),
+    onStart: _openUnder,
     onCommit: _lifted,
     onFail: _drop,
   ).sequenced(_port.forward);
@@ -451,6 +464,8 @@ class _ContextMenuState()
 
   @override
   void dispose() {
+    _holding.removeListener(_lift);
+    _lay();
     _piece?.leave();
     _shownStates.dispose();
     _ownStates?.dispose();
@@ -515,7 +530,7 @@ class _ContextMenuState()
   HeldPiece? _piece;
 
   // How far the preview is from the held view into the open menu.
-  late final _lift = MotionSelection<double>(
+  late final _opened = MotionSelection<double>(
     () => (_motion?.progress ?? 0).clamp(0.0, 1.0),
     clock: MotionClockScope.of(context),
   );
@@ -565,6 +580,10 @@ class _ContextMenuState()
   // How much the hold grew the held view while the menu opens; none once
   // it closes, as the hidden view is by then.
   double _homeGrowth = 1;
+
+  // How dark the shadow was by then of a view that the hold had lifted off the
+  // page, null for any other.
+  double? _homeShadow;
 
   // Where the preview grows out of and lands: the held view where it
   // stands, as the hold grew it.
@@ -751,7 +770,7 @@ class _ContextMenuState()
   }
 
   void _placePreview(MenuMotion motion) {
-    _homeGrowth = 1;
+    _leaveHold();
     _liftedHeld = _heldSize;
     _previewRect = _previewOf(motion);
   }
@@ -762,7 +781,12 @@ class _ContextMenuState()
   @override
   void _stepped() {
     super._stepped();
-    if (_motion?.isClosing ?? false) _homeGrowth = 1;
+    if (_motion?.isClosing ?? false) _leaveHold();
+  }
+
+  void _leaveHold() {
+    _homeGrowth = 1;
+    _homeShadow = null;
   }
 
   void _armed(double t) {
@@ -811,12 +835,39 @@ class _ContextMenuState()
     return true;
   }
 
-  void _openUnder(double t, double growth) {
+  void _openUnder(double t) {
     final pointer = _held;
+    final shadow = _holdGrowth.isLifted ? _holdGrowth.shadowAt(t) : null;
+    final growth = _holdGrowth.release(t);
     if (pointer == null || !mounted || !_enabled || _isOpen) return;
     _prepare(at: t);
     _homeGrowth = _grown(growth);
+    _homeShadow = shadow;
     _openByHold(pointer, t);
+  }
+
+  // A row leaves its list with its piece of the card as the hold lifts it, and
+  // is back in it once the hold ends or the page goes. Any other view grows
+  // where it lies.
+  void _lift() {
+    final lifted =
+        _holdGrowth.isLifted &&
+        !(_pageGoes?.call() ?? false) &&
+        HeldGround.isFilledBy(context, _heldSize);
+    if (!lifted) return _lay();
+    if (_onTop != null) return;
+    final view = _heldView.currentContext!.findRenderObject()!;
+    final onTop = _onTop = OverlayEntry(
+      builder: (_) => HeldOnTop(view: view as RenderHeldView),
+    );
+    _portal.overlay.insert(onTop);
+  }
+
+  void _lay() {
+    _onTop
+      ?..remove()
+      ..dispose();
+    _onTop = null;
   }
 
   // The finger lifted after the hold opened the menu.
@@ -844,17 +895,15 @@ class _ContextMenuState()
     _liftsFrom = null;
     _draggedAway = false;
     MotionDragSource.leaveHold(context, pointer: pointer, at: global);
+    _holding
+      ..removeListener(_lift)
+      ..addListener(_lift);
     _holdGrowth.down(t);
   }
 
   void _move(int pointer, double t, Offset global) {
     if (pointer != _held || _takesHeld(pointer, t, global)) return;
     _finger = global;
-  }
-
-  Matrix4 _growthTransform() {
-    final s = _grown(_holdGrowth.growth);
-    return Matrix4.diagonal3Values(s, s, 1);
   }
 
   Rect _previewNow() {
@@ -1013,10 +1062,9 @@ class _ContextMenuState()
     );
   }
 
-  // A [copy] of the held view on the ground that fills. The hold grew the view
-  // inside of its place, so the ground sets out from the place and not from the
-  // grown view. One that stays in the open menu, drawn [scale] times its size,
-  // casts a shadow.
+  // A [copy] of the held view on the ground that fills, as the hold had lifted
+  // it. One that stays in the open menu, drawn [scale] times its size, keeps
+  // the shadow.
   Widget _grounded(
     MotionSelection<MenuMotion> frames,
     Widget copy, {
@@ -1027,29 +1075,32 @@ class _ContextMenuState()
     return menuDriven(
       frames,
       (_) {
-        final lift = _lift.value;
+        final opened = _opened.value;
         final drawn = scale?.call() ?? 1;
-        final outline = HeldOutline(
-          inset: (1 - 1 / _homeGrowth) / 2 * (1 - lift),
-          corners: BorderRadius.lerp(
-            ground.corners,
-            ground.liftedCorners / (drawn > 0 ? drawn : 1),
-            lift,
-          )!,
-        );
+        final corners = BorderRadius.lerp(
+          ground.corners,
+          ground.liftedCorners / (drawn > 0 ? drawn : 1),
+          opened,
+        )!;
         return CustomPaint(
           painter: scale == null
               ? null
-              : HeldShadow(outline: outline, lift: lift, scale: drawn),
+              : HeldShadow(
+                  corners: corners,
+                  strength: ui.lerpDouble(_homeShadow ?? 0, 1, opened)!,
+                  scale: drawn,
+                ),
           child: ClipRSuperellipse(
-            clipper: outline,
+            borderRadius: corners,
             child: DecoratedBox(
-              decoration: BoxDecoration(color: ground.colorAt(lift)),
+              decoration: BoxDecoration(
+                color: ground.colorAt(opened, hold: _homeShadow),
+              ),
             ),
           ),
         );
       },
-      child: HeldLift(lift: _lift, child: copy),
+      child: HeldLift(lift: _opened, child: copy),
     );
   }
 
@@ -1073,10 +1124,20 @@ class _ContextMenuState()
     );
     return menuDriven(
       frames,
-      (_) => menuPlacement(
-        _previewNow(),
-        ClipRSuperellipse(borderRadius: _previewCorners),
-      ),
+      (_) {
+        final corners = _previewCorners;
+        return menuPlacement(
+          _previewNow(),
+          CustomPaint(
+            painter: HeldShadow(
+              corners: corners,
+              strength: (_homeShadow ?? 0) * (1 - _opened.value),
+              scale: 1,
+            ),
+            child: ClipRSuperellipse(borderRadius: corners),
+          ),
+        );
+      },
       child: Stack(
         fit: StackFit.expand,
         children: [
@@ -1116,9 +1177,10 @@ class _ContextMenuState()
   BorderRadius get _previewCorners {
     final held = _heldSize;
     final own = _ownPreview;
-    if (own == null || own.isEmpty) return BorderRadius.zero;
+    final from = _fillsGround ? _ground?.corners ?? _corners : _corners;
+    if (own == null || own.isEmpty) return from;
     return BorderRadius.lerp(
-      held.isEmpty ? null : _corners * (_home.width / held.width),
+      held.isEmpty ? null : from * (_home.width / held.width),
       GlassContextMenuInternal.previewCorners *
           (_previewRect.width / own.width),
       math.max(0, _motion?.progress ?? 0),
@@ -1155,16 +1217,10 @@ class _ContextMenuState()
           source: _source,
           child: MotionScope(
             motion: _holdGrowth,
-            child: menuDriven(
-              _growth,
-              // In a layer of its own: the page around it stays as it was
-              // painted while the view lifts.
-              (_) => RepaintBoundary(
-                child: Transform(
-                  alignment: Alignment.center,
-                  transform: _growthTransform(),
-                ),
-              ),
+            child: HeldView(
+              key: _heldView,
+              hold: _holdGrowth,
+              ground: _ground,
               child: GlassHighlightPaint(
                 statesListenable: _shownStates,
                 shape: LiquidShape.roundedSuperellipse(

@@ -861,8 +861,8 @@ void main() {
       expect(tester.takeException(), isFlutterError);
     });
 
-    testWidgets('where the window is compact in height presents a sheet when '
-        'told to, and the popover by default', (tester) async {
+    testWidgets('where the window is compact in height presents a sheet by '
+        'default, and the popover when told to', (tester) async {
       // A phone regular across in landscape, as the Pro Max is.
       screenWindow(const Size(956, 440)).apply(tester);
       var adaptation = const GlassPopoverAdaptation();
@@ -881,15 +881,15 @@ void main() {
       );
       await tester.tap(find.byKey(_source));
       await tester.settleMotion();
-      expect(GlassSheet.maybeOf(tester.element(find.text('In'))), isNull);
+      expect(GlassSheet.maybeOf(tester.element(find.text('In'))), isNotNull);
       Navigator.of(tester.element(find.text('In'))).pop();
       await tester.settleMotion();
       adaptation = const GlassPopoverAdaptation(
-        compactHeight: GlassPopoverAdaptsTo.sheet,
+        compactHeight: GlassPopoverAdaptsTo.popover,
       );
       await tester.tap(find.byKey(_source));
       await tester.settleMotion();
-      expect(GlassSheet.maybeOf(tester.element(find.text('In'))), isNotNull);
+      expect(GlassSheet.maybeOf(tester.element(find.text('In'))), isNull);
     });
   });
 
@@ -912,29 +912,39 @@ void main() {
     test('a window regular both ways keeps the popover', () {
       for (final adaptation in const [
         GlassPopoverAdaptation(),
-        GlassPopoverAdaptation(compactHeight: sheet),
+        GlassPopoverAdaptation(compactHeight: popover),
       ]) {
         expect(adapts(adaptation, across: regular, upright: regular), popover);
       }
     });
 
-    test('a compact axis presents what it asks for: by default a sheet '
-        'across and the popover in height', () {
+    test('a compact axis presents what it asks for: by default a '
+        'sheet', () {
       const byDefault = GlassPopoverAdaptation();
       expect(adapts(byDefault, across: compact, upright: regular), sheet);
-      expect(adapts(byDefault, across: regular, upright: compact), popover);
+      expect(adapts(byDefault, across: regular, upright: compact), sheet);
       expect(
         adapts(
-          const GlassPopoverAdaptation(compactHeight: sheet),
+          const GlassPopoverAdaptation(compactHeight: popover),
           across: regular,
           upright: compact,
         ),
-        sheet,
-      );
-      expect(
-        adapts(GlassPopoverAdaptation.none, across: compact, upright: regular),
         popover,
       );
+      for (final (across, upright) in const [
+        (compact, regular),
+        (regular, compact),
+        (compact, compact),
+      ]) {
+        expect(
+          adapts(
+            GlassPopoverAdaptation.none,
+            across: across,
+            upright: upright,
+          ),
+          popover,
+        );
+      }
     });
 
     test(
@@ -966,9 +976,9 @@ void main() {
       GlassPopoverAdaptation adaptation(
         GlassPopoverAdaptsTo height,
       ) => GlassPopoverAdaptation(compactHeight: height);
-      expect(adaptation(sheet), adaptation(sheet));
-      expect(adaptation(sheet).hashCode, adaptation(sheet).hashCode);
-      expect(const GlassPopoverAdaptation(), isNot(adaptation(sheet)));
+      expect(adaptation(popover), adaptation(popover));
+      expect(adaptation(popover).hashCode, adaptation(popover).hashCode);
+      expect(const GlassPopoverAdaptation(), isNot(adaptation(popover)));
     });
   });
 

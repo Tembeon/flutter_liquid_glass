@@ -285,6 +285,9 @@ class _GlassSurfaceState() extends State<GlassSurface> {
     return frame;
   }
 
+  // The glass of the last build, its tint resolved.
+  late Glass _glass;
+
   _OutlineFrame? _outlined;
 
   _OutlineFrame _outlinedAs(ShapeBorder border, TextDirection? direction) {
@@ -343,7 +346,7 @@ class _GlassSurfaceState() extends State<GlassSurface> {
       GlassSurfaceDetails(
         role: widget.role,
         lens: widget.lens,
-        glass: _resolved(context),
+        glass: _glass = _resolved(context),
         frame: frame,
         statesListenable: widget.statesListenable,
         focusColor: GlassDynamicColor.maybeResolve(widget.focusColor, context),
@@ -387,6 +390,12 @@ Rect drawnPartOf(Element element, {double? at}) {
     body.bottom / height,
   );
 }
+
+/// The tint of the glass the [GlassSurface] of [element] draws, as it resolves
+/// there; null for glass with none.
+@internal
+Color? drawnTintOf(Element element) =>
+    ((element as StatefulElement).state as _GlassSurfaceState)._glass.tint;
 
 /// A frame that never changes.
 @internal

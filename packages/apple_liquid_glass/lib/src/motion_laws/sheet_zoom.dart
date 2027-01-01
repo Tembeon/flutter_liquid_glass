@@ -946,6 +946,9 @@ final class _SheetZoom(
   // The look comes back over the sheet's content. A source that nothing shows
   // as the sheet sets off has none: what it was last shown as may be another
   // thing.
+  //
+  // NEAR: a page goes to the middle of the screen then; a sheet, which goes to
+  // where its source last was, is not captured.
   void _lookBack(double t) {
     if (_goesBare) return;
     if (_liquid) {

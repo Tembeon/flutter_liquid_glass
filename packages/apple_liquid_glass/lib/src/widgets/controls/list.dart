@@ -705,6 +705,15 @@ ValueListenable<double>? _cardGlass(BuildContext context, Color fill) =>
   return (ColoredBox(color: plain), false);
 }
 
+// Whether what lies under a row shows through its piece of a card in [look],
+// which may change as a sheet docks, or null where it never does.
+bool Function()? _seeThrough(BuildContext context, GlassListStyle look) {
+  final fill = StateColors(context, const {})(look.backgroundColor);
+  if (fill.a < 1) return () => true;
+  final glass = _cardGlass(context, fill);
+  return glass == null ? null : () => glass.value > 0;
+}
+
 // The card of a section, or a piece of it: its fill where it [fills] its
 // piece, and its corners where the layout rounds them. A section of rows that
 // never come or go fills its card once under all of them ([_SliverCardFill]);
@@ -1140,6 +1149,11 @@ bool _endSeparator(GlassListLayout layout, Widget? footer) =>
 /// section's last row pushes it up, and it fades over its height as it goes.
 /// The edge effect keeps the height until the next header reaches the bar.
 ///
+/// Whole sections that come or go above the view leave what shows where it is,
+/// as `insertSections` and `deleteSections` do: the scroll offset takes the
+/// change. Give each section a [key] for it, or the element of the first one
+/// goes on with the rows of the one that came.
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the lifted row's shadow (list
 /// API passport, "Reorder drag") and the pinned header (lists passport,
 /// "Recheck: grouped and plain tables"). Measured: the lifted row's fill at 0.8
@@ -1390,6 +1404,7 @@ Widget _section(
         planner: ListRowPlanner(
           rowAnimation: rowAnimation.readIn(Directionality.of(context)),
           levelOf: outlineLevelOf,
+          isSeeThrough: _seeThrough(context, look),
         ),
         onReorderItem: onReorderItem,
         drag: drag,

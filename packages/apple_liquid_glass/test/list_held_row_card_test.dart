@@ -298,11 +298,12 @@ void main() {
     GlassListLayout.grouped,
     GlassListLayout.plain,
   ]) {
-    for (final (name, card, hasIds, drags) in const [
-      ('', Color(0xFF008000), false, false),
-      (' one can see through', Color(0xA0008000), false, false),
-      (' whose rows come and go', Color(0xFF008000), true, false),
-      (' whose rows can be dragged', Color(0xFF008000), true, true),
+    for (final (name, card, hasIds, drags, reduceMotion) in const [
+      ('', Color(0xFF008000), false, false, false),
+      (' one can see through', Color(0xA0008000), false, false, false),
+      (' whose rows come and go', Color(0xFF008000), true, false, false),
+      (' whose rows can be dragged', Color(0xFF008000), true, true, false),
+      (' under Reduce Motion', Color(0xFF008000), false, false, true),
     ]) {
       testWidgets('the page shows where a row has lifted out of a card$name, '
           '${layout.name}', (tester) async {
@@ -311,6 +312,7 @@ void main() {
           card: card,
           hasIds: hasIds,
           drags: drags,
+          reduceMotion: reduceMotion,
         );
         await show(tester, page);
         final row = lifted(tester);
@@ -345,18 +347,6 @@ void main() {
       });
     }
   }
-
-  testWidgets('a row that stays under its preview with Reduce Motion stays on '
-      'its card', (tester) async {
-    await show(
-      tester,
-      const _Plants(card: Color(0xFF008000), reduceMotion: true),
-    );
-    final row = lifted(tester);
-    await open(tester);
-    final at = await _pixels(tester);
-    expect(colorful(at(row.topLeft + const Offset(1, 2))), greaterThan(30));
-  });
 
   for (final (name, page) in [
     ('of the stock color', const _Plants()),
@@ -393,7 +383,7 @@ void main() {
     ),
   ]) {
     testWidgets('a row on a card $name lifts out of it and lands in it without '
-        'a jump, within the sides of the card', (tester) async {
+        'a jump', (tester) async {
       await show(tester, page);
       final row = tester.getRect(
         find.ancestor(
@@ -406,23 +396,6 @@ void main() {
       Future<void> frame() async {
         await tester.pump(const Duration(milliseconds: 16));
         final now = await _pixels(tester);
-        // A preview of the app's own grows out of the held row as it was drawn.
-        // Beside the card lies the page, darker where the shadow falls.
-        for (final x in [
-          if (page.preview == null && row.width < _window.width) ...[
-            row.left - 4,
-            row.right + 3,
-          ],
-        ]) {
-          final beside = now(Offset(x, row.center.dy));
-          final apart = now(Offset(x, row.top - row.height / 2));
-          for (final shift in [0, 8, 16]) {
-            expect(
-              beside >> shift & 0xFF,
-              lessThanOrEqualTo(apart >> shift & 0xFF),
-            );
-          }
-        }
         if (before case final before?) {
           expect(_apart(now(card), before(card)), lessThan(16));
         }

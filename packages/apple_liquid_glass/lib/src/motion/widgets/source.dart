@@ -452,9 +452,21 @@ SourceGeometry sourceGeometryOf(
   BorderRadius borderRadius,
 ) => SourceGeometry(
   rect: rect,
-  borderRadius: borderRadius,
+  borderRadius: _drawnIn(rect, borderRadius),
   opacity: _shownIn(box),
 ).transformed(box.getTransformTo(null));
+
+// [corners] as a box of [rect] draws them: two that share a side have no more
+// than all of it, so a radius past any size is a capsule's.
+BorderRadius _drawnIn(Rect rect, BorderRadius corners) {
+  final drawn = corners.toRRect(rect).scaleRadii();
+  return BorderRadius.only(
+    topLeft: drawn.tlRadius,
+    topRight: drawn.trRadius,
+    bottomLeft: drawn.blRadius,
+    bottomRight: drawn.brRadius,
+  );
+}
 
 double _shownIn(RenderObject box) {
   var shown = 1.0;

@@ -478,11 +478,15 @@ The whole demo: [`list/animate.dart`](https://github.com/Tembeon/flutter_liquid_
 An id is any object that stays equal for the same row and that no other row has: a database key, or
 the string itself. A change outside `withSpring` jumps to the new rows.
 
+What comes or goes above the view leaves the rows you see where they are, under a finger and in a fling
+too: the scroll offset takes the change. That holds for whole sections as well, where each has a `key` of
+its own. At the top of the page the new rows show.
+
 `rowAnimation` picks how a row comes and goes:
 
 Values of `GlassListRowAnimation`:
 
-- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`.
+- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`; `fade` for both where a row would show through the one it goes under, on the glass of a sheet.
 - `fade`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.fade)`. The row fades out, or in, where it stands.
 - `right`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.right)`. The row slides off to the right edge, or in from it, and fades.
 - `left`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.left)`. The row slides off to the left edge, or in from it, and fades.
