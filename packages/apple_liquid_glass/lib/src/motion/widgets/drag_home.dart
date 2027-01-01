@@ -255,8 +255,11 @@ class DragHomeState()
   /// [carried] fades in here, while it fades out where the hand left it.
   void appear(CarriedItem carried) {
     if (!identical(_lifted, carried)) return;
-    if (identical(carried.home, this)) {
-      carried.remains.layer = box?.pictureOf(carried)?.carriedLayer;
+    // A row the app took out of its list in this frame has moved in the tree
+    // and is not drawn there yet: what it left as it went is the last of it.
+    if (box?.pictureOf(carried)?.carriedLayer case final last?
+        when identical(carried.home, this)) {
+      carried.remains.layer = last;
     }
     carried.isBack = true;
     lifted = null;
