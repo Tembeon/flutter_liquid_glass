@@ -2290,7 +2290,7 @@ class _GlassContainerState()
       ..places = _Ledger.movedPlaces(_frame.places, islands)
       ..unions = _Ledger.movedUnions(_frame.unions, unions);
     for (final slot in _letGoUnions.followedBy(_unions.values)) {
-      slot.motion.carry((bounds) => unions(slot, bounds));
+      slot.motion.carry(_clock.now, (bounds) => unions(slot, bounds));
     }
   }
 
@@ -3127,6 +3127,7 @@ class _GlassContainerState()
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
       if (!reshaped) {
         slot.motion.resized(
+          now,
           from: _boundsOf(previous.values)!,
           to: _boundsOf([
             for (final MapEntry(key: member, value: rect) in previous.entries)

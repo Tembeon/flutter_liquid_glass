@@ -9668,6 +9668,7 @@ final class MotionRect extends MotionPart
   })
   final RectAnimation? animation
   double reach(double t)
+  void refit(double t, Rect from, Rect to)
   void retarget(
     double t,
     Rect to, {
