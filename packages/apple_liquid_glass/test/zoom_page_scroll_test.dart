@@ -274,27 +274,6 @@ void main() {
     }
   });
 
-  testWidgets('a list that pulls the card around it keeps a swipe down from '
-      'its top', (tester) async {
-    var pulled = 0.0;
-    final scroll = ScrollHandoffController.drag(
-      DragInteraction(
-        axis: Axis.vertical,
-        onUpdate: (drag) => pulled = drag.translation.dy,
-      ),
-    );
-    addTearDown(scroll.dispose);
-    await open(tester, ListView(controller: scroll, children: rows));
-    for (final step in [3.0, 24.0]) {
-      pulled = 0;
-      final finger = await drag(tester, Offset(0, step));
-      expect(tester.getRect(find.byKey(_page)), _window);
-      expect(pulled, greaterThan(80));
-      await finger.up();
-      await tester.settleMotion();
-    }
-  });
-
   testWidgets('a card that takes the drags of the list in it keeps a swipe '
       'down from its top', (tester) async {
     var pulled = 0.0;

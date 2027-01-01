@@ -179,16 +179,10 @@ class _PouredPageState() extends State<PouredPage> {
     _handle.endInteraction();
   }
 
-  late final _scroll = ScrollHandoffController.drag(
+  late final _handoff = ScrollHandoff.drag(
     _pull,
     isAway: () => _motion.progress < 0.99,
   );
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -210,9 +204,12 @@ class _PouredPageState() extends State<PouredPage> {
               _motion.corner / _motion.pose.scale,
             ),
           ),
-          child: InputRegion(
-            interactions: [_pull],
-            child: HabitDays(habit: widget.habit, scroll: _scroll),
+          child: ScrollHandoffRegion(
+            handoff: _handoff,
+            child: InputRegion(
+              interactions: [_pull],
+              child: HabitDays(widget.habit),
+            ),
           ),
         ),
       ),
@@ -289,18 +286,13 @@ class const PlateLabel(final Habit habit, {super.key}) extends StatelessWidget {
 }
 
 /// The days of a habit, under a head that gives way to them.
-class const HabitDays({
-  required final Habit habit,
-  required final ScrollController scroll,
-  super.key,
-}) extends StatelessWidget {
+class const HabitDays(final Habit habit, {super.key}) extends StatelessWidget {
   static const paper = Color(0xFFF3E7D3);
 
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: paper,
     child: ListView(
-      controller: scroll,
       padding: EdgeInsets.zero,
       children: [
         ColoredBox(

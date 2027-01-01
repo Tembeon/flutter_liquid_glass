@@ -45,18 +45,21 @@ void main() {
     return scroll;
   }
 
-  ScrollPosition scrolled(WidgetTester tester) => tester
+  ScrollPosition? found(WidgetTester tester) => tester
       .stateList<ScrollableState>(
         find.descendant(
           of: find.byKey(sheetContentKey),
           matching: find.bySubtype<Scrollable>(),
         ),
       )
-      .firstWhere((scroll) => scroll.position.axis == Axis.vertical)
-      .position;
+      .where((scroll) => scroll.position.axis == Axis.vertical)
+      .firstOrNull
+      ?.position;
+
+  ScrollPosition scrolled(WidgetTester tester) => found(tester)!;
 
   /// Moves a finger by [steps], a frame each, and says at each where the sheet
-  /// and its content are.
+  /// and its content are, at 0 where nothing scrolls.
   Future<List<(double, double)>> drag(
     WidgetTester tester,
     List<double> steps, {
@@ -65,7 +68,7 @@ void main() {
     final path = <(double, double)>[];
     final finger = await tester.startGesture(const Offset(200, 700));
     var at = Duration.zero;
-    void see() => path.add((sheetRect(tester).top, scrolled(tester).pixels));
+    void see() => path.add((sheetRect(tester).top, found(tester)?.pixels ?? 0));
     for (final step in steps) {
       await finger.moveBy(Offset(0, step), timeStamp: at += glassPumpStep);
       await tester.pump(glassPumpStep);
@@ -85,12 +88,6 @@ void main() {
   final rows = [
     for (var i = 0; i < 60; i++) SizedBox(height: 44, child: Text('Row $i')),
   ];
-
-  Widget handing(BuildContext context, ScrollController _) => ListView(
-    controller: GlassSheet.scrollControllerOf(context),
-    physics: const ClampingScrollPhysics(),
-    children: rows,
-  );
 
   Widget own(BuildContext context, ScrollController scroll) => ListView(
     controller: scroll,
@@ -197,15 +194,16 @@ void main() {
     });
   }
 
-  for (final (name, slop, steps, from) in const [
-    ('up past the largest detent', null, -20.0, 0.0),
-    ('up past the largest detent, on Android', 8.0, -20.0, 0.0),
-    ('down', null, 12.0, 0.0),
-    ('down, on Android', 8.0, 12.0, 0.0),
-    ('down from further along', null, 20.0, 150.0),
+  for (final (name, slop, steps) in const [
+    ('up past the largest detent', null, -20.0),
+    ('up past the largest detent, on Android', 8.0, -20.0),
+    ('down', null, 12.0),
+    ('down, on Android', 8.0, 12.0),
   ]) {
-    testWidgets('a finger $name moves a sheet and a list with a controller of '
-        "its own frame by frame as with the sheet's", (tester) async {
+    testWidgets('a finger $name moves a sheet by its list frame by frame as it '
+        'moves one with nothing to scroll, until the list scrolls', (
+      tester,
+    ) async {
       if (slop != null) {
         tester.view.gestureSettings = GestureSettings(
           physicalTouchSlop: slop * 3,
@@ -223,39 +221,53 @@ void main() {
             DeviceGestureSettings(touchSlop: slop),
           );
         }
-        if (from > 0) {
-          sheetOf(tester).animateTo(GlassSheetDetent.large);
-          await tester.settleMotion();
-          scrolled(tester).jumpTo(from);
-          await tester.pump();
-        }
         return drag(tester, List.filled(30, steps));
       }
 
+      final alone = await path((_, _) => const SizedBox.expand());
       final its = await path(own);
-      final sheets = await path(handing);
-      expect(its, hasLength(sheets.length));
-      for (final (i, (top, offset)) in its.indexed) {
-        // The list measures a finger by the scale the sheet had as it touched
-        // it, and its region by the one it has as the drag begins, swollen
-        // under the finger.
+      // The list takes the finger past its own slop, a move after the sheet.
+      for (var i = 1; i < 30 && its[i].$2 == 0; i++) {
         expect(
-          top,
-          moreOrLessEquals(sheets[i].$1, epsilon: 1),
+          its[i].$1,
+          moreOrLessEquals(alone[i].$1, epsilon: 1.5),
           reason: 'the sheet in frame $i',
         );
-        if (i < 30) {
+      }
+      if (steps < 0) {
+        final scrolls = its.indexWhere((frame) => frame.$2 > 0);
+        expect(alone[scrolls].$1, lessThan(60), reason: 'the largest detent');
+        final step = its[29].$2 - its[28].$2;
+        expect(step, moreOrLessEquals(-steps, epsilon: 1));
+        for (var i = scrolls + 1; i < 30; i++) {
           expect(
-            offset,
-            moreOrLessEquals(sheets[i].$2, epsilon: 0.5),
+            its[i].$2 - its[i - 1].$2,
+            moreOrLessEquals(step, epsilon: 0.01),
             reason: 'the content in frame $i',
           );
         }
+      } else {
+        expect(its[29].$1, greaterThan(its[0].$1 + 100));
       }
-      if (steps < 0) expect(its[29].$2, greaterThan(100));
-      if (steps > 0) expect(its[29].$1, greaterThan(its[0].$1 + 100));
     });
   }
+
+  testWidgets('a finger down on a list further along scrolls it to its top, '
+      'and then takes the sheet', (tester) async {
+    final scroll = await present(tester, own);
+    sheetOf(tester).animateTo(GlassSheetDetent.large);
+    await tester.settleMotion();
+    final large = sheetRect(tester).top;
+    scroll.jumpTo(150);
+    await tester.pump();
+    final path = await drag(tester, List.filled(20, 20));
+    final pulls = path.indexWhere((frame) => frame.$2 == 0);
+    expect(pulls, inInclusiveRange(6, 9));
+    for (var i = 0; i < pulls; i++) {
+      expect(path[i].$1, moreOrLessEquals(large, epsilon: 20));
+    }
+    expect(path[19].$1, greaterThan(large + 150));
+  });
 
   for (final sheets in [true, false]) {
     testWidgets('a list with ${sheets ? "the sheet's controller" : 'one of its '
