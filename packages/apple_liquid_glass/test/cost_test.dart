@@ -670,6 +670,7 @@ void main() {
       _table['scene.sheet list pressed'] = worst.take();
       await press.up();
       await tester.pumpMotionFrames(entryFrames);
+      _table['scene.sheet list released'] = worst.take();
       GlassSheet.of(
         tester.element(find.text('Row 1.1')),
       ).animateTo(GlassSheetDetent.large);

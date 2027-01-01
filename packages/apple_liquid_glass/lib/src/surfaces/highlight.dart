@@ -802,8 +802,23 @@ class RenderGlassHighlightPaint({
 
   void _hear() => motionFollow.hear([
     (highlight, _highlighted),
-    if (_pressed case final pressed?) (pressed, markNeedsPaint),
+    if (_pressed case final pressed?) (pressed, _faded),
   ]);
+
+  bool _fading = false;
+
+  // A press that fades takes a layer of its own, as a hover does.
+  void _faded() {
+    final fading = _press > 0 && _press < 1;
+    if (fading != _fading) {
+      _fading = fading;
+      markNeedsCompositingBitsUpdate();
+    }
+    markNeedsPaint();
+  }
+
+  @override
+  bool get isRepaintBoundary => _fading || super.isRepaintBoundary;
 
   @override
   bool get _shows => highlight.focused || highlight.hovered > 0 || _press > 0;

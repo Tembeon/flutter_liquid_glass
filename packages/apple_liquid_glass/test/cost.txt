@@ -192,6 +192,7 @@ scene.refresh spin 3 1 0 0 4
 scene.sheet list docked pressed 0 0 0 0 0
 scene.sheet list docking 3 4 2 3 25
 scene.sheet list pressed 3 5 2 3 42
+scene.sheet list released 3 5 0 3 40
 scene.sheet list rest 3 3 2 2 38
 scene.sheet list scrolled 3 4 0 0 21
 scene.sheet medium 7 3 4 4 70

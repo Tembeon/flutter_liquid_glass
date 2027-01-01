@@ -86,6 +86,11 @@ Windows and Linux, and in flat glass on the web.
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
   allows: give it a `SizedBox` of the size it had.
+- `PresentationOutline` is gone. What a menu or a portal of yours shows is no
+  longer cut along a page that is pushed in a tab: it fades out above the page,
+  as on iOS. Delete the class from the render object that draws your page.
+  `motion/presentation.dart` no longer exports `SourceGeometry`, which
+  `motion/animation.dart` has.
 - Classes say what an app can do with them: values and styles are `final`,
   controllers, renderers, transitions and interactions are `base`. A class of
   yours that extends one is `final` or `base` too, and a motion takes a finger

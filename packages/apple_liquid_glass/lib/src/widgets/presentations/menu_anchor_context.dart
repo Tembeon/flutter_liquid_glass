@@ -30,9 +30,17 @@ part of 'menu_anchor.dart';
 ///
 /// A page that an item opens from a [GlassZoomSource] in [child] grows out of
 /// [child] in its place, while the lifted copy or the preview of a
-/// [previewBuilder] goes back there under it (measured on the iOS 27.3
-/// simulator, a page and a sheet). Out of a preview that holds a
-/// [GlassZoomSource] of the same source it grows from there.
+/// [previewBuilder] goes back there (measured on the iOS 27.3 simulator, a page
+/// and a sheet). Out of a preview that holds a [GlassZoomSource] of the same
+/// source it grows from there.
+///
+/// What an item opens in a navigator below the overlay of the menu, as in a
+/// tab, meets the menu as it does on iOS 27.3 (measured on the simulator): a
+/// page that is pushed comes under the lifted copy and the menu, which fade out
+/// above it in about 0.13 s, and the dim goes evenly over the page and the
+/// bars. A sheet or an alert comes over all of it. NEAR: on the navigator of
+/// that overlay itself, as in an app with no other, a page comes over the menu
+/// too.
 ///
 /// Around or inside a thing that can be picked up (`MotionDragSource`, an item
 /// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
@@ -539,7 +547,8 @@ class _ContextMenuState()
   // meanwhile. It goes back into its place, which is empty by then: whole as
   // long as one sees it beside the page, and gone as the menu ends.
   //
-  // NEAR: iOS keeps it whole, and the page covers it by then.
+  // NEAR: iOS keeps it whole, and by then a sheet covers it, or it has faded
+  // out above a page.
   late final _copyShown = MotionSelection<double>(
     () => ((_motion?.progress ?? 0) * 2).clamp(0.0, 1.0),
     clock: MotionClockScope.of(context),

@@ -1,3 +1,5 @@
+import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart'
+    show isPushed;
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart'
     show topRouteOf;
 import 'package:flutter/foundation.dart';
@@ -5,8 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Shows [child], all that a portal shows, and takes it under a sheet, an alert
-/// or another route that comes over its page and leaves the page to be seen,
-/// once it leaves.
+/// or another route that is presented over its page, once it leaves.
 ///
 /// The portal shows over all pages of a navigator inside the one of its
 /// overlay, as each tab has one. What comes over the page there would play
@@ -14,8 +15,8 @@ import 'package:flutter/widgets.dart';
 /// portal shown on the overlay of that navigator, and the route lies over it
 /// with its dim and its glass.
 ///
-/// An opaque page needs none of this: it hides what it covers by its outline,
-/// as `UnderPages` tells.
+/// Not under a page that is pushed: what shows stays above that one, as on iOS,
+/// and fades out there.
 ///
 /// NEAR: from then on the bars around the navigator are over the child, and its
 /// edges cut it, as they do the route; such a bar loses the dim at once. iOS
@@ -49,8 +50,8 @@ class _UnderRoutesState() extends State<UnderRoutes> {
   // before the content is gone, and leaves over it.
   bool _isUnder = false;
 
-  // Whether a route leaves the page of the portal to be seen under it, in a
-  // navigator below the portal's overlay.
+  // Whether a route is presented over the page of the portal, in a navigator
+  // below the portal's overlay.
   bool _comesOver(BuildContext context) {
     final page = ModalRoute.of(context);
     final navigator = page?.navigator;
@@ -60,7 +61,7 @@ class _UnderRoutesState() extends State<UnderRoutes> {
     if (identical(overlay, widget.overlay())) return false;
     if (!identical(overlay, Overlay.maybeOf(context))) return false;
     final top = topRouteOf(navigator);
-    return !(top is PageRoute<Object?> && top.opaque);
+    return top != null && !isPushed(top);
   }
 
   @override
