@@ -546,14 +546,22 @@ final class GlassBarClient(
   }
 
   /// Takes the declaration back once the host has laid out what is on screen.
-  ///
-  /// A bar that leaves the tree calls it as it deactivates, while the frame
-  /// still builds: once it is disposed of, the frame has laid out, and
-  /// nothing would ask for the next one.
   void withdraw({GlassBarAside? aside}) {
     if (_link case final link?) {
       link.host.withdraw(link, declarer, aside: aside);
     }
+  }
+
+  /// Takes the declaration back ([withdraw]) as the bar leaves the tree, while
+  /// the frame still builds: once it is disposed of, the frame has laid out,
+  /// and nothing would ask for the next one.
+  ///
+  /// The own host leaves with the bar and lays out no more, so its search lets
+  /// the page down here. One that only moves in the tree declares again, and
+  /// its field has the page up as it was ([_SearchSlotState._attach]).
+  void deactivate({GlassBarAside? aside}) {
+    withdraw(aside: aside);
+    if (_standalone != null) _letDown();
   }
 
   /// Releases the own host.
@@ -561,6 +569,11 @@ final class GlassBarClient(
   /// A toolbar's search lets its page's navigation bar back down at once,
   /// while the page that lifts it still lives: the field leaves later.
   void dispose() {
+    _letDown();
+    if (_standalone case final host?) host.detach(host.standaloneLink);
+  }
+
+  void _letDown() {
     if (target
         case GlassPageBarLink(
           _search: final search?,
@@ -571,7 +584,6 @@ final class GlassBarClient(
         ..lift = 0
         ..searching = null;
     }
-    if (_standalone case final host?) host.detach(host.standaloneLink);
   }
 }
 
