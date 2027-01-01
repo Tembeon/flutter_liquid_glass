@@ -73,6 +73,7 @@ void main() {
   const gone = [0, 1, 2];
   const between = [0, 1, 2, 4, 5, 6, 7];
   const came = [0, 1, 20, 2, 3, 4, 5, 6, 7];
+  const cameLast = [0, 1, 2, 3, 4, 5, 6, 7, 20, 21];
 
   for (final (what, page) in <(String, _Page Function(Key))>[
     (
@@ -122,21 +123,42 @@ void main() {
       });
     }
 
-    testWidgets('$what a row comes by a fade in its place', (tester) async {
-      final state = await open(tester, page);
-      final two = drawn(tester)[2]!.top;
-      state.change(came);
-      var there = 0.0;
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-        final row = drawn(tester)[20]!;
-        expect(row.top, moreOrLessEquals(two));
-        expect(row.there, i == 0 ? 0 : greaterThan(there));
-        there = row.there;
-      }
-      await tester.settleMotion();
-      expect(drawn(tester)[20]!.there, 1);
-    });
+    for (final (how, next) in [
+      ('rows at the end', cameLast),
+      ('a row in the middle', came),
+    ]) {
+      testWidgets('$what $how come by a fade in their places, and the rows '
+          'below go along', (tester) async {
+        final state = await open(tester, page);
+        final before = drawn(tester);
+        state.change(next);
+        final frames = <Map<int, _Row>>[];
+        for (var i = 0; i < 12; i++) {
+          await tester.pump(glassPumpStep);
+          frames.add(drawn(tester));
+        }
+        await tester.settleMotion();
+        final after = drawn(tester);
+        var last = -1.0;
+        for (final (i, now) in frames.indexed) {
+          final there = now[next.firstWhere((id) => id >= 20)]!.there;
+          expect(there, i == 0 ? 0 : greaterThan(last), reason: 'frame $i');
+          last = there;
+          for (final id in next) {
+            final to = after[id]!.top;
+            final from = before[id]?.top ?? to;
+            final reason = 'row $id, frame $i';
+            expect(now[id]!.there, id < 20 ? 1 : there, reason: reason);
+            expect(
+              now[id]!.top,
+              moreOrLessEquals(from + (to - from) * there, epsilon: 0.2),
+              reason: reason,
+            );
+          }
+        }
+        expect(after.values.map((row) => row.there), everyElement(1));
+      });
+    }
   }
 
   for (final (what, page) in <(String, _Page Function(Key))>[

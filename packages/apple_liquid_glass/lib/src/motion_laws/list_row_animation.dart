@@ -27,10 +27,10 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 ///
 /// Where rows show what lies under them ([isSeeThrough]), as cards on the glass
 /// of a sheet do, no row goes under another by itself: one that leaves fades
-/// out in its place, its card with it, on the same spring, and one that arrives
-/// fades in, as SwiftUI's `List` has them. UIKit's table slides its rows there
-/// too, text over text and the card twice as dark. NEAR: how a row arrives
-/// there was not measured.
+/// out in its place, its card with it, and one that arrives fades in where it
+/// will stand, on the spring the rows below slide on, as SwiftUI's `List` has
+/// them. UIKit's table slides its rows there too, text over text and the card
+/// twice as dark.
 ///
 /// A change outside a transaction jumps, as a `reloadData` does.
 ///
@@ -48,8 +48,9 @@ export 'package:apple_liquid_glass/motion/animation.dart'
 /// Measured on the iOS 27.2 simulator: the table spring and poses (list-api
 /// passport, "Table animations") and the outline's expansion (lists passport,
 /// "Accessory glyphs, outline rows and expand animation"). Measured on the iOS
-/// 27.3 simulator: rows that leave on see-through cards (lists passport,
-/// "Sections and rows that come or go out of view, and last rows that go").
+/// 27.3 simulator: rows that come and go on see-through cards, at the end and
+/// in the middle (lists passport, "Sections and rows that come or go out of
+/// view, and last rows that go").
 ///
 /// See also:
 ///
