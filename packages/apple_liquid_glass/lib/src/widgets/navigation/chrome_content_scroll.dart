@@ -10,11 +10,11 @@ import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
 import 'package:apple_liquid_glass/src/motion_laws/row_scroll_motion.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
+import 'package:apple_liquid_glass/src/raw/window_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_misuse.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/scroll_to_top.dart';

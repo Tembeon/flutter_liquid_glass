@@ -33,7 +33,8 @@ final class const GlassPageStyle({
   /// of incoming content and the page below, at the same progress, the pose of
   /// outgoing content, as two contents change places: a slide moves both, a
   /// fade fades one into the other. The page below is not dimmed, and both are
-  /// cut to the display's corners while they move.
+  /// cut to the corners of a card while they move, as `GlassPageRoute` says of
+  /// its own.
   ///
   /// A finger still takes the page back from the edge or anywhere on it, and
   /// Android's back gesture too: the page goes back along the transition as far

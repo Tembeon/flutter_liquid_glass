@@ -74,72 +74,78 @@ _Clip? _container(WidgetTester tester) {
 void main() {
   for (final (what, rest, open) in _presentations) {
     for (final direction in TextDirection.values) {
-      testWidgets('$what goes back into a round picture with corners that turn '
-          'as its width does, ${direction.name}', (tester) async {
-        GlassTestWindows.iPhone.apply(tester);
-        final navigator = GlobalKey<NavigatorState>();
-        final source = MotionSource();
-        await tester.pumpWidget(
-          GlassTestApp(
-            navigatorKey: navigator,
-            textDirection: direction,
-            home: Align(
-              alignment: const AlignmentDirectional(-0.8, -0.3),
-              child: GlassZoomSource(
-                source: source,
-                borderRadius: BorderRadius.circular(_picture / 2),
-                child: const SizedBox.square(
-                  dimension: _picture,
-                  child: ColoredBox(color: Color(0xFF204060)),
+      testWidgets(
+        '$what goes back into a round picture with corners that turn '
+        'as its width does, ${direction.name}',
+        variant: const TargetPlatformVariant(
+          {TargetPlatform.iOS},
+        ),
+        (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          final navigator = GlobalKey<NavigatorState>();
+          final source = MotionSource();
+          await tester.pumpWidget(
+            GlassTestApp(
+              navigatorKey: navigator,
+              textDirection: direction,
+              home: Align(
+                alignment: const AlignmentDirectional(-0.8, -0.3),
+                child: GlassZoomSource(
+                  source: source,
+                  borderRadius: BorderRadius.circular(_picture / 2),
+                  child: const SizedBox.square(
+                    dimension: _picture,
+                    child: ColoredBox(color: Color(0xFF204060)),
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-        final state = navigator.currentState!;
-        final context = tester.element(find.byType(GlassZoomSource));
-        unawaited(
-          state.push(
-            open(
-              context,
-              source,
-              (_) => const ColoredBox(
-                color: Color(0xFFFFFFFF),
-                child: SizedBox.expand(),
+          );
+          final state = navigator.currentState!;
+          final context = tester.element(find.byType(GlassZoomSource));
+          unawaited(
+            state.push(
+              open(
+                context,
+                source,
+                (_) => const ColoredBox(
+                  color: Color(0xFFFFFFFF),
+                  child: SizedBox.expand(),
+                ),
               ),
             ),
-          ),
-        );
-        await tester.settleMotion();
+          );
+          await tester.settleMotion();
 
-        state.pop();
-        final frames = <_Clip>[];
-        while (source.isHidden) {
-          await tester.pump(glassPumpStep);
-          if (_container(tester) case final clip?) frames.add(clip);
-        }
-        const radius = 22;
-        for (final frame in frames.where((frame) => frame.width > 50)) {
-          final share = (frame.width - _picture) / (_width - _picture);
-          final reason = '$frame';
+          state.pop();
+          final frames = <_Clip>[];
+          while (source.isHidden) {
+            await tester.pump(glassPumpStep);
+            if (_container(tester) case final clip?) frames.add(clip);
+          }
+          const radius = 22;
+          for (final frame in frames.where((frame) => frame.width > 50)) {
+            final share = (frame.width - _picture) / (_width - _picture);
+            final reason = '$frame';
+            expect(
+              frame.top,
+              closeTo(radius + (rest.top - radius) * share, 1),
+              reason: reason,
+            );
+            expect(
+              frame.bottom,
+              closeTo(radius + (rest.bottom - radius) * share, 1),
+              reason: reason,
+            );
+          }
+          expect(frames.length, greaterThan(10));
           expect(
-            frame.top,
-            closeTo(radius + (rest.top - radius) * share, 1),
-            reason: reason,
+            frames.map((f) => math.max(f.top, f.bottom)).reduce(math.max),
+            lessThan(63),
           );
-          expect(
-            frame.bottom,
-            closeTo(radius + (rest.bottom - radius) * share, 1),
-            reason: reason,
-          );
-        }
-        expect(frames.length, greaterThan(10));
-        expect(
-          frames.map((f) => math.max(f.top, f.bottom)).reduce(math.max),
-          lessThan(63),
-        );
-        await tester.settleMotion();
-      });
+          await tester.settleMotion();
+        },
+      );
     }
   }
 }

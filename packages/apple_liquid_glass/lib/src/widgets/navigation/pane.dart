@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/raw/window_corners.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
@@ -442,6 +443,6 @@ Widget _writePane(
     data: data,
     height: data.viewInsets.bottom,
     restHeight: bottom ? GlassKeyboard.of(context).restHeight : 0,
-    child: carriers,
+    child: WindowExtent(size: WindowExtent.of(context), child: carriers),
   );
 }

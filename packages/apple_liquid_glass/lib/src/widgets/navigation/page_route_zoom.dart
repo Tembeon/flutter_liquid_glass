@@ -72,8 +72,11 @@ class _ZoomState() extends State<_Zoom> {
   }
 
   void _resize() {
-    motion.displayRadius = displayCornersOf(context).topLeft.x;
-    motion.resize(motion.clock.now, MediaQuery.sizeOf(context));
+    final size = MediaQuery.sizeOf(context);
+    final corners = WindowCorners.of(context);
+    motion.displayRadius = corners.card.topLeft.x;
+    motion.windowRadius = corners.restOf(size).topLeft.x;
+    motion.resize(motion.clock.now, size);
   }
 
   bool get _canPop =>
