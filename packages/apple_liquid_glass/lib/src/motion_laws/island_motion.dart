@@ -281,8 +281,9 @@ final class const GlassContainerVariant({
   /// it is, as UIKit's do.
   required final Spring spring,
 
-  /// The spring an island that only moves or takes another size slides on, and
-  /// what `withGlassContainerAnimation` takes along; [spring] where null.
+  /// The spring an island that only moves or takes another size slides on,
+  /// glass that goes on as an island of another container of its slot, and what
+  /// `withGlassContainerAnimation` takes along; [spring] where null.
   ///
   /// [standard]'s does not overshoot. [toolbar] has none, as UIKit's bars move
   /// their capsules on the one spring (measured on the iOS 27.3 simulator).
