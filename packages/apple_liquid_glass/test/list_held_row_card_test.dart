@@ -298,11 +298,12 @@ void main() {
     GlassListLayout.grouped,
     GlassListLayout.plain,
   ]) {
-    for (final (name, card, hasIds, drags) in const [
-      ('', Color(0xFF008000), false, false),
-      (' one can see through', Color(0xA0008000), false, false),
-      (' whose rows come and go', Color(0xFF008000), true, false),
-      (' whose rows can be dragged', Color(0xFF008000), true, true),
+    for (final (name, card, hasIds, drags, reduceMotion) in const [
+      ('', Color(0xFF008000), false, false, false),
+      (' one can see through', Color(0xA0008000), false, false, false),
+      (' whose rows come and go', Color(0xFF008000), true, false, false),
+      (' whose rows can be dragged', Color(0xFF008000), true, true, false),
+      (' under Reduce Motion', Color(0xFF008000), false, false, true),
     ]) {
       testWidgets('the page shows where a row has lifted out of a card$name, '
           '${layout.name}', (tester) async {
@@ -311,6 +312,7 @@ void main() {
           card: card,
           hasIds: hasIds,
           drags: drags,
+          reduceMotion: reduceMotion,
         );
         await show(tester, page);
         final row = lifted(tester);
@@ -345,18 +347,6 @@ void main() {
       });
     }
   }
-
-  testWidgets('a row that stays under its preview with Reduce Motion stays on '
-      'its card', (tester) async {
-    await show(
-      tester,
-      const _Plants(card: Color(0xFF008000), reduceMotion: true),
-    );
-    final row = lifted(tester);
-    await open(tester);
-    final at = await _pixels(tester);
-    expect(colorful(at(row.topLeft + const Offset(1, 2))), greaterThan(30));
-  });
 
   for (final (name, page) in [
     ('of the stock color', const _Plants()),

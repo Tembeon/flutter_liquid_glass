@@ -46,10 +46,10 @@ part of 'menu_anchor.dart';
 /// width; a keyboard rising or falling leaves it open. Its dim follows a switch
 /// between light and dark while it shows.
 ///
-/// Under Reduce Motion the held view keeps its size and stays in place under
-/// the preview, which still lifts, the menu still grows out of it, and the menu
-/// closes at its size, fading and sliding over the 16 points to the preview on
-/// a critically damped spring of response 0.4 s.
+/// Under Reduce Motion the held view keeps its size under the finger. The
+/// preview still lifts, the menu still grows out of it, and the menu closes at
+/// its size, fading and sliding over the 16 points to the preview on a
+/// critically damped spring of response 0.4 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
@@ -84,11 +84,12 @@ part of 'menu_anchor.dart';
 /// the finger (context menu passport, "The morph under the finger"); the
 /// close under Reduce Motion (context menu passport, "Reduce Motion and large
 /// Dynamic Type, button menu"). Measured on the iOS 27.3 simulator: the ground
-/// and the shadow of a held row. NEAR: under Reduce Motion the dim keeps its
-/// overshoot, where iOS's rises without it on a spring not measured, and the
-/// preview follows the finger as without it, not measured; the preview's way
-/// back is not measured and rides the menu's close; where the accessory stands
-/// and how it comes and goes are not measured.
+/// and the shadow of a held row, and that [child] does not show while its
+/// preview is lifted, under Reduce Motion too. NEAR: under Reduce Motion the
+/// dim and the preview keep their overshoot, where iOS's go without it on
+/// springs not measured, and the preview follows the finger as without it, not
+/// measured; the preview's way back is not measured and rides the menu's close;
+/// where the accessory stands and how it comes and goes are not measured.
 ///
 /// See also:
 ///
