@@ -44,7 +44,8 @@ class const PressDim({
       ..dims = dims
       ..statesListenable = statesListenable
       ..pressed = pressed
-      ..following = followsMotion(context);
+      ..following = followsMotion(context)
+      ..lookAgain();
   }
 }
 
@@ -52,7 +53,8 @@ class const PressDim({
 /// while it is pressed; see [PressDim].
 @internal
 class RenderPressDim({
-  required var bool _dims,
+  /// Whether a press dims the child.
+  required var bool dims,
   required var ValueListenable<Set<WidgetState>> _statesListenable,
   var ValueListenable<double>? _pressed,
 }) extends RenderProxyBox with RenderMotionFollowMixin implements MotionVeil {
@@ -63,21 +65,12 @@ class RenderPressDim({
 
   double _opacity = 1;
 
-  /// Whether a press dims the child.
-  bool get dims => _dims;
-  set dims(bool value) {
-    if (value == _dims) return;
-    _dims = value;
-    _changed();
-  }
-
   /// The row's states as they change.
   ValueListenable<Set<WidgetState>> get statesListenable => _statesListenable;
   set statesListenable(ValueListenable<Set<WidgetState>> value) {
     if (identical(value, _statesListenable)) return;
     _statesListenable = value;
     _hear();
-    _changed();
   }
 
   /// How strongly the row shows its press, or null for its pressed state.
@@ -86,19 +79,22 @@ class RenderPressDim({
     if (identical(value, _pressed)) return;
     _pressed = value;
     _hear();
-    _changed();
   }
 
   void _hear() =>
-      motionFollow.hear([(_pressed ?? _statesListenable, _changed)]);
+      motionFollow.hear([(_pressed ?? _statesListenable, lookAgain)]);
 
   double get _press {
-    if (!_dims) return 0;
+    if (!dims) return 0;
     if (_pressed case final pressed?) return pressed.value.clamp(0.0, 1.0);
     return _statesListenable.value.contains(WidgetState.pressed) ? 1 : 0;
   }
 
-  void _changed() {
+  /// Draws the child at the opacity of the press as it is now.
+  ///
+  /// A press that changes in the build that updates this object is heard in the
+  /// next frame.
+  void lookAgain() {
     final opacity = 1 - _press * (1 - PressDim.pressedOpacity);
     if (opacity == _opacity) return;
     final wasWhole = _opacity == 1;
@@ -114,7 +110,7 @@ class RenderPressDim({
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    _changed();
+    lookAgain();
   }
 
   @override

@@ -327,6 +327,24 @@ void main() {
     });
   }
 
+  testWidgets('a tap on a row of a list brings back what it holds over half a '
+      'second, and no gray with it', (tester) async {
+    await show(tester, _Kind.list.build());
+    final finger = await hold(tester, 'Two');
+    await finger.up();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    _expectSeen(
+      await _seen(tester, 'Two'),
+      (mark: _over(_mark, _light, 0.7), ground: _light),
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    _expectSeen(
+      await _seen(tester, 'Two'),
+      (mark: whole, ground: _light),
+    );
+  });
+
   testWidgets('the header of a group and the row of an action dim as a row '
       'does', (tester) async {
     await show(tester, _Kind.tabs.build());

@@ -690,7 +690,8 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
         focusFillColor,
         context,
       )
-      ..following = followsMotion(context);
+      ..following = followsMotion(context)
+      ..lookAgain();
   }
 
   @override
@@ -807,6 +808,16 @@ class RenderGlassHighlightPaint({
   @override
   bool get _shows => highlight.focused || highlight.hovered > 0 || _press > 0;
 
+  double _painted = 0;
+
+  /// Paints again where the press is not the one it painted.
+  ///
+  /// A press that changes in the build that updates this object is heard in the
+  /// next frame.
+  void lookAgain() {
+    if (_press != _painted) markNeedsPaint();
+  }
+
   double get _press {
     if (_pressColor == null) return 0;
     final pressed = _pressed;
@@ -817,7 +828,7 @@ class RenderGlassHighlightPaint({
   @override
   void paint(PaintingContext context, Offset offset) {
     final body = offset & size;
-    final press = _press;
+    final press = _painted = _press;
     final hovered = highlight.hovered * (1 - press);
     final hover = highlight.look.hoverColor;
     Path? outline;
