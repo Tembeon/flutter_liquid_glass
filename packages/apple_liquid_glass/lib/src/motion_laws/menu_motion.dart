@@ -1239,7 +1239,10 @@ final class MenuMotion._({
   /// where it stands ([fadesInPlace]) and its source comes back in the page by
   /// as much ([sourceShown]). The view a context menu holds is there at once
   /// where its preview still lies over it: both are the same picture. A menu
-  /// still on its way closes back into its source, a bar's too.
+  /// still on its way closes back into its source, a bar's too, and so does one
+  /// whose row was chosen: at once, where it was to close a moment later
+  /// ([isAboutToClose]), as a page that its row opens and the close set out
+  /// together on iOS 27.3.
   ///
   /// NEAR: what UIKit does with the open menu of a button in the page, and with
   /// one that still opens, is not measured; the fade is the measured one under
@@ -1247,7 +1250,7 @@ final class MenuMotion._({
   @override
   bool leaveWithPage(double t) {
     advance(t);
-    if (isOpenInFull) {
+    if (isOpenInFull && !isAboutToClose) {
       if (_source is MenuCapsuleSource) {
         goneWithPlace(t);
         return false;
