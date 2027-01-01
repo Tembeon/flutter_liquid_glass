@@ -123,11 +123,10 @@ final class const GlassBarMetrics({
   /// holding 40 point buttons 4 in, a lone icon's capsule a round 48, a
   /// label's 12 a side as in [navigation].
   ///
-  /// Measured on the iOS 27.2 iPhone Duo simulator. NEAR: the 16 points
-  /// between icons and their 9 point padding are read back from capsule
-  /// widths, not item frames, and iOS widens an icon's button by its glyph,
-  /// wider than the 22 point box here for most symbols, so its eight icons
-  /// stand about 5 points wider and its ten about 10.
+  /// Measured on the iOS 27.2 and 27.3 iPhone Duo simulators. iOS widens an
+  /// icon's button by its glyph, wider than the 22 point box here for most
+  /// symbols, so its eight icons stand about 5 points wider and its ten about
+  /// 10.
   static const tallNavigation = GlassBarMetrics(
     capsuleHeight: 48,
     buttonHeight: 40,

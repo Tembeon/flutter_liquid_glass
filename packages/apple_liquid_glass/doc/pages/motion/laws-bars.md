@@ -280,13 +280,11 @@ Values of `GlassTabBarMinimizeBehavior`:
 sends on a spring of 0.3 seconds. `TabCircleMotion` brings in a circle beside a bar. You say how far `away` it
 starts, half its width on iOS, and read `shown` and `slide`.
 
-## Turn one shape into another
+## Slide a side in
 
-*Recording: A glass bar of four tools becomes a tall panel with their names: it narrows first and grows down a moment later. A tap turns it back in the other order. The plot shows the two axes start one after the other.*
+*Recording: A tall glass panel with the names of four tools slides in from the left, and the photo on the page moves over to the middle of what is left. Sent away and called back before it is gone, it turns around where it is. The plot shows a curve that leaves fast, slows down and stops with no overshoot.*
 
 ```dart
-import 'dart:ui' show lerpDouble;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -294,8 +292,11 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/laws/_plot.dart';
 
-class const ToolPanel(final TabSidebarMotion motion, {super.key})
-    extends StatefulWidget {
+class const ToolPanel(
+  final TabSidebarMotion motion, {
+  required final Widget page,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<ToolPanel> createState() => _ToolPanelState();
 }
@@ -308,40 +309,21 @@ class _ToolPanelState() extends State<ToolPanel> {
     (CupertinoIcons.wand_stars, 'Fix'),
   ];
 
-  var _open = false;
+  var _shown = false;
 
-  late final _glass = widget.motion.select((motion) {
-    final across = motion.across;
-    final down = motion.down;
-    return GlassFrame(
-      shape: const LiquidRoundedSuperellipse(radius: 24),
-      rect: Rect.fromLTWH(
-        0,
-        0,
-        lerpDouble(212, 132, across)!,
-        lerpDouble(48, 204, down)!,
-      ),
-    );
-  });
-  late final _places = [
-    for (var i = 0; i < _tools.length; i++)
-      widget.motion.select(
-        (motion) => Offset(
-          lerpDouble(i * 48.0 + 10, 12, motion.across)!,
-          lerpDouble(0, i * 48.0 + 6, motion.down)!,
-        ),
-      ),
-  ];
-  late final _names = widget.motion.select(
-    (motion) => motion.down.clamp(0.0, 1.0),
+  late final _panel = widget.motion.select(
+    (motion) => Offset((motion.reveal - 1) * motion.side, 0),
+  );
+  late final _page = widget.motion.select(
+    (motion) => Offset(motion.room * motion.side / 2, 0),
   );
 
   void _toggle() {
-    _open = !_open;
-    widget.motion.morph(
+    _shown = !_shown;
+    widget.motion.show(
       widget.motion.clock.now,
-      toSidebar: _open,
-      beside: _open,
+      shown: _shown,
+      beside: _shown,
     );
   }
 
@@ -351,34 +333,46 @@ class _ToolPanelState() extends State<ToolPanel> {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _toggle,
-      child: SizedBox(
-        width: 212,
-        height: 212,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GlassSurface.live(
-                frame: _glass,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            for (final (i, (icon, name)) in _tools.indexed)
-              MotionTransition(
-                offset: _places[i],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          MotionTransition(
+            offset: _page,
+            child: Center(child: widget.page),
+          ),
+          MotionTransition(
+            offset: _panel,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: GlassSurface(
+                shape: const LiquidRoundedSuperellipse(radius: 0),
                 child: SizedBox(
-                  height: 48,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
+                  width: widget.motion.side,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(width: 44, child: Icon(icon, size: 22)),
-                      MotionTransition(opacity: _names, child: Text(name)),
+                      for (final (icon, name) in _tools)
+                        Flexible(
+                          child: SizedBox(
+                            height: 48,
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 56,
+                                  child: Icon(icon, size: 22),
+                                ),
+                                Text(name),
+                              ],
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -399,15 +393,23 @@ class _SidebarDemoState() extends State<SidebarDemo> {
       law: _motion,
       seconds: 1,
       lines: [
-        Line('Across', GlassColors.systemBlue, () {
-          return _motion.across;
-        }),
-        Line('Down', GlassColors.systemOrange, () {
-          return _motion.down;
+        Line('The side and the page', GlassColors.systemBlue, () {
+          return _motion.reveal;
         }),
       ],
     ),
-    child: ToolPanel(_motion),
+    child: ToolPanel(
+      _motion,
+      page: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(18),
+        child: Image(
+          image: Photo.coast.image,
+          width: 84,
+          height: 112,
+          fit: BoxFit.cover,
+        ),
+      ),
+    ),
   );
 }
 ```
@@ -416,15 +418,15 @@ class _SidebarDemoState() extends State<SidebarDemo> {
 
 [`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
-`TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
-`across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the
-height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both run from 0 for the bar
-to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
-started together they would only scale.
+`TabSidebarMotion` is how the sidebar of a `GlassTabScaffold` comes and goes. `show` sends the side in or out, and
+its `reveal` runs from 0, where it stands whole past the edge of the window, to 1, where it stands whole inside it.
+Nothing else about the side changes on the way.
 
-`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `morph` sends it along where the
-sidebar is to stand `beside` the content, on a spring of 0.338 seconds with no overshoot, and it sets off with the
-width of the glass: at once as the sidebar comes, 0.13 seconds late as it goes.
+`room` is how far the content has gone out of the side's way, from 0 to 1. `show` sends it along where the side is
+to stand `beside` the content. Both run on one spring of 0.338 seconds with no overshoot: the content stays at the
+side's edge in every frame, and a side that stands at the edge of the window never swings off it. Send it back
+halfway and both turn around at the speed they have. `jump` puts both in their places at once, for a window that
+was laid out anew.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
@@ -732,7 +734,7 @@ answer to a pointer. Each is a `Presence`, and under Reduce Motion it switches a
 - TabBarLayout: How a floating tab bar sizes itself and its tabs as on iOS 27.
 - TabBarMinimizeMotion: The motion of a minimizing tab bar: the scroll-away interaction (`ScrollAway`), the hint scale it drives and the morph between the expanded bar and its minimized circle.
 - TabCircleMotion: How a tab bar's circle, a prominent tab's or an action's, comes and goes beside the bar: it slides in from half its width toward the trailing side while it fades in, on a critically damped 0.3 s spring, as UIKit's `setProminentTabIdentifier(_:animated:)` brings its circle in while the platter shrinks.
-- TabSidebarMotion: How a tab scaffold's chrome on a regular width moves: the glass of the sidebar's button becoming the tab sidebar and back, the content making room for the side, and the side folding into its rail.
+- TabSidebarMotion: How a tab scaffold's chrome on a regular width moves: the sidebar sliding in from the window's edge and back past it, the content making room for it, and the side folding into its rail.
 - ZoomPageMotion: The zoom of a pushed page out of its source and back, in the page's coordinates.
 - ZoomPlacement: Where content is drawn in a zoom's container: laid out at its own size, scaled uniformly about its top left, and shifted.
 - glassBarTitleMinWidth: The narrowest a navigation bar's title truncates to before it goes whole, at every text size.

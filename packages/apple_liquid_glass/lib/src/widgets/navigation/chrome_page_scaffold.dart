@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/foundation/environment.dart'
     show GlassBarColumnRoom;
 import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
+import 'package:apple_liquid_glass/src/motion_laws/row_scroll_motion.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -200,6 +201,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   final _lift = PageRise();
   final _searching = ValueNotifier<double>(0);
   final _rowAway = ValueNotifier<double>(0);
+  final _rowEdge = ValueNotifier<RowEdge>((presence: 1, strength: 1));
   GlassTabBarHiding? _tabBar;
   // How much of the tab bar's room the page keeps, 1 to 0: it moves only when
   // the flag changes on a page already built.
@@ -359,6 +361,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     _lift.dispose();
     _searching.dispose();
     _rowAway.dispose();
+    _rowEdge.dispose();
     super.dispose();
   }
 
@@ -462,6 +465,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           extent: navigationBar.scrolledUnderAfterOf(context),
           row: GlassNavigationBar.heightOf(context),
           rowAway: _rowAway,
+          rowEdge: _rowEdge,
         ),
         GlassScaffoldBar() => TopBarCollapse(
           extent: navigationBar.scrolledUnderAfterOf(context),
@@ -547,6 +551,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                     lift: _lift,
                     searching: _searching,
                     rowAway: _rowAway,
+                    rowEdge: _rowEdge,
                     child: Semantics(
                       container: true,
                       explicitChildNodes: true,
@@ -572,6 +577,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
                     lift: _lift,
                     searching: _searching,
                     rowAway: _rowAway,
+                    rowEdge: _rowEdge,
                     child: Semantics(
                       container: true,
                       explicitChildNodes: true,
@@ -609,6 +615,10 @@ class const PageLift({
   /// How far the content has the navigation bar's row away, up to its height
   /// ([TopBarCollapse.rowAway]): written by the bar.
   required final ValueNotifier<double> rowAway,
+
+  /// The edge effect under that row as it comes back
+  /// ([TopBarCollapse.rowEdge]): written by the bar.
+  required final ValueNotifier<RowEdge> rowEdge,
   required super.child,
   super.key,
 }) extends InheritedWidget {
@@ -624,14 +634,19 @@ class const PageLift({
       context.getInheritedWidgetOfExactType<PageLift>()?.searching;
 
   /// What the page around [context] hears of its bar's row, or null.
-  static ValueNotifier<double>? rowAwayOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<PageLift>()?.rowAway;
+  static ({ValueNotifier<double> away, ValueNotifier<RowEdge> edge})? rowOf(
+    BuildContext context,
+  ) => switch (context.getInheritedWidgetOfExactType<PageLift>()) {
+    PageLift(:final rowAway, :final rowEdge) => (away: rowAway, edge: rowEdge),
+    null => null,
+  };
 
   @override
   bool updateShouldNotify(PageLift oldWidget) =>
       lift != oldWidget.lift ||
       searching != oldWidget.searching ||
-      rowAway != oldWidget.rowAway;
+      rowAway != oldWidget.rowAway ||
+      rowEdge != oldWidget.rowEdge;
 }
 
 typedef _CapsuleShifts = ({

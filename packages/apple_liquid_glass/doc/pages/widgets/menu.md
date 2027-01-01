@@ -893,8 +893,8 @@ Fields of `GlassMenuMotionStyle`:
   widens to the window, less 16 points a side, and its rows leave out their icons to give the titles the
   room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
-- **Reduce Motion.** The menu fades in where it stands and the button fades out. A submenu's card still
-  grows out of its row.
+- **Reduce Motion.** The menu fades in where it stands, the button fades out, and the open menu doesn't
+  stretch under a finger. A submenu's card still grows out of its row.
 
 **Name an icon button** A button that shows only an icon has no words to read out. Set `semanticLabel` on the button and the
   menu takes the same name. The anchor's own `semanticLabel` names the menu alone.

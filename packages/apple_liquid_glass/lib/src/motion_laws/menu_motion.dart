@@ -109,10 +109,11 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// "Reduce Motion and large Dynamic Type, button menu"). NEAR: the dim of a
 /// context menu rises without its overshoot on iOS, its spring unmeasured, and
 /// keeps the dim's; a menu opened again on its way out, or closed on its way
-/// in, turns from as present as it is. Not measured under Reduce Motion and
-/// kept as without it: the context menu's preview, the submenu cards, the flex
-/// and glow under a finger. A hold's menu lands on a bar capsule's edges as a
-/// tap's does, unmeasured.
+/// in, turns from as present as it is. Measured on the iOS 27.3 simulator: the
+/// open menu stands still under a finger and keeps its glow. Not measured under
+/// Reduce Motion and kept as without it: the context menu's preview and the
+/// submenu cards, which stand still under a finger as the menu does. A hold's
+/// menu lands on a bar capsule's edges as a tap's does, unmeasured.
 ///
 /// See also:
 ///
@@ -1340,8 +1341,7 @@ final class MenuMotion._({
       );
       if (!pointer.touchesTopList) return;
       _touchGlow.pointerDown(t, position);
-      final flex = pointer.flex = _topFlex;
-      flex.down(t, position);
+      if (!_reduced) (pointer.flex = _topFlex).down(t, position);
       return;
     }
     if (_openPending) {
@@ -1391,9 +1391,11 @@ final class MenuMotion._({
     } else {
       _touchGlow.pointerDown(t, position);
     }
-    final flex = pointer.flex ??= _topFlex;
-    if (!flex.isTouched) flex.down(t, previous);
-    flex.move(t, position);
+    if (!_reduced) {
+      final flex = pointer.flex ??= _topFlex;
+      if (!flex.isTouched) flex.down(t, previous);
+      flex.move(t, position);
+    }
     _frameMemo = null;
   }
 
