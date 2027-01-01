@@ -160,4 +160,22 @@ void main() {
       expect(paints(), 1, reason: 'it gives the layer back once it is over');
     });
   }
+
+  testWidgets('a tapped row leaves the page around it as it was painted while '
+      'its fill fades', (tester) async {
+    final row = GlassListRow(title: const Text('Sound'), onPressed: () {});
+    final paints = await pumpPage(tester, row);
+    await tester.pump(glassPumpStep);
+    paints();
+    final finger = await tester.startGesture(
+      tester.getCenter(find.byType(GlassListRow)),
+    );
+    await tester.pumpMotionFrames(20);
+    expect(paints(), 1, reason: 'the fill shows');
+    await finger.up();
+    await tester.pumpMotionFrames(20);
+    expect(paints(), 1, reason: 'it takes a layer as the fade starts');
+    await tester.pumpMotionFrames(40);
+    expect(paints(), 1, reason: 'it gives the layer back once it is over');
+  });
 }
