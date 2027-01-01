@@ -1485,7 +1485,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
   void resized(double t, {required Size from, required Size to}) {
     size = to;
     if (from == to || !_growing || _grown.settledAt(t)) return;
-    _grown.shift(Offset.zero & from, Offset.zero & to);
+    _grown.refit(t, Offset.zero & from, Offset.zero & to);
   }
 
   /// The neighbour the body grows out of carries it from [t] on as [ride] has
@@ -3266,7 +3266,16 @@ final class _BodyRect({
   // The space it is in moves under it, and all that is there with it.
   void shift(Rect from, Rect to) {
     _rect.shift(from, to);
-    final by = to.center - from.center;
+    _moveWith(to.center - from.center);
+  }
+
+  // The box it fills gets another size under it, as [MotionRect.refit] has it.
+  void refit(double t, Rect from, Rect to) {
+    _rect.refit(t, from, to);
+    _moveWith(to.center - from.center);
+  }
+
+  void _moveWith(Offset by) {
     _moveRide(by);
     for (final ride in _riders) {
       ride._from += by;
@@ -3467,15 +3476,15 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// Moves the bounds at once from where they head to where that is [carried],
   /// keeping their speed, as the space they are kept in moves under them.
-  void carry(Rect Function(Rect bounds) carried) {
-    if (_placed) _bounds.shift(_bounds.target, carried(_bounds.target));
+  void carry(double t, Rect Function(Rect bounds) carried) {
+    if (_placed) _bounds.refit(t, _bounds.target, carried(_bounds.target));
   }
 
   /// Carries the bounds with a layout that moved the islands' own [from] one
   /// rect [to] another as it animates by itself: they head for those as they
   /// are now, and are as far from them as they were.
-  void resized({required Rect from, required Rect to}) {
-    if (_placed && from != to) _bounds.shift(from, to);
+  void resized(double t, {required Rect from, required Rect to}) {
+    if (_placed && from != to) _bounds.refit(t, from, to);
   }
 
   /// Whether the union left its container whole and its body still draws.
