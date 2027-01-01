@@ -222,7 +222,7 @@ class _Walk(
         // Reduce Motion.
         (jump.value == 'vanishes' ||
                 jump.value == 'appears' && jump.frame < reducedUntil) &&
-            jump.widget.contains('_SelectionHandleOverlay') ||
+            jump.widget.contains('_RenderHandlesWithText') ||
         // The clear button of a field goes with the focus at once, and gives
         // its room to the text.
         jump.frame < ringed &&
@@ -233,10 +233,10 @@ class _Walk(
         // nothing to stand by.
         jump.value == 'opacity' &&
             (jump.from == 0 || jump.to == 0) &&
-            jump.widget.contains('_SelectionHandleOverlay') ||
+            jump.widget.contains('_RenderHandlesWithText') ||
         // They stand by whatever is selected.
         jump.frame < _chosen &&
-            jump.widget.contains('_SelectionHandleOverlay') ||
+            jump.widget.contains('_RenderHandlesWithText') ||
         // "The accessories hide and show at once" (`GlassListEditing`).
         jump.frame < _edited &&
             const {'appears', 'vanishes'}.contains(jump.value) &&

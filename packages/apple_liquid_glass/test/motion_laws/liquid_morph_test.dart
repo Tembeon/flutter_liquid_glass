@@ -1,9 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_morph_spec.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_minimize.dart';
-import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -18,21 +16,5 @@ void main() {
     expect(MenuMorphSpec.standard.eject, LiquidMorphTuning.eject);
     expect(MenuMorphSpec.standard.absorb, LiquidMorphTuning.absorb);
     expect(MenuMorphSpec.standard.speed, 0.7);
-  });
-
-  test('under Reduce Motion the sidebar morph runs each stage on the '
-      "liquid morph's reduced form", () {
-    double downAt({required bool reduceMotion}) {
-      final clock = ManualMotionClock();
-      final glass = TabSidebarMotion(clock: clock, side: 320)
-        ..traits = MotionTraits(reduceMotion: reduceMotion)
-        ..morph(clock.now, toSidebar: true, beside: true);
-      clock.advanceTo(0.105 + 0.15);
-      glass.advance(clock.now);
-      return glass.down;
-    }
-
-    expect(downAt(reduceMotion: true), greaterThan(0.98));
-    expect(downAt(reduceMotion: false), lessThan(0.9));
   });
 }

@@ -81,7 +81,8 @@ final class const PointerDownInput({
   /// The buttons it pressed.
   final int buttons = kPrimaryButton,
 
-  /// The axes of the scroll views around the region.
+  /// The axes of the scroll views around the region that what touched drags: a
+  /// mouse drags none, unless their `ScrollBehavior.dragDevices` has it.
   final Set<Axis> scrollAxes = const {},
 
   final ValueGetter<Set<Axis>>? _innerScrollAxes,

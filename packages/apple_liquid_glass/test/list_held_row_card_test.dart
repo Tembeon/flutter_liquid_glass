@@ -25,6 +25,12 @@ class const _Plants({
   final bool each = false,
   final WidgetBuilder? preview,
   final List<String> names = _names,
+
+  // Whether the rows have ids, by which they come and go, and whether a finger
+  // drags them too.
+  final bool hasIds = false,
+  final bool drags = false,
+  final bool reduceMotion = false,
   super.key,
 }) extends StatelessWidget {
   static final _entries = [GlassMenuItem(title: 'Water', onPressed: () {})];
@@ -33,6 +39,8 @@ class const _Plants({
   Widget build(BuildContext context) {
     final section = GlassListSection(
       layout: layout,
+      ids: hasIds ? names : null,
+      drag: drags ? const GlassListDrag<Object>(onDrop: null) : null,
       style: GlassListStyle(
         backgroundColor: card == null ? null : WidgetStatePropertyAll(card),
       ),
@@ -56,12 +64,17 @@ class const _Plants({
           );
     return RepaintBoundary(
       child: GlassTestApp(
-        traits: GlassTraitsOverrideData(brightness: brightness),
+        traits: GlassTraitsOverrideData(
+          brightness: brightness,
+          reduceMotion: reduceMotion,
+        ),
         textDirection: direction,
         home: GlassPageScaffold(
-          backgroundColor: layout == GlassListLayout.plain
-              ? GlassColors.systemBackground
-              : GlassColors.systemGroupedBackground,
+          backgroundColor: switch (layout) {
+            GlassListLayout.plain => GlassColors.systemBackground,
+            GlassListLayout.sidebar => GlassColors.secondarySystemBackground,
+            _ => GlassColors.systemGroupedBackground,
+          },
           child: Center(
             child: onGlass
                 ? GlassMaterialScope(
@@ -135,6 +148,8 @@ void main() {
     (GlassListLayout.grouped, Brightness.light, 0xFFFFFF),
     (GlassListLayout.plain, Brightness.light, 0xFFFFFF),
     (GlassListLayout.plain, Brightness.dark, 0x1C1C1E),
+    (GlassListLayout.sidebar, Brightness.light, 0xF2F2F7),
+    (GlassListLayout.sidebar, Brightness.dark, 0x1C1C1E),
   ]) {
     for (final each in [false, true]) {
       for (final direction in TextDirection.values) {
@@ -268,6 +283,81 @@ void main() {
     });
   }
 
+  // How far a color is from gray, which the page is, under the dim and the
+  // shadow as well, and the card is not.
+  int colorful(int color) {
+    final levels = [
+      for (final shift in [0, 8, 16]) color >> shift & 0xFF,
+    ]..sort();
+    return levels.last - levels.first;
+  }
+
+  // Those whose rows lie square on the card of their section.
+  for (final layout in const [
+    GlassListLayout.insetGrouped,
+    GlassListLayout.grouped,
+    GlassListLayout.plain,
+  ]) {
+    for (final (name, card, hasIds, drags) in const [
+      ('', Color(0xFF008000), false, false),
+      (' one can see through', Color(0xA0008000), false, false),
+      (' whose rows come and go', Color(0xFF008000), true, false),
+      (' whose rows can be dragged', Color(0xFF008000), true, true),
+    ]) {
+      testWidgets('the page shows where a row has lifted out of a card$name, '
+          '${layout.name}', (tester) async {
+        final page = _Plants(
+          layout: layout,
+          card: card,
+          hasIds: hasIds,
+          drags: drags,
+        );
+        await show(tester, page);
+        final row = lifted(tester);
+        // The lifted row is round here, or stands in from the sides.
+        final corners = [
+          row.topLeft + const Offset(1, 2),
+          row.topRight + const Offset(-2, 2),
+          row.bottomLeft + const Offset(1, -3),
+          row.bottomRight + const Offset(-2, -3),
+        ];
+        final rest = await _pixels(tester);
+        for (final corner in corners) {
+          expect(colorful(rest(corner)), greaterThan(60));
+        }
+        await open(tester);
+        final at = await _pixels(tester);
+        for (final corner in corners) {
+          expect(colorful(at(corner)), lessThan(10), reason: 'at $corner');
+        }
+        // The rows beside it stay on their card.
+        expect(
+          colorful(at(row.topLeft + const Offset(1, -6))),
+          greaterThan(30),
+        );
+
+        await tester.tapAt(const Offset(200, 60));
+        await tester.settleMotion();
+        final back = await _pixels(tester);
+        for (final corner in corners) {
+          expect(back(corner), rest(corner), reason: 'at $corner');
+        }
+      });
+    }
+  }
+
+  testWidgets('a row that stays under its preview with Reduce Motion stays on '
+      'its card', (tester) async {
+    await show(
+      tester,
+      const _Plants(card: Color(0xFF008000), reduceMotion: true),
+    );
+    final row = lifted(tester);
+    await open(tester);
+    final at = await _pixels(tester);
+    expect(colorful(at(row.topLeft + const Offset(1, 2))), greaterThan(30));
+  });
+
   for (final (name, page) in [
     ('of the stock color', const _Plants()),
     ('in dark', const _Plants(brightness: Brightness.dark)),
@@ -275,7 +365,17 @@ void main() {
       'as wide as the page',
       const _Plants(layout: GlassListLayout.plain),
     ),
+    (
+      'of a sidebar',
+      const _Plants(layout: GlassListLayout.sidebar),
+    ),
     ('one can see through', const _Plants(card: Color(0x80FF0000))),
+    ('whose rows come and go', const _Plants(hasIds: true)),
+    (
+      'whose rows can be dragged',
+      const _Plants(hasIds: true, drags: true),
+    ),
+    ('with Reduce Motion', const _Plants(reduceMotion: true)),
     ('on glass', const _Plants(onGlass: true)),
     (
       'of its own color on glass',

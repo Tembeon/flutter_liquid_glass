@@ -164,12 +164,19 @@ abstract class InputTarget(
   Set<InputKind> get takes => _takes;
 
   /// Whether an interaction hears [scroll], given in the coordinates of the
-  /// [line]'s box.
-  bool hearsScroll(PointerScrollInput scroll) {
+  /// [line]'s box; with [beforeScrolls] one that goes before the scroll views
+  /// inside the region ([Interaction.goesBeforeScrolls]).
+  bool hearsScroll(PointerScrollInput scroll, {bool beforeScrolls = false}) {
     if (!enabled || !_takes.contains(InputKind.wheel)) return false;
     final at = local(scroll) as PointerScrollInput;
+    final Offset(:dx, :dy) = at.scrollDelta;
+    final axis = dy.abs() >= dx.abs() ? Axis.vertical : Axis.horizontal;
     return askApp(
-      () => _interactions.any((interaction) => interaction.hearsScroll(at)),
+      () => _interactions.any(
+        (interaction) =>
+            interaction.hearsScroll(at) &&
+            (!beforeScrolls || interaction.goesBeforeScrolls(axis)),
+      ),
       otherwise: false,
     );
   }

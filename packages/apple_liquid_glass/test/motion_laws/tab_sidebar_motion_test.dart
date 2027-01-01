@@ -19,55 +19,81 @@ void main() {
     motion = TabSidebarMotion(clock: clock, side: 280);
   });
 
-  double roomAt(double t) {
+  void at(double t) {
     clock.advanceTo(t);
     motion.advance(t);
-    return motion.room;
   }
 
-  test('the content makes room as the glass widens into the sidebar, and '
-      'gives it back as the glass narrows, 0.13 s after it shrinks', () {
-    motion.morph(0, toSidebar: true, beside: true);
-    for (final t in [0.0, 0.05, 0.1, 0.2, 0.4]) {
-      expect(roomAt(t), moreOrLessEquals(_spring(t), epsilon: 1e-3));
-    }
-    expect(roomAt(2), moreOrLessEquals(1, epsilon: 1e-3));
-    motion.morph(2, toSidebar: false, beside: false);
-    expect(roomAt(2.12), moreOrLessEquals(1, epsilon: 1e-3));
-    expect(motion.down, lessThan(0.5));
-    for (final t in [0.05, 0.1, 0.2, 0.4]) {
-      expect(roomAt(2.13 + t), moreOrLessEquals(1 - _spring(t), epsilon: 1e-3));
-    }
-    expect(roomAt(4), moreOrLessEquals(0, epsilon: 1e-3));
-  });
+  for (final shown in [true, false]) {
+    test('the side slides ${shown ? 'in' : 'out'} on a critically damped '
+        "spring and the content goes beside it, at the side's edge", () {
+      motion
+        ..jump(0, shown: !shown, beside: !shown)
+        ..show(0, shown: shown, beside: shown);
+      for (final t in [0.0, 0.05, 0.1, 0.2, 0.4]) {
+        at(t);
+        expect(
+          motion.reveal,
+          moreOrLessEquals(
+            shown ? _spring(t) : 1 - _spring(t),
+            epsilon: 1e-3,
+          ),
+        );
+        expect(motion.room, motion.reveal);
+      }
+      at(2);
+      expect(motion.reveal, moreOrLessEquals(shown ? 1 : 0));
+      expect(motion.isSettled, isTrue);
+    });
+  }
 
   test('the content goes back at once under a sidebar that grows out of its '
       'rail over it', () {
-    motion.jump(0, toSidebar: true, beside: true);
-    expect(roomAt(0), 1);
-    motion.morph(1, toSidebar: true, beside: false);
-    expect(roomAt(1.1), moreOrLessEquals(1 - _spring(0.1), epsilon: 1e-3));
+    motion
+      ..jump(0, shown: true, beside: true)
+      ..show(1, shown: true, beside: false);
+    at(1.1);
+    expect(motion.room, moreOrLessEquals(1 - _spring(0.1), epsilon: 1e-3));
+    expect(motion.reveal, 1);
   });
 
   test('what goes to its place already goes on as it set off', () {
     motion
-      ..morph(0, toSidebar: true, beside: true)
-      ..morph(0.1, toSidebar: true, beside: true);
-    expect(roomAt(0.2), moreOrLessEquals(_spring(0.2), epsilon: 1e-3));
-    motion.morph(0.2, toSidebar: false, beside: false);
-    roomAt(0.3);
-    motion.morph(0.3, toSidebar: false, beside: false);
-    final waits = roomAt(0.33);
-    expect(roomAt(0.4), lessThan(waits));
+      ..show(0, shown: true, beside: true)
+      ..show(0.1, shown: true, beside: true);
+    at(0.2);
+    expect(motion.reveal, moreOrLessEquals(_spring(0.2), epsilon: 1e-3));
   });
 
-  test('under Reduce Motion the content goes on the spring of the glass', () {
+  test('a side turned back midway keeps its place and its speed', () {
+    motion.show(0, shown: true, beside: true);
+    at(0.099);
+    final before = motion.reveal;
+    at(0.1);
+    final turned = motion.reveal;
+    motion.show(0.1, shown: false, beside: false);
+    expect(motion.reveal, turned);
+    at(0.101);
+    expect(
+      motion.reveal - turned,
+      moreOrLessEquals(turned - before, epsilon: 1e-3),
+    );
+    expect(motion.room, motion.reveal);
+    at(2);
+    expect(motion.reveal, moreOrLessEquals(0));
+  });
+
+  test('under Reduce Motion the side slides on a shorter spring, and the '
+      'content with it', () {
     motion
       ..traits = const MotionTraits(reduceMotion: true)
-      ..morph(0, toSidebar: true, beside: true);
+      ..show(0, shown: true, beside: true);
     for (final t in [0.02, 0.05, 0.1]) {
-      expect(roomAt(t), moreOrLessEquals(motion.across, epsilon: 1e-6));
-      expect(motion.room, greaterThan(_spring(t)));
+      at(t);
+      expect(motion.reveal, greaterThan(_spring(t)));
+      expect(motion.room, motion.reveal);
     }
+    at(0.15);
+    expect(motion.reveal, greaterThan(0.98));
   });
 }

@@ -546,8 +546,16 @@ class _RenderActionStrip({
   void performLayout() {
     final actions = _actions;
     final room = _room;
-    final trailing = _wholes(actions.take(_trailingCount).toList(), room);
-    final leading = _wholes(actions.skip(_trailingCount).toList(), room);
+    final trailing = _wholes(
+      actions.take(_trailingCount).toList(),
+      height: room,
+      inset: motion.trailingInset,
+    );
+    final leading = _wholes(
+      actions.skip(_trailingCount).toList(),
+      height: room,
+      inset: motion.leadingInset,
+    );
     if (compact.trailing.value != trailing.compact ||
         compact.leading.value != leading.compact) {
       // The looks read it as they lay out, below.
@@ -586,11 +594,13 @@ class _RenderActionStrip({
   // that, else each as narrow as it goes, also where the strip is wider than
   // the row then, whose list cuts it.
   ({List<double> widths, bool compact}) _wholes(
-    List<RenderBox> side,
-    double height,
-  ) {
+    List<RenderBox> side, {
+    required double height,
+    required double inset,
+  }) {
     if (side.isEmpty) return (widths: const [], compact: false);
-    final room = size.width - SwipeActionsMotion.gap * (side.length + 1);
+    final room =
+        size.width - inset - SwipeActionsMotion.gap * (side.length + 1);
     final own = [for (final box in side) box.getMaxIntrinsicWidth(height)];
     final widest = own.reduce(math.max);
     if (widest * side.length <= room) {

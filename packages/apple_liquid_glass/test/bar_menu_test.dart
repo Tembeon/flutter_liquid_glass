@@ -1944,6 +1944,12 @@ void main() {
         if (!on)
           GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
       ],
+      'moves back with another item in it': (on) => [
+        item('second', second),
+        item('menu', menu, onChosen: () {}),
+        if (!on)
+          GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
+      ],
     };
 
     for (final reduced in [false, true]) {

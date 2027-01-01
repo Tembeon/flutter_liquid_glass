@@ -63,9 +63,10 @@ rows to bend.
 
 - `title` is the main text.
 - `subtitle` stands under it, smaller and in the secondary color.
-- `detail` is a value at the trailing side. When it doesn't fit beside the title it moves under it,
-  and at the accessibility text sizes it always stands there. A long subtitle wraps beside it, as long
-  as half of the row is left to it: give the subtitle `maxLines` and an `overflow` to cut it short.
+- `detail` is a value at the trailing side. When the title or the subtitle doesn't fit beside it on one
+  line, it moves under them, and at the accessibility text sizes it always stands there. For a text that
+  stays at the side whatever the others say, such as the time of a message, list a
+  `GlassListAccessory.label` instead.
 - `leading` is an icon or a picture. Icons take the theme's tint. Beside one the text starts 60 points
   from the card's edge, and further in for a wider picture. The separator starts where the text does.
 - `child` replaces the title and the subtitle with a widget of your own. `detail` and the accessories
@@ -73,7 +74,7 @@ rows to bend.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
-it from all of them.
+it from all of them. The rows of a [sidebar](#choose-a-layout) have none until the section asks for them.
 
 A section takes any widget as a row: the photo at the top of the cabin page is an `Image`, cut by
 the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFieldRow` draws a separator.
@@ -92,6 +93,9 @@ the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFie
 - `GlassListAccessory.checkmark` for the row that is chosen.
 - `GlassListAccessory.detail` for an info button that does something else than the row.
 - `GlassListAccessory.outlineDisclosure` for a row that opens and closes the rows under it.
+- `GlassListAccessory.label` for a short text, such as a time, that looks like a `detail` and never moves
+  under the title. Long texts wrap before it: give the subtitle `maxLines` and an `overflow` to cut it
+  short.
 - `GlassListAccessory.custom` for a widget of your own: a switch, a badge, a menu.
 - `GlassListAccessory.delete`, `GlassListAccessory.insert`, `GlassListAccessory.reorder` and
   `GlassListAccessory.multiselect` for a list that is being edited, see [Editing, moving and
@@ -100,7 +104,7 @@ the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFie
 The first two are marks: they take no touch, and the row's `onPressed` does the work. The info button
 has an `onPressed` of its own, a 44 point target and its own place in the Tab order.
 
-A row shows one info button or one outline chevron, and your own accessories stand before it.
+A row shows one info button or one outline chevron, and labels and your own accessories stand before it.
 Accessories take their room first. The title keeps at least its longest word, up to half the row, and
 a custom accessory narrows to leave it that.
 
@@ -160,6 +164,33 @@ a target, as "Charge the car" is on the cabin page.
 
 A plain list stands on `GlassColors.systemBackground`, which is the default of `GlassPageScaffold`.
 Its headers stand closer to their rows, and sections without a header or footer run on as one list.
+
+In both full width layouts the rows run to the edges of the screen, on a phone held sideways too, and a
+`GlassListRow` keeps what it holds beside the notch. Put a `SafeArea` inside a row of your own.
+
+A sidebar list is for the column beside an app's content, such as the `primary` of a
+[split view](/widgets/split-view/). It has no cards: each row is 44 points tall on the color of the page,
+and the one with `isSelected` stands on a gray capsule. A row under a finger shows the same capsule, and
+one under a mouse half of it.
+
+```dart
+GlassListSection(
+  layout: GlassListLayout.sidebar,
+  header: const Text('Mailboxes'),
+  children: [
+    for (final box in ['Inbox', 'Drafts', 'Sent'])
+      GlassListRow(
+        leading: const Icon(CupertinoIcons.tray),
+        title: Text(box),
+        isSelected: box == 'Inbox',
+        onPressed: () => debugPrint('open $box'),
+      ),
+  ],
+)
+```
+
+The sidebar of a split view has a tint of its own, and the rows follow it. On any other page set the
+`backgroundColor` of the scaffold to `GlassColors.secondarySystemBackground`.
 
 ## Let rows pass under the bars
 

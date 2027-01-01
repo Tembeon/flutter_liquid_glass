@@ -216,7 +216,7 @@ final class const SheetLayout({
   }
 
   /// The width, in points, past which a sheet on iPhone Duo does not grow with
-  /// its window.
+  /// a window that is not compact in height.
   ///
   /// Measured on the iOS 27.2 simulator (fold passport, "Presentations and the
   /// crease").
@@ -224,21 +224,24 @@ final class const SheetLayout({
 
   /// The frame, in iPhone Duo's window of [size] with the safe area [padding],
   /// of a sheet at its large detent: [sheetFloatingInset] in from the window's
-  /// sides, 653 points wide at most and in the middle, from the safe area's
-  /// top, [sheetFloatingInset] down at least, to the window's bottom.
+  /// sides, 653 points wide at most where the window is not [compactHeight] and
+  /// in the middle, from the safe area's top, [sheetFloatingInset] down at
+  /// least, to the window's bottom.
   ///
-  /// So it is 450 points wide on the cover display and 653 on the inner one in
-  /// both orientations. Half open as a book the window is the part at the left
-  /// of the crease, and the sheet 459.5 wide.
+  /// So it is 450 points wide on the cover display, 662 in landscape, and 653
+  /// on the inner one in both orientations. Half open as a book the window is
+  /// the part at the left of the crease, and the sheet 459.5 wide.
   ///
   /// Measured on the iOS 27.2 simulator, the page and the form sheet alike
   /// (fold passport, "Presentations and the crease"; sheets passport, "Wide
-  /// windows and the Duo").
-  static Rect insetFrame(Size size, EdgeInsets padding) {
-    final width = math.min(
-      math.max<double>(0, size.width - 2 * sheetFloatingInset),
-      _insetMaxWidth,
-    );
+  /// windows and the Duo"), and the cover display in landscape on iOS 27.3's.
+  static Rect insetFrame(
+    Size size,
+    EdgeInsets padding, {
+    bool compactHeight = false,
+  }) {
+    final room = math.max<double>(0, size.width - 2 * sheetFloatingInset);
+    final width = compactHeight ? room : math.min(room, _insetMaxWidth);
     final top = math.max(padding.top, sheetFloatingInset);
     return Rect.fromLTRB(
       (size.width - width) / 2,
@@ -420,7 +423,10 @@ final class const SheetLayout({
   /// [edgeAttached]. A sheet that floats at its detent takes no more than
   /// leaves its top below the top safe area in a window much wider than tall.
   ///
-  /// A custom detent its resolver turns inactive has no height. Where every
+  /// A custom detent its resolver turns inactive has no height, nor has
+  /// [GlassSheetDetent.medium] where the window is compact in height and the
+  /// sheet does not cover it, as on iPhone Duo's cover display in landscape
+  /// (measured on the iOS 27.3 simulator). Where every
   /// detent is inactive, each stands at the maximum, so the sheet still has a
   /// height; a sheet keeps the heights it resolved last instead.
   ///
@@ -433,6 +439,11 @@ final class const SheetLayout({
   SheetDetentHeights resolve() {
     late final GlassSheetDetentContext context;
     double? valueOf(GlassSheetDetent detent) {
+      if (detent == GlassSheetDetent.medium &&
+          verticalSizeClass == GlassSizeClass.compact &&
+          !fullScreen) {
+        return null;
+      }
       final value = detent.valueIn(context, fittedHeight: fittedHeight);
       return switch (mediumMaximum) {
         final most? when value != null && detent == GlassSheetDetent.medium =>
@@ -670,9 +681,9 @@ sealed class const SheetStance._() {
   /// size class turns into the page sizing; it stands over a keyboard
   /// [keyboard] points tall.
   ///
-  /// A form sheet floats at [formFrame]; else a window compact in height
-  /// shows the sheet full screen; else on iPhone Duo it hangs from the bottom
-  /// edge at [SheetLayout.insetFrame]; else a tablet window regular in width
+  /// A form sheet floats at [formFrame]; else on iPhone Duo it hangs from the
+  /// bottom edge at [SheetLayout.insetFrame]; else a window compact in height
+  /// shows the sheet full screen; else a tablet window regular in width
   /// floats it where [SheetLayout.detachedFrame] gives it room; else it
   /// hangs from the bottom edge across the window.
   factory SheetStance.of({
@@ -692,14 +703,18 @@ sealed class const SheetStance._() {
         formFrame(window, padding, card, keyboard: keyboard),
       );
     }
-    if (!regularHeight) return const FullScreenSheetStance();
     if (duo) {
-      final frame = SheetLayout.insetFrame(window, padding);
+      final frame = SheetLayout.insetFrame(
+        window,
+        padding,
+        compactHeight: !regularHeight,
+      );
       return InsetSheetStance(
         frame,
         displayCorners: _cornersAround(frame, displayCorners),
       );
     }
+    if (!regularHeight) return const FullScreenSheetStance();
     if (regularWidth && !phone) {
       final frame = SheetLayout.detachedFrame(window, viewPadding);
       if (frame != null) return FloatingSheetStance(frame);

@@ -742,6 +742,13 @@ extension LayoutMotionHosting on LayoutMotion {
   /// moves on.
   void aimScroll(double t, Offset by) => _aimScroll(t, by);
 
+  /// The scroll over the items stays where it stands at [t], whatever is left
+  /// of its way back.
+  void stopScroll(double t) {
+    advance(t);
+    _end?.scrolled.snap(t, Rect.zero);
+  }
+
   /// Moves every item by [by] at [t], where layout put it and its whole
   /// course with it, as [LayoutMotion.shiftItem] moves one: for a host whose
   /// coordinates move under its items, as a list's do when rows come or go

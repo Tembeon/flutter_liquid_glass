@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
+import 'package:liquid_glass_renderer/src/rendering/fake_glass_field_image.dart';
 import 'package:liquid_glass_renderer/src/rendering/recording_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
 import 'package:meta/meta.dart';
@@ -314,7 +315,7 @@ void paintFakeGlassFieldBody(
   final bounds = edge.getBounds();
   Paint paintOf(FakeSurfacePass pass) => _fieldPaint(
     shaders.next(),
-    nodes: nodes,
+    nodes: (image: nodes, top: 0),
     field: field,
     look: look,
     appearance: appearance,
@@ -361,8 +362,8 @@ void paintFakeGlassFieldBody(
 /// adds and the band around it.
 typedef FakeJoinLook = ({
   WornAppearance appearance,
-  ui.Image face,
-  ui.Image edges,
+  FakeGlassNodes face,
+  FakeGlassNodes edges,
 });
 
 /// Paints what lies in [quad] of the fake glass body [field] describes, which
@@ -425,16 +426,17 @@ void paintFakeGlassJoin(
 
 Paint _fieldPaint(
   ui.FragmentShader shader, {
-  required ui.Image nodes,
+  required FakeGlassNodes nodes,
   required LiquidGlassField field,
   required FakeGlassLook look,
   required WornAppearance appearance,
   required double devicePixelRatio,
   required FakeSurfacePass pass,
 }) {
+  final (:image, :top) = nodes;
   var at = putFloats(shader, 0, [
-    nodes.width.toDouble(),
-    nodes.height.toDouble(),
+    image.width.toDouble(),
+    image.height.toDouble(),
   ]);
   at = putLanes(shader, at, FakeSurfaceLane.values, {
     ..._litLanes(
@@ -447,8 +449,9 @@ Paint _fieldPaint(
     FakeSurfaceLane.cornerRadius: [0],
     FakeSurfaceLane.bottomRadius: [-1],
   });
-  putFloats(shader, at, [field.origin.dx, field.origin.dy, field.step, 0]);
-  shader.setImageSampler(0, nodes, filterQuality: FilterQuality.low);
+  final LiquidGlassField(:origin, :step) = field;
+  putFloats(shader, at, [origin.dx, origin.dy - top * step, step, 0]);
+  shader.setImageSampler(0, image, filterQuality: FilterQuality.low);
   return _surfacePaint(shader, pass);
 }
 

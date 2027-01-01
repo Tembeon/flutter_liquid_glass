@@ -198,7 +198,8 @@ extension GlassWindowControlsInternal on GlassWindowControls {
   /// window without one, its edge: iOS has no such window, and a capsule flush
   /// with the edge reads as cut off by it.
   ///
-  /// NEAR, ours.
+  /// Measured on macOS 27.3, where AppKit stands the glass of a window's
+  /// toolbar as far under the edge.
   static const double desktopRowTop = 8;
 
   /// The top of the first row of bars in the window of [context]: under its top

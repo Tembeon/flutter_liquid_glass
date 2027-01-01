@@ -451,6 +451,7 @@ class _ContextMenuState()
 
   @override
   void dispose() {
+    _piece?.leave();
     _shownStates.dispose();
     _ownStates?.dispose();
     _layerVisible.dispose();
@@ -460,7 +461,12 @@ class _ContextMenuState()
 
   @override
   void _reportShowing(bool showing) {
-    if (showing) _layerVisible.value = _previewStays.value = true;
+    if (showing) {
+      _layerVisible.value = _previewStays.value = true;
+    } else {
+      _piece?.leave();
+      _piece = null;
+    }
     tellApp(() => (showing ? widget.onOpen : widget.onClose)?.call());
   }
 
@@ -504,6 +510,9 @@ class _ContextMenuState()
   // list fills its piece of the card, a picture in the row does not.
   HeldGround? _ground;
   bool _fillsGround = false;
+
+  // What the menu lifts of the card under the held view.
+  HeldPiece? _piece;
 
   // How far the preview is from the held view into the open menu.
   late final _lift = MotionSelection<double>(
@@ -694,6 +703,15 @@ class _ContextMenuState()
       clock: MotionClockScope.of(context),
     );
     _fillsGround = HeldGround.isFilledBy(context, _heldSize);
+    _piece?.leave();
+    _piece = switch (_ground) {
+      final ground? when _fillsGround => HeldPiece.of(
+        context,
+        ground: ground,
+        source: _source,
+      )..join(),
+      _ => null,
+    };
     _placePreview(motion);
     return motion;
   }

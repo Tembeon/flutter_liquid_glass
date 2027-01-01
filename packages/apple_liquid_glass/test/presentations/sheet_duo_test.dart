@@ -99,13 +99,16 @@ Matcher _at(double left, double top, double width, double height) =>
 
 void main() {
   for (final direction in TextDirection.values) {
-    testWidgets('it is the window less 8 at each side, at most 653 wide, in '
-        'the middle, ${direction.name}', (tester) async {
+    testWidgets('it is the window less 8 at each side, at most 653 wide on the '
+        'inner display, in the middle, ${direction.name}', (tester) async {
       for (final (pose, detent, rest) in [
         (duoCover, _low, _at(28, 586.22, 410, 63.78)),
         (duoCover, _medium, _at(8, 280, 450, 390)),
         (duoCover, _large, _at(8, 8, 450, 670)),
         (duoCoverClassic, _large, _at(8, 82, 450, 596)),
+        (duoCoverCameraRight, _low, _at(28, 372.2, 622, 65.8)),
+        (duoCoverCameraRight, _large, _at(8, 8, 662, 458)),
+        (duoCoverCameraLeft, _large, _at(8, 8, 662, 458)),
         (duoInner, _low, _at(149, 571, 653, 70)),
         (duoInner, _medium, _at(149, 276, 653, 385)),
         (duoInner, _large, _at(149, 8, 653, 661)),
@@ -122,6 +125,40 @@ void main() {
       }
     });
   }
+
+  testWidgets('the cover display in landscape has no medium detent: a sheet '
+      'goes from its low one to the large one', (tester) async {
+    for (final pose in [duoCoverCameraRight, duoCoverCameraLeft]) {
+      await _present(tester, pose, initial: _low);
+      final sheet = GlassSheet.of(tester.element(find.byKey(sheetContentKey)));
+      final low = sheetRect(tester);
+      await tester.timedDragFrom(
+        low.topCenter + const Offset(0, 12),
+        const Offset(0, -260),
+        const Duration(milliseconds: 400),
+      );
+      await tester.settleMotion();
+      expect(sheet.detent, _large, reason: '${pose.window}');
+      expect(sheetRect(tester), _at(8, 8, 662, 458), reason: '${pose.window}');
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('a sheet at the medium detent stands at its full height as the '
+      'cover display turns on its side, and at medium again as it turns back', (
+    tester,
+  ) async {
+    await _present(tester, duoCover);
+    final sheet = GlassSheet.of(tester.element(find.byKey(sheetContentKey)));
+    duoCoverCameraRight.window.apply(tester);
+    await tester.settleMotion();
+    expect(sheet.detent, _large);
+    expect(sheetRect(tester), _at(8, 8, 662, 458));
+    duoCover.window.apply(tester);
+    await tester.settleMotion();
+    expect(sheet.detent, _medium);
+    expect(sheetRect(tester), _at(8, 280, 450, 390));
+  });
 
   testWidgets('a form sheet is the same card there, its content compact '
       "across; a page sheet's is as its window", (tester) async {
@@ -214,6 +251,8 @@ void main() {
           (duoCover, _medium, (40.0, 40.0, 51.0, 8.0)),
           (duoCover, _large, (8.0, 51.0, 0.0, 0.0)),
           (duoCoverClassic, _large, (40.0, 40.0, 0.0, 0.0)),
+          (duoCoverCameraRight, _large, (8.0, 8.0, 0.0, 0.0)),
+          (duoCoverCameraLeft, _large, (51.0, 51.0, 0.0, 0.0)),
           (duoInner, _medium, (40.0, 40.0, 40.0, 40.0)),
           (duoInner, _large, (40.0, 40.0, 0.0, 0.0)),
           (duoInnerPortrait, _medium, (40.0, 40.0, 47.0, 47.0)),
@@ -245,6 +284,7 @@ void main() {
   testWidgets('a capsule is round at every corner', (tester) async {
     for (final pose in [
       duoCover,
+      duoCoverCameraRight,
       duoInner,
       duoInnerPortrait,
       duoInnerHalfOpen,
@@ -427,6 +467,12 @@ void main() {
         _at(8, 18, 450, 660),
         _at(24, 8, 418, 622.4),
         [(8.0, 51.0, 51.0, 8.0), (8.0, 41.0, 0.0, 0.0)],
+      ),
+      (
+        duoCoverCameraRight,
+        _at(8, 16, 662, 450),
+        _at(24, 8, 630, 435.9),
+        [(8.0, 8.0, 51.0, 51.0), (8.0, 8.0, 0.0, 0.0)],
       ),
       (
         duoInner,

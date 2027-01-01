@@ -35,9 +35,14 @@ import 'package:flutter/painting.dart';
 /// and magnification with it, on a critically damped spring of response 0.23,
 /// and the finger moves it no more until it opens again.
 ///
+/// Where the text moves under a finger at rest, as an app scrolls it, the loupe
+/// stays where it is on the screen and magnifies what is there now. The next
+/// move of the finger takes it back over the caret on its springs, in about 0.2
+/// seconds, and a lift without one shrinks it into the caret where that is by
+/// then.
+///
 /// The owner tells it where the caret and the model point are ([open],
-/// [move]), how far the text went under it ([carry]) and that the gesture
-/// ended or dropped it ([close]), and draws the
+/// [move]) and that the gesture ended or dropped it ([close]), and draws the
 /// body it gives ([bodyAt] scaled [scaleXAt] and [scaleYAt] about its
 /// center, [radiusAt], [opacityAt]) over the caret's line magnified
 /// [zoomAt] times about [zoomCenter], which shows at [zoomCenterShownAt].
@@ -50,7 +55,8 @@ import 'package:flutter/painting.dart';
 ///
 /// Measured on the iOS 27.2 simulator: the sizes, the lift, the
 /// magnifications, the margins, the springs, the 60 Hz goal and its zoom
-/// point, and the flex (text-loupe passport, "Spec").
+/// point, and the flex (text-loupe passport, "Spec"); on the iOS 27.3
+/// simulator, a field that moves under the finger.
 ///
 /// See also:
 ///
@@ -140,6 +146,8 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   Offset _model = Offset.zero;
   Offset? _previousVisible;
   bool _open = false;
+  // Whether the loupe closes into a caret that moved away from under it.
+  bool _leavesText = false;
 
   static MotionValue<double> _flexChannel(
     double value, {
@@ -160,8 +168,9 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   bool isShownAt(double t) => _open || !_morph.settledAt(t);
 
   /// The point the loupe magnifies about: the goal while it is open, the
-  /// model point, the given point's x on the caret's line, while it closes.
-  Offset get zoomCenter => followed(_open ? _goal : _model);
+  /// model point, the given point's x on the caret's line, while it closes, and
+  /// the goal on its way there where the text left from under it.
+  Offset get zoomCenter => followed(_open || _leavesText ? _goal : _model);
 
   /// Where [zoomCenter] shows at [t]: as far above it as the loupe has
   /// risen.
@@ -200,6 +209,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
       _previousVisible = null;
     }
     _open = true;
+    _leavesText = false;
     _morph.retarget(t, 1, spring: _openSpring);
     _rise.retarget(t, lift, spring: _liftSpring);
     _loop.wake(t);
@@ -216,29 +226,16 @@ final class TextLoupeMotion({super.clock}) extends Motion {
     changed();
   }
 
-  /// Takes the loupe along at [t] with a text that moved [by] on the screen
-  /// under the finger, as a scroll or the keyboard moves a field: it stands
-  /// over the caret's line as it did, its springs and its flex going on.
-  ///
-  /// NEAR: UIKit's loupe over a field that moves is not measured.
-  void carry(double t, Offset by) {
-    if (by == Offset.zero || !isShownAt(t)) return;
-    _caret = _caret.shift(by);
-    _model += by;
-    _goal += by;
-    _center.shift(Offset.zero, by);
-    _origin.shift(Rect.zero, by & Size.zero);
-    if (_previousVisible case final last?) _previousVisible = last + by;
-    _flexX.shift(by.dx);
-    _flexY.shift(by.dy);
-    _loop.wake(t);
-    changed();
-  }
-
-  /// Closes the loupe at [t] into the caret's rect.
-  void close(double t) {
+  /// Closes the loupe at [t] into the caret's rect: [caret] where the text
+  /// moved since the loupe was last told of it.
+  void close(double t, {Rect? caret}) {
     if (!_open) return;
     _open = false;
+    if (caret != null) {
+      _model += caret.center - _caret.center;
+      _caret = caret;
+      _leavesText = true;
+    }
     _origin.retarget(
       t,
       _caret,

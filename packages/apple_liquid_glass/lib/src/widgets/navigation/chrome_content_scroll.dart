@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/in_sight.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
+import 'package:apple_liquid_glass/src/motion_laws/row_scroll_motion.dart';
 import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/parent_scroll_behavior.dart';
@@ -298,7 +299,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final _bottom = PartPresence.scrollEdge(clock: _clock);
   GlassChrome? _chrome;
   TopBarCollapse _collapse = const TopBarCollapse();
-  late ValueListenable<double> _topPresence = _top.progressListenable;
+  _RowEdge? _rowEdge;
   bool _floats = false;
   bool _liesOver = false;
   final _tapBand = GlobalKey(debugLabel: 'GlassContentScroll');
@@ -354,9 +355,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _collapse.rowAway?.removeListener(_scrolled);
     _collapse = collapse;
     final away = collapse.rowAway?..addListener(_scrolled);
-    _topPresence = away == null
-        ? _top.progressListenable
-        : _RowEdgePresence(_top.progressListenable, collapse, away);
+    _rowEdge = switch (collapse.rowEdge) {
+      final edge? when away != null => (
+        presence: _RowEdgePresence(_top.progressListenable, edge),
+        strength: _RowEdgeStrength(edge),
+        away: away,
+      ),
+      _ => null,
+    };
   }
 
   @override
@@ -862,6 +868,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _covered = (covered, bottomExtent);
     final headed = _headed = _heading;
     final atRim = topRim ? headed?.headers.last : null;
+    final pinned = atRim ?? headed?.headers ?? _pinned;
+    final rowEdge = _rowEdge;
     final topBand = _follows && top != null && (topExtent > 0 || atRim != null)
         ? renderer.buildScrollEdge(
             context,
@@ -873,9 +881,12 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                 edges?.topSystemExtent ?? topExtent,
                 covered,
               ),
-              presence: _topPresence,
+              presence: rowEdge?.presence ?? _top.progressListenable,
+              strength: rowEdge?.strength,
               background: background,
-              reach: atRim ?? headed?.headers ?? _pinned,
+              reach: rowEdge == null
+                  ? pinned
+                  : _RowEdgeReach(rowEdge.away, pinned),
               mask: mask,
             ),
           )
@@ -962,20 +973,57 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
 }
 
 // How present the edge effect is under a navigation row that comes back over
-// scrolled content: as the row is.
-//
-// NEAR: iOS's effect under the row beside iPhone Duo's column is not captured.
+// scrolled content.
 class _RowEdgePresence(
   final ValueListenable<double> _presence,
-  final TopBarCollapse _collapse,
-  final ValueListenable<double> _rowAway,
+  final ValueListenable<RowEdge> _edge,
 ) extends HeardThrough implements ValueListenable<double> {
   @override
-  double get value => _presence.value * _collapse.rowShown;
+  double get value => _presence.value * _edge.value.presence;
 
   @override
-  Iterable<Listenable> get sources => [_presence, _rowAway];
+  Iterable<Listenable> get sources => [_presence, _edge];
 }
+
+// How strong it is there.
+class _RowEdgeStrength(final ValueListenable<RowEdge> _edge)
+    extends HeardThrough
+    implements ValueListenable<double> {
+  @override
+  double get value => _edge.value.strength;
+
+  @override
+  Iterable<Listenable> get sources => [_edge];
+}
+
+// How far it reaches there past the bar with its row in place: short of it by
+// as much of the row as is away, and past that by the headers pinned under it.
+@immutable
+class _RowEdgeReach(
+  final ValueListenable<double> _rowAway,
+  final ValueListenable<double> _pinned,
+) extends HeardThrough implements ValueListenable<double> {
+  @override
+  double get value => _pinned.value - _rowAway.value;
+
+  @override
+  Iterable<Listenable> get sources => [_rowAway, _pinned];
+
+  @override
+  bool operator ==(Object other) =>
+      other is _RowEdgeReach &&
+      other._rowAway == _rowAway &&
+      other._pinned == _pinned;
+
+  @override
+  int get hashCode => Object.hash(_rowAway, _pinned);
+}
+
+typedef _RowEdge = ({
+  ValueListenable<double> presence,
+  ValueListenable<double> strength,
+  ValueListenable<double> away,
+});
 
 /// Hands [scrollView] the edge effect of the bar at its top, which lies on its
 /// rows and under the headers it pins, as a scroll view of iOS has its own, and

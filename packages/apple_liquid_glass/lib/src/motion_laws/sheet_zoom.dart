@@ -194,7 +194,9 @@ enum _ZoomPhase() {
 ///
 /// Out of glass of the source's own the zoom is the liquid one ([_liquid]): the
 /// sheet grows from a drop at the source's center, and the source's glass stays
-/// fused with it.
+/// fused with it. Out of any other source a sheet that rests floating goes, and
+/// by itself comes back, on springs that pass where it rests, round on the way
+/// ([FloatingZoomTuning]).
 final class _SheetZoom(
   final SheetMotion _sheet,
   final P Function<P extends MotionPart>(P part) _own,
@@ -271,13 +273,13 @@ final class _SheetZoom(
   // liquid one.
   ZoomGlass? _glass;
   bool get _liquid => _glass != null;
-  // When the liquid close began, which its axes' delays count from.
+  // When the close began, which its axes' delays count from.
   double _closeStart = 0;
   // The source's glass: out of the source and into the opening sheet, and
   // back.
   late final MotionRect _drop = _own(MotionRect(Rect.zero));
   // How far the corners have rounded from the virtual radius toward the
-  // sheet's own, 0 to 1.
+  // sheet's own, 0 to 1, where a zoom that does not round them has them.
   late final MotionValue<double> _rounding = _own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
@@ -316,6 +318,7 @@ final class _SheetZoom(
     _ZoomPhase.opening =>
       _sheet._pull != null ||
           !_rect.restsAt(_now) ||
+          (!_liquid && !_rounding.restsAt(_now)) ||
           !_laid.restsAt(_now) ||
           !_shade.restsAt(_now) ||
           !_reach.restsAt(_now) ||
@@ -384,19 +387,24 @@ final class _SheetZoom(
       return _eachCorner(_corners.valueAt(t), (radius) => math.max(0, radius));
     }
     final width = _sheet._layout!.size.width;
-    final scale = _rect.valueAt(t).width / width;
-    final sourceScale = _sourceRect.width / width;
+    final rect = _rect.valueAt(t);
     final reach = _reach.valueAt(t).clamp(0.0, 1.0);
-    return _eachCorner(
-      _sheet.borderRadius,
-      (radius) => ZoomFrame.radius(
+    final rounding = _rounding.valueAt(t);
+    final round = (reach / FloatingZoomTuning.roundAt).clamp(0.0, 1.0);
+    return _eachCorner(_sheet.borderRadius, (radius) {
+      final own = ZoomFrame.radius(
         _sourceRadius,
         radius,
         reach,
-        scale: scale,
-        sourceScale: sourceScale,
-      ),
-    );
+        scale: rect.width / width,
+        sourceScale: _sourceRect.width / width,
+      );
+      final rounded = math.min(
+        lerpDouble(LiquidZoomTuning.virtualRadius, own, rounding)!,
+        math.max(own, rect.shortestSide / 2),
+      );
+      return math.max(0, lerpDouble(own, rounded, round)!);
+    });
   }
 
   void _turnCorners(double t) {
@@ -538,7 +546,11 @@ final class _SheetZoom(
         animation: _delayedSince(LiquidZoomTuning.sourceBack, since),
       );
     } else {
-      _rect.retarget(t, _sourceRect, animation: _animation);
+      _rect.retarget(
+        t,
+        _sourceRect,
+        animation: _delayedSince(_animation, t - _closeStart),
+      );
     }
   }
 
@@ -653,10 +665,14 @@ final class _SheetZoom(
   /// back.
   void takeBack() => _given = false;
 
+  // Whether the sheet rests clear of the screen's edges, or came from there.
+  bool get _floats => !_sheet._toDocked && !_sheet._layout!.form;
+
   /// Zooms the sheet out of its source from [t], or on from where a close or a
   /// drag has it.
   void open(double t) {
     final pull = _sheet._pull;
+    final alone = pull == null && _floats;
     if (phase == _ZoomPhase.none) {
       _inPlace = _sheet.traits.reduceMotion && pull == null;
       if (_inPlace) return _fadeIn(t);
@@ -670,9 +686,9 @@ final class _SheetZoom(
       if (_liquid) {
         _sheet._fill.snap(t, 0);
         _drop.snap(t, _glassRect);
-        _rounding.snap(t, 0);
         _fusions.clear();
       }
+      if (_liquid || alone) _rounding.snap(t, 0);
     }
     phase = _ZoomPhase.opening;
     _shadeGoesOn = _goesBare = _cornersBack = false;
@@ -689,7 +705,10 @@ final class _SheetZoom(
       _look.retarget(t, 0, spring: LiquidZoomTuning.crossfade);
       _turnFill(t);
     } else {
-      _animation = const RectAnimation.all(ZoomTuning.zoomIn);
+      _animation = alone
+          ? FloatingZoomTuning.open
+          : const RectAnimation.all(ZoomTuning.zoomIn);
+      _rounding.animate(t, 1, animation: _animation.width);
       _look.crossfade(t, show: false, spring: ZoomTuning.zoomIn);
     }
     land(t);
@@ -894,22 +913,28 @@ final class _SheetZoom(
     if (velocity != 0 && !scrubbed) {
       _rect.setVelocity(t, RectVelocity(center: Offset(0, velocity)));
     }
+    final alone = velocity == 0 && !scrubbed;
+    _closeStart = t;
     if (_liquid) {
       _closeLiquid(t);
     } else {
-      final alone = velocity == 0 && !scrubbed;
-      if (alone) _turnCorners(t);
-      _animation = alone
-          ? const RectAnimation.all(ZoomTuning.zoomOut)
-          : const RectAnimation(
-              center: ZoomTuning.interactivePosition,
-              width: ZoomTuning.interactiveTransform,
-              height: ZoomTuning.interactiveTransform,
-            );
+      if (!alone) {
+        _animation = const RectAnimation(
+          center: ZoomTuning.interactivePosition,
+          width: ZoomTuning.interactiveTransform,
+          height: ZoomTuning.interactiveTransform,
+        );
+      } else if (_floats) {
+        _animation = FloatingZoomTuning.close;
+        _rounding.animate(t, 0, animation: _animation.width);
+      } else {
+        _animation = const RectAnimation.all(ZoomTuning.zoomOut);
+        _turnCorners(t);
+      }
       _rect.retarget(t, _sourceRect, animation: _animation);
     }
     _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
-    if (_liquid || _cornersBack) {
+    if (_liquid || alone) {
       _reach.animate(t, 0, animation: _animation.width);
     } else {
       _reach.retarget(t, 0, spring: ZoomTuning.interactiveReach);
@@ -936,7 +961,6 @@ final class _SheetZoom(
   // sheet's fill gives way to their glass with its content.
   void _closeLiquid(double t) {
     _animation = LiquidZoomTuning.close;
-    _closeStart = t;
     final glass = _glassRect;
     _rect.retarget(t, _dropOf(glass), animation: _animation);
     _drop.retarget(t, glass, animation: LiquidZoomTuning.sourceBack);

@@ -13,7 +13,8 @@ const _cases = 2000;
 
 void main() {
   test('a floating sheet stands inside its window, a phone never floats, a '
-      'window compact in height shows a page sheet full screen', () {
+      'window compact in height shows a page sheet full screen but on iPhone '
+      'Duo', () {
     final random = math.Random(5);
     for (var n = 0; n < _cases; n++) {
       final window = Size(
@@ -45,16 +46,18 @@ void main() {
       if (phone) {
         expect(
           stance,
-          anyOf(
-            duo ? isA<InsetSheetStance>() : isA<EdgeAttachedSheetStance>(),
-            isA<FullScreenSheetStance>(),
-          ),
+          duo
+              ? isA<InsetSheetStance>()
+              : anyOf(
+                  isA<EdgeAttachedSheetStance>(),
+                  isA<FullScreenSheetStance>(),
+                ),
           reason: reason,
         );
       }
       if (stance is FormSheetStance) {
         expect(form && regularWidth && regularHeight, isTrue, reason: reason);
-      } else if (!regularHeight) {
+      } else if (!regularHeight && !duo) {
         expect(stance, isA<FullScreenSheetStance>(), reason: reason);
       }
       final frame = stance.frame;

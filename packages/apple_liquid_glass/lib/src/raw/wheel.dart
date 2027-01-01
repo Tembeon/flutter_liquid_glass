@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
+import 'package:apple_liquid_glass/src/raw/mouse_drags.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -357,6 +358,11 @@ class _RawGlassWheelState()
       onDisabled: _outlasting.add,
       drags: _drags,
     ),
+    _WheelNotches(
+      row: () => widget.cylinder.row,
+      turns: _turnsBy,
+      onTurn: _stepBy,
+    ),
   ];
   late final List<Interaction> _lifts = [_WheelLifts(_lifted)];
   // The app's last callback: a turn the app disabled the wheel in ends too.
@@ -581,7 +587,7 @@ class _RawGlassWheelState()
   }
 
   bool _drags(PointerDeviceKind kind) =>
-      ScrollConfiguration.of(context).dragDevices.contains(kind);
+      draggedByMouse(context).dragDevices.contains(kind);
 
   void _down() {
     _tapFrom = _pointers == 0 && _rests ? _item : null;
@@ -670,21 +676,40 @@ class _RawGlassWheelState()
     if (to != from) position.correctBy((to - from) * row);
   }
 
+  // The item the wheel stands on, or the one its last step heads to.
+  int get _stepFrom => _stepTarget ?? _controller.selectedItem;
+
+  // Whether a step by [rows] leads anywhere. A wheel under way keeps what it
+  // is given at its end too, which would scroll the page around it.
+  bool _turnsBy(int rows) {
+    if (!_controller.hasClients) return false;
+    final to = _stepFrom + rows;
+    return widget.looping || to >= 0 && to < _count || _turnFrom != null;
+  }
+
+  void _stepBy(int rows) {
+    if (_pointers == 0) _stepOn(_stepFrom + rows);
+  }
+
   void _command(ValueCommand command) {
     if (!_controller.hasClients) return;
-    final item = _stepTarget ?? _controller.selectedItem;
+    final item = _stepFrom;
     final first = widget.looping ? item - item % _count : 0;
     final large = math.max(2, _count ~/ 4);
-    final target = switch (command) {
+    _stepOn(switch (command) {
       ValueCommand.increase => item + 1,
       ValueCommand.decrease => item - 1,
       ValueCommand.increaseLarge => item + large,
       ValueCommand.decreaseLarge => item - large,
       ValueCommand.toMinimum => first,
       ValueCommand.toMaximum => first + _count - 1,
-    };
-    final to = widget.looping ? target : target.clamp(0, _count - 1);
-    if (to == item) return;
+    });
+  }
+
+  // A step of the user's to [item], or to the row at the end before it.
+  void _stepOn(int item) {
+    final to = widget.looping ? item : item.clamp(0, _count - 1);
+    if (to == _stepFrom) return;
     _beginTurn();
     _stepTo(to);
   }
@@ -722,23 +747,26 @@ class _RawGlassWheelState()
     final rowBuilder = widget.rowBuilder;
     return _cylinder = _BeforeLayout(
       onLayout: _alignGiven,
-      child: ListWheelScrollView.useDelegate(
-        controller: controller,
-        itemExtent: cylinder.row,
-        diameterRatio: cylinder.diameterRatioIn(extent),
-        perspective: GlassPickerCylinder.perspective,
-        squeeze: cylinder.squeezeIn(extent),
-        useMagnifier: widget.magnification != 1,
-        magnification: widget.magnification,
-        overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
-        physics: _WheelPhysics(
-          cylinder.row,
-          widget.decelerationRate,
-          parent: _WheelEnds(decelerationRate: widget.decelerationRate),
-        ),
-        childDelegate: ListWheelChildBuilderDelegate(
-          childCount: widget.looping ? null : _count,
-          builder: (context, i) => _row(rowBuilder, context, i % _count),
+      child: Builder(
+        builder: (context) => ListWheelScrollView.useDelegate(
+          controller: controller,
+          itemExtent: cylinder.row,
+          diameterRatio: cylinder.diameterRatioIn(extent),
+          perspective: GlassPickerCylinder.perspective,
+          squeeze: cylinder.squeezeIn(extent),
+          useMagnifier: widget.magnification != 1,
+          magnification: widget.magnification,
+          overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
+          scrollBehavior: draggedByMouse(context),
+          physics: _WheelPhysics(
+            cylinder.row,
+            widget.decelerationRate,
+            parent: _WheelEnds(decelerationRate: widget.decelerationRate),
+          ),
+          childDelegate: ListWheelChildBuilderDelegate(
+            childCount: widget.looping ? null : _count,
+            builder: (context, i) => _row(rowBuilder, context, i % _count),
+          ),
         ),
       ),
     );
@@ -914,6 +942,86 @@ final class _WheelInput({
       default:
         break;
     }
+    return InteractionUpdate.none;
+  }
+}
+
+/// The wheel of a mouse over the rows, and two fingers on a trackpad where the
+/// platform reports them as one: what scrolls a page by points turns these by
+/// rows.
+///
+/// A notch turns one row, however far the platform has it scroll: 4 points for
+/// a slow one on macOS and several hundred for a fast one, 53 on Linux, 100 on
+/// Windows. A wheel that sends a notch in parts turns a row where they add up
+/// to one, and two fingers turn the rows they travel.
+///
+/// NEAR, ours: not measured.
+final class _WheelNotches({
+  /// How tall a row is.
+  required final ValueGetter<double> row,
+
+  /// Whether the wheel takes a turn of so many rows, down the column where
+  /// positive.
+  required final bool Function(int rows) turns,
+  required final ValueChanged<int> onTurn,
+}) extends Interaction {
+  // How far a notch scrolls where its length doesn't tell how fast it came.
+  static double? get _notch => switch (defaultTargetPlatform) {
+    TargetPlatform.linux => 53,
+    TargetPlatform.windows => 100,
+    _ => null,
+  };
+
+  // What the steps that come closely one after another add up to elsewhere: a
+  // line of a page on macOS, which a notch is or passes unless it is slow.
+  static const double _line = 40;
+
+  double _scrolledAt = double.negativeInfinity;
+  int _way = 0;
+  // The travel that has turned no row yet.
+  double _travel = 0;
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.wheel};
+
+  @override
+  bool accepts(PointerDownInput down) => false;
+
+  @override
+  bool goesBeforeScrolls(Axis axis) => axis == Axis.vertical;
+
+  bool _goesOn(PointerScrollInput scroll) =>
+      scroll.time - _scrolledAt <= PointerScrollInput.oneScroll &&
+      _wayOf(scroll) == _way;
+
+  static int _wayOf(PointerScrollInput scroll) =>
+      scroll.scrollDelta.dy.sign.toInt();
+
+  @override
+  bool acceptsScroll(PointerScrollInput scroll) {
+    final Offset(:dx, :dy) = scroll.scrollDelta;
+    return dy.abs() > dx.abs() && (_goesOn(scroll) || turns(_wayOf(scroll)));
+  }
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is! PointerScrollInput) return InteractionUpdate.none;
+    final step = input.scrollDelta.dy.abs();
+    final fingers = input.kind == PointerDeviceKind.trackpad;
+    final notch = _notch;
+    final unit = fingers ? row() : notch ?? _line;
+    final starts = !_goesOn(input);
+    // Rows turn halfway to the next one.
+    if (starts && (fingers || _wayOf(input) != _way)) _travel = unit / 2;
+    // A third of a notch is a whole one too, where Windows is set to scroll a
+    // line with it, not three: a wheel that sends parts cuts it finer.
+    final whole = !fingers && (notch == null ? starts : step >= notch * 0.3);
+    _travel = whole ? unit : _travel + step;
+    _scrolledAt = input.time;
+    _way = _wayOf(input);
+    final rows = _travel ~/ unit;
+    _travel %= unit;
+    if (rows > 0) onTurn(_way * (fingers ? rows : 1));
     return InteractionUpdate.none;
   }
 }
