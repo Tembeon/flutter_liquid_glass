@@ -1581,9 +1581,11 @@ final class MenuMotion._({
   /// preview, its accessory and the menu fit inside the safe area minus
   /// [MenuAttachment.margin] that way, above it when they fit that
   /// way, and below it otherwise, the preview and the menu then shifting
-  /// together. A preview with an accessory above it has no menu there: the
-  /// column shifts instead. If their whole column cannot fit, the preview, or
-  /// its accessory, stays inside the safe top and the menu overlaps the
+  /// together. A preview that hangs over the foot of that room comes up into it
+  /// first, and no farther where the menu fits above it there, as on the iOS
+  /// 27.3 simulator. A preview with an accessory above it has no menu there:
+  /// the column shifts instead. If their whole column cannot fit, the preview,
+  /// or its accessory, stays inside the safe top and the menu overlaps the
   /// preview at the safe bottom. Across, the menu centers on the preview when
   /// that keeps [edgeMargin] from the safe area and aligns with the preview's
   /// nearer edge otherwise; a preview that leaves the safe area moves back
@@ -1604,15 +1606,15 @@ final class MenuMotion._({
     );
     final columnTop = preview.top - attachment.accessory;
     final below = preview.bottom + gap + size.height;
-    final above = preview.top - gap - size.height;
+    final intoRoom = math.min<double>(0, bottom - preview.bottom);
+    final above = preview.top + intoRoom - gap - size.height;
     var down = true;
     var dy = 0.0;
     if (columnTop >= top && below <= bottom) {
       down = true;
-    } else if (attachment.accessory == 0 &&
-        above >= top &&
-        preview.bottom <= bottom) {
+    } else if (attachment.accessory == 0 && above >= top) {
       down = false;
+      dy = intoRoom;
     } else {
       dy = math.min(0, bottom - below);
       if (columnTop + dy < top) dy = top - columnTop;
