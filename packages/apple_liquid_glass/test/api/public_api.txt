@@ -11645,7 +11645,9 @@ final class ListRowPlanner extends LayoutPlanner
   const ListRowPlanner({
     GlassListRowAnimation rowAnimation = ...,
     int? Function(Object)? levelOf,
+    bool Function()? isSeeThrough,
   })
+  final bool Function()? isSeeThrough
   final int? Function(Object)? levelOf
   final GlassListRowAnimation rowAnimation
   overrides: ==, appears, hashCode, plan, toString

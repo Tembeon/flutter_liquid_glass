@@ -157,6 +157,11 @@ Windows and Linux, and in flat glass on the web.
   `package:apple_liquid_glass/widgets.dart`, which answers the key and the title
   of the bar item a widget draws. In a test, `find.glassBarItem` of
   `apple_liquid_glass_test` does it for you.
+- Rows that come or go in a list on the glass of a sheet fade in their places,
+  as in SwiftUI, where they slid under rows one sees through. So do rows of any
+  card with a color one sees through, and the tabs of a `GlassTabSidebar`.
+  `GlassListRowAnimation.bottom` and `top` slide as before. A `ListRowPlanner`
+  of yours has `isSeeThrough` for it.
 - `MotionDrop.items` has the things of a list in the list's order, whichever of
   them was picked up: the one in the hand no longer comes first.
 - `PointerDownInput.contestedAxes`, the axes along which gestures around may
