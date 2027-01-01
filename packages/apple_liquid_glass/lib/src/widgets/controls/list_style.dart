@@ -33,8 +33,17 @@ final class const GlassListStyle({
   /// of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
   final WidgetStateProperty<Color?>? backgroundColor,
 
-  /// The fill of a pressed row; [GlassColors.systemGray4], the
-  /// grouped cell's highlighted color, by default.
+  /// The fill of a pressed row and of a selected one;
+  /// [GlassColors.systemGray4], the grouped cell's highlighted color, by
+  /// default.
+  ///
+  /// In `GlassListLayout.sidebar` the default is
+  /// [GlassColors.quaternarySystemFill] for [WidgetState.selected] and nothing
+  /// for [WidgetState.pressed]: where no color is given for a press, the row's
+  /// content dims to 0.4 of its opacity instead, as in the sidebars of iOS. A
+  /// color for every state fills both.
+  ///
+  /// Measured on the iOS 27.3 simulator: a pressed row of a sidebar.
   final WidgetStateProperty<Color?>? overlayColor,
 
   /// The separators between rows; [GlassColors.separator] by default.
@@ -185,8 +194,13 @@ final class const GlassListRowBodyDetails({
   /// The row's states, to repaint on without a rebuild.
   required final ValueListenable<Set<WidgetState>> statesListenable,
 
-  /// How far the row's press shows, 0 to 1, moving on its own clock.
+  /// How far the row's highlight shows, 0 to 1, a press's or a selection's,
+  /// moving on its own clock.
   required final ValueListenable<double> highlight,
+
+  /// How far a press alone shows, 0 to 1: 0 on a selected row, and as it fades
+  /// out after.
+  required final ValueListenable<double> pressed,
 
   /// Whether a press highlights the row: it presses, it is selected, or it
   /// selects in editing. A row that does not highlight shows [content] as

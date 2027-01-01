@@ -167,8 +167,9 @@ Its headers stand closer to their rows, and sections without a header or footer 
 
 A sidebar list is for the column beside an app's content, such as the `primary` of a
 [split view](/widgets/split-view/). It has no cards: each row is 44 points tall on the color of the page,
-and the one with `isSelected` stands on a gray capsule. A row under a finger shows the same capsule, and
-one under a mouse half of it.
+and the one with `isSelected` stands on a gray capsule. A row under a mouse shows half of that capsule. One
+under a finger has no fill: its content dims instead, as in a `GlassTabSidebar`. With an `overlayColor` in the
+style of its own it fills, as the rows of the other layouts do.
 
 ```dart
 GlassListSection(
@@ -389,7 +390,7 @@ Its `GlassListRowBuilder` gets a `GlassListRowDetails`:
 <Fields of="GlassListRowDetails" />
 
 `highlight` changes every frame of a fade and does not run the builder, so listen to it, as the
-departures do. `infoBuilder` adds a second target inside the row, for an info button of your own.
+departures do. `pressed` is the same for a touch alone, without the selection. `infoBuilder` adds a second target inside the row, for an info button of your own.
 
 `RawGlassList` is the list below the sections: rows by id that come, go and move, without a card. Its
 `planner` says how, and takes any [`LayoutPlanner`](/motion/layout/#choose-how-children-come-and-go). It
@@ -403,7 +404,8 @@ is a sliver too, and [the editing page](/widgets/list-editing/) builds one.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
   row shows a ring inside its edges and a light fill of the tint. A list to
   [select in](/widgets/list-editing/#select-with-a-mouse-and-keys) is one stop, with the arrows inside.
-- **Mouse.** A row that takes a tap fills with half of its pressed color under the pointer.
+- **Mouse.** A row that takes a tap fills with half of its pressed color under the pointer, and a row of a
+  sidebar with half of its selected one.
 - **Text size.** Rows grow with the text. At the accessibility sizes a detail stands under its title.
 - **Right to left.** Leading icons, accessories, chevrons and indents all change sides.
 

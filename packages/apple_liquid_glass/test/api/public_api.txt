@@ -2495,6 +2495,7 @@ final class GlassListRowBodyDetails
     required Set<WidgetState> states,
     required ValueListenable<Set<WidgetState>> statesListenable,
     required ValueListenable<double> highlight,
+    required ValueListenable<double> pressed,
     required bool highlights,
     required bool onCard,
     required GlassListStyle style,
@@ -2504,6 +2505,7 @@ final class GlassListRowBodyDetails
   final ValueListenable<double> highlight
   final bool highlights
   final bool onCard
+  final ValueListenable<double> pressed
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable
   final GlassListStyle style
@@ -11649,6 +11651,7 @@ final class ListRowHighlightMotion extends Motion with PointerFollower
   void fadeOut(double t)
   double get opacity
   void press(double t, {required double contact, double delay = ...})
+  double get pressed
   void setSelected(double t, {required bool selected})
   static const double touchDelay
   overrides: cancel, down, hover, move, up
@@ -13170,9 +13173,11 @@ final class GlassListRowDetails
   const GlassListRowDetails({
     required Set<WidgetState> states,
     required ValueListenable<double> highlight,
+    required ValueListenable<double> pressed,
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final ValueListenable<double> highlight
+  final ValueListenable<double> pressed
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)

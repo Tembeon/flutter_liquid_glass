@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 
@@ -24,7 +26,9 @@ import 'package:apple_liquid_glass/motion/input.dart';
 /// A selected row ([setSelected]) shows its highlight at full strength
 /// whatever touches do, as UIKit draws the selected row of a table that
 /// keeps its selection, and fades out as after a tap when it stops being
-/// selected.
+/// selected. [pressed] is the touch's part of the highlight alone, for a row
+/// that shows a touch in another way than its selection, as one of a sidebar
+/// does.
 ///
 /// See also:
 ///
@@ -41,12 +45,19 @@ final class ListRowHighlightMotion({super.clock})
   /// The duration of the fade after a tap, on UIKit's ease-in-ease-out.
   static const double fadeDuration = 0.5;
 
-  late final _opacity = own(MotionValue<double>(0));
+  late final _touch = own(MotionValue<double>(0));
+  late final _selection = own(MotionValue<double>(0));
   bool _shown = false;
   bool _selected = false;
 
-  /// How strongly the row shows highlighted, 0 to 1.
-  double get opacity => _opacity.valueAt(now);
+  /// How strongly the row shows highlighted, 0 to 1, by a touch or as the
+  /// selected row.
+  double get opacity => math.max(pressed, _selection.valueAt(now));
+
+  /// How strongly the row shows a touch, 0 to 1: the whole [opacity] of a row
+  /// that is not selected and was not, and 0 on a selected one, which shows no
+  /// touch.
+  double get pressed => _touch.valueAt(now);
 
   /// At [t] the touch that went down at [contact] becomes a tap: the
   /// highlight shows [delay] after the contact, or at once when that has
@@ -56,7 +67,7 @@ final class ListRowHighlightMotion({super.clock})
     _shown = true;
     if (_selected) return;
     final at = contact + delay;
-    _opacity.animate(
+    _touch.animate(
       t,
       1,
       animation: const TimingCurve.linear(duration: 0),
@@ -71,19 +82,17 @@ final class ListRowHighlightMotion({super.clock})
     if (!_shown) return;
     _shown = false;
     if (_selected) return;
-    _opacity.snap(t, 1);
-    _opacity.animate(
-      t,
-      0,
-      animation: const TimingCurve(duration: fadeDuration),
-    );
+    _touch.snap(t, 1);
+    _fade(t, _touch);
   }
 
   /// The touch went to a scroll at [t]: the highlight goes at once.
   void clear(double t) {
     advance(t);
     _shown = false;
-    if (!_selected) _opacity.snap(t, 0);
+    if (_selected) return;
+    _touch.snap(t, 0);
+    _selection.snap(t, 0);
   }
 
   /// At [t] the row becomes [selected] (UIKit `setSelected(_:animated:)`):
@@ -95,15 +104,18 @@ final class ListRowHighlightMotion({super.clock})
     _selected = selected;
     _shown = false;
     if (selected) {
-      _opacity.snap(t, 1);
-      return;
+      _touch.snap(t, 0);
+      _selection.snap(t, 1);
+    } else {
+      _fade(t, _selection);
     }
-    _opacity.animate(
-      t,
-      0,
-      animation: const TimingCurve(duration: fadeDuration),
-    );
   }
+
+  void _fade(double t, MotionValue<double> shown) => shown.animate(
+    t,
+    0,
+    animation: const TimingCurve(duration: fadeDuration),
+  );
 
   @override
   void down(PointerDownInput input) =>
