@@ -118,8 +118,8 @@ class RenderPressDim({
 
   double _opacity = 1;
 
-  // The opacity of the child under the whole of the press it shows, 1 where that
-  // dims nothing, or null before the first.
+  // The opacity of the child under a whole press of the one it shows, 1 where
+  // that dims nothing, or null before the first.
   double? _floor;
 
   /// The control's states as they change.
