@@ -231,7 +231,8 @@ final class _SheetFingers(final _SheetViewState _sheet) {
   }
 
   // Whether a touch at [global] lands on the page above a sheet that leaves
-  // the page live: undimmed, floating, at rest under no other finger.
+  // the page live: undimmed, floating, at rest under no other finger. What
+  // comes over the sheet, as another page, a menu or a sheet, keeps its own.
   bool _mayPickUpFrom(Offset global) {
     final motion = _motion;
     if (motion == null ||
@@ -244,7 +245,10 @@ final class _SheetFingers(final _SheetViewState _sheet) {
     if (_touch != null || motion.isDragging) return false;
     if (motion.dimming > 0 || motion.dock >= 1) return false;
     final top = _drawnTop;
-    return top != null && global.dy < top;
+    if (top == null || global.dy >= top) return false;
+    final sheet = _sheet._container.currentContext
+        ?.findAncestorRenderObjectOfType<_RenderSheetMeasure>();
+    return sheet != null && sheet.isReachedAt(global);
   }
 
   // Picks the sheet up at its [top] edge, which the finger at [y] has just

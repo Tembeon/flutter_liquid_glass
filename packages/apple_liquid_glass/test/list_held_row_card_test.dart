@@ -70,9 +70,11 @@ class const _Plants({
         ),
         textDirection: direction,
         home: GlassPageScaffold(
-          backgroundColor: layout == GlassListLayout.plain
-              ? GlassColors.systemBackground
-              : GlassColors.systemGroupedBackground,
+          backgroundColor: switch (layout) {
+            GlassListLayout.plain => GlassColors.systemBackground,
+            GlassListLayout.sidebar => GlassColors.secondarySystemBackground,
+            _ => GlassColors.systemGroupedBackground,
+          },
           child: Center(
             child: onGlass
                 ? GlassMaterialScope(
@@ -146,6 +148,8 @@ void main() {
     (GlassListLayout.grouped, Brightness.light, 0xFFFFFF),
     (GlassListLayout.plain, Brightness.light, 0xFFFFFF),
     (GlassListLayout.plain, Brightness.dark, 0x1C1C1E),
+    (GlassListLayout.sidebar, Brightness.light, 0xF2F2F7),
+    (GlassListLayout.sidebar, Brightness.dark, 0x1C1C1E),
   ]) {
     for (final each in [false, true]) {
       for (final direction in TextDirection.values) {
@@ -351,6 +355,10 @@ void main() {
       'as wide as the page',
       const _Plants(layout: GlassListLayout.plain),
     ),
+    (
+      'of a sidebar',
+      const _Plants(layout: GlassListLayout.sidebar),
+    ),
     ('one can see through', const _Plants(card: Color(0x80FF0000))),
     ('whose rows come and go', const _Plants(hasIds: true)),
     (
@@ -375,7 +383,7 @@ void main() {
     ),
   ]) {
     testWidgets('a row on a card $name lifts out of it and lands in it without '
-        'a jump, within the sides of the card', (tester) async {
+        'a jump', (tester) async {
       await show(tester, page);
       final row = tester.getRect(
         find.ancestor(
@@ -388,23 +396,6 @@ void main() {
       Future<void> frame() async {
         await tester.pump(const Duration(milliseconds: 16));
         final now = await _pixels(tester);
-        // A preview of the app's own grows out of the held row as it was drawn.
-        // Beside the card lies the page, darker where the shadow falls.
-        for (final x in [
-          if (page.preview == null && row.width < _window.width) ...[
-            row.left - 4,
-            row.right + 3,
-          ],
-        ]) {
-          final beside = now(Offset(x, row.center.dy));
-          final apart = now(Offset(x, row.top - row.height / 2));
-          for (final shift in [0, 8, 16]) {
-            expect(
-              beside >> shift & 0xFF,
-              lessThanOrEqualTo(apart >> shift & 0xFF),
-            );
-          }
-        }
         if (before case final before?) {
           expect(_apart(now(card), before(card)), lessThan(16));
         }

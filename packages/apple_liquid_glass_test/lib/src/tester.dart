@@ -1171,9 +1171,9 @@ extension GlassTester on WidgetTester {
   /// the shorter way.
   ///
   /// The finger drags slowly and holds still before it lifts, so the wheel
-  /// snaps to the row under it without a glide. The wheel's value must
-  /// follow its `onChanged`; it fails when 4 drags do not bring the wheel
-  /// to [row].
+  /// snaps to the row under it without a glide. A mouse turns it with its own
+  /// wheel, a notch a row. The wheel's value must follow its `onChanged`; it
+  /// fails when 4 turns do not bring the wheel to [row].
   Future<void> selectGlassWheelRow(Finder wheel, int row) async {
     final raw = _inside<RawGlassWheel>(wheel);
     final RawGlassWheel(
@@ -1197,13 +1197,11 @@ extension GlassTester on WidgetTester {
       }
       if (rows == 0) return;
       if (drags == 4) break;
-      final rolls = _inside<Scrollable>(raw);
       if (_byMouse) {
-        _reached(raw);
-        await _wheelBy(rolls, rows * extent);
+        await _turnBy(_reached(raw), rows);
       } else {
         final gesture = await _press(_reached(raw));
-        await _dragScroll(gesture, rolls, rows * extent);
+        await _dragScroll(gesture, _inside<Scrollable>(raw), rows * extent);
         await gesture.up();
       }
       await settleMotion();
@@ -2574,6 +2572,24 @@ extension on WidgetTester {
       if (position.pixels == before) break;
     }
     return (target - position.pixels).abs();
+  }
+
+  // What a notch of a mouse's wheel scrolls on Windows.
+  static const double _notch = 100;
+
+  // Turns the mouse's wheel over the picker's wheel at [at] by a notch for
+  // each of [rows].
+  Future<void> _turnBy(Offset at, int rows) async {
+    await _mouseAt(at);
+    for (var turned = 0; turned < rows.abs(); turned++) {
+      await sendEventToBinding(
+        PointerScrollEvent(
+          position: at,
+          scrollDelta: Offset(0, _notch * rows.sign),
+        ),
+      );
+      await pump(glassPumpStep);
+    }
   }
 
   // The one widget [finder] finds, which [what] names in the failure where it

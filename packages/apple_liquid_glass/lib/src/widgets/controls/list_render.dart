@@ -9,6 +9,9 @@ class const _RowSeparator({
   required final ValueListenable<double>? edit,
   required final double? indent,
   required final double endIndent,
+
+  // How far in from the row's edges its insets begin.
+  required final EdgeInsets sides,
   required final ValueListenable<double>? leadingWidth,
   required final SwipeLine? line,
 
@@ -26,6 +29,7 @@ class const _RowSeparator({
         edit: edit,
         indent: indent,
         endIndent: endIndent,
+        sides: sides,
         leadingWidth: leadingWidth,
         line: line,
         lift: lift,
@@ -43,7 +47,8 @@ class const _RowSeparator({
       ..editTextStart = editTextStart
       ..edit = edit
       ..indent = indent
-      ..endIndent = endIndent;
+      ..endIndent = endIndent
+      ..sides = sides;
     renderObject.leadingWidth = leadingWidth;
     renderObject.line = line;
     renderObject.lift = lift;
@@ -59,6 +64,7 @@ class _RenderRowSeparator({
   required var ValueListenable<double>? _edit,
   required var double? _indent,
   required var double _endIndent,
+  required var EdgeInsets _sides,
   required var ValueListenable<double>? _leadingWidth,
   required var SwipeLine? _line,
   required var ValueListenable<double>? _lift,
@@ -113,6 +119,13 @@ class _RenderRowSeparator({
   set endIndent(double value) {
     if (value == _endIndent) return;
     _endIndent = value;
+    markNeedsPaint();
+  }
+
+  EdgeInsets get sides => _sides;
+  set sides(EdgeInsets value) {
+    if (value == _sides) return;
+    _sides = value;
     markNeedsPaint();
   }
 
@@ -177,11 +190,11 @@ class _RenderRowSeparator({
     };
     final text = switch (_leadingWidth) {
       null => content,
-      final width => content + width.value + _Metrics.leadingGap,
+      final width => content + width.value,
     };
     final start = _indent ?? math.max(text, _Metrics.separatorStart);
-    final left = ltr ? start : end;
-    final right = size.width - (ltr ? end : start);
+    final left = _sides.left + (ltr ? start : end);
+    final right = size.width - _sides.right - (ltr ? end : start);
     final line = Paint();
     final lies = 1 - (_lift?.value ?? 0).clamp(0.0, 1.0);
     line.color = color.withValues(alpha: color.a * lies);
@@ -244,7 +257,7 @@ abstract interface class const _RowText() {
 }
 
 /// The title of a row over its subtitle.
-class const _Titles({required super.children}) extends Column {
+class const _Titles({required super.children, super.spacing}) extends Column {
   this
     : super(
         mainAxisSize: MainAxisSize.min,
@@ -254,10 +267,11 @@ class const _Titles({required super.children}) extends Column {
   @override
   _RenderTitles createRenderObject(BuildContext context) => _RenderTitles(
     textDirection: getEffectiveTextDirection(context),
+    spacing: spacing,
   );
 }
 
-class _RenderTitles({required super.textDirection})
+class _RenderTitles({required super.textDirection, super.spacing})
     extends RenderFlex
     implements _RowText {
   this
@@ -270,9 +284,6 @@ class _RenderTitles({required super.textDirection})
   @override
   double free = 0;
 
-  double get titleWidth =>
-      firstChild?.getMaxIntrinsicWidth(double.infinity) ?? 0;
-
   @override
   void performLayout() {
     super.performLayout();
@@ -283,13 +294,14 @@ class _RenderTitles({required super.textDirection})
   }
 }
 
-/// A row's text and its detail: side by side when each fits beside the
-/// other on one line, the detail at the trailing edge, and the detail under
-/// the text otherwise, or always while [stacked].
+/// A row's text and its detail: side by side when the title, the subtitle and
+/// the detail each fit there on one line, the detail at the trailing edge, and
+/// the detail under the text otherwise, or always while [stacked].
 ///
-/// A subtitle that fits on no line there wraps beside the detail, so the rows
-/// of a list look alike whatever theirs say, where that leaves it half of the
-/// row. NEAR: a row of iOS with all three is not captured.
+/// Measured on the iOS 27.3 simulator with a title, a subtitle and a value in a
+/// row of 330 points: a subtitle never wraps beside the value, which goes under
+/// it instead. 10 points between the two are enough to stand side by side and
+/// 6 are not, so the least gap is taken for the accessories' 8.
 class const _ValueRow._({
   required final bool stacked,
   required super.children,
@@ -357,12 +369,7 @@ class _RenderValueRow({
         _Metrics.gap -
         _detail.getMaxIntrinsicWidth(double.infinity) +
         _fitTolerance;
-    if (_text.getMaxIntrinsicWidth(double.infinity) <= room) return false;
-    return switch (_text) {
-      final _RenderTitles titles =>
-        titles.titleWidth > room || room < width / 2,
-      _ => true,
-    };
+    return _text.getMaxIntrinsicWidth(double.infinity) > room;
   }
 
   double _widthOf(BoxConstraints constraints) => constraints.hasBoundedWidth
@@ -795,12 +802,9 @@ class _RenderAccessoryRow(
   // squeezes it.
   double _laidWidth(double room) => math.max(room, _leading);
 
-  // The leading slot and the gap after it as last laid out: an image wider
-  // than the slot's least makes it wider than [leading].
-  double get _slotWidth => switch (_slot) {
-    final slot? => slot.laidWidth + _Metrics.leadingGap,
-    null => 0,
-  };
+  // The leading slot as last laid out: an image wider than its least makes it
+  // wider than [leading].
+  double get _slotWidth => _slot?.laidWidth ?? 0;
 
   // The accessories' widths in [width], laid out again with the text's
   // floor where they leave the text less than half the row.
@@ -1257,25 +1261,33 @@ class _RenderRowStack({required super.textDirection}) extends RenderStack {
   }
 }
 
-/// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
-/// centered, or as wide as a wider image, which it never squeezes.
+/// A row's leading slot: [width] wide with the symbol centered, or as wide as a
+/// wider image, which it never squeezes, and the [gap] before the text.
 class const _LeadingSlot({
   // The slot's least width at the text size.
   required final double width,
+  required final double gap,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   _RenderLeadingSlot createRenderObject(BuildContext context) =>
-      _RenderLeadingSlot(width);
+      _RenderLeadingSlot(width, gap, Directionality.of(context));
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderLeadingSlot renderObject,
-  ) => renderObject.width = width;
+  ) => renderObject
+    ..width = width
+    ..gap = gap
+    ..direction = Directionality.of(context);
 }
 
-class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
+class _RenderLeadingSlot(
+  var double _width,
+  var double _gap,
+  var TextDirection _direction,
+) extends RenderShiftedBox {
   this : super(null);
 
   double get width => _width;
@@ -1285,13 +1297,27 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
     markNeedsLayout();
   }
 
+  double get gap => _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsLayout();
+  }
+
   @override
   double computeMinIntrinsicWidth(double height) =>
-      math.max(_width, child?.getMinIntrinsicWidth(height) ?? 0);
+      math.max(_width, child?.getMinIntrinsicWidth(height) ?? 0) + _gap;
 
   @override
   double computeMaxIntrinsicWidth(double height) =>
-      math.max(_width, child?.getMaxIntrinsicWidth(height) ?? 0);
+      math.max(_width, child?.getMaxIntrinsicWidth(height) ?? 0) + _gap;
 
   /// The width of the last layout, for the row, which is no parent of it.
   double laidWidth = 0;
@@ -1321,20 +1347,21 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
   void performLayout() {
     final child = this.child;
     if (child == null) {
-      size = constraints.constrain(Size(_width, 0));
+      size = constraints.constrain(Size(_width + _gap, 0));
       laidWidth = size.width;
       return;
     }
     child.layout(constraints.loosen(), parentUsesSize: true);
     size = constraints.constrain(
       Size(
-        math.max(_width, child.size.width),
+        math.max(_width, child.size.width) + _gap,
         child.size.height,
       ),
     );
     laidWidth = size.width;
+    final room = size.width - _gap - child.size.width;
     _rest = Offset(
-      (size.width - child.size.width) / 2,
+      room / 2 + (_direction == TextDirection.ltr ? 0 : _gap),
       (size.height - child.size.height) / 2,
     );
     _placeChild();

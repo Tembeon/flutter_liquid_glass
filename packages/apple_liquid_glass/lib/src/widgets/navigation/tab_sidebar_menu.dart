@@ -11,15 +11,6 @@ class _SideMenu() {
   );
 }
 
-// The states of a menu whose row answers the pointer over it itself.
-class _SideMenuStates() extends WidgetStatesController {
-  @override
-  set value(Set<WidgetState> states) {
-    final shown = states.difference(const {WidgetState.hovered});
-    if (!setEquals(shown, value)) super.value = shown;
-  }
-}
-
 // A [row] that opens [entries], lifted as a pill.
 class const _SideRowMenu({
   required final List<GlassMenuEntry> entries,
@@ -42,7 +33,7 @@ class _SideRowMenuState() extends State<_SideRowMenu> {
     debugLabel: 'GlassTabSidebar.menu',
     skipTraversal: true,
   );
-  final _states = _SideMenuStates();
+  final _states = RowMenuStates();
 
   @override
   void dispose() {

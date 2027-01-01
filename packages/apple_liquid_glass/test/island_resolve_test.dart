@@ -515,19 +515,15 @@ void main() {
     _scene(tester).change(const [a]);
     await tester.pump();
     final turned = _ghosts(tester).single;
-    expect(turned.opacity, moreOrLessEquals(1, epsilon: 0.1));
+    expect(turned.opacity, 1);
     expect(turned.rect!.center.dx, greaterThanOrEqualTo(moving));
     await tester.pump(glassPumpStep);
     final next = _ghosts(tester).single;
     expect(next.rect!.center.dx, greaterThan(turned.rect!.center.dx));
-    var faintest = next.opacity;
     for (var i = 0; i < 40 && _ghosts(tester).isNotEmpty; i++) {
-      final opacity = _ghosts(tester).single.opacity;
-      expect(opacity, lessThanOrEqualTo(faintest), reason: 'frame $i');
-      faintest = opacity;
+      expect(_ghosts(tester).single.opacity, 1, reason: 'frame $i');
       await tester.pump(glassPumpStep);
     }
-    expect(faintest, lessThan(0.5));
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
   });
@@ -545,8 +541,7 @@ void main() {
     _scene(tester).change(const [a]);
     await tester.pump();
     await tester.pumpMotionFrames(6);
-    final ghost = _ghosts(tester).single;
-    expect(ghost.opacity, inExclusiveRange(0.2, 0.9));
+    expect(_ghosts(tester).single.opacity, 1);
     await tester.pumpAndSettle();
     expect(_drawn(tester, 'a'), a.rect);
 
@@ -569,17 +564,13 @@ void main() {
       _frameOf(tester, 'b').opacity,
       moreOrLessEquals(shrinking.opacity, epsilon: 0.1),
     );
-    var faintest = 1.0;
     var pushed = 0.0;
     for (var i = 0; i < 20; i++) {
       await tester.pump(glassPumpStep);
-      final opacity = _frameOf(tester, 'b').opacity;
-      if (opacity < faintest) faintest = opacity;
+      expect(_frameOf(tester, 'b').opacity, 1, reason: 'frame $i');
       final shift = _drawn(tester, 'a').center.dx - a.rect.center.dx;
       if (shift > pushed) pushed = shift;
     }
-    expect(faintest, greaterThan(0.2));
-    expect(_frameOf(tester, 'b').opacity, greaterThan(0.9));
     expect(pushed, greaterThan(2));
     await tester.pumpAndSettle();
 

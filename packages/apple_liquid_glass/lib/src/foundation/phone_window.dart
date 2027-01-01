@@ -42,21 +42,30 @@ abstract final class PhoneWindow() {
   /// the window of [context], a window where [isDuo] is true: on the cover
   /// display, whose hinge is at its left, and on the inner one, of which one
   /// half open as a book leaves the sheet the part at the left of the crease.
+  /// In landscape the cover display's hinge is at the top or at the bottom,
+  /// across from its camera.
   ///
   /// Taken from the corners of sheets on the iOS 27.3 simulator, which stand
   /// concentric with the display's (`SheetLayout.concentricRadius`). NEAR: at
   /// the cover display's hinge, where a sheet's is 8 points at 8 and at 18 from
-  /// it, so the display's is 16 at most.
+  /// it, so the display's is 16 at most. NEAR: in landscape with the camera at
+  /// the top, where the corners are the other landscape's turned around.
   static BorderRadius displayCornersOf(BuildContext context) {
     const inner = Radius.circular(55);
     if (isInnerDisplay(context)) return const BorderRadius.all(inner);
-    if (GlassEnvironment.of(context).isRegularWidth) {
+    const hinge = Radius.circular(16);
+    const outer = Radius.circular(59);
+    final size = MediaQuery.sizeOf(context);
+    final environment = GlassEnvironment.of(context);
+    if (size.width > size.height && !environment.isRegularHeight) {
+      return environment.occlusions.any((o) => o.top > size.height / 2)
+          ? const BorderRadius.vertical(top: hinge, bottom: outer)
+          : const BorderRadius.vertical(top: outer, bottom: hinge);
+    }
+    if (environment.isRegularWidth) {
       return const BorderRadius.horizontal(left: inner);
     }
-    return const BorderRadius.horizontal(
-      left: Radius.circular(16),
-      right: Radius.circular(59),
-    );
+    return const BorderRadius.horizontal(left: hinge, right: outer);
   }
 
   /// Whether the crease of the inner display runs across the window of

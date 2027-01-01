@@ -162,6 +162,13 @@ final class const GlassPopoverStyle({
 /// The content reads no safe area and no keyboard in its `MediaQuery`: the
 /// popover keeps clear of both.
 ///
+/// The content sits on the popover's glass ([GlassMaterialContext]): a page in
+/// it has no ground, and the cards of a list let the glass through, a little
+/// darker in light and lighter in dark. A `GlassMaterialScope.opaque` around
+/// the content keeps both solid. Measured on the iOS 27.3 simulator: an inset
+/// grouped `UITableView` in a popover. A SwiftUI `Form` looks alike in dark and
+/// is solid in light.
+///
 /// The size class is the one at [context], the presenter's, as UIKit adapts
 /// a popover by its presenter's traits: shown from a split view's column
 /// narrower than [GlassEnvironment.regularWidthFrom], or from a form sheet,
@@ -544,24 +551,27 @@ class _PopoverViewState() extends State<_PopoverView> {
           GlassPopoverBackground(details: details, color: look.backgroundColor),
       child: MotionTransition(
         opacity: _opacity,
-        child: GlassLookText(
-          style: look.textStyle,
-          child: GlassKeyboardInsets(
-            data: media.removePadding(
-              removeLeft: true,
-              removeTop: true,
-              removeRight: true,
-              removeBottom: true,
-            ),
-            height: 0,
-            restHeight: 0,
-            child: NavigationBarWindow(
-              size: BarRoom.presentedSizeOf(context),
-              child: GlassEnvironmentOverride(
-                windowControls: GlassWindowControls.none,
-                barColumn: GlassBarColumn.none,
-                occlusions: const [],
-                child: Builder(builder: widget.builder),
+        child: GlassMaterialScope(
+          glass: const AlwaysStoppedAnimation(1),
+          child: GlassLookText(
+            style: look.textStyle,
+            child: GlassKeyboardInsets(
+              data: media.removePadding(
+                removeLeft: true,
+                removeTop: true,
+                removeRight: true,
+                removeBottom: true,
+              ),
+              height: 0,
+              restHeight: 0,
+              child: NavigationBarWindow(
+                size: BarRoom.presentedSizeOf(context),
+                child: GlassEnvironmentOverride(
+                  windowControls: GlassWindowControls.none,
+                  barColumn: GlassBarColumn.none,
+                  occlusions: const [],
+                  child: Builder(builder: widget.builder),
+                ),
               ),
             ),
           ),

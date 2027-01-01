@@ -221,8 +221,8 @@ The dial's lens is wider and taller than the row, which an `OverflowBox` allows,
 - **Keys.** Each wheel is one Tab stop. The up arrow goes to the next row and the down arrow to the one
   before, Page Up and Page Down by a quarter of the rows, Home and End to the first and the last. The
   focused wheel draws its ring in the band.
-- **Mouse.** Scrolling turns the wheel under the pointer. A drag turns it only where the app's
-  `ScrollBehavior.dragDevices` has the mouse, as with any Flutter scroll view.
+- **Mouse.** A drag turns the wheel as a finger does, and a click on a row turns it to that row. A notch
+  of the mouse's own wheel turns one row, and at the last row the page scrolls on.
 - **Text size.** Titles keep their size at every text size, as on iOS, because the rows can't grow
   apart. Bold Text makes them bold. Text in rows you build scales unless you give it
   `TextScaler.noScaling`.

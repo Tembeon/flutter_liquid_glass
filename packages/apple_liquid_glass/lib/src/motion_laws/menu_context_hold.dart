@@ -2,11 +2,13 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/followed.dart';
+import 'package:flutter/animation.dart' show Curves;
 
 /// A finger resting on a context menu's view before its menu opens, as
 /// UIKit's `UIContextMenuInteraction` runs it: the view grows by
 /// [growthAfter] while the finger rests, and keeps its size under Reduce
-/// Motion, as UIKit does.
+/// Motion, as UIKit does. As it starts to grow it is lifted off the page
+/// ([isLifted]), and its shadow comes by [shadowAfter].
 ///
 /// The hold itself is a long press its host recognizes, staged by
 /// [commitAfter] and [openAfter] and dropped beyond the touch's slop of
@@ -43,6 +45,17 @@ final class ContextHoldMotion({super.clock}) extends Motion {
   static const double _growthKneePoints =
       _growthFastRate * (_growthKnee - _growthStart);
 
+  /// How dark the shadow of a lifted view is after [held] seconds, from 0 to 1:
+  /// none for 0.23 s, then an ease in and out over 0.35 s.
+  ///
+  /// Measured on the iOS 27.3 simulator.
+  static double shadowAfter(double held) => Curves.easeInOut.transform(
+    ((held - _shadowStart) / _shadowTime).clamp(0.0, 1.0),
+  );
+
+  static const double _shadowStart = 0.23;
+  static const double _shadowTime = 0.35;
+
   /// The hold time past which a release opens the menu anyway, and the
   /// view's own controls no longer get the touch.
   ///
@@ -69,6 +82,25 @@ final class ContextHoldMotion({super.clock}) extends Motion {
     _ => 0,
   };
 
+  /// Whether the view is off the page now, under Reduce Motion too, where it
+  /// keeps its size.
+  ///
+  /// Measured on the iOS 27.3 simulator: the row of a list lies in front of the
+  /// list, on a ground of its own, from 0.19 to 0.21 s of the hold on.
+  bool get isLifted => switch (_since) {
+    final since? => now - since > _growthStart,
+    _ => followed(false),
+  };
+
+  /// How dark the shadow of the lifted view is now, from 0 to 1.
+  double get shadow => shadowAt(now);
+
+  /// How dark the shadow of the lifted view is at time [t], from 0 to 1.
+  double shadowAt(double t) => switch (_since) {
+    final since? => shadowAfter(t - since),
+    _ => 0,
+  };
+
   @override
   bool get holds => isHeld;
 
@@ -82,7 +114,8 @@ final class ContextHoldMotion({super.clock}) extends Motion {
   /// The hold ended at time [t]: it opened the menu, or the finger lifted
   /// early, moved off or was cancelled.
   ///
-  /// The view drops back at once. Answers the growth it had then.
+  /// The view drops back at once, and its shadow goes. Answers the growth it
+  /// had then.
   double release(double t) {
     advance(t);
     final grown = growthAt(t);

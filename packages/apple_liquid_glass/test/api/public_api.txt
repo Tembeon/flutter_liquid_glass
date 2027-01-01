@@ -1538,6 +1538,7 @@ final class GlassContainerSlot
 final class GlassContainerVariant
   const GlassContainerVariant({
     required Spring spring,
+    Spring? moveSpring,
     double minHold = ...,
     double maxHold = ...,
     double holdFactor = ...,
@@ -1551,6 +1552,7 @@ final class GlassContainerVariant
   MatchPolicy get matchPolicy
   final double maxHold
   final double minHold
+  final Spring? moveSpring
   final GlassPartnerMotionStyle partner
   static const GlassContainerVariant search
   final Spring spring
@@ -2332,6 +2334,11 @@ final class GlassListAccessory
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
+  const GlassListAccessory.label(
+    Widget child, {
+    GlassListAccessoryDisplay displayed = ...,
+    bool hidden = ...,
+  })
   const GlassListAccessory.multiselect({bool hidden = ...})
   const GlassListAccessory.outlineDisclosure({
     void Function()? onPressed,
@@ -2410,6 +2417,7 @@ enum GlassListLayout
   insetGrouped,
   grouped,
   plain,
+  sidebar,
 class GlassListRow extends StatefulWidget
   const GlassListRow({
     Widget? title,
@@ -2530,7 +2538,7 @@ class GlassListSection extends StatelessWidget
     GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
-    bool showsSeparators = ...,
+    bool? showsSeparators,
     GlassListLayout layout = ...,
     GlassListStyle? style,
     Key? key,
@@ -2545,7 +2553,7 @@ class GlassListSection extends StatelessWidget
   final void Function(int, int)? onReorderItem
   final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
-  final bool showsSeparators
+  final bool? showsSeparators
   final GlassListStyle? style
   static GlassListStyle styleFrom({
     Color? backgroundColor,
@@ -4863,7 +4871,7 @@ class GlassSliverListSection extends StatelessWidget
     GlassListDrag<Object>? drag,
     Widget? header,
     Widget? footer,
-    bool showsSeparators = ...,
+    bool? showsSeparators,
     GlassListLayout layout = ...,
     GlassListStyle? style,
     Key? key,
@@ -4878,7 +4886,7 @@ class GlassSliverListSection extends StatelessWidget
   final void Function(int, int)? onReorderItem
   final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
-  final bool showsSeparators
+  final bool? showsSeparators
   final GlassListStyle? style
   overrides: build, debugFillProperties
 class GlassSliverRefreshControl extends StatelessWidget
@@ -11015,8 +11023,12 @@ final class ContextHoldMotion extends Motion
   static double growthAfter(double held)
   double growthAt(double t)
   bool get isHeld
+  bool get isLifted
   static const double openAfter
   double release(double t)
+  double get shadow
+  static double shadowAfter(double held)
+  double shadowAt(double t)
   overrides: holds
 final class DatePickerCalendarMotion extends Motion
   DatePickerCalendarMotion({MotionClock? clock})
@@ -11278,8 +11290,10 @@ final class GlassIslandMomentum
     double presenceVelocity = ...,
     RectVelocity velocity = ...,
     double denseFrom = ...,
+    Color? neighbourTint,
   })
   final double denseFrom
+  final Color? neighbourTint
   final double presence
   final double presenceVelocity
   GlassIslandMomentum under(double opacity)
@@ -11291,6 +11305,7 @@ final class GlassIslandMotion extends Motion
     Color? tint,
     double presence, {
     required bool materializing,
+    Color? from,
   })
   GlassFrame get bodyContent
   bool comeBack(
@@ -12263,6 +12278,7 @@ final class ScrollIndicatorMotion extends Motion
     TextDirection textDirection = ...,
   })
   void setExpanded(double t, {required bool expanded, bool animated = ...})
+  void setPointed(double t, {required bool pointed})
   void show(double t, {bool animated = ...})
   double get thickness
   static Rect? thumbRect({
@@ -12442,7 +12458,11 @@ final class SheetLayout
   double get fullHeight
   bool get fullScreen
   final GlassSizeClass horizontalSizeClass
-  static Rect insetFrame(Size size, EdgeInsets padding)
+  static Rect insetFrame(
+    Size size,
+    EdgeInsets padding, {
+    bool compactHeight = ...,
+  })
   static const double insetRadius
   final double keyboard
   double get keyboardOverSheet
@@ -12725,6 +12745,7 @@ final class SwipeActionsMotion extends Motion
   int leadingCount
   bool leadingDestructive
   bool leadingFullSwipe
+  double leadingInset
   void moveTo(double t, double value, {double velocity = ...})
   double get offset
   void open(double t, {GlassSwipeSide side = ...})
@@ -12743,6 +12764,7 @@ final class SwipeActionsMotion extends Motion
   int trailingCount
   bool trailingDestructive
   bool trailingFullSwipe
+  double trailingInset
   double wholeWidth(int index, {required GlassSwipeSide side})
 final class SwipeButtonPlacement
   const SwipeButtonPlacement({
@@ -12926,8 +12948,7 @@ final class TabSidebarMotion extends Motion
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
   Rect bodyAt(double t)
-  void carry(double t, Offset by)
-  void close(double t)
+  void close(double t, {Rect? caret})
   bool get isOpen
   bool isShownAt(double t)
   static const double leftMargin
