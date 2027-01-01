@@ -42,3 +42,5 @@ class SheetPage extends Page<void> {
   Route<void> createRoute(BuildContext context) =>
       glassSheetRoute(context: context, builder: (context) => child);
 }
+List<Widget> recipients = const [];
+Widget sendButton = const SizedBox();

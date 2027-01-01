@@ -33,6 +33,29 @@ Widget _folding({double folds = _keyboard, double rows = 264}) => Builder(
   ),
 );
 
+/// A list [tall] points long over a foot that stays in view, in the room the
+/// keyboard leaves of the sheet's, as the page of the sheet says to lay it out.
+Widget _listOverFoot(double tall) => LayoutBuilder(
+  builder: (context, room) => ConstrainedBox(
+    constraints: BoxConstraints(
+      maxHeight: room.maxHeight - MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Column(
+      key: sheetContentKey,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Flexible(
+          child: ListView(
+            shrinkWrap: true,
+            children: [SizedBox(height: tall)],
+          ),
+        ),
+        const SizedBox(key: _foot, height: 50, width: double.infinity),
+      ],
+    ),
+  ),
+);
+
 Future<void> _present(
   WidgetTester tester,
   Widget content, {
@@ -127,6 +150,30 @@ void main() {
         );
         expect(sheetRect(tester).top, closeTo(rest, 0.5));
       }
+    });
+  }
+
+  for (final (name, tall) in [
+    ('short', 200.0),
+    ('tall', 560.0),
+    ('longer than the screen', 3000.0),
+  ]) {
+    testWidgets('the foot of a fitted sheet under a list, $name, stands over '
+        'the keyboard with no more than its margin between them', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await _present(tester, _listOverFoot(tall));
+      final rest = sheetRect(tester).top;
+      for (final height in [_keyboard, 0.0]) {
+        final drawn = await _frames(tester, () => _moveInset(tester, height));
+        expect(
+          drawn.map((frame) => frame.clear),
+          everyElement(inInclusiveRange(20, 45)),
+          reason: 'to $height',
+        );
+      }
+      expect(sheetRect(tester).top, closeTo(rest, 0.5));
     });
   }
 
