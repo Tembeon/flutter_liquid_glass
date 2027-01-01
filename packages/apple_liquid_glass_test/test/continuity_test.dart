@@ -1322,17 +1322,17 @@ void main() {
 
   testWidgets(
     'leaves alone a body that is gone in another as a third comes out '
-    'of that, and names what goes from one to the other with none around',
+    'of that, and names one that jumps, in it, beside it and alone',
     (
       tester,
     ) async {
-      Widget frame(Object owner, double left, double side, bool inside) =>
+      Widget frame(Object owner, double left, double side, Rect? neighbour) =>
           Directionality(
             textDirection: TextDirection.ltr,
             child: Stack(
               children: [
                 for (final (key, rect) in [
-                  if (inside) ('around', const Rect.fromLTWH(80, 0, 70, 50)),
+                  if (neighbour != null) ('neighbour', neighbour),
                   (owner, Rect.fromLTWH(left, 25 - side / 2, side, side)),
                 ])
                   Positioned.fromRect(
@@ -1343,17 +1343,34 @@ void main() {
               ],
             ),
           );
-      Future<Iterable<String>> way({required bool inside}) async => [
+      Future<Iterable<String>> way(
+        Rect? neighbour, {
+        required Object goesOnAs,
+      }) async => [
         for (final jump in await run(tester, [
           for (final side in [18.0, 16.0, 14.0, 12.0])
-            frame('goes', 106, side, inside),
+            frame('one', 106, side, neighbour),
           for (final side in [12.0, 13.0, 14.0, 15.0])
-            frame('comes', 98, side, inside),
+            frame(goesOnAs, 98, side, neighbour),
         ]))
           jump.value,
       ];
-      expect(await way(inside: true), isEmpty);
-      expect(await way(inside: false), ['left', 'right']);
+      const around = Rect.fromLTWH(80, 0, 70, 50);
+      const beside = Rect.fromLTWH(126, 0, 70, 50);
+      expect(await way(around, goesOnAs: 'other'), isEmpty);
+      for (final (neighbour, goesOnAs) in [
+        (around, 'one'),
+        (beside, 'one'),
+        (beside, 'other'),
+        (null, 'one'),
+        (null, 'other'),
+      ]) {
+        expect(
+          await way(neighbour, goesOnAs: goesOnAs),
+          ['left', 'right'],
+          reason: '$goesOnAs, neighbour $neighbour',
+        );
+      }
     },
   );
 
