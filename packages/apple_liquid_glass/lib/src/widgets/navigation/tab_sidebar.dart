@@ -473,9 +473,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _presses = <_RowId, List<Interaction>>{};
   final _menus = <_RowId, _SideMenu>{};
   final _slots = <Object, GlobalKey>{};
-  // The rows that come and go under the headers.
+  // The rows that come and go under the headers. They stand on the glass of the
+  // sidebar, with no ground of their own.
   late final _groups = LayoutMotion(
-    planner: ListRowPlanner(levelOf: _levelOf),
+    planner: ListRowPlanner(levelOf: _levelOf, isSeeThrough: () => true),
     clock: MotionClockScope.of(context),
   );
   // The action row's states where the action brings no controller.

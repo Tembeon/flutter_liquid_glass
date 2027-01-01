@@ -486,7 +486,7 @@ its own. At the top of the page the new rows show.
 
 Values of `GlassListRowAnimation`:
 
-- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`.
+- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`; `fade` for both where a row would show through the one it goes under, on the glass of a sheet.
 - `fade`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.fade)`. The row fades out, or in, where it stands.
 - `right`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.right)`. The row slides off to the right edge, or in from it, and fades.
 - `left`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.left)`. The row slides off to the left edge, or in from it, and fades.

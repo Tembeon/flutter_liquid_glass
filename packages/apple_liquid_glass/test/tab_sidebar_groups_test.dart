@@ -297,6 +297,34 @@ void main() {
     expect(seen, {'both hide', 'both show', 'they change places'});
   });
 
+  testWidgets('a tab that goes or comes among the others fades in its place, '
+      'over no other', (tester) async {
+    double there(String title) =>
+        itemOpacityOf(tester.renderObject(find.text(title)));
+
+    final less = [
+      for (final tab in _tabs)
+        if (tab.id != 'Songs') tab,
+    ];
+    await _pump(tester, _Host(tabs: _tabs));
+    final songs = _top(tester, 'Songs');
+    for (final (tabs, goes) in [(less, true), (_tabs, false)]) {
+      withSpring(Spring.smooth, () {});
+      await _pump(tester, _Host(tabs: tabs));
+      var last = goes ? 1.0 : 0.0;
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(_top(tester, 'Songs'), moreOrLessEquals(songs));
+        final now = there('Songs');
+        expect(now, goes ? lessThan(last) : greaterThan(last));
+        expect(there('Inbox'), 1);
+        last = now;
+      }
+      await tester.settleMotion();
+      expect(find.text('Songs'), goes ? findsNothing : findsOneWidget);
+    }
+  });
+
   testWidgets('rows take a tap where they come to stand while they slide', (
     tester,
   ) async {

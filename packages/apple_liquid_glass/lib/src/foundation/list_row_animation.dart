@@ -54,7 +54,8 @@ final class GlassListRowAnimation {
   }) : _kind = ListRowAnimationKind.pose;
 
   /// [bottom] for a deleted row and [top] for an inserted one, as UIKit's
-  /// `.automatic`.
+  /// `.automatic`; [fade] for both where a row would show through the one it
+  /// goes under, on the glass of a sheet.
   static const automatic = GlassListRowAnimation._(
     ListRowAnimationKind.automatic,
   );
