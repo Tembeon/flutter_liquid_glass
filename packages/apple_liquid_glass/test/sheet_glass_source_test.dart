@@ -128,8 +128,8 @@ void main() {
 }
 
 void _cases() {
-  testWidgets('under Reduce Motion a sheet of a glass button fades in and out '
-      'on its own glass, and under a finger grows back into the button', (
+  testWidgets('under Reduce Motion a sheet of a glass button stands and fades '
+      'out on its own glass, and under a finger goes back into the button', (
     tester,
   ) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -138,16 +138,28 @@ void _cases() {
       _app((context) => _glassButton(context, link), reduceMotion: true),
     );
     await tester.tap(find.byKey(_label));
-    await tester.pumpMotionFrames(5);
-    final coming = sheetMotion(tester);
+    await tester.pumpMotionFrames(1);
     final resting = sheetRect(tester);
-    expect(coming.liquid, isNull);
-    expect(coming.zoom!.opacity, inExclusiveRange(0, 1));
-    expect(_glass(tester), (own: true, liquid: false));
-    expect(link.isHidden, isFalse);
-    await tester.settleMotion();
-    expect(sheetRect(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+    void onItsOwnGlass() {
+      expect(sheetMotion(tester).liquid, isNull);
+      expect(sheetRect(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+      expect(_glass(tester), (own: true, liquid: false));
+      expect(link.isHidden, isFalse);
+    }
 
+    onItsOwnGlass();
+    await tester.settleMotion();
+    onItsOwnGlass();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
+    await tester.pumpMotionFrames(5);
+    expect(sheetMotion(tester).zoom!.opacity, inExclusiveRange(0, 1));
+    onItsOwnGlass();
+    await tester.settleMotion();
+    expect(find.byKey(sheetContentKey), findsNothing);
+
+    await tester.tap(find.byKey(_label));
+    await tester.settleMotion();
+    final sheet = sheetMotion(tester);
     final gesture = await tester.startGesture(
       resting.topCenter + const Offset(0, 12),
     );
@@ -155,11 +167,11 @@ void _cases() {
       await gesture.moveBy(const Offset(0, 40));
       await tester.pump(glassPumpStep);
     }
-    expect(coming.liquid, isNotNull);
+    expect(sheet.liquid, isNotNull);
     expect(link.isHidden, isTrue);
     await gesture.up();
     await tester.pumpMotionFrames(6);
-    expect(coming.liquid!.look, greaterThan(0));
+    expect(sheet.liquid!.look, greaterThan(0));
     await tester.settleMotion();
     expect(link.isHidden, isFalse);
   });

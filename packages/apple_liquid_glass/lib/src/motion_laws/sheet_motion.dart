@@ -104,13 +104,13 @@ part 'package:apple_liquid_glass/src/motion_laws/sheet_zoom.dart';
 /// where it is; NEAR: one that may not go away it puts at once where a
 /// sliding sheet would stand.
 ///
-/// Under Reduce Motion the sheet fades in and out where it rests, on the
-/// springs of the zoom, and the source stays shown; a finger takes it and lets
-/// it go as without the setting, the source hidden meanwhile. The setting as it
-/// is when the sheet sets off says how it goes, whatever it came by, and one on
-/// its way goes back as it came. Measured on the iOS 27.3 simulator: the way
-/// out from code and under a finger. NEAR: the way in, which is the zoomed
-/// page's, and the dimming, which fades with the sheet.
+/// Under Reduce Motion the sheet stands where it rests from its first frame,
+/// the page under it dimmed whole, and fades out there, a little ahead of the
+/// dimming; the source stays shown. A finger takes it and lets it go as without
+/// the setting, the source hidden meanwhile. The setting as it is when the
+/// sheet sets off says how it goes, whatever it came by. Measured on the iOS
+/// 27.3 simulator at a medium detent: the way in, the way out from code and
+/// under a finger, and the dimming. NEAR: any other detent goes alike.
 ///
 /// A finger that pulls the source opens the sheet as it opens a zoomed page
 /// ([PulledOpen]): the container keeps under it from the source, out of glass
@@ -399,7 +399,7 @@ final class SheetMotion extends Motion
   Rect get _sheetRect => _slidRect(_layout!.size.height);
 
   // Whether the sheet comes and goes by its source, which under Reduce Motion
-  // is a fade where it stands.
+  // it does where it stands.
   bool get _zooms => _zoom.hasSource && isLaidOut;
 
   // Whether a finger below the smallest detent scrubs the zoom, which may
