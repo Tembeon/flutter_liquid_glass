@@ -183,7 +183,10 @@ class _OverlayViewState() extends State<_OverlayView> {
     setState(() => _value = value);
   }
 
+  // A predicate may answer anew while it stays the same function.
   static bool _showsAlike(GlassCompactDatePicker a, GlassCompactDatePicker b) =>
+      a.selectableDayPredicate == null &&
+      b.selectableDayPredicate == null &&
       a.mode == b.mode &&
       a.style == b.style &&
       a.minuteInterval == b.minuteInterval &&
@@ -212,6 +215,7 @@ class _OverlayViewState() extends State<_OverlayView> {
           onChanged: _pick,
           minimumDate: _picker.minimumDate,
           maximumDate: _picker.maximumDate,
+          selectableDayPredicate: _picker.selectableDayPredicate,
           firstDayOfWeek: _picker.firstDayOfWeek,
           today: _picker.today,
           style: _picker.style,
