@@ -1384,8 +1384,11 @@ class _Item({
   // Nor does the part of a zoom, of which the zoom's own box tells.
   static const _carriers = {
     '_CarriedTraits',
+    '_MaterialScope',
     '_Placed',
     '_ZoomPartScope',
+    'GlassMaterialScope',
+    'GlassSolidBackdrop',
     'GlassTintAdjustment',
     'GlassTraitsOverride',
     'GlassTraitsPlace',
