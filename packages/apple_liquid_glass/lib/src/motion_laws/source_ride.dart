@@ -35,6 +35,10 @@ final class SourceRide() {
     if (_rideFrom.isInfinite && t >= _leftAt) _rideFrom = t;
   }
 
+  /// Whether [look], which shows the source now, is another than the last time
+  /// the zoom was told where that is.
+  bool isAnother(Object? look) => look != _look;
+
   /// Whether the zoom goes along with its source at [t] to where that [shows]
   /// [look] now, one for as long as it is the same, or flies there.
   bool goesAlong(double t, {required bool shows, required Object? look}) {

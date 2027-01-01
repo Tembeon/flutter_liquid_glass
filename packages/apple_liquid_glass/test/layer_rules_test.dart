@@ -277,7 +277,6 @@ const _libBans = [
         'libraries, which stay below foundation, ask for ancestors alone.',
     allowedIn: {
       'lib/src/foundation/transform_between.dart',
-      'lib/src/motion/presentation/page_over.dart',
       'lib/src/motion/presentation/shell.dart',
       'lib/src/motion/presentation/under_routes.dart',
       'lib/src/motion/widgets/scroll_posed.dart',

@@ -1,13 +1,13 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/motion/widgets.dart' show followsMotion;
+import 'package:apple_liquid_glass/motion/widgets.dart'
+    show MotionTransition, followsMotion;
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart'
     show MotionInternal;
 import 'package:apple_liquid_glass/src/motion/presentation/dismiss.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/level.dart';
-import 'package:apple_liquid_glass/src/motion/presentation/page_over.dart'
-    show PresentationOutline, UnderPages;
 import 'package:apple_liquid_glass/src/motion/presentation/page_watch.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_remains.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/portal_stand_in.dart';
@@ -99,6 +99,14 @@ final class PresentationPortalController() {
   }
 }
 
+// How what a portal shows fades out over a page that comes: its opacity is the
+// square of this spring.
+//
+// Measured on the iOS 27.3 simulator: what a context menu lifted and its card,
+// over a page that an item pushes or zooms in, by frames of 60 a second. It is
+// the spring the menu's dim goes on.
+const _overPage = Spring.response(0.35, dampingRatio: 0.85);
+
 /// The overlay shell: the [presentation] shows over [child] on the overlay
 /// [PresentationContext] names for a portal, with the dismissal policy, dim,
 /// barrier, focus, Escape, Back and the screen reader's dismiss of a route,
@@ -111,10 +119,11 @@ final class PresentationPortalController() {
 /// that comes over it, the presentation is dismissed, whatever
 /// [Presentation.dismiss] lets through ([Presented.leaveWithPage]). Where that
 /// page comes in a navigator below the overlay it shows on, as in a tab, what
-/// shows goes under the page as it would on the page's own overlay, while its
-/// dim goes by itself over the page and the bars (see [PresentationOutline]).
-/// A sheet, an alert or any other route there that leaves the page to be seen
-/// comes over all that shows, its dim included, once the presentation leaves.
+/// shows stays above the page and the bars and fades out there as it closes, in
+/// about 0.13 s, and its dim goes by itself over all of it. A sheet, an alert,
+/// a [PageRoute.fullscreenDialog] or any other route there that is presented
+/// over the page comes over all that shows, its dim included, once the
+/// presentation leaves.
 ///
 /// It ends at once with its place: where a page covers the portal, or its tab
 /// is left, nothing of it is drawn from that frame on and
@@ -177,11 +186,32 @@ class _PresentationPortalState()
   // The page it shows from, while it does.
   PageWatch? _page;
   late final PlaceFollower _place = PlaceFollower(
-    // One that is about to end by itself goes on to.
-    shows: () => mounted && _session.motion != null && !_canPop.value,
+    shows: () => _shows,
     goes: () => _page?.leaves ?? false,
-    leaves: () => _leave(null, withPage: true),
+    leaves: () {
+      if (!_session.isDismissing) _leave(null, withPage: true);
+    },
   );
+  late final PlaceFollower _cover = PlaceFollower(
+    shows: () => _shows,
+    goes: () => switch ((_page, _shownOn?.box)) {
+      (final page?, final overlay?) => page.comesUnder(
+        overlay,
+        place: context.findRenderObject(),
+      ),
+      _ => false,
+    },
+    leaves: () => _left.retarget(_left.clock.now, 0, spring: _overPage),
+  );
+
+  // How much of what shows is left over a page that comes, before it is
+  // squared.
+  late MotionValue<double> _left;
+  late ValueListenable<double> _opacity;
+
+  // Whether nothing is left of it: it is not read then, as its content alone,
+  // faded out, would be, which leaves a menu with no rows.
+  late ValueListenable<bool> _unseen;
   FocusNode? _restore;
 
   // The overlay the presentation shows on and what it shows there, which
@@ -329,10 +359,19 @@ class _PresentationPortalState()
       if (!_session.isDismissing) return;
       _canPop.value = false;
       _session.reopen();
-      _page = _watchPage();
-      _place.follow();
+      _left.retarget(_left.clock.now, 1, spring: _overPage);
+      _followPage();
     } else {
       _session.commit(PresentationEnvironment.of(context));
+      final left = _left = MotionValue(1, clock: _session.motion!.clock);
+      _opacity = MotionSelection(
+        () => math.pow(left.value.clamp(0, 1), 2).toDouble(),
+        clock: left.clock,
+      );
+      _unseen = MotionSelection(
+        () => _opacity.value < 0.01,
+        clock: left.clock,
+      );
       _restore = FocusManager.instance.primaryFocus;
       _canPop.value = false;
       final overlay = widget.controller.overlay;
@@ -347,8 +386,7 @@ class _PresentationPortalState()
           ),
         ),
       );
-      _page = _watchPage();
-      _place.follow();
+      _followPage();
     }
     // Presented from a page that is covered, or a tab that is not shown.
     if (!followsMotion(context)) return _placeLeft();
@@ -392,6 +430,15 @@ class _PresentationPortalState()
       if (node is _PortalScope || identical(node, page)) return node;
     }
     return null;
+  }
+
+  bool get _shows => mounted && _session.motion != null;
+
+  // Follows the page it shows from now.
+  void _followPage() {
+    _page = _watchPage();
+    _place.follow();
+    _cover.follow();
   }
 
   // Whether the page of the portal, or its tab, is the one shown.
@@ -620,13 +667,18 @@ class _PresentationPortalState()
                 stage: (content, dim) => UnderRoutes(
                   leaves: _canPop,
                   overlay: () => _shownOn?.overlay,
-                  child: UnderPages(
-                    pages: () => _page?.pages ?? const [],
-                    place: () =>
-                        _active ? this.context.findRenderObject() : null,
-                    overlay: () => _shownOn?.box,
-                    dim: dim,
-                    content: content,
+                  // The overlay's layer holds all that lies there, the app's
+                  // ground included: painted into it, each frame of a motion
+                  // would paint all of that again, and all glass would read it
+                  // anew.
+                  child: RepaintBoundary(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (dim != null) IgnorePointer(child: dim),
+                        MotionTransition(opacity: _opacity, child: content),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -650,10 +702,15 @@ class _PresentationPortalState()
           child: PresentationInert(
             session: _session,
             absorbs: presentation.holdsTouchesUntilGone,
-            child: Semantics(
-              container: true,
-              explicitChildNodes: true,
-              child: content,
+            child: ValueListenableBuilder(
+              valueListenable: _unseen,
+              builder: (_, unseen, child) =>
+                  ExcludeSemantics(excluding: unseen, child: child),
+              child: Semantics(
+                container: true,
+                explicitChildNodes: true,
+                child: content,
+              ),
             ),
           ),
         ),

@@ -154,16 +154,22 @@ final class _Stage(
 void main() {
   // The menu goes as a fade of 0.35 seconds that begins with the page's way,
   // which takes longer, and its control comes back by as much. The view a
-  // context menu holds is back at once under its picture.
-  Future<void> expectGoes(_Stage stage) async {
+  // context menu holds is back at once under its picture. Over a page that
+  // comes under it, in a navigator of its own, the menu goes faster, as what an
+  // item of it opens has it go.
+  Future<void> expectGoes(_Stage stage, {bool over = false}) async {
     final probe = GlassContinuityProbe(stage.tester)..sample();
     var before = _shown(probe, 'Rename');
     expect(before, 1);
     for (var frame = 1; frame <= 24; frame++) {
       await probe.pump(1);
       final now = _shown(probe, 'Rename');
-      expect(now, inInclusiveRange(before - 0.12, before), reason: '$frame');
-      if (frame == 12) expect(now, lessThan(0.5));
+      expect(
+        now,
+        inInclusiveRange(before - (over ? 0.3 : 0.12), before),
+        reason: '$frame',
+      );
+      if (frame == (over ? 6 : 12)) expect(now, lessThan(over ? 0.2 : 0.5));
       before = now;
     }
     expect(before, lessThan(0.05));
@@ -205,7 +211,7 @@ void main() {
           stage
             ..log.clear()
             ..leave(how);
-          await expectGoes(stage);
+          await expectGoes(stage, over: how == _Leave.covered);
           expect(stage.log, [
             if (holder case _Holder.button || _Holder.context) 'closed',
           ]);
@@ -248,7 +254,7 @@ void main() {
       await stage.pump();
       await stage.open();
       stage.leave(how, around: true);
-      await expectGoes(stage);
+      await expectGoes(stage, over: how == _Leave.covered);
     });
   }
 
@@ -261,7 +267,7 @@ void main() {
     await stage.pump();
     await stage.open();
     stage.leave(_Leave.covered);
-    await expectGoes(stage);
+    await expectGoes(stage, over: true);
   });
 
   testWidgets('a page that a row of its own menu opens takes a menu along that '

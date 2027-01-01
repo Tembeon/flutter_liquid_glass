@@ -1,6 +1,8 @@
-// A page that an item of a menu opens in a navigator of its own, as each tab
-// has one: the menu shows on the window, over that navigator, and goes under
-// the page that comes all the same, as it does where the app has one navigator.
+// What an item of a menu opens in a navigator of its own, as each tab has one,
+// while the menu shows on the window, over that navigator. A page that is
+// pushed comes under what the menu shows, which fades out above it, and a
+// sheet, an alert or a page that is presented comes over the menu, as it does
+// where the app has one navigator.
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -37,7 +39,6 @@ enum _Holder() {
 enum _Way() {
   push,
   zoom,
-  cover,
   material,
   scaled,
   // Drawn by its own motion, of which nothing tells.
@@ -52,6 +53,9 @@ enum _Way() {
   uncovered,
   // It does not come.
   none,
+  // Presented over the page.
+  cover,
+  dialog,
   // Routes that leave the page to be seen, each with its dim and its glass.
   sheet,
   alert,
@@ -70,13 +74,9 @@ enum _Way() {
 enum _Place() {
   window,
   tab,
-  // Beside another, which the page slides in across.
-  column,
   // Away from the corner the window's overlay begins in, and drawn smaller.
   inset,
 }
-
-const _column = 260.0;
 
 Widget _page(BuildContext _) => const ColoredBox(
   color: Color(0xFF00C800),
@@ -86,6 +86,10 @@ Widget _page(BuildContext _) => const ColoredBox(
 Route<void> _route(_Way way, MotionSource source) => switch (way) {
   _Way.zoom => GlassPageRoute<void>(source: source, builder: _page),
   _Way.cover => glassFullScreenRoute<void>(builder: _page),
+  _Way.dialog => MaterialPageRoute<void>(
+    fullscreenDialog: true,
+    builder: _page,
+  ),
   _Way.material => MaterialPageRoute<void>(builder: _page),
   _Way.scaled => GlassPageRoute<void>(
     style: const GlassPageStyle(
@@ -139,6 +143,9 @@ final class _Stage(
   final _Place place = _Place.window,
   // Whether the page dims under the menu.
   final bool dims = false,
+  // Where the held widget stands: a page slides in from the right soon over one
+  // at 0.7.
+  final double x = -0.7,
 }) {
   final navigator = GlobalKey<NavigatorState>();
   final source = MotionSource(debugLabel: 'held');
@@ -293,7 +300,7 @@ final class _Stage(
           ),
           child: const SizedBox.expand(),
         ),
-        _ => Align(alignment: const Alignment(-0.7, -0.3), child: _holder()),
+        _ => Align(alignment: Alignment(x, -0.3), child: _holder()),
       },
     ),
   );
@@ -322,14 +329,6 @@ final class _Stage(
     _Place.inset => Padding(
       padding: const EdgeInsetsDirectional.only(start: 40, top: 60),
       child: Transform.scale(scale: 0.95, child: app),
-    ),
-    _Place.column => Row(
-      textDirection: TextDirection.ltr,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SizedBox(width: _column, child: app),
-        const Expanded(child: ColoredBox(color: Color(0xFFFFFFFF))),
-      ],
     ),
   };
 
@@ -381,14 +380,14 @@ final class _Stage(
     }))!;
   }
 
-  // The app at 30 frames a second from the tap on the item until the page
+  // The app from the tap on the item, at 30 frames a second until the page
   // stands.
-  Future<List<Uint32List>> frames() async {
+  Future<List<Uint32List>> frames({int rate = 30, int count = 24}) async {
     await open();
     await tester.tap(find.text('Open'));
     final frames = <Uint32List>[];
-    for (var frame = 0; frame < 24; frame++) {
-      await tester.pump(const Duration(microseconds: 33333));
+    for (var frame = 0; frame < count; frame++) {
+      await tester.pump(Duration(microseconds: 1000000 ~/ rate));
       frames.add(await _picture());
       _goOn(frame);
     }
@@ -447,7 +446,7 @@ List<Rect> _blocks(List<bool> differ, int width) => [
 
 void main() {
   // The same app, but for the overlay its menu shows on.
-  Future<void> expectUnderPage(
+  Future<void> expectUnder(
     WidgetTester tester, {
     required _Holder holder,
     required _Way way,
@@ -474,71 +473,225 @@ void main() {
       own.any((picture) => picture.any((pixel) => pixel == _green)),
       isTrue,
     );
-    // One fade over another is not one fade of both: a quarter of the way
-    // from the one color to the other at most.
-    final fades = reduced || way == _Way.material || way == _Way.scaled;
     expect(
       _differences(
         above,
         own,
-        levels: fades ? 72 : 8,
-        // Beside the look a zoom begins with, its page fades in. The bar of the
-        // tabs is above the page and below the menu.
-        inPage:
-            !way.isOver && (!fades && way == _Way.zoom || place == _Place.tab),
+        // One fade over another is not one fade of both: a quarter of the way
+        // from the one color to the other at most.
+        levels: reduced ? 72 : 8,
+        // The bar of the tabs is above the page and below the menu.
+        inPage: !way.isOver && place == _Place.tab,
       ),
       isEmpty,
     );
   }
 
-  for (final holder in _Holder.values) {
-    for (final way in switch (holder) {
-      _Holder.copy => _Way.values.where(
-        (way) => way != _Way.none && way != _Way.own && !way.isOver,
-      ),
-      _Holder.button || _Holder.title => const [_Way.push],
-      // What it shows stays where it was.
-      _Holder.item => const <_Way>[],
-      _ => const [_Way.push, _Way.zoom],
-    }) {
-      testWidgets(
-        'what the menu of a ${holder.name} shows goes under a page that comes '
-        'by ${way.name}',
-        (tester) => expectUnderPage(tester, holder: holder, way: way),
-      );
-    }
-  }
-
-  for (final (variant, direction, brightness, reduced) in [
-    ('right to left', TextDirection.rtl, Brightness.light, false),
-    ('in dark', TextDirection.ltr, Brightness.dark, false),
-    ('under Reduce Motion', TextDirection.ltr, Brightness.light, true),
-  ]) {
-    for (final way in const [_Way.push, _Way.zoom]) {
-      testWidgets(
-        'it goes under a page that comes by ${way.name} $variant',
-        (tester) => expectUnderPage(
+  // How far what the menu shows hides the green of a page that comes, by frame
+  // of 60 a second from the tap on the item: 1 where nothing is left of the
+  // page that an app shows whose page covers the menu, and 0 where all is, or
+  // where none shows yet.
+  Future<List<double>> hides(
+    WidgetTester tester, {
+    required _Way way,
+    _Holder holder = _Holder.copy,
+    TextDirection direction = TextDirection.ltr,
+    Brightness brightness = Brightness.light,
+    bool reduced = false,
+    _Place place = _Place.window,
+  }) async {
+    final [own, above] = [
+      for (final above in [false, true])
+        await _Stage(
           tester,
-          holder: _Holder.copy,
+          holder: holder,
           way: way,
+          above: above,
           direction: direction,
           brightness: brightness,
           reduced: reduced,
-        ),
-      );
+          place: place,
+          x: direction == TextDirection.ltr ? 0.7 : -0.7,
+        ).frames(rate: 60),
+    ];
+    final width = _window.width.toInt();
+    // The bar of the tabs lies over the page, and the one menu over the bar.
+    final pixels = (place == _Place.tab ? 760 : 873) * width - 1;
+    int green(int pixel) => pixel >> 8 & 0xFF;
+    return [
+      for (final (frame, page) in own.indexed)
+        [
+          for (var at = 0; at < pixels; at++)
+            // A single pixel is an edge, whose samples two shapes share.
+            if (page[at] == _green && page[at + width + 1] == _green)
+              1 -
+                  math.max(
+                        green(above[frame][at]),
+                        green(above[frame][at + width + 1]),
+                      ) /
+                      green(_green),
+          0.0,
+        ].reduce(math.max),
+    ];
+  }
+
+  // The frame after the tap in which a page has first moved.
+  const first = 1;
+
+  // About 0.13 s after a page has first moved, as on iOS 27.3.
+  void expectGone(List<double> hidden) {
+    expect(hidden.skip(first + 8), everyElement(lessThan(0.08)));
+    expect(hidden.skip(first + 12), everyElement(lessThan(0.01)));
+  }
+
+  for (final holder in _Holder.values) {
+    // What the menu of the bar shows stays where it was.
+    if (holder == _Holder.item) continue;
+    testWidgets('what the menu of a ${holder.name} shows fades out above a '
+        'page that is pushed', (tester) async {
+      final hidden = await hides(tester, holder: holder, way: _Way.push);
+      expect(hidden.take(first + 6).reduce(math.max), greaterThan(0.08));
+      expectGone(hidden);
+    });
+  }
+
+  for (final (variant, direction, brightness, place) in [
+    ('', TextDirection.ltr, Brightness.light, _Place.tab),
+    (' right to left', TextDirection.rtl, Brightness.light, _Place.window),
+    (' in dark', TextDirection.ltr, Brightness.dark, _Place.tab),
+  ]) {
+    testWidgets(
+      'what a context menu shows fades above a page that is pushed as '
+      'on iOS$variant',
+      (tester) async {
+        final hidden = await hides(
+          tester,
+          way: _Way.push,
+          direction: direction,
+          brightness: brightness,
+          place: place,
+        );
+        // By the milliseconds after the page has first moved, as measured.
+        for (final (ms, due) in const [
+          (33, 0.55),
+          (50, 0.39),
+          (67, 0.275),
+          (83, 0.185),
+          (100, 0.12),
+          (117, 0.07),
+        ]) {
+          final frame = first + (ms * 60 / 1000).round();
+          // The page is under the copy from the third frame on.
+          expect(hidden[frame], closeTo(due, 0.06), reason: '$ms ms: $hidden');
+        }
+        expectGone(hidden);
+      },
+    );
+  }
+
+  for (final way in const [
+    _Way.zoom,
+    _Way.material,
+    _Way.scaled,
+    _Way.own,
+    _Way.replacing,
+    _Way.twice,
+  ]) {
+    testWidgets(
+      'nothing of the menu is left above a page that comes by ${way.name}',
+      (tester) async => expectGone(await hides(tester, way: way)),
+    );
+  }
+
+  // By milliseconds after the page has first moved, how dark the menu's dim is
+  // of what it is in full, as measured on iOS 27.3.
+  const dimmed = [
+    (17, 0.825),
+    (33, 0.77),
+    (50, 0.625),
+    (67, 0.475),
+    (83, 0.44),
+    (100, 0.35),
+    (117, 0.25),
+    (133, 0.165),
+    (150, 0.09),
+    (183, 0.0),
+  ];
+
+  for (final way in const [_Way.push, _Way.zoom]) {
+    for (final (variant, brightness, full) in [
+      ('', Brightness.light, 0.2),
+      (' in dark', Brightness.dark, 0.48),
+    ]) {
+      testWidgets('the dim of the menu goes evenly over a page that comes by '
+          '${way.name} in a tab, over its bar and beside both, as on '
+          'iOS$variant', (tester) async {
+        final [lit, dark] = [
+          for (final dims in [false, true])
+            await _Stage(
+              tester,
+              holder: _Holder.copy,
+              way: way,
+              above: true,
+              brightness: brightness,
+              place: _Place.tab,
+              dims: dims,
+            ).frames(rate: 60),
+        ];
+        final width = _window.width.toInt();
+        final places = [
+          // Beside the lifted copy and the menu, above them and below, and
+          // through the bar.
+          for (final y in const [90, 300, 640, 700, 800, 830])
+            for (var x = 4; x < width; x += 6)
+              if (y != 300 || x > 290) y * width + x,
+        ];
+        int light(int pixel) =>
+            (pixel & 0xFF) + (pixel >> 8 & 0xFF) + (pixel >> 16 & 0xFF);
+        for (var frame = 0; frame < lit.length; frame++) {
+          final dims = [
+            for (final at in places)
+              if (light(lit[frame][at]) case final whole when whole > 150)
+                1 - light(dark[frame][at]) / whole,
+          ];
+          expect(
+            dims.reduce(math.max) - dims.reduce(math.min),
+            lessThan(0.04),
+            reason: 'frame $frame',
+          );
+          for (final (ms, due) in dimmed) {
+            if (first + (ms * 60 / 1000).round() != frame) continue;
+            expect(dims.first / full, closeTo(due, 0.13), reason: '$ms ms');
+          }
+        }
+      });
     }
   }
 
-  for (final way in const [_Way.push, _Way.zoom]) {
-    testWidgets(
-      'it goes under a page that comes by ${way.name} in a tab',
-      (tester) => expectUnderPage(
-        tester,
-        holder: _Holder.copy,
-        way: way,
-        place: _Place.tab,
-      ),
-    );
+  for (final (variant, direction, brightness, place) in [
+    ('', TextDirection.ltr, Brightness.light, _Place.window),
+    (' in a tab', TextDirection.ltr, Brightness.light, _Place.tab),
+    (' right to left', TextDirection.rtl, Brightness.light, _Place.window),
+    (' in dark', TextDirection.ltr, Brightness.dark, _Place.window),
+  ]) {
+    for (final way in const [_Way.push, _Way.zoom]) {
+      testWidgets(
+        'under Reduce Motion nothing of the menu is left above a page '
+        'that comes by ${way.name}$variant',
+        (tester) async {
+          expectGone(
+            await hides(
+              tester,
+              way: way,
+              direction: direction,
+              brightness: brightness,
+              reduced: true,
+              place: place,
+            ),
+          );
+        },
+      );
+    }
   }
 
   for (final holder in _Holder.values) {
@@ -549,7 +702,7 @@ void main() {
       testWidgets(
         'what the menu of a ${holder.name} shows goes under what comes over '
         'its page by ${way.name}',
-        (tester) => expectUnderPage(tester, holder: holder, way: way),
+        (tester) => expectUnder(tester, holder: holder, way: way),
       );
     }
   }
@@ -561,7 +714,7 @@ void main() {
   ]) {
     testWidgets(
       'it goes under a sheet in a tab $variant',
-      (tester) => expectUnderPage(
+      (tester) => expectUnder(
         tester,
         holder: _Holder.copy,
         way: _Way.sheet,
@@ -598,139 +751,12 @@ void main() {
   });
 
   testWidgets('the menu of a bar over all pages stays above the page that '
-      'comes', (tester) async {
-    await expectUnderPage(tester, holder: _Holder.item, way: _Way.push);
+      'comes, and as it is', (tester) async {
+    await expectUnder(tester, holder: _Holder.item, way: _Way.push);
   });
 
-  testWidgets('beside the navigator the page comes in, nothing goes under it', (
-    tester,
-  ) async {
-    final [still, comes] = [
-      for (final way in const [_Way.none, _Way.push])
-        await _Stage(
-          tester,
-          holder: _Holder.copy,
-          way: way,
-          above: true,
-          place: _Place.column,
-          dims: true,
-        ).frames(),
-    ];
-    // Where the dim shows alone: the menu goes along with its page.
-    const below = 700;
-    for (final (frame, picture) in comes.indexed) {
-      expect(
-        [
-          for (final (at, pixel) in picture.indexed)
-            if (at % _window.width >= _column && at ~/ _window.width > below)
-              if (_apart(pixel, still[frame][at]) > 1) at,
-        ],
-        isEmpty,
-        reason: 'frame $frame',
-      );
-    }
-    expect(comes.last, contains(_green));
-    expect(still.last, isNot(contains(_green)));
-  });
-
-  for (final (variant, brightness) in [
-    ('', Brightness.light),
-    (' in dark', Brightness.dark),
-  ]) {
-    // By place, how bright a picture of a page that comes is with the dim over
-    // it, next to what it has by the picture without one: as where the menu
-    // closes alone, or all of it.
-    Future<void> expectDim(
-      WidgetTester tester, {
-      required _Way way,
-      required Iterable<Offset> dimmed,
-      Iterable<Offset> lit = const [],
-    }) async {
-      Future<List<Uint32List>> frames(_Way way, {required bool dims}) => _Stage(
-        tester,
-        holder: _Holder.copy,
-        way: way,
-        above: true,
-        brightness: brightness,
-        place: _Place.tab,
-        dims: dims,
-      ).frames();
-      final alone = await frames(_Way.none, dims: true);
-      final aloneLit = await frames(_Way.none, dims: false);
-      final comes = await frames(way, dims: true);
-      final comesLit = await frames(way, dims: false);
-      int light(List<Uint32List> frames, int frame, Offset place) {
-        final at = place.dy.toInt() * _window.width.toInt() + place.dx.toInt();
-        final pixel = frames[frame][at];
-        return (pixel & 0xFF) + (pixel >> 8 & 0xFF) + (pixel >> 16 & 0xFF);
-      }
-
-      final first = dimmed.first;
-      expect(light(alone, 0, first), lessThan(light(aloneLit, 0, first)));
-      for (var frame = 0; frame < comes.length; frame++) {
-        final wrong = <({Offset place, int drawn, double due})>[];
-        for (final place in dimmed.followedBy(lit)) {
-          final ground = light(aloneLit, frame, place);
-          if (ground == 0) continue;
-          final whole = light(comesLit, frame, place);
-          final share = lit.contains(place)
-              ? 1.0
-              : light(alone, frame, place) / ground;
-          final due = whole * share;
-          final drawn = light(comes, frame, place);
-          // Each channel of the pictures is rounded to whole levels.
-          if ((drawn - due).abs() > 6 + 3 * whole / ground) {
-            wrong.add((place: place, drawn: drawn, due: due));
-          }
-        }
-        expect(wrong, isEmpty, reason: 'frame $frame');
-      }
-    }
-
-    testWidgets('the dim of the menu goes evenly over a page that slides in in '
-        'a tab, over its bar and beside both$variant', (tester) async {
-      await expectDim(
-        tester,
-        way: _Way.push,
-        // Above the menu, below it, and through the bar.
-        dimmed: [
-          for (final y in const [90.0, 640.0, 700.0, 800.0, 830.0])
-            for (var x = 4.0; x < _window.width; x += 6) Offset(x, y),
-        ],
-      );
-    });
-
-    testWidgets('the dim of the menu goes by itself beside a page that grows '
-        'out of the held widget, and leaves the page alone$variant', (
-      tester,
-    ) async {
-      await expectDim(
-        tester,
-        way: _Way.zoom,
-        dimmed: [
-          for (var x = 4.0; x < 330; x += 6) Offset(x, 14),
-        ],
-        lit: [
-          for (var x = 40.0; x < 200; x += 8) Offset(x, 300),
-        ],
-      );
-    });
-  }
-
-  testWidgets('it goes by degrees under a page drawn by its own motion', (
-    tester,
-  ) async {
-    final frames = await _Stage(
-      tester,
-      holder: _Holder.copy,
-      way: _Way.own,
-      above: true,
-    ).frames();
-    // A pixel of what the menu holds.
-    final held = [for (final picture in frames) picture[402 * 370 + 180]];
-    for (var frame = 1; frame < held.length; frame++) {
-      expect(_apart(held[frame - 1], held[frame]), lessThan(100));
-    }
-    expect(held.last, _green);
+  testWidgets('a page that is popped takes what the menu lifted along, over '
+      'the one it uncovers', (tester) async {
+    await expectUnder(tester, holder: _Holder.copy, way: _Way.uncovered);
   });
 }
