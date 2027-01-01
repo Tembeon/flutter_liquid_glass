@@ -18,9 +18,31 @@ class const _SheetMeasure({
 }
 
 class _RenderSheetMeasure(final _SheetViewState _view)
-    extends RenderProxyBox
+    extends RenderProxyBoxWithHitTestBehavior
     with MotionResolveHost {
+  // In the path of a touch that the sheet lets through to the page too, which
+  // tells it from one that something over the sheet takes.
+  this : super(behavior: HitTestBehavior.translucent);
+
   _SheetPlace? _told;
+
+  /// Whether a touch at [global] comes down to this sheet, and to no other one
+  /// over it.
+  bool isReachedAt(Offset global) {
+    final result = HitTestResult();
+    RendererBinding.instance.hitTestInView(
+      result,
+      global,
+      View.of(_view.context).viewId,
+    );
+    return identical(
+      result.path
+          .map((entry) => entry.target)
+          .whereType<_RenderSheetMeasure>()
+          .firstOrNull,
+      this,
+    );
+  }
 
   void _measure() {
     if (hasSize && _differs) markNeedsLayout();
