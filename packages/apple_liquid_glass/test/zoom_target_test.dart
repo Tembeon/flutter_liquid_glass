@@ -150,10 +150,21 @@ RRect? _container(WidgetTester tester) => tester.layers
     .map((layer) => layer.clipRRect!)
     .singleOrNull;
 
-// How many pixels of the zoom's container are green, as nothing in it is.
-Future<int> _greenPixels(WidgetTester tester) async {
+// How many pixels of the zoom's container are green, as nothing in it is, or of
+// its half toward [side].
+Future<int> _greenPixels(
+  WidgetTester tester, {
+  Alignment side = Alignment.center,
+}) async {
   final container = _container(tester)?.deflate(1);
   if (container == null) return 0;
+  final half = side.inscribe(
+    Size(
+      container.width / (1 + side.x.abs()),
+      container.height / (1 + side.y.abs()),
+    ),
+    container.outerRect,
+  );
   final app =
       tester
               .renderObject<RenderRepaintBoundary>(find.byKey(_boundary))
@@ -168,7 +179,8 @@ Future<int> _greenPixels(WidgetTester tester) async {
     var green = 0;
     for (var y = 0; y < 874; y++) {
       for (var x = 0; x < 402; x++) {
-        if (!container.contains(Offset(x + 0.5, y + 0.5))) continue;
+        final at = Offset(x + 0.5, y + 0.5);
+        if (!container.contains(at) || !half.contains(at)) continue;
         final color = pixels.rgbaAt(x, y);
         if (color.g > color.b + 8) green++;
       }
@@ -280,6 +292,90 @@ void main() {
       }
       expect(frames, greaterThan(20));
     });
+  }
+
+  // The card shows all of the photo, what lies beyond the page's edge too.
+  const square = Size(402, 400);
+  const tall = Size(402, 874);
+  for (final (way, kind, photo, side) in [
+    (
+      'a little above',
+      _Kind.page,
+      const Offset(0, -60) & square,
+      Alignment.topCenter,
+    ),
+    (
+      'half above',
+      _Kind.page,
+      const Offset(0, -240) & square,
+      Alignment.topCenter,
+    ),
+    (
+      'half above',
+      _Kind.cover,
+      const Offset(0, -240) & square,
+      Alignment.topCenter,
+    ),
+    (
+      'below',
+      _Kind.page,
+      const Offset(0, 640) & square,
+      Alignment.bottomCenter,
+    ),
+    ('left of', _Kind.page, const Offset(-200, 0) & tall, Alignment.centerLeft),
+    (
+      'right of',
+      _Kind.page,
+      const Offset(200, 0) & tall,
+      Alignment.centerRight,
+    ),
+  ]) {
+    for (final early in [false, true]) {
+      testWidgets('one that goes $way a ${kind.name} goes back to its card '
+          'with nothing below the zoom showing through'
+          '${early ? ', from before that is in' : ''}', (tester) async {
+        final navigator = await _show(
+          tester,
+          kind: kind,
+          ground: const Color(0xFF00FF00),
+          card: AlwaysStoppedAnimation(
+            applyBoxFit(BoxFit.contain, photo.size, _square).destination,
+          ),
+          page: (_) => ClipRect(
+            child: Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: photo,
+                  child: const GlassZoomTarget(
+                    child: ColoredBox(color: Color(0xFF002040)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        if (early) {
+          for (var i = 0; i < 30; i++) {
+            await tester.pump(_step);
+          }
+        } else {
+          await tester.settleMotion();
+        }
+        navigator.pop();
+        var frames = 0;
+        for (var i = 0; i < 200 && tester.binding.hasScheduledFrame; i++) {
+          await tester.pump(_step);
+          if (_container(tester) == null) continue;
+          frames++;
+          expect(
+            await _greenPixels(tester, side: side),
+            0,
+            reason: 'frame $i',
+          );
+        }
+        expect(frames, greaterThan(20));
+      });
+    }
   }
 
   for (final (kind, direction) in const [

@@ -1014,14 +1014,16 @@ final class ZoomPageMotion({
         of(a.bottom, b.bottom),
       );
 
-  // Whether the look lies over more than the page, as on a photo that fills the
-  // page from edge to edge: it goes on past the page's edges then, where only
-  // the look shows the photo.
+  // Whether the look lies over more than the page does, as on a photo that
+  // fills the page from edge to edge or is scrolled half way out of it: it goes
+  // on past the page's edges then, where only the look shows the photo.
+  //
+  // NEAR: beside a photo that is narrower than the page and goes past its top,
+  // nothing shows there. iOS is not captured.
   bool _outgrowsPage(double t) {
-    if (_lineUp == null) return false;
-    final part = _partAt(t).size;
-    return part.width - _size.width > MotionRest.length ||
-        part.height - _size.height > MotionRest.length;
+    if (_lineUp == null || _lookSize.valueAt(t).isEmpty) return false;
+    final page = (Offset.zero & _size).inflate(MotionRest.length);
+    return page.expandToInclude(_partAt(t)) != page;
   }
 
   bool _lookFills(double t) {
