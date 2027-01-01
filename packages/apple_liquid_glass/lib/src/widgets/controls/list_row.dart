@@ -320,7 +320,9 @@ class _GlassListRowState() extends State<GlassListRow> {
   final _swipe = GlassSwipeActionsController();
 
   // The width of the leading slot, which moves the separator's start.
-  final _leadingWidth = ValueNotifier<double>(_Metrics.leadingWidth);
+  final _leadingWidth = ValueNotifier<double>(
+    _Metrics.leadingWidth + _Metrics.leadingGap,
+  );
 
   // The change into and out of editing, made the first time the row goes
   // into editing, and the controls it shows while it runs, kept until the
@@ -366,6 +368,7 @@ class _GlassListRowState() extends State<GlassListRow> {
   Object? _pickedId;
   _RowPick? _pick;
   GlassMenuController? _pickMenu;
+  RowMenuStates? _menuStates;
 
   // The list takes the keys: the row and its menu are no Tab stops there.
   FocusNode? _rowFocus;
@@ -414,6 +417,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     _editGone?.removeListener(_editEnded);
     _rowFocus?.dispose();
     _menuFocus?.dispose();
+    _menuStates?.dispose();
     _swipe.dispose();
     _leadingWidth.dispose();
     super.dispose();
@@ -694,7 +698,15 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     var held = menus == null
         ? row
-        : _withMenu(context, menus, row, editing: editing, id: id, pick: pick);
+        : _withMenu(
+            context,
+            menus,
+            row,
+            editing: editing,
+            id: id,
+            pick: pick,
+            hovers: onPressed != null && widget.enabled,
+          );
     if (selection != null && selection.opens && widget.enabled) {
       held = RowActions(
         actions: {
@@ -737,6 +749,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     required GlassListEditingDetails? editing,
     required Object? id,
     required _RowPick? pick,
+    required bool hovers,
   }) {
     final selected =
         editing != null && editing.editing && editing.isSelected(id);
@@ -763,6 +776,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               debugLabel: 'GlassListRow.menu',
               skipTraversal: true,
             ),
+      statesController: hovers ? _menuStates ??= RowMenuStates() : null,
       onOpen: selection == null ? null : () => selection.menuOpened(id!),
       key: _held,
       menuChildren: entries,
@@ -811,10 +825,12 @@ class _GlassListRowState() extends State<GlassListRow> {
     final scale = GlassTextScale.of(context);
     final body = GlassTextRole.body.sizeFor(scale.scaler);
     final glyphs = _Metrics.marksAt(body);
+    final layout = place?.layout ?? GlassListLayout.insetGrouped;
     final titleRole = widget.header ? _Metrics.header : _Metrics.body;
     final titleScale = scale.forRole(titleRole);
     final titleStyle = titleScale.resolve(
       GlassTheme.textStyleOf(context, titleRole)
+          .merge(widget.header ? layout.headerTextStyle : null)
           .merge(look.titleTextStyle)
           .copyWith(
             color:
@@ -835,7 +851,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       );
     }
 
-    final inset = place?.layout.contentInset ?? GlassListSection._contentInset;
+    final inset = layout.contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
     final level = _levelIn(context);
     final indent = _Metrics.indentationWidth * level;
@@ -892,17 +908,18 @@ class _GlassListRowState() extends State<GlassListRow> {
       child:
           widget.child ??
           _Titles(
+            spacing: layout.subtitleGap,
             children: [
               if (widget.title case final title?)
                 titleScale.apply(_LabelHeight(child: title)),
               if (subtitle != null)
-                label(subtitle, _Metrics.subtitle, look.subtitleTextStyle),
+                label(subtitle, layout.subtitleRole, look.subtitleTextStyle),
             ],
           ),
     );
     final vertical = widget.header
-        ? _Metrics.headerRowPadding
-        : _Metrics.rowPadding;
+        ? layout.headerRowPadding
+        : layout.rowPadding;
     final text = Padding(
       padding: EdgeInsets.only(
         top: padding?.top ?? vertical,
@@ -914,7 +931,8 @@ class _GlassListRowState() extends State<GlassListRow> {
             MotionMeasure(
               onSize: _measureLeading,
               child: _LeadingSlot(
-                width: _Metrics.leadingWidthAt(body),
+                width: layout.leadingWidthAt(body),
+                gap: layout.leadingGap,
                 child: _LeadingIcons(
                   size: _Metrics.leadingIconSizeAt(body),
                   color: destructive ?? look.iconColor!.resolve(states)!,
@@ -922,7 +940,6 @@ class _GlassListRowState() extends State<GlassListRow> {
                 ),
               ),
             ),
-            const SizedBox(width: _Metrics.leadingGap),
           ],
           Expanded(
             child: KeptChild(
@@ -942,8 +959,9 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final row = _AccessoryRow(
       minHeight: widget.header
-          ? _Metrics.headerRowHeight
-          : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
+          ? layout.headerRowHeight
+          : look.minRowHeight ??
+                _Metrics.minRowHeightFor(scale, layout.minRowHeight),
       insets: _EditInsets(
         progress: _progress,
         editing: _editing ?? false,
@@ -954,7 +972,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       ),
       leading: leading == null
           ? 0
-          : _Metrics.leadingWidthAt(body) + _Metrics.leadingGap,
+          : layout.leadingWidthAt(body) + layout.leadingGap,
       textSize: body,
       children: [
         text,
@@ -1076,7 +1094,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         statesListenable: details.statesListenable,
         highlight: details.highlight,
         highlights: highlights,
-        onCard: place != null,
+        onCard: place != null && !place.layout.isSidebar,
         style: builder == null ? look : _tinted(context, look),
         content: marked,
       ),
@@ -1239,21 +1257,20 @@ class _SectionLabel extends StatelessWidget {
       return SizedBox(
         height: spacing == null || empty == 0
             ? empty
-            : spacing *
-                  empty /
-                  (_Metrics.noHeaderTop + _Metrics.noFooterBottom),
+            : spacing * empty / (layout.noHeaderTop + layout.noFooterBottom),
       );
     }
     final role = _header ? _Metrics.header : _Metrics.footer;
     final scale = GlassTextScale.of(context, role: role);
     final style = scale.resolve(
       GlassTheme.textStyleOf(context, role)
+          .merge(_header ? layout.headerTextStyle : null)
           .merge(_header ? look.headerTextStyle : look.footerTextStyle)
           .copyWith(
             color: StateColors(context, const {})(look.secondaryColor),
           ),
     );
-    return Padding(
+    final text = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         layout.contentInset,
         _header
@@ -1271,6 +1288,17 @@ class _SectionLabel extends StatelessWidget {
           style: style,
           child: scale.apply(_LabelHeight(child: label)),
         ),
+      ),
+    );
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        minHeight: _header ? layout.minHeaderHeight : 0,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [text],
       ),
     );
   }

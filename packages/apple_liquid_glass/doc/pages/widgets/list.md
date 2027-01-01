@@ -223,7 +223,7 @@ rows to bend.
 
 At the default text size a row is at least 53 points tall. The last row of a card has no separator.
 Set `showsSeparator` to false to take it from another row, or `showsSeparators` on the section to take
-it from all of them.
+it from all of them. The rows of a [sidebar](#choose-a-layout) have none until the section asks for them.
 
 A section takes any widget as a row: the photo at the top of the cabin page is an `Image`, cut by
 the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFieldRow` draws a separator.
@@ -358,9 +358,34 @@ Values of `GlassListLayout`:
 - `insetGrouped`: Rows on a card `GlassListSection.margin` in from the list's sides, with 26 point corners, their text 20 points into it (UIKit `.insetGrouped`).
 - `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
 - `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
+- `sidebar`: Rows on the page itself, with no card and no separators, as in the sidebar beside an app's content: 44 points tall and `GlassListSection.margin` in from the list's sides, with the text 16 points into the row, or 54 after a symbol. A selected row stands on a gray capsule, `GlassColors.quaternarySystemFill`, and keeps the colors of its text. A header is as tall as a row and medium, and 10 points follow a section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
 
 A plain list stands on `GlassColors.systemBackground`, which is the default of `GlassPageScaffold`.
 Its headers stand closer to their rows, and sections without a header or footer run on as one list.
+
+A sidebar list is for the column beside an app's content, such as the `primary` of a
+[split view](widgets/split-view). It has no cards: each row is 44 points tall on the color of the page,
+and the one with `isSelected` stands on a gray capsule. A row under a finger shows the same capsule, and
+one under a mouse half of it.
+
+```dart
+GlassListSection(
+  layout: GlassListLayout.sidebar,
+  header: const Text('Mailboxes'),
+  children: [
+    for (final box in ['Inbox', 'Drafts', 'Sent'])
+      GlassListRow(
+        leading: const Icon(CupertinoIcons.tray),
+        title: Text(box),
+        isSelected: box == 'Inbox',
+        onPressed: () => debugPrint('open $box'),
+      ),
+  ],
+)
+```
+
+The sidebar of a split view has a tint of its own, and the rows follow it. On any other page set the
+`backgroundColor` of the scaffold to `GlassColors.secondarySystemBackground`.
 
 ## Let rows pass under the bars
 
@@ -904,7 +929,7 @@ Parameters of `GlassListSection`:
 - `drag`: `GlassListDrag<Object>?`. Lets the rows be picked up and dropped, here and in other sections; the rows need `ids`.
 - `header`: `Widget?`. The label above the card, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html): 17 points semibold in the secondary color unless it sets its own style.
 - `footer`: `Widget?`. The label below the card, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html): 13 points in the secondary color unless it sets its own style.
-- `showsSeparators`: `bool`, by default `true`. Whether the rows draw the separators between them (UIKit `showsSeparators`, SwiftUI `listRowSeparator`); a row can say otherwise for itself (`GlassListRow.showsSeparator`).
+- `showsSeparators`: `bool?`. Whether the rows draw the separators between them (UIKit `showsSeparators`, SwiftUI `listRowSeparator`); a row can say otherwise for itself (`GlassListRow.showsSeparator`). Null for the rule of the `layout`: they do in all but `GlassListLayout.sidebar`.
 - `layout`: `GlassListLayout`, by default `GlassListLayout.insetGrouped`. How the section lays out its card and rows.
 - `style`: `GlassListStyle?`. The look of the section and its rows, over the theme's.
 
