@@ -88,8 +88,10 @@ part 'package:apple_liquid_glass/src/motion_laws/sheet_zoom.dart';
 /// Presented with a source it heard of ([sourceMoved]), the sheet zooms out
 /// of it and back into it, as UIKit's sheet with the zoom transition does:
 /// a container that grows from the source's frame to the sheet's rect at
-/// its detent on UIKit's zoom-in spring (0.34 s, critically damped) and
-/// shrinks back on its zoom-out spring (0.34 s, damping 0.92) ([zoom]).
+/// its detent and shrinks back ([zoom]). One that docks does so on UIKit's
+/// zoom-in spring (0.34 s, critically damped) and its zoom-out spring (0.34 s,
+/// damping 0.92); one that floats swings past where it rests, its center and
+/// its size on springs of their own, and is a capsule while it is small.
 /// Dragged below its smallest detent it does not slide: the container
 /// follows the finger as a zoomed page does, shrinking about where the
 /// finger holds it ([dragStart]), 0.4 of its size per 0.6 of its height of
