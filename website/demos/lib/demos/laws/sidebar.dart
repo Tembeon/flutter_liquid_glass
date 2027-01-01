@@ -67,13 +67,18 @@ class _ToolPanelState() extends State<ToolPanel> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       for (final (icon, name) in _tools)
-                        SizedBox(
-                          height: 48,
-                          child: Row(
-                            children: [
-                              SizedBox(width: 56, child: Icon(icon, size: 22)),
-                              Text(name),
-                            ],
+                        Flexible(
+                          child: SizedBox(
+                            height: 48,
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 56,
+                                  child: Icon(icon, size: 22),
+                                ),
+                                Text(name),
+                              ],
+                            ),
                           ),
                         ),
                     ],
