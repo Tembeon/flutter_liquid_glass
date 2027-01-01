@@ -833,28 +833,30 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         : stop(
             #action,
             first ? -1 : leads.alone.length - 0.5,
-            RawGlassButton(
-              onPressed: action.onPressed,
-              semanticLabel: action.semanticLabel,
-              statesController: actionStates,
-              focusNode: action.focusNode,
-              builder: (context, details) => details.label,
-              child: rowBuilder(
-                context,
-                GlassTabSidebarRowDetails(
-                  destination: GlassTabDestination(
-                    icon: action.icon,
-                    label: Text(action.semanticLabel),
-                    enabled: action.onPressed != null,
+            action.asSource(
+              RawGlassButton(
+                onPressed: action.onPressed,
+                semanticLabel: action.semanticLabel,
+                statesController: actionStates,
+                focusNode: action.focusNode,
+                builder: (context, details) => details.label,
+                child: rowBuilder(
+                  context,
+                  GlassTabSidebarRowDetails(
+                    destination: GlassTabDestination(
+                      icon: action.icon,
+                      label: Text(action.semanticLabel),
+                      enabled: action.onPressed != null,
+                    ),
+                    index: null,
+                    action: action,
+                    isSelected: false,
+                    quietSelection: widget.quietSelection,
+                    statesListenable: actionStates!,
+                    open: open,
+                    openWidth: openWidth,
+                    style: look,
                   ),
-                  index: null,
-                  action: action,
-                  isSelected: false,
-                  quietSelection: widget.quietSelection,
-                  statesListenable: actionStates!,
-                  open: open,
-                  openWidth: openWidth,
-                  style: look,
                 ),
               ),
             ),

@@ -41,6 +41,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing {
     required this.semanticLabel,
     required this.onPressed,
     this.atSidebarStart = false,
+    this.zoomSource,
     this.statesController,
     this.focusNode,
   }) : prominent = false,
@@ -54,6 +55,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing {
     required this.onPressed,
     this.tint,
     this.atSidebarStart = false,
+    this.zoomSource,
     this.statesController,
     this.focusNode,
   }) : prominent = true;
@@ -91,6 +93,14 @@ final class GlassTabBarAction extends GlassTabBarTrailing {
   /// A tab bar keeps the action in its circle.
   final bool atSidebarStart;
 
+  /// The source a sheet or a `GlassPageRoute` grows out of and goes back into:
+  /// the circle, or the sidebar's row where that shows; null for none.
+  ///
+  /// A sheet grows out of the circle's glass as out of a `GlassButton`'s, in
+  /// one body with it, and out of the row, which has no glass of its own, as
+  /// out of a card.
+  final MotionSource? zoomSource;
+
   /// Where the circle, or the sidebar's row, writes its states, or null for
   /// its own.
   ///
@@ -124,6 +134,21 @@ extension GlassTabBarActionLook on GlassTabBarAction {
           final fill? => GlassTheme.contentColorOf(context)(fill),
           null => null,
         };
+
+  /// Shows [button], the circle or the row that runs the action, as its
+  /// [zoomSource], if any. The button keeps its state as the source comes and
+  /// goes.
+  Widget asSource(Widget button) => KeptChild(
+    around: (button) => switch (zoomSource) {
+      final source? => GlassZoomSource(
+        source: source,
+        borderRadius: const BorderRadius.all(Radius.circular(1000)),
+        child: button,
+      ),
+      null => button,
+    },
+    child: button,
+  );
 }
 
 /// The islands of a tab bar.
@@ -358,26 +383,29 @@ class const _ActionCircle({
     title: action.semanticLabel,
     icon: action.icon,
     enabled: action.onPressed != null,
-    child: RawGlassButton(
-      onPressed: action.onPressed,
-      semanticLabel: action.semanticLabel,
-      statesController: action.statesController,
-      focusNode: action.focusNode,
-      builder: (context, details) => GlassIsland.live(
-        id: _BarIsland.circle,
-        glass: Glass.regular(tint: action.fillIn(context)),
-        frame: details.body,
-        statesListenable: details.statesListenable,
-        child: TabContentShown.around(context, details.label),
-      ),
-      child: Builder(
-        builder: (context) => IconTheme.merge(
-          data: IconThemeData(
-            size: metrics.glyphSize,
-            color:
-                action.contentIn(context) ?? GlassTheme.colorsOf(context).label,
+    child: action.asSource(
+      RawGlassButton(
+        onPressed: action.onPressed,
+        semanticLabel: action.semanticLabel,
+        statesController: action.statesController,
+        focusNode: action.focusNode,
+        builder: (context, details) => GlassIsland.live(
+          id: _BarIsland.circle,
+          glass: Glass.regular(tint: action.fillIn(context)),
+          frame: details.body,
+          statesListenable: details.statesListenable,
+          child: TabContentShown.around(context, details.label),
+        ),
+        child: Builder(
+          builder: (context) => IconTheme.merge(
+            data: IconThemeData(
+              size: metrics.glyphSize,
+              color:
+                  action.contentIn(context) ??
+                  GlassTheme.colorsOf(context).label,
+            ),
+            child: Center(child: action.icon),
           ),
-          child: Center(child: action.icon),
         ),
       ),
     ),

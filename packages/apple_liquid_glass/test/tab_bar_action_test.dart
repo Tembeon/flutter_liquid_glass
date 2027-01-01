@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -44,10 +45,12 @@ const _icon = SizedBox.square(key: _iconKey, dimension: 24);
 GlassTabBarAction _prominent({
   Color? tint = _red,
   VoidCallback? onPressed = _nothing,
+  MotionSource? zoomSource,
 }) => GlassTabBarAction.prominent(
   icon: _icon,
   semanticLabel: 'Send',
   tint: tint,
+  zoomSource: zoomSource,
   onPressed: onPressed,
 );
 
@@ -296,5 +299,119 @@ void main() {
       },
     );
     expect(seen, {0: null, 1: null, null: action});
+  });
+
+  for (final (name, window, direction) in [
+    ('the circle', GlassTestWindows.iPhone, TextDirection.ltr),
+    ('the circle', GlassTestWindows.iPhone, TextDirection.rtl),
+    ('the row of the sidebar', GlassTestWindows.iPadFull, TextDirection.ltr),
+    ('the row of the sidebar', GlassTestWindows.iPadFull, TextDirection.rtl),
+  ]) {
+    testWidgets('a sheet and a page grow out of $name, ${direction.name}, '
+        'which waits for them, and go back into it', (tester) async {
+      final source = MotionSource();
+      const opened = Key('opened');
+      const content = ColoredBox(key: opened, color: _white);
+      for (final page in [false, true]) {
+        await _pump(
+          tester,
+          window,
+          _prominent(
+            zoomSource: source,
+            onPressed: () {
+              final context = tester.element(find.byType(GlassTabScaffold));
+              if (page) {
+                Navigator.of(context).push(
+                  GlassPageRoute<void>(
+                    source: source,
+                    builder: (_) => content,
+                  ),
+                );
+              } else {
+                showGlassSheet<void>(
+                  context: context,
+                  source: source,
+                  builder: (_) => const SizedBox.expand(child: content),
+                );
+              }
+            },
+          ),
+          direction: direction,
+        );
+        final body = tester.getRect(
+          window == GlassTestWindows.iPadFull
+              ? find.byType(GlassTabSidebarRow).last
+              : find.byType(RawGlassButton).last,
+        );
+        expect(source.geometry!.rect, body);
+        expect(
+          source.geometry!.borderRadius,
+          BorderRadius.circular(body.height / 2),
+        );
+        final icon = tester.getCenter(find.byKey(_iconKey));
+        expect(await _pixel(tester, icon), _near(_red));
+
+        await tester.tapAt(icon);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 16));
+        expect(source.isHidden, isTrue);
+        expect(
+          await _pixel(tester, body.topCenter + const Offset(0, 8)),
+          _near(_red, 0.25),
+        );
+        final first = tester.getRect(find.byKey(opened));
+        await tester.settleMotion();
+        final there = tester.getRect(find.byKey(opened));
+        // As its content lies in it, which may stand out at a side there.
+        bool isBy(Rect rect) =>
+            (rect.center - body.center).distance <
+            (there.center - body.center).distance / 3;
+        expect(isBy(first), isTrue, reason: '$first out of $body');
+
+        Navigator.of(tester.element(find.byKey(opened))).pop();
+        await tester.pump();
+        var last = there;
+        while (find.byKey(opened).evaluate().isNotEmpty) {
+          last = tester.getRect(find.byKey(opened));
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(isBy(last), isTrue, reason: '$last into $body');
+        await tester.settleMotion();
+        expect(source.isHidden, isFalse);
+        expect(await _pixel(tester, icon), _near(_red));
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  }
+
+  testWidgets('an action keeps its button, its focus and its press as its '
+      'source comes and goes', (tester) async {
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
+      GlassTabBarAction action(MotionSource? source) => GlassTabBarAction(
+        icon: _icon,
+        semanticLabel: 'Send',
+        zoomSource: source,
+        focusNode: focus,
+        onPressed: _nothing,
+      );
+      await _pump(tester, window, action(null));
+      State state() => tester.state(
+        find.ancestor(
+          of: find.byKey(_iconKey),
+          matching: find.byType(RawGlassButton),
+        ),
+      );
+      final before = state();
+      focus.requestFocus();
+      await tester.pump();
+      for (final source in [MotionSource(), null]) {
+        await _pump(tester, window, action(source));
+        expect(state(), same(before), reason: '$window $source');
+        expect(focus.hasPrimaryFocus, isTrue);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 }

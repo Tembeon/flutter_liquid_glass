@@ -26,7 +26,8 @@ import 'package:apple_liquid_glass/src/motion_laws/zoom_pull.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
-import 'package:apple_liquid_glass/src/surfaces/surface.dart' show drawnPartOf;
+import 'package:apple_liquid_glass/src/surfaces/surface.dart'
+    show drawnPartOf, drawnTintOf;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/display_corners.dart';
@@ -1031,7 +1032,7 @@ class _SourcePress(final MotionSource source) {
       radius: shape == LiquidShape.capsule
           ? null
           : glassCornerRadii(shape, inner.size).topLeft.x,
-      tint: description.tint,
+      tint: description.tint ?? drawnTintOf(glass),
       pressed: ({at}) => drawnPartOf(glass, at: at),
     ),
     content: () {
