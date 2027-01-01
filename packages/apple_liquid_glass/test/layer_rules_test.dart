@@ -279,6 +279,7 @@ const _libBans = [
       'lib/src/foundation/transform_between.dart',
       'lib/src/motion/presentation/page_over.dart',
       'lib/src/motion/presentation/shell.dart',
+      'lib/src/motion/presentation/under_routes.dart',
       'lib/src/motion/widgets/scroll_posed.dart',
       'lib/src/motion/widgets/sliver_layout.dart',
       'lib/src/motion/widgets/visible_ticker_mode.dart',
