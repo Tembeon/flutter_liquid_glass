@@ -659,7 +659,12 @@ class _GlassListRowState() extends State<GlassListRow> {
                     context,
                   ).isAccessibilitySize,
                 ) +
-                (outline ? _Metrics.outlineSize : _Metrics.infoSize) / 2,
+                (outline ? _Metrics.outlineSize : _Metrics.infoSize) / 2 +
+                switch (place?.sides) {
+                  null => 0,
+                  final sides =>
+                    context.isRightToLeft ? sides.left : sides.right,
+                },
       infoBuilder: turn != null
           ? (context, details) => GlassHighlightPaint(
               statesListenable: details.statesListenable,
@@ -852,6 +857,10 @@ class _GlassListRowState() extends State<GlassListRow> {
     }
 
     final inset = layout.contentInset;
+    final sides = place?.sides ?? EdgeInsets.zero;
+    final (startSide, endSide) = context.isRightToLeft
+        ? (sides.right, sides.left)
+        : (sides.left, sides.right);
     final padding = look.contentPadding?.resolve(Directionality.of(context));
     final level = _levelIn(context);
     final indent = _Metrics.indentationWidth * level;
@@ -965,10 +974,10 @@ class _GlassListRowState() extends State<GlassListRow> {
       insets: _EditInsets(
         progress: _progress,
         editing: _editing ?? false,
-        start: start,
-        end: restEnd,
-        editStart: editStart,
-        editEnd: editEnd,
+        start: startSide + start,
+        end: endSide + restEnd,
+        editStart: startSide + editStart,
+        editEnd: endSide + editEnd,
       ),
       leading: leading == null
           ? 0
@@ -1020,6 +1029,7 @@ class _GlassListRowState() extends State<GlassListRow> {
             edit: separated ? _progress : null,
             indent: look.separatorIndent,
             endIndent: look.separatorEndIndent ?? inset,
+            sides: sides,
             leadingWidth: !separated || leading == null ? null : _leadingWidth,
             line: separated ? SwipeLine.maybeOf(context) : null,
             lift: separated && !identical(lift, place.around) ? lift : null,
@@ -1034,7 +1044,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         surface,
         if (shownEdit != null)
           PositionedDirectional(
-            start: 0,
+            start: startSide,
             width: _Metrics.editingInset,
             top: 0,
             bottom: 0,
@@ -1070,7 +1080,7 @@ class _GlassListRowState() extends State<GlassListRow> {
           ),
         if (_shownGrip)
           PositionedDirectional(
-            end: 0,
+            end: endSide,
             width: _Metrics.gripWidth + _Metrics.gripEndInset,
             top: 0,
             bottom: 0,
@@ -1204,6 +1214,8 @@ class const _RowPlace({
   required final bool last,
   required final bool separators,
   required final GlassListLayout layout,
+  // How far in from its sides the row keeps what it holds.
+  required final EdgeInsets sides,
   // Whether the last row draws a separator too.
   required final bool endSeparator,
   required final GlassListStyle look,
@@ -1219,6 +1231,7 @@ class const _RowPlace({
       last != oldWidget.last ||
       separators != oldWidget.separators ||
       layout != oldWidget.layout ||
+      sides != oldWidget.sides ||
       endSeparator != oldWidget.endSeparator ||
       !identical(around, oldWidget.around) ||
       look != oldWidget.look;
@@ -1228,6 +1241,7 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel.header({
     required this.look,
     required this.layout,
+    required this.sides,
     required this.label,
     this.afterGap = false,
   }) : _header = true;
@@ -1235,12 +1249,14 @@ class _SectionLabel extends StatelessWidget {
   const _SectionLabel.footer({
     required this.look,
     required this.layout,
+    required this.sides,
     required this.label,
   }) : _header = false,
        afterGap = false;
 
   final GlassListStyle look;
   final GlassListLayout layout;
+  final EdgeInsets sides;
   final Widget? label;
   final bool _header;
 
@@ -1271,14 +1287,16 @@ class _SectionLabel extends StatelessWidget {
           ),
     );
     final text = Padding(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        layout.contentInset,
-        _header
-            ? layout.headerTop - (afterGap ? layout.headerGap : 0)
-            : layout.footerTop,
-        layout.contentInset,
-        _header ? layout.headerBottom : layout.footerBottom,
-      ),
+      padding:
+          sides +
+          EdgeInsets.fromLTRB(
+            layout.contentInset,
+            _header
+                ? layout.headerTop - (afterGap ? layout.headerGap : 0)
+                : layout.footerTop,
+            layout.contentInset,
+            _header ? layout.headerBottom : layout.footerBottom,
+          ),
       // A node of its own, or the footer would read with the header, as one
       // heading above the rows.
       child: Semantics(
