@@ -102,6 +102,8 @@ lists the changes that need a hand.
 - **`LiquidGlassFusion`** (`rendering.dart`) gives the body close shapes form, as
   a `LiquidGlassBlendGroup` draws it, to a widget library that paints it with
   no shader: its outline and how much of it is each shape's.
+- **Flat glass glows** under a finger. `LiquidGlassGlow.lightOver` is that light
+  as a `Paint`, for a widget library that paints a flat body itself.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.
 - **A geometry atlas on Flutter GPU:** a layer renders any number of shapes,

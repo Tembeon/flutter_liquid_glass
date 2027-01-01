@@ -314,6 +314,7 @@ final class LiquidGlassGlow
   })
   final Offset center
   final double gain
+  Paint? lightOver(Color fill, {double visibility = ...})
   final double sigma
   final double wash
   overrides: ==, hashCode, toString
