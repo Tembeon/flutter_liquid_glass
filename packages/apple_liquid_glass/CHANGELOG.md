@@ -111,6 +111,10 @@ Windows and Linux, and in flat glass on the web.
   `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `GlassTabBarMetrics.circleBadgeOverhang` is in place of `circleBadgeInset`: the
+  badge on a minimized bar stands by the circle's trailing edge, as on iOS, not
+  by the glyph's, so a wider one grows over the glyph. Metrics of your own say
+  how far past the circle it reaches, 4 by default.
 - `GlassSheetDragHandleDetails` and `RawGlassSheetDragHandleDetails` have a
   `statesListenable`, which a test that makes one has to give. A drag handle of
   your own shows with it that the keyboard is there, in a `GlassHighlightPaint`

@@ -242,7 +242,7 @@ void main() {
       titleBottom: 59,
       badgeInset: 6,
       badgeDrop: 3,
-      circleBadgeInset: 9,
+      circleBadgeOverhang: 9,
       circleBadgeDrop: 4,
       besideGap: 10,
       besideBadgeOverlap: 7,
@@ -331,9 +331,9 @@ void main() {
         (m) => m.badgeDrop,
         (f) => a.copyWith(badgeDrop: f.badgeDrop),
       ),
-      'circleBadgeInset': (
-        (m) => m.circleBadgeInset,
-        (f) => a.copyWith(circleBadgeInset: f.circleBadgeInset),
+      'circleBadgeOverhang': (
+        (m) => m.circleBadgeOverhang,
+        (f) => a.copyWith(circleBadgeOverhang: f.circleBadgeOverhang),
       ),
       'circleBadgeDrop': (
         (m) => m.circleBadgeDrop,
@@ -357,7 +357,8 @@ void main() {
     for (final metrics in [a, GlassTabBarMetrics.wide]) {
       expect(metrics.titleBottom, 51);
       expect((metrics.badgeInset, metrics.badgeDrop), (5, 2));
-      expect((metrics.circleBadgeInset, metrics.circleBadgeDrop), (7, 2));
+      expect(metrics.circleBadgeOverhang, 4);
+      expect(metrics.circleBadgeDrop, metrics == a ? 2 : 0);
       expect((metrics.besideGap, metrics.besideBadgeOverlap), (8, 6));
       expect(
         metrics.accessoryPadding,
