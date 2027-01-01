@@ -138,6 +138,8 @@ GlassTabBar(
 - `onDestinationSelected` runs for every selection, the selected tab's too. That second tap is where
   an app scrolls its content back to the top. Pass null and the bar is disabled.
 - If you don't pass the new index back, the lens returns to the tab it has.
+- Pass a null `selectedIndex` while you show a page that belongs to none of the tabs. No tab is marked then,
+  and the next one picked has the lens at once.
 
 If your app keeps its own pages, a router's shell or a page view, float the bar over them with a
 [`GlassFloatingTabBar`](widgets/floating-tab-bar). It gives the pages the room to scroll clear of
@@ -178,7 +180,9 @@ At the accessibility text sizes a finger that rests on a tab brings up a card wi
 large and in the middle of the window ([What stays small](guide/accessibility#what-stays-small)). It follows the
 finger along the bar, and the lift selects the tab it shows.
 
-With more than five tabs iOS shows four and More, and this bar shows them all, so keep it to five.
+With more than five tabs iOS shows four and More, and this bar shows them all, so keep it to five. The
+bar leaves out a destination with `sidebarOnly`, which stands
+[in the sidebar alone](widgets/tab-scaffold#keep-tabs-out-of-the-bar).
 
 Where the window is wide, the bar is too. Titles stand beside their glyphs, the bar is 44 points
 tall, and it hugs its tabs in the middle of the window:
@@ -888,9 +892,9 @@ testWidgets('the search finds a place', (tester) async {
 
 Parameters of `GlassTabBar`:
 
-- `destinations`: `List<GlassTabDestination>`, required. The tabs, two to five.
-- `selectedIndex`: `int`, required. The selected tab, clamped to `destinations`.
-- `onDestinationSelected`: `ValueChanged<int>?`, required. Called with the tab the user selects or reselects; null disables the bar.
+- `destinations`: `List<GlassTabDestination>`, required. The tabs, of which the bar shows two to five: those a sidebar alone shows (`GlassTabDestination.sidebarOnly`) it leaves out.
+- `selectedIndex`: `int?`, required. The position of the selected tab in `destinations`, clamped to them, or null for none.
+- `onDestinationSelected`: `ValueChanged<int>?`, required. Called with the position in `destinations` of the tab the user selects or reselects; null disables the bar.
 - `style`: `GlassTabBarStyle?`. The look, over the theme's and the bar's defaults.
 - `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The bar's focus node, or null for its own.
@@ -913,6 +917,7 @@ Parameters of `GlassTabDestination`:
 - `semanticLabel`: `String?`. What accessibility reads for the tab; null reads the text of its label: a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s, or an `Icon`'s semantic label.
 - `id`: `String?`. What tells the tab apart across changes of the destinations, or null to tell it by its position.
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
+- `sidebarOnly`: `bool`, by default `false`. Whether a tab sidebar alone shows the tab, and a tab bar and iPhone Duo's column leave it out, as UIKit's `UITab.Placement.sidebarOnly` and SwiftUI's `defaultVisibility(.hidden, for: .tabBar)` do: an app with more tabs than a bar has room for gives both the same destinations.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
 - `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
 - `group`: `GlassTabGroup?`. The group a sidebar stands the tab's row in, or null for a row of its own.

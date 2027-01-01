@@ -94,7 +94,8 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// See also:
 ///
 ///  * [GlassTabScaffold], which holds one beside its tabs.
-///  * [GlassTabBar], the same destinations in a bar.
+///  * [GlassTabBar], the same destinations in a bar, which leaves out those
+///    with [GlassTabDestination.sidebarOnly].
 ///  * [GlassTabSidebarStyle], its look.
 ///  * [GlassColumnDivider], the edge a hand drags.
 ///  * [GlassContextMenu], the menu a row opens.
