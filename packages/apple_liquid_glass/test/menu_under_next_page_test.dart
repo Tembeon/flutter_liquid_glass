@@ -594,6 +594,52 @@ void main() {
     });
   }
 
+  for (final (variant, holder, direction, brightness) in [
+    ('', _Holder.copy, TextDirection.ltr, Brightness.light),
+    (' right to left', _Holder.copy, TextDirection.rtl, Brightness.light),
+    (' in dark', _Holder.copy, TextDirection.ltr, Brightness.dark),
+    (' of a preview', _Holder.preview, TextDirection.ltr, Brightness.light),
+  ]) {
+    testWidgets('a page that grows in a tab is as dim under the menu$variant '
+        'as over one of its own overlay', (tester) async {
+      Future<List<Uint32List>> frames({
+        required bool above,
+        required bool dims,
+      }) => _Stage(
+        tester,
+        holder: holder,
+        way: _Way.zoom,
+        above: above,
+        direction: direction,
+        brightness: brightness,
+        place: _Place.tab,
+        dims: dims,
+      ).frames();
+      final own = await frames(above: false, dims: true);
+      final above = await frames(above: true, dims: true);
+      final ownLit = await frames(above: false, dims: false);
+      final aboveLit = await frames(above: true, dims: false);
+      final width = _window.width.toInt();
+      final quarter = brightness == Brightness.dark ? 32 : 16;
+      // Above the bar of the tabs, which one of the menus dims.
+      final pixels = 760 * width;
+      for (var frame = 0; frame < own.length; frame++) {
+        int dimmedApart(int at) =>
+            _apart(above[frame][at], own[frame][at]) -
+            _apart(aboveLit[frame][at], ownLit[frame][at]);
+        // A dim over a page that fades in is not the dim under it: at most a
+        // quarter of it apart, by how much brighter the one page is.
+        expect(
+          _blocks([
+            for (var at = 0; at < pixels; at++) dimmedApart(at) > quarter,
+          ], width),
+          isEmpty,
+          reason: 'frame $frame',
+        );
+      }
+    });
+  }
+
   testWidgets('it goes by degrees under a page drawn by its own motion', (
     tester,
   ) async {

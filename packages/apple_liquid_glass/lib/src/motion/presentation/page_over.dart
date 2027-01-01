@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/motion/animation.dart'
     show Presented, PresentedProgress, Sourced;
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/route.dart'
     show PresentationRouteMixin, motionOf;
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart'
@@ -19,8 +20,9 @@ export 'package:apple_liquid_glass/motion/animation.dart' show SourceGeometry;
 /// shows on an overlay above both, as the menu of a page in a tab does: it is
 /// cut along [solid] and as faint as [faded] says. Its dim lies over the whole
 /// overlay, the page and the bars above it included, and goes by itself. Only
-/// the [container] of a page whose motion is [Sourced] stays clear of it: that
-/// one begins as what the menu lifted, above the dim.
+/// a page whose motion is [Sourced] stays clear of it: that one begins as what
+/// the menu lifted, above the dim. It is cut out of the dim along [solid], and
+/// in the rest of the [container] the dim goes as the page fades in.
 ///
 /// A page whose render objects tell of no outline covers what it fills,
 /// wherever its transition moves it, and one that is drawn by its motion alone,
@@ -74,23 +76,60 @@ class const UnderPages({
   /// What dims the page, or null for nothing.
   final Widget? dim,
   super.key,
-}) extends SlottedMultiChildRenderObjectWidget<PortalPart, RenderBox> {
+}) extends StatefulWidget {
   /// Puts [content] under the pages that come over [pages].
   this;
 
   @override
-  Iterable<PortalPart> get slots => PortalPart.values;
+  State<UnderPages> createState() => _UnderPagesState();
+}
+
+class _UnderPagesState() extends State<UnderPages> {
+  bool _isGrownOver = false;
+
+  // The page has yet to fade in as it is first found.
+  void _grownOver() => tellApp(() {
+    if (mounted && !_isGrownOver) setState(() => _isGrownOver = true);
+  });
 
   @override
-  Widget? childForSlot(PortalPart slot) => switch (slot) {
-    PortalPart.dim => dim,
-    PortalPart.content => content,
+  Widget build(BuildContext context) => _PortalParts(
+    pages: widget.pages,
+    place: widget.place,
+    overlay: widget.overlay,
+    grownOver: _grownOver,
+    content: widget.content,
+    dim: widget.dim,
+    dimInPage: _isGrownOver ? widget.dim : null,
+  );
+}
+
+class const _PortalParts({
+  required final ValueGetter<Iterable<ModalRoute<Object?>>> pages,
+  required final ValueGetter<RenderObject?> place,
+  required final ValueGetter<RenderObject?> overlay,
+
+  /// Called in a frame in which a page that grows out of a source is found over
+  /// one of [pages], and there is no [dimInPage].
+  required final VoidCallback grownOver,
+  required final Widget content,
+  required final Widget? dim,
+  required final Widget? dimInPage,
+}) extends SlottedMultiChildRenderObjectWidget<_PortalPart, RenderBox> {
+  @override
+  Iterable<_PortalPart> get slots => _PortalPart.values;
+
+  @override
+  Widget? childForSlot(_PortalPart slot) => switch (slot) {
+    _PortalPart.dim => dim,
+    _PortalPart.dimInPage => dimInPage,
+    _PortalPart.content => content,
   };
 
   @override
-  SlottedContainerRenderObjectMixin<PortalPart, RenderBox> createRenderObject(
+  SlottedContainerRenderObjectMixin<_PortalPart, RenderBox> createRenderObject(
     BuildContext context,
-  ) => _RenderUnderPages(pages, place, overlay);
+  ) => _RenderUnderPages(pages, place, overlay, grownOver);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -98,14 +137,18 @@ class const UnderPages({
     under.pages = pages;
     under.place = place;
     under.overlay = overlay;
+    under.grownOver = grownOver;
   }
 }
 
 /// The parts of what a portal shows, from the back.
-@internal
-enum PortalPart() {
+enum _PortalPart() {
   /// What dims the page.
   dim,
+
+  /// The dim once more, for the part of a page that grows where it has yet to
+  /// fade in: one child can't be drawn at two opacities in a frame.
+  dimInPage,
 
   /// What shows over the dim.
   content,
@@ -115,9 +158,10 @@ class _RenderUnderPages(
   var ValueGetter<Iterable<ModalRoute<Object?>>> pages,
   var ValueGetter<RenderObject?> place,
   var ValueGetter<RenderObject?> overlay,
+  var VoidCallback grownOver,
 ) extends RenderBox
     with
-        SlottedContainerRenderObjectMixin<PortalPart, RenderBox>,
+        SlottedContainerRenderObjectMixin<_PortalPart, RenderBox>,
         MotionResolveHost {
   final List<_PageOver> _over = [];
   List<_Cover> _covers = const [];
@@ -126,13 +170,13 @@ class _RenderUnderPages(
   // found with the portal's place in the page.
   final Map<ModalRoute<Object?>, bool> _below = {};
 
-  final _fade = LayerHandle<MotionTransitionLayer>();
-  final _clip = LayerHandle<ClipPathLayer>();
-  final _dimClip = LayerHandle<ClipPathLayer>();
+  final Map<_PortalPart, _PartLayers> _layers = {
+    for (final part in _PortalPart.values) part: _PartLayers(),
+  };
 
   @override
   Iterable<RenderBox> get children => [
-    for (final part in PortalPart.values) ?childForSlot(part),
+    for (final part in _PortalPart.values) ?childForSlot(part),
   ];
 
   @override
@@ -141,6 +185,11 @@ class _RenderUnderPages(
   @override
   void resolve() {
     _covers = _look();
+    if (childForSlot(_PortalPart.dim) != null &&
+        childForSlot(_PortalPart.dimInPage) == null &&
+        _covers.any((cover) => cover.grown != null)) {
+      grownOver();
+    }
     markNeedsPaint();
   }
 
@@ -199,20 +248,20 @@ class _RenderUnderPages(
   //
   // NEAR: under such a page it would go where the page comes in alone, and what
   // iOS shows beside it is not measured.
-  double get _left {
-    var left = 1.0;
-    for (final cover in _covers) {
-      left *= 1 - cover.faded;
-    }
-    return left;
-  }
+  double get _left => _leftBy(_covers);
 
-  // What the part of each page that [of] tells leaves of this box, or null
-  // where that is all of it.
-  Path? _beside(SourceGeometry? Function(_Cover cover) of) {
+  static double _leftBy(Iterable<_Cover> covers) =>
+      covers.fold(1, (left, cover) => left * (1 - cover.faded));
+
+  // What the part of each of [covers] that [of] tells leaves of this box, or
+  // null where that is all of it.
+  Path? _beside(
+    Iterable<_Cover> covers,
+    SourceGeometry? Function(_Cover cover) of,
+  ) {
     Path? beside;
     final stage = Offset.zero & size;
-    for (final cover in _covers) {
+    for (final cover in covers) {
       final page = of(cover);
       if (page == null) continue;
       final within = cover.within;
@@ -250,7 +299,7 @@ class _RenderUnderPages(
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      childForSlot(PortalPart.content)?.hitTest(result, position: position) ??
+      childForSlot(_PortalPart.content)?.hitTest(result, position: position) ??
       false;
 
   // The portal paints in its overlay's layer, where each frame of a motion
@@ -261,66 +310,94 @@ class _RenderUnderPages(
 
   @override
   bool paintsChild(RenderBox child) =>
-      child == childForSlot(PortalPart.dim) || _left > 0;
+      child != childForSlot(_PortalPart.content) || _left > 0;
 
   @override
   void dispose() {
-    _fade.layer = null;
-    _clip.layer = null;
-    _dimClip.layer = null;
+    for (final layers in _layers.values) {
+      layers.clear();
+    }
     super.dispose();
   }
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (childForSlot(PortalPart.dim) case final dim?) {
-      _paintBeside(context, offset, dim, _dimClip, (cover) => cover.grown);
-    }
-    final content = childForSlot(PortalPart.content);
-    final left = _left;
-    if (content == null || left <= 0) {
-      _fade.layer = null;
-      _clip.layer = null;
-      return;
-    }
-    void uncovered(PaintingContext context, Offset offset) => _paintBeside(
+    final growing = _covers.where((cover) => cover.grown != null);
+    final besideSolid = _beside(growing, (cover) => cover.solid);
+    final inPage =
+        childForSlot(_PortalPart.dimInPage) != null &&
+        growing.any((cover) => cover.grown != cover.solid);
+    final beside = inPage
+        ? _beside(growing, (cover) => cover.grown)
+        : besideSolid;
+    _paintPart(context, offset, _PortalPart.dim, within: beside);
+    _paintPart(
       context,
       offset,
-      content,
-      _clip,
-      (cover) => cover.solid,
+      _PortalPart.dimInPage,
+      within: beside == null
+          ? null
+          : Path.combine(
+              PathOperation.difference,
+              besideSolid ?? (Path()..addRect(Offset.zero & size)),
+              beside,
+            ),
+      opacity: inPage && beside != null ? _leftBy(growing) : 0,
     );
-    if (left >= 1) {
-      _fade.layer = null;
-      return uncovered(context, offset);
-    }
-    final fade = _fade.layer ??= MotionTransitionLayer();
-    fade.update(transform: null, clip: null, opacity: left, blur: 0);
-    context.pushLayer(fade, uncovered, offset);
+    _paintPart(
+      context,
+      offset,
+      _PortalPart.content,
+      within: _beside(_covers, (cover) => cover.solid),
+      opacity: _left,
+    );
   }
 
-  void _paintBeside(
+  // Paints the child of [part] in the part of this box that is [within], all of
+  // it where that is null.
+  void _paintPart(
     PaintingContext context,
     Offset offset,
-    RenderBox child,
-    LayerHandle<ClipPathLayer> clip,
-    SourceGeometry? Function(_Cover cover) of,
-  ) {
-    void whole(PaintingContext context, Offset offset) =>
-        context.paintChild(child, offset);
-    final beside = _beside(of);
-    if (beside == null) {
-      clip.layer = null;
-      return whole(context, offset);
+    _PortalPart part, {
+    required Path? within,
+    double opacity = 1,
+  }) {
+    final child = childForSlot(part);
+    final layers = _layers[part]!;
+    if (child == null || opacity <= 0) return layers.clear();
+    void clipped(PaintingContext context, Offset offset) {
+      if (within == null) {
+        layers.clip.layer = null;
+        return context.paintChild(child, offset);
+      }
+      layers.clip.layer = context.pushClipPath(
+        needsCompositing,
+        offset,
+        Offset.zero & size,
+        within,
+        (context, offset) => context.paintChild(child, offset),
+        oldLayer: layers.clip.layer,
+      );
     }
-    clip.layer = context.pushClipPath(
-      needsCompositing,
-      offset,
-      Offset.zero & size,
-      beside,
-      whole,
-      oldLayer: clip.layer,
-    );
+
+    if (opacity >= 1) {
+      layers.fade.layer = null;
+      return clipped(context, offset);
+    }
+    final fade = layers.fade.layer ??= MotionTransitionLayer();
+    fade.update(transform: null, clip: null, opacity: opacity, blur: 0);
+    context.pushLayer(fade, clipped, offset);
+  }
+}
+
+/// The layers one part of a portal is drawn in.
+final class _PartLayers() {
+  final fade = LayerHandle<MotionTransitionLayer>();
+  final clip = LayerHandle<ClipPathLayer>();
+
+  void clear() {
+    fade.layer = null;
+    clip.layer = null;
   }
 }
 
