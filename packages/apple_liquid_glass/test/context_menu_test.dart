@@ -15,7 +15,6 @@ import 'motion/fixtures/resolve_rounds.dart';
 import 'presentations/support.dart';
 
 const _held = Key('held');
-const _windowSize = Size(402, 874);
 
 Widget _app({
   required List<String> log,
@@ -448,9 +447,12 @@ void main() {
           'press until the menu has gone, with '
           '${own ? "the app's own preview" : 'a copy for a preview'}'
           '${reduceMotion ? ', under Reduce Motion' : ''}', (tester) async {
+        // The menu has no room below the view nor above it: the preview leaves
+        // its place for it.
+        const window = Size(402, 360);
         const preview = Key('preview');
         tester.view
-          ..physicalSize = _windowSize
+          ..physicalSize = window
           ..devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
@@ -458,8 +460,7 @@ void main() {
             reduceMotion: reduceMotion,
             child: _app(
               log: [],
-              // The menu has no room below: a copy leaves its place for it.
-              alignment: const Alignment(0, 0.95),
+              alignment: Alignment.center,
               previewBuilder: own
                   ? (_) => const SizedBox(
                       key: preview,
@@ -483,13 +484,13 @@ void main() {
           final layer =
               tester.binding.renderViews.single.debugLayer! as OffsetLayer;
           return (await tester.runAsync(() async {
-            final image = await layer.toImage(Offset.zero & _windowSize);
+            final image = await layer.toImage(Offset.zero & window);
             final pixels = (await image.toByteData())!;
             image.dispose();
             var count = 0;
-            for (var y = 0; y < _windowSize.height; y++) {
-              for (var x = 0; x < _windowSize.width; x++) {
-                final at = (y * _windowSize.width.toInt() + x) * 4;
+            for (var y = 0; y < window.height; y++) {
+              for (var x = 0; x < window.width; x++) {
+                final at = (y * window.width.toInt() + x) * 4;
                 final blue = pixels.getUint8(at + 2) - pixels.getUint8(at);
                 final pixel = Offset(x + 0.5, y + 0.5);
                 if (blue > 12 && !shown.any((rect) => rect.contains(pixel))) {
@@ -510,10 +511,8 @@ void main() {
         }
         await finger.up();
         await tester.settleMotion();
-        if (!own) {
-          final copy = tester.getRect(find.byKey(_held).last);
-          expect(copy.bottom, lessThan(home.top));
-        }
+        final lifted = tester.getCenter(find.byKey(own ? preview : _held).last);
+        expect(lifted.dy, lessThan(home.center.dy - 20));
         expect(await astray(), 0, reason: 'open');
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         for (var frame = 0; frame < 48; frame++) {

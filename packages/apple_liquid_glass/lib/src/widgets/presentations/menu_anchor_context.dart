@@ -80,11 +80,13 @@ part of 'menu_anchor.dart';
 /// menu's shape, glass and rows on the way out and back, and the preview under
 /// the finger (context menu passport, "The morph under the finger"); the
 /// close under Reduce Motion (context menu passport, "Reduce Motion and large
-/// Dynamic Type, button menu"). NEAR: under Reduce Motion the dim keeps its
-/// overshoot, where iOS's rises without it on a spring not measured, and the
-/// preview follows the finger as without it, not measured; the preview's way
-/// back is not measured and rides the menu's close; where the accessory stands
-/// and how it comes and goes are not measured.
+/// Dynamic Type, button menu"). Measured on the iOS 27.3 simulator: [child]
+/// does not show while its preview is lifted, under Reduce Motion too. NEAR:
+/// under Reduce Motion the dim and the preview keep their overshoot, where
+/// iOS's go without it on springs not measured, and the preview follows the
+/// finger as without it, not measured; the preview's way back is not measured
+/// and rides the menu's close; where the accessory stands and how it comes and
+/// goes are not measured.
 ///
 /// See also:
 ///

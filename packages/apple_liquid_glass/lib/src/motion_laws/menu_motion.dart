@@ -108,12 +108,15 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// Measured on the iOS 27.2 and 27.3 simulators (context-menu passport,
 /// "Reduce Motion and large Dynamic Type, button menu"). NEAR: the dim of a
 /// context menu rises without its overshoot on iOS, its spring unmeasured, and
-/// keeps the dim's; a menu opened again on its way out, or closed on its way
-/// in, turns from as present as it is. Measured on the iOS 27.3 simulator: the
-/// open menu stands still under a finger and keeps its glow. Not measured under
-/// Reduce Motion and kept as without it: the context menu's preview and the
-/// submenu cards, which stand still under a finger as the menu does. A hold's
-/// menu lands on a bar capsule's edges as a tap's does, unmeasured.
+/// keeps the dim's; its preview goes to its place and back without an overshoot
+/// on iOS, its spring unmeasured, and keeps the menu's; a menu opened again on
+/// its way out, or closed on its way in, turns from as present as it is.
+/// Measured on the iOS 27.3 simulator: the open menu stands still under a
+/// finger and keeps its glow, and the view a context menu holds does not show
+/// while its preview is lifted. Not measured under Reduce Motion and kept as
+/// without it: the submenu cards, which stand still under a finger as the menu
+/// does. A hold's menu lands on a bar capsule's edges as a tap's does,
+/// unmeasured.
 ///
 /// See also:
 ///
