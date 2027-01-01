@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -7,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
+import 'support/painted_fills.dart';
 
 const _infoOut = (25.67 - 44) / 2;
 
@@ -750,29 +753,43 @@ void main() {
     );
   });
 
-  testWidgets('a tap presses the row and its highlight fades after it', (
-    tester,
-  ) async {
-    var pressed = 0;
-    await tester.pumpWidget(
-      listHost(
-        GlassListSection(
-          children: [
-            GlassListRow(title: const Text('Row'), onPressed: () => pressed++),
-          ],
-        ),
-      ),
-    );
-    final row = find.byType(GlassListRow);
-    final gesture = await tester.startGesture(tester.getCenter(row));
-    await tester.pump(glassPumpStep);
-    expect(row, paints..path(color: _highlight));
-    await gesture.up();
-    expect(pressed, 1);
-    await tester.pump(const Duration(milliseconds: 250));
-    expect(row, isNot(paints..path(color: _highlight)));
-    await tester.settleMotion();
-    expect(row, isNot(paints..path(color: const Color(0x01D1D1D6))));
+  testWidgets('a tap presses the row and its highlight fades out over half a '
+      'second after it, in a scroll view and out of one', (tester) async {
+    for (final scrolls in [false, true]) {
+      var pressed = 0;
+      final section = GlassListSection(
+        children: [
+          GlassListRow(title: const Text('Row'), onPressed: () => pressed++),
+        ],
+      );
+      await tester.pumpWidget(
+        listHost(scrolls ? ListView(children: [section]) : section),
+      );
+      final row = find.byType(GlassListRow);
+      double shown() => paintedFills(
+        tester.renderObject<RenderBox>(row),
+        _highlight,
+      ).fold(0, (most, fill) => math.max(most, fill.opacity));
+
+      final gesture = await tester.startGesture(tester.getCenter(row));
+      await tester.pumpMotionFrames(12);
+      expect(shown(), 1);
+      await gesture.up();
+      expect(pressed, 1);
+      await tester.pump();
+      expect(shown(), 1);
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(shown(), moreOrLessEquals(0.5, epsilon: 0.01));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(shown(), 0);
+
+      await tester.tap(row);
+      expect(pressed, 2);
+      await tester.pump();
+      expect(shown(), 1);
+      await tester.settleMotion();
+      expect(shown(), 0);
+    }
   });
 
   testWidgets('a selected row keeps its fill through taps and fades it out '
