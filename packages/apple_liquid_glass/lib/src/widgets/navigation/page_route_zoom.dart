@@ -518,8 +518,7 @@ class _RenderZoom({
     final container = this.container;
     final pose = _pose.value;
     if (container == null || pose.rests) return container;
-    final filled =
-        pose.fade >= 1 || pose.background?.a == 1 && pose.ground >= 1;
+    final filled = pose.fade >= 1 || _fillsGround(pose);
     if (!filled && (pose.lookOnTop || pose.look < 1)) return null;
     if (filled) return container;
     final look = _lookIn(pose).intersect(pose.rect);
@@ -636,7 +635,7 @@ class _RenderZoom({
       pose.rect,
       _container(pose),
       (context, offset) {
-        _paintBackground(context, offset, pose);
+        _paintGround(context, offset, pose, pose.ground);
         if (!pose.lookOnTop) _paintLook(context, offset, pose);
         _paintContent(context, offset, page, pose);
         if (pose.lookOnTop) _paintLook(context, offset, pose);
@@ -651,16 +650,24 @@ class _RenderZoom({
     RenderBox page,
     _ZoomPose pose,
   ) {
+    final shows = Color.getAlphaFromOpacity(pose.fade) > 0;
+    final covered = shows && pose.lookOnTop && _fillsGround(pose);
     void faded(PaintingContext context, Offset offset) => _paintFaded(
       context,
       offset,
       page,
-      pose.fade,
+      covered ? 1 : pose.fade,
       _placed(pose.rect, pose.content),
       _contentFade,
       _contentPlace,
     );
 
+    if (covered) {
+      _contentClip.layer = null;
+      faded(context, offset);
+      _paintGround(context, offset, pose, 1 - pose.fade);
+      return;
+    }
     final within = _withinLook(pose);
     if (within == null) {
       _contentClip.layer = null;
@@ -707,15 +714,22 @@ class _RenderZoom({
     );
   }
 
-  void _paintBackground(
+  // Whether the source's background is whole under the page: then one that
+  // fades shows the same through it as that color drawn over the page, which
+  // takes no pass of its own.
+  bool _fillsGround(_ZoomPose pose) =>
+      pose.background?.a == 1 && pose.ground >= 1;
+
+  void _paintGround(
     PaintingContext context,
     Offset offset,
     _ZoomPose pose,
+    double opacity,
   ) {
     final color = pose.background;
-    if (color == null || pose.ground <= 0) return;
+    if (color == null || opacity <= 0) return;
     final paint = Paint();
-    paint.color = color.withValues(alpha: color.a * pose.ground);
+    paint.color = color.withValues(alpha: color.a * opacity);
     context.canvas.drawRect(pose.rect.shift(offset), paint);
   }
 
