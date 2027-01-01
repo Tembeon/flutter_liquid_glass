@@ -32,7 +32,7 @@ showGlassSheet liquid open 440 276 111 68 1 44
 showGlassSheet pull dragging 0 0 16 34 0 15
 showGlassSheet pull rest 0 0 0 34 0 1
 showGlassSheet pull settle 0 0 16 34 0 41
-showGlassSheet zoom close 88 6 94 63 0 30
-showGlassSheet zoom open 376 220 174 63 0 38
+showGlassSheet zoom close 88 6 94 63 0 37
+showGlassSheet zoom open 376 220 174 63 0 46
 showGlassSheet zoom scrub 0 5 39 61 0 12
 showGlassSheet zoom scrub return 0 5 39 61 0 32
