@@ -1040,6 +1040,11 @@ bool _endSeparator(GlassListLayout layout, Widget? footer) =>
 /// section's last row pushes it up, and it fades over its height as it goes.
 /// The edge effect keeps the height until the next header reaches the bar.
 ///
+/// Whole sections that come or go above the view leave what shows where it is,
+/// as `insertSections` and `deleteSections` do: the scroll offset takes the
+/// change. Give each section a [key] for it, or the element of the first one
+/// goes on with the rows of the one that came.
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the lifted row's shadow (list
 /// API passport, "Reorder drag") and the pinned header (lists passport,
 /// "Recheck: grouped and plain tables"). Measured: the lifted row's fill at 0.8

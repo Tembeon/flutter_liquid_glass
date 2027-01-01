@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motion/widgets/slivers_before.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -24,7 +25,8 @@ import 'package:flutter/widgets.dart';
 /// or where they never were, of as many as high as those of the lists before
 /// it. A [SliverList] always keeps one, so of a page of many lists most of what
 /// builds with it is out of view. What shows stays in its place as the list
-/// takes its rows up again and they turn out higher or lower.
+/// takes its rows up again and they turn out higher or lower, and as whole
+/// slivers with a [key] come or go before it in a scroll view that is scrolled.
 ///
 /// ```dart
 /// CustomScrollView(
@@ -151,9 +153,25 @@ class RenderSliverJumpList({required super.childManager})
     return known - length;
   }
 
+  /// How far the scroll has to go for the list to stay where it is in the view,
+  /// as whole slivers came or went before it.
+  double takeSliversBefore() => takeBefore(this);
+
+  /// The same for [sliver], which holds the list.
+  @protected
+  double takeBefore(RenderSliver sliver) {
+    final by = SliversBefore.takeAlong(sliver);
+    if (by != 0) _Landing.on(this)?.end += by;
+    return by;
+  }
+
   @override
   void performLayout() {
     shifted = 0;
+    if (takeSliversBefore() case final by when by != 0) {
+      geometry = SliverGeometry(scrollOffsetCorrection: by);
+      return;
+    }
     final length = keepsRows && _rows == rowCount && _sizedFor == _size
         ? _length
         : null;

@@ -141,6 +141,10 @@ Windows and Linux, and in flat glass on the web.
   `SliverJumpList` that is out of view holds no row, where it kept its first or
   its last: a `GlobalKey` in that row has no context until the list is scrolled
   to, and a test does not find it with `skipOffstage: false`.
+- Whole sections, and other slivers with a key, that come or go above the view
+  leave what shows where it is, as rows of a list do: the scroll offset takes
+  the change, where the page jumped by their height. An app that moved the
+  scroll itself to make up for it drops that.
 - `GlassLocalizations` has an `openLabel`, "Open", for a screen reader's action
   on a selectable row. Strings of yours that extend `DefaultGlassLocalizations`
   have the English word until they override it; ones that extend
