@@ -96,9 +96,9 @@ GlassTabBarCustomTrailing pressed 3 2 1 3 6
 GlassTabBarCustomTrailing rest 3 1 1 2 1
 GlassTabBarSearch pressed 3 2 3 3 6
 GlassTabBarSearch rest 3 1 3 2 1
-GlassTabSidebar pressed 3 1 0 0 0
+GlassTabSidebar pressed 0 0 0 0 0
 GlassTabSidebar rest 3 1 3 2 1
-GlassTabSidebar.action pressed 3 1 0 0 0
+GlassTabSidebar.action pressed 0 0 0 0 0
 GlassTabSidebar.action rest 3 1 1 2 1
 GlassTabSidebar.rowBuilder pressed 0 0 0 0 0
 GlassTabSidebar.rowBuilder rest 3 1 1 2 1
