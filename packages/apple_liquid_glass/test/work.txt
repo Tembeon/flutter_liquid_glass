@@ -19,7 +19,7 @@ GlassSliverListSection reorder drag 89 20 39 79 0 15
 GlassSliverListSection reorder drop 513 0 39 79 0 21
 GlassSwipeActions swipe drag 63 42 20 21 0 12
 GlassSwipeActions swipe settle 2 4 19 23 0 48
-showGlassFullScreen zoom close 111 23 123 67 0 39
+showGlassFullScreen zoom close 111 23 123 68 0 39
 showGlassFullScreen zoom drag 78 23 123 64 0 12
 showGlassFullScreen zoom drag return 63 9 77 64 0 33
 showGlassFullScreen zoom open 412 152 103 67 0 46
