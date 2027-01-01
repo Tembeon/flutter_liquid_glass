@@ -780,6 +780,27 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    testWidgets('goes with them right to left, and on to the next page', (
+      tester,
+    ) async {
+      final controller = await _pumpPages(tester, direction: TextDirection.rtl);
+      final mouse = await tester.startGesture(
+        const Offset(60, 400),
+        kind: PointerDeviceKind.mouse,
+      );
+      await mouse.moveBy(const Offset(20, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      final from = controller.offset;
+      await mouse.moveBy(const Offset(50, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(controller.offset - from, 50);
+      await mouse.moveBy(const Offset(180, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(controller.page, 1);
+    });
+
     for (final step in const [1.0, 12.0]) {
       testWidgets('selects text in moves of $step, and drags beside it', (
         tester,
