@@ -86,6 +86,41 @@ abstract final class ZoomTuning() {
   static const Spring returnSpring = Spring.response(0.25);
 }
 
+/// The zoom of a sheet that rests floating out of a source that is not glass,
+/// and back into it by itself: its center and its size go on springs of their
+/// own and pass where they rest, and while it is small it is a capsule.
+///
+/// Measured on the iOS 27.3 simulator, a sheet at half the screen's height out
+/// of a card and out of a circle. NEAR: sideways iOS sends the center back at
+/// once, 0.1 s faster than up and down, and here the corners round with the
+/// size, from [LiquidZoomTuning.virtualRadius].
+///
+/// See also:
+///
+///  * [ZoomTuning], the springs of one that docks, and of one a finger let go.
+@internal
+abstract final class FloatingZoomTuning() {
+  /// The sheet's open.
+  static const RectAnimation open = RectAnimation(
+    center: Spring.response(0.34, dampingRatio: 0.79),
+    width: Spring.response(0.4, dampingRatio: 0.78),
+    height: Spring.response(0.4, dampingRatio: 0.78),
+  );
+
+  /// The sheet's close: its size at once, its center 0.03 s later.
+  static const RectAnimation close = RectAnimation(
+    center: Spring.response(0.397, dampingRatio: 0.79),
+    width: Spring.response(0.305, dampingRatio: 0.78),
+    height: Spring.response(0.305, dampingRatio: 0.78),
+    centerDelay: 0.03,
+  );
+
+  /// The share of its way at which a sheet is as round as a capsule, and has
+  /// the source's corners before. NEAR: iOS draws it round from its first
+  /// frame.
+  static const double roundAt = 0.2;
+}
+
 /// The springs of UIKit's liquid morph out of a glass source, which its
 /// zoom runs where both the source and the presentation are glass: the
 /// sheet's glass grows out of a droplet at the source as the source's glass
