@@ -14241,6 +14241,7 @@ final class GlassScrollEdgeDetails
     required ValueListenable<double> presence,
     required Color background,
     double systemExtent = ...,
+    ValueListenable<double>? strength,
     ValueListenable<double>? reach,
     GlassScrollEdgeMask? mask,
   })
@@ -14251,6 +14252,7 @@ final class GlassScrollEdgeDetails
   final GlassScrollEdgeMask? mask
   final ValueListenable<double> presence
   final ValueListenable<double>? reach
+  final ValueListenable<double>? strength
   final double systemExtent
   overrides: ==, hashCode, toString
 final class GlassScrollEdgeMask extends ChangeNotifier
