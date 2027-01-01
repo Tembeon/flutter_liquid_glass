@@ -80,6 +80,20 @@ class const PressDimCopy({
       !identical(pressed, oldWidget.pressed);
 }
 
+/// A body that draws in a layer of its own while something it holds is dimmed.
+///
+/// What dims takes a layer as it starts, so the page around it is painted once
+/// more. A body that took its own only as it starts to move, a frame later,
+/// would have it painted again.
+@internal
+abstract interface class PressDimBody implements RenderObject {
+  /// Holds the layer of this body for one thing more that is dimmed in it.
+  void holdForDim();
+
+  /// Lets go of what [holdForDim] held.
+  void letGoOfDim();
+}
+
 /// Draws its child at the opacity of a press, from a layer of its own only
 /// while it is pressed; see [PressDim].
 @internal
@@ -152,6 +166,7 @@ class RenderPressDim({
     final wasWhole = _opacity == 1;
     _opacity = opacity;
     if (wasWhole || opacity == 1) {
+      _holdBody();
       markNeedsCompositingBitsUpdate();
       markNeedsPaint();
     } else {
@@ -159,10 +174,35 @@ class RenderPressDim({
     }
   }
 
+  // The body it is dimmed in, which holds its layer meanwhile.
+  PressDimBody? _body;
+
+  PressDimBody? get _bodyAround {
+    for (var above = parent; above != null; above = above.parent) {
+      if (above is PressDimBody) return above;
+      if (above.isRepaintBoundary) return null;
+    }
+    return null;
+  }
+
+  void _holdBody() {
+    final body = attached && _opacity < 1 ? _bodyAround : null;
+    if (identical(body, _body)) return;
+    _body?.letGoOfDim();
+    _body = body?..holdForDim();
+  }
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     lookAgain();
+    _holdBody();
+  }
+
+  @override
+  void detach() {
+    super.detach();
+    _holdBody();
   }
 
   @override
