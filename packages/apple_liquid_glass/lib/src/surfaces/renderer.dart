@@ -306,9 +306,16 @@ final class const GlassScrollEdgeDetails({
   /// UIKit sizes the hard band's blur by the bar past it.
   final double systemExtent = 0,
 
+  /// How strong the effect is, 0 to 1, read as it paints: its blur, its
+  /// saturation and brightness and its fade toward [background], while its
+  /// hairline is there whole; null for all of it. Less than that is the effect
+  /// under a bar a finger brings back over the content.
+  final ValueListenable<double>? strength,
+
   /// How far past [extent] the band reaches now, read as it paints: the
   /// height of a section header pinned under the bar, which UIKit's band
-  /// grows by (list passport); null for nothing past it.
+  /// grows by (list passport), less what of the bar the content has away;
+  /// null for nothing past it.
   final ValueListenable<double>? reach,
 
   /// The content the band lies over, when it fades that content toward what
@@ -333,6 +340,7 @@ final class const GlassScrollEdgeDetails({
       other.systemExtent == systemExtent &&
       other.presence == presence &&
       other.background == background &&
+      other.strength == strength &&
       other.reach == reach &&
       other.mask == mask;
 
@@ -344,6 +352,7 @@ final class const GlassScrollEdgeDetails({
     systemExtent,
     presence,
     background,
+    strength,
     reach,
     mask,
   );

@@ -52,6 +52,10 @@ Windows and Linux, and in flat glass on the web.
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
   the finger's rest from the touch.
+- A `GlassRenderer` of yours that draws scroll edges itself reads
+  `GlassScrollEdgeDetails.strength`, how strong the effect under a bar a finger
+  brings back is, and a `reach` below 0, by which its band falls short of the
+  bar. `RenderGlassScrollEdge` does both.
 - A `Spring.settling` moves as UIKit's spring for that duration and damping
   ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
   at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
