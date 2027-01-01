@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -40,6 +42,7 @@ class const PressDim({
     dims: dims,
     statesListenable: statesListenable,
     pressed: pressed,
+    copied: PressDimCopy._of(context),
     pressedOpacity: opacity,
   )..following = followsMotion(context);
 
@@ -49,10 +52,32 @@ class const PressDim({
       ..dims = dims
       ..statesListenable = statesListenable
       ..pressed = pressed
+      ..copied = PressDimCopy._of(context)
       ..pressedOpacity = opacity
       ..following = followsMotion(context)
       ..lookAgain();
   }
+}
+
+/// Has the [PressDim] in [child], a second build of a control, dim as the one
+/// of the control itself does, where a finger still is.
+@internal
+class const PressDimCopy({
+  /// How strongly the control shows its press ([PressDim.pressed]), or null
+  /// where nothing of it dims.
+  required final ValueListenable<double>? pressed,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Has what dims in [child] follow [pressed].
+  this;
+
+  static ValueListenable<double>? _of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<PressDimCopy>()?.pressed;
+
+  @override
+  bool updateShouldNotify(PressDimCopy oldWidget) =>
+      !identical(pressed, oldWidget.pressed);
 }
 
 /// Draws its child at the opacity of a press, from a layer of its own only
@@ -63,6 +88,7 @@ class RenderPressDim({
   required var bool dims,
   required var ValueListenable<Set<WidgetState>>? _statesListenable,
   required var ValueListenable<double>? _pressed,
+  required var ValueListenable<double>? _copied,
 
   /// The opacity of the child under a whole press.
   required var double pressedOpacity,
@@ -90,13 +116,28 @@ class RenderPressDim({
     _hear();
   }
 
+  /// The press of the control this one is a second build of
+  /// ([PressDimCopy.pressed]), which dims it too.
+  ValueListenable<double>? get copied => _copied;
+  set copied(ValueListenable<double>? value) {
+    if (identical(value, _copied)) return;
+    _copied = value;
+    _hear();
+  }
+
   void _hear() => motionFollow.hear([
     if (_pressed ?? _statesListenable case final heard?) (heard, lookAgain),
+    if (_copied case final copied?) (copied, lookAgain),
   ]);
 
   double get _press {
     if (!dims) return 0;
-    if (_pressed case final pressed?) return pressed.value.clamp(0.0, 1.0);
+    final copied = _copied?.value ?? 0;
+    return math.max(copied, _own).clamp(0.0, 1.0);
+  }
+
+  double get _own {
+    if (_pressed case final pressed?) return pressed.value;
     final states = _statesListenable?.value;
     return states != null && states.contains(WidgetState.pressed) ? 1 : 0;
   }

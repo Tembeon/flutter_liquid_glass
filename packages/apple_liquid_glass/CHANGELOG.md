@@ -398,6 +398,9 @@ Windows and Linux, and in flat glass on the web.
   `GlassListLayout.sidebar`, dims what the row holds to 0.4, as on iOS, where it
   turned the row gray. For the gray, give the style an `overlayColor` of
   `GlassColors.quaternarySystemFill`.
+- The label of a glass button and the glyph of a bar item dim under a finger, as
+  on iOS. On a prominent and on a selected one they stay as they are, and so
+  does what a `builder` of your own draws on a button.
 - `GlassListRowDetails` and `GlassListRowBodyDetails` have a `pressed`, how
   strongly a touch shows, the part of `highlight` that is no selection. Code that
   makes one itself has to pass it: `dart fix` gives it the `highlight`.
