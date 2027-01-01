@@ -200,6 +200,20 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         : Size(_leastTitleWidthOf(button), metrics.buttonHeight);
   }
 
+  // The room each fitted title item was last measured in, which its content
+  // keeps while it leaves.
+  final Map<Object, double> _fitRooms = {};
+
+  /// What the bar lays the content of [item], which fills its capsule, out in.
+  BoxConstraints contentRoomOf(Object item) => switch (_fitRooms[item]) {
+    final room? when buttons[item]?.fitted ?? false => BoxConstraints(
+      minHeight: metrics.buttonHeight,
+      maxHeight: metrics.buttonHeight,
+      maxWidth: room,
+    ),
+    _ => BoxConstraints.tight(fillSizeOf(item)),
+  };
+
   /// The size the item of [frame] is laid out at.
   Size sizeOf(BarItemFrame frame) => switch (buttons[frame.id]) {
     _Button(field: true) => frame.drawn,

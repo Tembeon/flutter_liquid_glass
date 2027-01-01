@@ -410,9 +410,10 @@ extension ZoomCrossfade on MotionValue<double> {
 /// ([SourceGeometry.laidOutSize]), which it may change while the look is drawn,
 /// as one that its list builds anew in a window that has turned.
 ///
-/// The look stays as it is under what comes over it, and goes to the source's
-/// size beside the container that goes back into the source, so that what it
-/// shows keeps the size it is drawn at. Another look that comes in its place,
+/// The look stays as it is under what comes over it until that is in, gone or
+/// not, as the parts the two share go by it, and goes to the source's size
+/// beside the container that goes back into the source, so that what it shows
+/// keeps the size it is drawn at. Another look that comes in its place,
 /// as the card's own where the preview of its context menu goes, has the
 /// source's size from the first: what draws the two keeps the one that goes at
 /// its own.
@@ -432,8 +433,8 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
   }
 
   /// The source is laid out at [source] at time [t], as its [look], one for as
-  /// long as it is the same, is [drawn] or not; what goes back into the source
-  /// has its size on [back].
+  /// long as it is the same, is [drawn], or what is drawn stands by where its
+  /// parts are; what goes back into the source has its size on [back].
   void follow(
     double t,
     Size source, {
