@@ -90,13 +90,24 @@ List<String> _kinds(_Told told) => [
 ];
 
 void main() {
-  for (final (name, from, steps, reverse, away) in const [
+  for (final (name, from, steps, reverse, away, pulls, offsets) in const [
     (
       'down from the start and back past it',
       0.0,
       [20.0, 30.0, 10.0, -15.0, -25.0, -30.0, -40.0],
       false,
       false,
+      [
+        ('start', 0.0),
+        ('by', 20.0),
+        ('by', 50.0),
+        ('by', 60.0),
+        ('by', 45.0),
+        ('by', 20.0),
+        ('by', 0.0),
+        ('end', 0.0),
+      ],
+      [0.0, 0.0, 0.0, 0.0, 0.0, 10.0, 50.0],
     ),
     (
       'down through the start, back and down again',
@@ -104,14 +115,42 @@ void main() {
       [20.0, 30.0, 25.0, 15.0, -60.0, -30.0, 40.0, 40.0],
       false,
       false,
+      [
+        ('start', 0.0),
+        ('by', 25.0),
+        ('by', 40.0),
+        ('by', 0.0),
+        ('end', 0.0),
+        ('start', 0.0),
+        ('by', 30.0),
+      ],
+      [30.0, 0.0, 0.0, 0.0, 20.0, 50.0, 10.0, 0.0],
     ),
-    ('up first', 0.0, [-20.0, -30.0, 60.0, 40.0, -10.0], false, false),
+    (
+      'up first',
+      0.0,
+      [-20.0, -30.0, 60.0, 40.0, -10.0],
+      false,
+      false,
+      [('start', 0.0), ('by', 10.0), ('by', 50.0), ('by', 40.0)],
+      [20.0, 50.0, 0.0, 0.0, 0.0],
+    ),
     (
       'down a list that grows from the bottom',
       30.0,
       [-20.0, -30.0, -25.0, -15.0, 30.0, 40.0],
       true,
       false,
+      [
+        ('start', 0.0),
+        ('by', -20.0),
+        ('by', -45.0),
+        ('by', -60.0),
+        ('by', -30.0),
+        ('by', 0.0),
+        ('end', 0.0),
+      ],
+      [10.0, 0.0, 0.0, 0.0, 0.0, 10.0],
     ),
     (
       'while the container is away',
@@ -119,43 +158,40 @@ void main() {
       [-20.0, -30.0, 10.0, 60.0],
       false,
       true,
+      [
+        ('start', 0.0),
+        ('by', -20.0),
+        ('by', -50.0),
+        ('by', -40.0),
+        ('by', 20.0),
+      ],
+      [300.0, 300.0, 300.0, 300.0],
     ),
   ]) {
     testWidgets('a finger $name moves the container and the content step by '
-        'step as under a controller that hands on', (tester) async {
-      Future<(_Told, List<double>)> heard({required bool region}) async {
-        final told = <(String, Offset)>[];
-        final handoff = _handoff(told, isAway: () => away);
-        final scroll = region
-            ? ScrollController()
-            : ScrollHandoffController(handoff);
-        addTearDown(scroll.dispose);
-        final list = _list(controller: scroll, reverse: reverse);
-        await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(
-          _window(
-            region ? ScrollHandoffRegion(handoff: handoff, child: list) : list,
+        'step', (tester) async {
+      final told = <(String, Offset)>[];
+      final scroll = _controller();
+      await tester.pumpWidget(
+        _window(
+          ScrollHandoffRegion(
+            handoff: _handoff(told, isAway: () => away),
+            child: _list(controller: scroll, reverse: reverse),
           ),
-        );
-        scroll.jumpTo(from);
-        await tester.pump();
-        final finger = await _Finger.lands(tester);
-        final offsets = <double>[];
-        for (final step in steps) {
-          await finger.down(step);
-          offsets.add(scroll.offset);
-        }
-        final before = [...told];
-        await finger.up();
-        await tester.pump(const Duration(seconds: 2));
-        return (before, offsets);
+        ),
+      );
+      scroll.jumpTo(from);
+      await tester.pump();
+      final finger = await _Finger.lands(tester);
+      final stands = <double>[];
+      for (final step in steps) {
+        await finger.down(step);
+        stands.add(scroll.offset);
       }
-
-      final (told, offsets) = await heard(region: true);
-      expect(told, isNotEmpty);
-      final (hands, stands) = await heard(region: false);
-      expect(told, hands);
-      expect(offsets, stands);
+      expect(told, [for (final (what, by) in pulls) (what, Offset(0, by))]);
+      expect(stands, offsets);
+      await finger.up();
+      await tester.pump(const Duration(seconds: 2));
     });
   }
 
@@ -401,96 +437,84 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  for (final region in [true, false]) {
-    for (final (name, reverse, axis, direction, tellsAway) in const [
-      ('', false, Axis.vertical, TextDirection.ltr, false),
-      (
-        ' whose container says when it is away',
-        false,
-        Axis.vertical,
-        TextDirection.ltr,
-        true,
-      ),
-      (
-        ' that grows from the bottom',
-        true,
-        Axis.vertical,
-        TextDirection.ltr,
-        false,
-      ),
-      (' to the right', false, Axis.horizontal, TextDirection.ltr, false),
-      (' to the left', false, Axis.horizontal, TextDirection.rtl, false),
-    ]) {
-      testWidgets(
-        'every move of a finger goes to the container and to a list$name, and '
-        'none of it is lost or told twice ${region ? 'in a region' : 'under a '
-                  'controller'}',
-        (tester) async {
-          final told = <(String, Offset)>[];
-          Offset toStart(double by) => switch ((axis, direction)) {
-            (Axis.vertical, _) => Offset(0, reverse ? -by : by),
-            (_, TextDirection.ltr) => Offset(by, 0),
-            (_, TextDirection.rtl) => Offset(-by, 0),
-          };
-          double pulled() {
-            final (what, by) = told.lastOrNull ?? ('end', Offset.zero);
-            final along = toStart(1);
-            return what == 'end' ? 0 : by.dx * along.dx + by.dy * along.dy;
-          }
+  for (final (name, reverse, axis, direction, tellsAway) in const [
+    ('', false, Axis.vertical, TextDirection.ltr, false),
+    (
+      ' whose container says when it is away',
+      false,
+      Axis.vertical,
+      TextDirection.ltr,
+      true,
+    ),
+    (
+      ' that grows from the bottom',
+      true,
+      Axis.vertical,
+      TextDirection.ltr,
+      false,
+    ),
+    (' to the right', false, Axis.horizontal, TextDirection.ltr, false),
+    (' to the left', false, Axis.horizontal, TextDirection.rtl, false),
+  ]) {
+    testWidgets(
+      'every move of a finger goes to the container and to a list$name, and '
+      'none of it is lost or told twice',
+      (tester) async {
+        final told = <(String, Offset)>[];
+        Offset toStart(double by) => switch ((axis, direction)) {
+          (Axis.vertical, _) => Offset(0, reverse ? -by : by),
+          (_, TextDirection.ltr) => Offset(by, 0),
+          (_, TextDirection.rtl) => Offset(-by, 0),
+        };
+        double pulled() {
+          final (what, by) = told.lastOrNull ?? ('end', Offset.zero);
+          final along = toStart(1);
+          return what == 'end' ? 0 : by.dx * along.dx + by.dy * along.dy;
+        }
 
-          final handoff = _handoff(
-            told,
-            isAway: tellsAway ? () => pulled() > 0 : null,
-          );
-          final scroll = region
-              ? ScrollController()
-              : ScrollHandoffController(handoff);
-          addTearDown(scroll.dispose);
-          final list = _list(
-            controller: scroll,
-            reverse: reverse,
-            axis: axis,
-            physics: const AlwaysScrollableScrollPhysics(
-              parent: BouncingScrollPhysics(),
-            ),
-          );
-          await tester.pumpWidget(
-            _window(
-              region
-                  ? ScrollHandoffRegion(
-                      handoff: handoff,
-                      axis: axis,
-                      child: list,
-                    )
-                  : list,
-              direction: direction,
-            ),
-          );
-          scroll.jumpTo(100);
-          await tester.pump();
+        final handoff = _handoff(
+          told,
+          isAway: tellsAway ? () => pulled() > 0 : null,
+        );
+        final scroll = _controller();
+        final list = _list(
+          controller: scroll,
+          reverse: reverse,
+          axis: axis,
+          physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics(),
+          ),
+        );
+        await tester.pumpWidget(
+          _window(
+            ScrollHandoffRegion(handoff: handoff, axis: axis, child: list),
+            direction: direction,
+          ),
+        );
+        scroll.jumpTo(100);
+        await tester.pump();
 
-          final finger = await _Finger.lands(tester);
-          await finger.move([toStart(20)]);
-          var at = pulled() - scroll.offset;
-          for (final step in const [
-            // Through the start by a part of a move, and back by another.
-            37.0, 37.0, 37.0, 37.0, -31.0, -31.0, -31.0, 45.0, 45.0,
-            // By a move that ends at the start.
-            -38.0, -40.0, 40.0, 10.0,
-            // Back and forth over it.
-            -70.0, 90.0, -110.0,
-          ]) {
-            await finger.move([toStart(step)]);
-            final now = pulled() - scroll.offset;
-            expect(now - at, moreOrLessEquals(step), reason: 'moved by $step');
-            expect(scroll.offset, greaterThanOrEqualTo(0));
-            expect(pulled() == 0 || scroll.offset == 0, isTrue);
-            at = now;
-          }
-          await finger.up();
-        },
-      );
-    }
+        final finger = await _Finger.lands(tester);
+        await finger.move([toStart(20)]);
+        var at = pulled() - scroll.offset;
+        for (final step in const [
+          // Through the start by a part of a move, and back by another.
+          37.0, 37.0, 37.0, 37.0, -31.0, -31.0, -31.0, 45.0, 45.0,
+          // By a move that ends at the start.
+          -38.0, -40.0, 40.0, 10.0,
+          // Back and forth over it.
+          -70.0, 90.0, -110.0,
+        ]) {
+          await finger.move([toStart(step)]);
+          final now = pulled() - scroll.offset;
+          expect(now - at, moreOrLessEquals(step), reason: 'moved by $step');
+          expect(scroll.offset, greaterThanOrEqualTo(0));
+          expect(pulled() == 0 || scroll.offset == 0, isTrue);
+          at = now;
+        }
+        await finger.up();
+      },
+    );
   }
 
   testWidgets('a wheel, a list across the axis and a list in a region that '
@@ -524,41 +548,31 @@ void main() {
     }
   });
 
-  testWidgets('the region nearest to a list has its drags, and a controller '
-      'that hands on goes before both', (tester) async {
+  testWidgets('the region nearest to a list has its drags', (tester) async {
     final around = <(String, Offset)>[];
     final near = <(String, Offset)>[];
-    final own = <(String, Offset)>[];
-    final hands = ScrollHandoffController(_handoff(own));
-    addTearDown(hands.dispose);
-    for (final (controller, heard) in [
-      (_controller(), near),
-      (hands, own),
-    ]) {
-      await tester.pumpWidget(
-        _window(
-          ScrollHandoffRegion(
-            handoff: _handoff(around),
+    await tester.pumpWidget(
+      _window(
+        ScrollHandoffRegion(
+          handoff: _handoff(around),
+          child: ScrollHandoffRegion(
+            handoff: _handoff(near),
+            // One across the list has none of its drags.
             child: ScrollHandoffRegion(
-              handoff: _handoff(near),
-              // One across the list has none of its drags.
-              child: ScrollHandoffRegion(
-                handoff: ScrollHandoff.none,
-                axis: Axis.horizontal,
-                child: _list(controller: controller),
-              ),
+              handoff: ScrollHandoff.none,
+              axis: Axis.horizontal,
+              child: _list(),
             ),
           ),
         ),
-      );
-      final finger = await _Finger.lands(tester);
-      await finger.down(50);
-      await finger.up();
-      await tester.pumpAndSettle();
-      expect(_kinds(heard), ['start', 'end']);
-      heard.clear();
-      expect([...around, ...near, ...own], isEmpty);
-    }
+      ),
+    );
+    final finger = await _Finger.lands(tester);
+    await finger.down(50);
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(_kinds(near), ['start', 'end']);
+    expect(around, isEmpty);
   });
 
   testWidgets('one finger pulls, whatever another one on the list does', (

@@ -139,6 +139,22 @@ void main() {
       true,
       everywhere,
     ),
+    (
+      'a capsule whose one item gives way to two others',
+      [stays],
+      [_item('one', 24), _item('two', 24)],
+      width,
+      false,
+      everywhere,
+    ),
+    (
+      'a capsule whose two items give way to one other',
+      [_item('one', 24), _item('two', 24)],
+      [stays],
+      width,
+      false,
+      everywhere,
+    ),
   ]) {
     for (final (bar, change) in changes) {
       testWidgets('$what runs past its place under Reduce Motion too, and '
@@ -167,6 +183,11 @@ void main() {
         expect(
           way.map((at) => (at - way.last) / goes).reduce(math.max),
           inInclusiveRange(0.02, 0.03),
+        );
+        expect(
+          {for (final bodies in bodies) bodies.length},
+          hasLength(1),
+          reason: 'no body comes or goes on the way',
         );
         for (final body in bodies.expand((bodies) => bodies)) {
           expect((body.scaleX, body.scaleY), (1, 1));

@@ -1180,7 +1180,8 @@ final class _Frame(var _Ledger last) {
       <(MotionNamespace, Object), ({Rect rect, _GlassIslandState? of})>{};
 
   // The islands layout moved, as the ledger has them ([_Ledger.moving]), and
-  // those of them that slide there, which a union of theirs follows.
+  // those of them that slide there or stand there at once, as a union of theirs
+  // does with them.
   final moved = <_GlassIslandState, LayoutCarry>{};
   final slid = <_GlassIslandState>{};
 
@@ -2290,7 +2291,7 @@ class _GlassContainerState()
       ..places = _Ledger.movedPlaces(_frame.places, islands)
       ..unions = _Ledger.movedUnions(_frame.unions, unions);
     for (final slot in _letGoUnions.followedBy(_unions.values)) {
-      slot.motion.carry((bounds) => unions(slot, bounds));
+      slot.motion.carry(_clock.now, (bounds) => unions(slot, bounds));
     }
   }
 
@@ -3127,6 +3128,7 @@ class _GlassContainerState()
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
       if (!reshaped) {
         slot.motion.resized(
+          now,
           from: _boundsOf(previous.values)!,
           to: _boundsOf([
             for (final MapEntry(key: member, value: rect) in previous.entries)
@@ -3145,6 +3147,7 @@ class _GlassContainerState()
         bounds,
         animation: animation,
         delay: change?.wait ?? 0,
+        cuts: change != null && animation == null,
       );
       if (reshaped && change != null && animation != null) {
         final split = [
@@ -4237,7 +4240,7 @@ class _GlassContainerState()
         animation: animation,
         delay: change.wait,
       );
-      if (animation != null) frame.slid.add(island);
+      frame.slid.add(island);
     }
   }
 
@@ -5367,12 +5370,17 @@ class const GlassIsland._({
   /// The space of [id], or null for the container's.
   final MotionNamespace? namespace,
 
-  /// The union the island joins, equal by `==` in [namespace], or null for
-  /// none: the islands of one union in a container draw one glass body
-  /// over their bounding box ([GlassIslandLaw.unionRect]), however far
-  /// apart, in the shape, corner curve and glass of the union's first
-  /// island, and each draws only its content. The first island is the
-  /// earliest to join; a clear and a regular island are never one union.
+  /// The union the island joins, equal by `==` in its container, or null for
+  /// none: the islands of one union draw one glass body over their bounding
+  /// box ([GlassIslandLaw.unionRect]), however far apart, in the shape, corner
+  /// curve and glass of the union's first island, and each draws only its
+  /// content. The first island is the earliest to join; a clear and a regular
+  /// island are never one union.
+  ///
+  /// [namespace] is that of [id] alone: an island whose identity flies to
+  /// another container is in one union with its neighbours that have ids of
+  /// the container's own. Unions under a [MotionNamespaceScope] inside the
+  /// container are apart from those around it.
   ///
   /// A touch on an [interactive] member lifts the union's whole body, as a
   /// press on a glass surface of the body's size does, the members' content
@@ -5844,10 +5852,11 @@ class _GlassIslandState() extends State<GlassIsland> {
   _UnionKey? _union;
 
   // Glass of one kind joins a union: a clear island and a regular one under
-  // one union id are two unions.
+  // one union id are two unions. An island's own namespace is where its
+  // identity is known, which says nothing of the body it is part of.
   _UnionKey? _unionNow() => switch (widget.union) {
     final union? => (
-      widget.namespace ?? MotionNamespaceScope.of(context),
+      MotionNamespaceScope.of(context),
       union,
       widget.glass.isClear,
     ),

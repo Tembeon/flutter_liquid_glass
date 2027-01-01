@@ -611,6 +611,35 @@ void main() {
     expect(motion.item('a').rect, rectMoreOrLessEquals(_a));
   });
 
+  test('an item that grows and is given a smaller box, by its host or by a '
+      'layout without an animation, goes on from the size it has', () {
+    const wide = Rect.fromLTWH(0, 0, 600, 10);
+    const narrow = Rect.fromLTWH(0, 0, 300, 10);
+    final drawn = _at(
+      _laidOut({'a': _a})..layout(0, {'a': wide}, animation: _spring),
+      0.05,
+      'a',
+    );
+    expect(drawn.width, inExclusiveRange(20, 300));
+    for (final (name, change) in <(String, void Function(LayoutMotion))>[
+      ('host', (motion) => motion.refitItem(0.05, 'a', narrow)),
+      ('layout', (motion) => motion.layout(0.05, {'a': narrow})),
+    ]) {
+      final motion = _laidOut({'a': _a})
+        ..layout(0, {'a': wide}, animation: _spring);
+      _at(motion, 0.05, 'a');
+      change(motion);
+      var before = drawn.width;
+      for (var t = 0.05; t < 0.3; t += 0.01) {
+        final now = _at(motion, t, 'a');
+        expect(now.width, greaterThan(before - 1e-6), reason: '$name at $t');
+        expect(now.left, closeTo(0, 1e-6), reason: '$name at $t');
+        before = now.width;
+      }
+      expect(_at(motion, 5, 'a'), narrow, reason: name);
+    }
+  });
+
   test('without a spring an item carried along rests within its plan', () {
     final probe = MotionRect(_a, animation: const RectAnimation.all(_spring))
       ..retarget(0, _far);

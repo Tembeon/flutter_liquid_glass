@@ -748,6 +748,7 @@ final class GlassBarButton extends GlassBarItem
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool sharesBackground = ...,
+    bool removesPadding = ...,
     GlassBarItemPriority visibilityPriority = ...,
     GlassMenuEntry? menuRepresentation,
   })
@@ -803,6 +804,7 @@ final class GlassBarCustomItem extends GlassBarItem
     required Widget child,
     LocalKey? key,
     bool sharesBackground = ...,
+    bool removesPadding = ...,
     GlassBarItemPriority visibilityPriority = ...,
     GlassMenuEntry? menuRepresentation,
   })
@@ -814,6 +816,7 @@ sealed class GlassBarItem extends GlassBarEntry
     required Widget child,
     LocalKey? key,
     bool sharesBackground,
+    bool removesPadding,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   })
@@ -834,6 +837,7 @@ sealed class GlassBarItem extends GlassBarEntry
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool sharesBackground,
+    bool removesPadding,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   })
@@ -863,6 +867,7 @@ sealed class GlassBarItem extends GlassBarEntry
   })
   final LocalKey? key
   final GlassMenuEntry? menuRepresentation
+  final bool removesPadding
   final bool sharesBackground
   static GlassBarItemStyle styleFrom({
     Color? foregroundColor,
@@ -1464,6 +1469,7 @@ class GlassCompactDatePicker extends StatefulWidget
     bool roundsToMinuteInterval = ...,
     DateTime? minimumDate,
     DateTime? maximumDate,
+    bool Function(DateTime)? selectableDayPredicate,
     bool? use24HourFormat,
     int? firstDayOfWeek,
     DateTime? today,
@@ -1482,6 +1488,7 @@ class GlassCompactDatePicker extends StatefulWidget
   final GlassDatePickerMode mode
   final void Function(DateTime)? onChanged
   final bool roundsToMinuteInterval
+  final bool Function(DateTime)? selectableDayPredicate
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
@@ -9668,6 +9675,7 @@ final class MotionRect extends MotionPart
   })
   final RectAnimation? animation
   double reach(double t)
+  void refit(double t, Rect from, Rect to)
   void retarget(
     double t,
     Rect to, {
@@ -10349,15 +10357,6 @@ abstract base class ScrollHandoff
     double delta, {
     required bool begins,
   })
-  abstract bool get takesShortContent
-base class ScrollHandoffController extends ScrollController
-  factory ScrollHandoffController.drag(
-    DragInteraction drag, {
-    bool Function()? isAway,
-  })
-  ScrollHandoffController(ScrollHandoff handoff)
-  final ScrollHandoff handoff
-  overrides: createScrollPosition
 class ScrollHandoffRegion extends StatefulWidget
   const ScrollHandoffRegion({
     required ScrollHandoff handoff,
@@ -10925,7 +10924,6 @@ class ScopeCommands (see package:apple_liquid_glass/motion.dart)
 class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
 class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
-class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffRegion (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class ScrollThrough (see package:apple_liquid_glass/motion.dart)
@@ -11117,11 +11115,13 @@ final class GlassBarButtonSpec
   const GlassBarButtonSpec(
     Object id,
     double contentWidth,
-    GlassBarButtonKind kind,
-  )
+    GlassBarButtonKind kind, {
+    bool removesPadding = ...,
+  })
   final double contentWidth
   final Object id
   final GlassBarButtonKind kind
+  final bool removesPadding
   overrides: ==, hashCode, toString
 final class GlassBarCapsuleLayout
   const GlassBarCapsuleLayout(
@@ -12569,7 +12569,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   Rect visibleRect(double containerHeight)
   double width
   SheetZoom? get zoom
-  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, restsHeld, sourceMoved
+  overrides: backEnded, backMoved, backStarted, didAdvance, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, restsHeld, sourceMoved, sourceShown
 final class SheetRecede
   const SheetRecede({required double scale, required Offset shift})
   final double scale

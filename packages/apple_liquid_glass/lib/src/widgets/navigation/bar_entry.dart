@@ -195,6 +195,22 @@ sealed class const GlassBarItem._({
   /// button always has.
   final bool sharesBackground = true,
 
+  /// Whether the item gives up the padding of its own at both of its sides, 4
+  /// points in a navigation bar and 5 in a toolbar, as UIKit's
+  /// `isPaddingRemoved` and SwiftUI's `contentMarginsRemoved` have it: its
+  /// content reaches the ends of its capsule, or comes as much nearer to the
+  /// item beside it.
+  ///
+  /// It is for content with a shape of its own, such as a control that is a
+  /// capsule too. The capsule stays at least as wide as it is tall, so a lone
+  /// icon stands as it did, and the glass does not cut what reaches its round
+  /// ends. A label keeps the space the bar leaves around its text.
+  ///
+  /// Measured on the iOS 27.3 iPhone 16 Pro simulator. NEAR: a label in a
+  /// navigation bar is not captured, and an icon among others, which keeps its
+  /// place here, comes 1.2 points nearer to them on iOS.
+  final bool removesPadding = false,
+
   /// Whether the item keeps its place before others when a navigation bar's
   /// trailing side, or a run of a toolbar's items, has no room for them all;
   /// one that does not goes into the bar's overflow menu, as its
@@ -228,6 +244,7 @@ sealed class const GlassBarItem._({
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool sharesBackground,
+    bool removesPadding,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   }) = GlassBarButton;
@@ -268,6 +285,7 @@ sealed class const GlassBarItem._({
     required Widget child,
     LocalKey? key,
     bool sharesBackground,
+    bool removesPadding,
     GlassBarItemPriority visibilityPriority,
     GlassMenuEntry? menuRepresentation,
   }) = GlassBarCustomItem;
@@ -365,6 +383,7 @@ final class GlassBarButton extends GlassBarItem {
     this.statesController,
     this.focusNode,
     super.sharesBackground,
+    super.removesPadding,
     super.visibilityPriority,
     super.menuRepresentation,
   }) : prominent = false,
@@ -523,6 +542,7 @@ final class const GlassBarCustomItem({
   required final Widget child,
   super.key,
   super.sharesBackground,
+  super.removesPadding,
   super.visibilityPriority,
   super.menuRepresentation,
 }) extends GlassBarItem {

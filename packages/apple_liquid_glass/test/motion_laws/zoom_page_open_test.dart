@@ -421,16 +421,20 @@ void main() {
     );
   });
 
-  test('a sheet at rest leaves by a slide under Reduce Motion, whatever it '
+  test('a sheet at rest fades where it stands under Reduce Motion, whatever it '
       'came by', () {
-    final sheet = presented()
-      ..advance(2)
+    final sheet = presented()..advance(2);
+    final rest = sheet.visibleRect(874);
+    sheet
       ..traits = const MotionTraits(reduceMotion: true)
       ..leave(2);
-    expect(sheet.hidesSource, isFalse);
+    expect(sheet.sourceShown, 1);
     sheet.advance(2.1);
-    expect(sheet.zoom, isNull);
-    expect(sheet.offset, greaterThan(0));
+    expect(sheet.zoom!.rect, rectMoreOrLessEquals(rest, epsilon: 0.01));
+    expect(sheet.zoom!.opacity, inExclusiveRange(0, 1));
+    expect(sheet.zoom!.look, 0);
+    sheet.advance(4);
+    expect(sheet.isDismissed, isTrue);
   });
 
   test(

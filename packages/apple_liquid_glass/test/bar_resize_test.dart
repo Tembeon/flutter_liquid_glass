@@ -51,8 +51,9 @@ Widget _app(
 );
 
 Iterable<Rect> _glass(WidgetTester tester) => [
-  for (final body in tester.probeGlassContainer().unions)
-    if (body.isShown) body.rect,
+  for (final container in tester.probeGlassContainers())
+    for (final body in container.unions)
+      if (body.isShown) body.rect,
 ];
 
 void main() {
@@ -271,8 +272,9 @@ void main() {
       expect(find.byType(GlassClearButton).hitTestable(), findsOneWidget);
     });
 
-    testWidgets('a search field that opens as its toolbar gets narrower keeps '
-        'its parts in it (${direction.name})', (tester) async {
+    testWidgets('a search field that opens as its toolbar gets narrower goes '
+        'on from the width it has, its glass and its parts with it '
+        '(${direction.name})', (tester) async {
       final controller = GlassSearchController();
       addTearDown(controller.dispose);
       Rect field() => tester.getRect(find.byType(GlassSearchField));
@@ -287,12 +289,25 @@ void main() {
         for (var i = 0; i < 40 && field().width <= rest + 1; i++) {
           await tester.pump(const Duration(milliseconds: 16));
         }
+        var width = field().width;
+        expect(width, lessThan(326), reason: text);
         const GlassTestWindow('narrow', size: Size(402, 600)).apply(tester);
         await tester.pump();
-        expect(field().width, lessThan(54), reason: text);
         for (var i = 0; i < 30; i++) {
           final reason = '"$text", frame $i, ${field().width} points';
           expect(tester.takeException(), isNull, reason: reason);
+          expect(field().width, greaterThan(width - 1), reason: reason);
+          width = field().width;
+          expect(
+            [
+              for (final glass in _glass(tester))
+                if ((glass.width - width).abs() < 1 &&
+                    (glass.center - field().center).distance < 1)
+                  glass,
+            ],
+            isNotEmpty,
+            reason: '$reason, in ${field()}: ${_glass(tester)}',
+          );
           final glyph = tester.getRect(find.byType(GlassSearchIcon));
           expect(
             switch (direction) {

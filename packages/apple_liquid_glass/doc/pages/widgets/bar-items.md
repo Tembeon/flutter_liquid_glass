@@ -385,12 +385,14 @@ The whole demo: [`bar_items/custom.dart`](https://github.com/Tembeon/flutter_liq
 
 [`Photo`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/src/stage/backdrop.dart#L6) is this site's set of pictures. Put an image of yours in its place.
 
-`GlassBarItem.custom` makes a `GlassBarCustomItem`: your `child` on a capsule, at its own size and at
-most as tall as the bar. The capsule's ends keep 4 points clear in a navigation bar and 5 in a
-toolbar, and any other padding is yours to add. When the child changes its width, as a count or a picture
-that has loaded does, the capsule takes the new width in the same frame. The bar adds no touch either, so
-a control inside works as it does on a page. Give it a `key`, since the bar can't tell what a custom child
-is. Without one it fades at every page change.
+`GlassBarItem.custom` makes a `GlassBarCustomItem`: your `child` on a capsule, at its own size and at most
+as tall as the bar. The capsule's ends keep 4 points clear in a navigation bar and 5 in a toolbar, and any
+other padding is yours to add. `removesPadding: true` gives those up too, for a child that is round at its
+ends itself: it runs to the ends of the capsule, and as much nearer to the item beside it. The glass does
+not cut the child, so a square corner would stand out past the capsule's round end. When the child changes
+its width, as a count or a picture that has loaded does, the capsule takes the new width in the same frame.
+The bar adds no touch either, so a control inside works as it does on a page. Give it a `key`, since the bar
+can't tell what a custom child is. Without one it fades at every page change.
 
 The child keeps its state while another page covers its own: a text field its text, a player its place.
 If the next page has an item with the same `key` and the same kind of widget in it, both pages show one
@@ -668,6 +670,7 @@ Parameters of `GlassBarButton`:
 - `statesController`: `WidgetStatesController?`. The button's states as it shows, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, disabled without an action or a menu, and selected while `isSelected`; in a navigation bar's overflow menu, pressed while its row is highlighted.
 - `focusNode`: `FocusNode?`. The node the button takes focus with; null for one of the bar's own.
 - `sharesBackground`: `bool`, by default `true`. Whether the item stands in a glass capsule, shared with the items beside it; false stands it alone with no glass of its own, splitting the items around it into capsules of their own, as UIKit's `hidesSharedBackground` and SwiftUI's `sharedBackgroundVisibility` do.
+- `removesPadding`: `bool`, by default `false`. Whether the item gives up the padding of its own at both of its sides, 4 points in a navigation bar and 5 in a toolbar, as UIKit's `isPaddingRemoved` and SwiftUI's `contentMarginsRemoved` have it: its content reaches the ends of its capsule, or comes as much nearer to the item beside it.
 - `visibilityPriority`: `GlassBarItemPriority`, by default `GlassBarItemPriority.normal`. Whether the item keeps its place before others when a navigation bar's trailing side, or a run of a toolbar's items, has no room for them all; one that does not goes into the bar's overflow menu, as its `menuRepresentation`, else a row of its title (its semantic label, else its label's text, else its icon's) and its icon.
 - `menuRepresentation`: `GlassMenuEntry?`. The entry the item is in the bar's overflow menu, in place of the row made from its title and icon (UIKit `menuRepresentation`).
 
@@ -675,6 +678,7 @@ Parameters of `GlassBarCustomItem`:
 
 - `child`: `Widget`, required. The content.
 - `sharesBackground`: `bool`, by default `true`. Whether the item stands in a glass capsule, shared with the items beside it; false stands it alone with no glass of its own, splitting the items around it into capsules of their own, as UIKit's `hidesSharedBackground` and SwiftUI's `sharedBackgroundVisibility` do.
+- `removesPadding`: `bool`, by default `false`. Whether the item gives up the padding of its own at both of its sides, 4 points in a navigation bar and 5 in a toolbar, as UIKit's `isPaddingRemoved` and SwiftUI's `contentMarginsRemoved` have it: its content reaches the ends of its capsule, or comes as much nearer to the item beside it.
 - `visibilityPriority`: `GlassBarItemPriority`, by default `GlassBarItemPriority.normal`. Whether the item keeps its place before others when a navigation bar's trailing side, or a run of a toolbar's items, has no room for them all; one that does not goes into the bar's overflow menu, as its `menuRepresentation`, else a row of its title (its semantic label, else its label's text, else its icon's) and its icon.
 - `menuRepresentation`: `GlassMenuEntry?`. The entry the item is in the bar's overflow menu, in place of the row made from its title and icon (UIKit `menuRepresentation`).
 

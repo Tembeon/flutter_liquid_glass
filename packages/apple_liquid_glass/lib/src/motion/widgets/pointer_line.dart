@@ -1171,9 +1171,7 @@ List<({ScrollPosition position, bool moves})> _scrollsUnder(
     if (_scrollsWith(scrollable, kind))
       (
         position: scrollable.position,
-        moves:
-            scrollable.position is HandoffScrollPosition ||
-            ScrollHandoffScope.around(scrollable, within: context) != null,
+        moves: ScrollHandoffScope.around(scrollable, within: context) != null,
       ),
 ];
 

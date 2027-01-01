@@ -41,10 +41,13 @@ import 'package:flutter/widgets.dart';
 ///
 /// The nearest region along a scroll view's axis has its drags. Those of a
 /// wheel, as a `ListWheelScrollView`, stay with the wheel, and a scroll bar's
-/// thumb scrolls the content wherever it stands. A scroll view that has a
-/// [ScrollHandoffController] asks that one instead. To keep the drags of a
-/// scroll view with its content, as under a refresh indicator, put a region
-/// around it with [ScrollHandoff.none].
+/// thumb scrolls the content wherever it stands. To keep the drags of a scroll
+/// view with its content, as under a refresh indicator, put a region around it
+/// with [ScrollHandoff.none].
+///
+/// A scroll view whose content fits may take no drag
+/// ([ScrollPhysics.shouldAcceptUserOffset]). A finger on it reaches the
+/// `DragInteraction` around it, as one beside it does.
 ///
 /// As an `InputRegion` does, it takes the touches that land in its box. It
 /// hears a scroll view by its [ScrollNotification]s: one that something
@@ -55,7 +58,6 @@ import 'package:flutter/widgets.dart';
 /// See also:
 ///
 ///  * [ScrollHandoff], which decides what the container takes.
-///  * [ScrollHandoffController], for one scroll view alone.
 class const ScrollHandoffRegion({
   /// What the drags of the scroll views ask.
   ///
@@ -197,10 +199,9 @@ final class _ScrollDrags(
     }
     if (_finger case final finger? when finger != latest.pointer) return;
     final scroll = _scrollOf(notification);
-    // NEAR: whether a wheel, as a picker's, hands its drags to a sheet of
-    // UIKit's is not measured.
+    // A wheel keeps its drags to itself, as a picker in a sheet does on
+    // iOS 27.3 (measured on the simulator).
     if (scroll == null ||
-        scroll.position is HandoffScrollPosition ||
         scroll.position is FixedExtentMetrics ||
         ScrollHandoffScope.around(scroll) != _region) {
       return;

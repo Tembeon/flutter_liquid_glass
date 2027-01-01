@@ -659,53 +659,63 @@ void main() {
       ),
     ),
   ]) {
-    testWidgets('a sheet is pulled open out of $name, back and out again, and '
-        'lands at its detent', (tester) async {
-      final (:source, :navigator) = await _show(
-        tester,
-        child: child,
-        onOpen: (source) => glassSheetRoute<void>(
-          context: tester.element(_miniBar),
-          source: source,
-          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-          builder: (_) => const SizedBox.expand(key: _page),
-        ),
+    for (final reduceMotion in [false, true]) {
+      testWidgets(
+        'a sheet is pulled open out of $name, back and out again, and '
+        'lands at its detent, Reduce Motion ${reduceMotion ? 'on' : 'off'}',
+        (tester) async {
+          final (:source, :navigator) = await _show(
+            tester,
+            reduceMotion: reduceMotion,
+            child: child,
+            onOpen: (source) => glassSheetRoute<void>(
+              context: tester.element(_miniBar),
+              source: source,
+              detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+              builder: (_) => const SizedBox.expand(key: _page),
+            ),
+          );
+          final mini = tester.getRect(_miniBar);
+          final finger = await _Finger.down(tester, mini.center);
+          await finger.drag(const Offset(0, -110));
+          await tester.pumpMotionFrames(30);
+          final motion = sheetMotion(tester);
+          expect(motion.presence, PresenceStatus.opening);
+          expect(
+            motion.zoom!.rect.top,
+            moreOrLessEquals(mini.top - 100, epsilon: 1),
+          );
+          expect(motion.dimming, inExclusiveRange(0.1, 0.9));
+          expect(source.isHidden, isTrue);
+          await finger.drag(const Offset(0, 100));
+          await tester.pumpMotionFrames(30);
+          expect(
+            motion.zoom!.rect.width,
+            moreOrLessEquals(mini.width, epsilon: 1),
+          );
+          expect(motion.dimming, lessThan(0.02));
+          await finger.drag(const Offset(0, -200));
+          await finger.up();
+          await tester.settleMotion();
+          expect(motion.presence, PresenceStatus.shown);
+          expect(motion.zoom, isNull);
+          expect(motion.height, motion.heights.first);
+          expect(source.isHidden, !reduceMotion);
+          navigator.currentState!.pop();
+          await tester.settleMotion();
+          expect(find.byKey(_page), findsNothing);
+          expect(source.isHidden, isFalse);
+          // A short pull takes it back.
+          final short = await _Finger.down(tester, mini.center);
+          await short.drag(const Offset(0, -80));
+          await tester.pumpMotionFrames(10);
+          await short.up();
+          await tester.settleMotion();
+          expect(find.byKey(_page), findsNothing);
+          expect(source.isHidden, isFalse);
+        },
       );
-      final mini = tester.getRect(_miniBar);
-      final finger = await _Finger.down(tester, mini.center);
-      await finger.drag(const Offset(0, -110));
-      await tester.pumpMotionFrames(30);
-      final motion = sheetMotion(tester);
-      expect(motion.presence, PresenceStatus.opening);
-      expect(
-        motion.zoom!.rect.top,
-        moreOrLessEquals(mini.top - 100, epsilon: 1),
-      );
-      expect(motion.dimming, inExclusiveRange(0.1, 0.9));
-      await finger.drag(const Offset(0, 100));
-      await tester.pumpMotionFrames(30);
-      expect(motion.zoom!.rect.width, moreOrLessEquals(mini.width, epsilon: 1));
-      expect(motion.dimming, lessThan(0.02));
-      await finger.drag(const Offset(0, -200));
-      await finger.up();
-      await tester.settleMotion();
-      expect(motion.presence, PresenceStatus.shown);
-      expect(motion.zoom, isNull);
-      expect(motion.height, motion.heights.first);
-      expect(source.isHidden, isTrue);
-      navigator.currentState!.pop();
-      await tester.settleMotion();
-      expect(find.byKey(_page), findsNothing);
-      expect(source.isHidden, isFalse);
-      // A short pull takes it back.
-      final short = await _Finger.down(tester, mini.center);
-      await short.drag(const Offset(0, -80));
-      await tester.pumpMotionFrames(10);
-      await short.up();
-      await tester.settleMotion();
-      expect(find.byKey(_page), findsNothing);
-      expect(source.isHidden, isFalse);
-    });
+    }
   }
 
   testWidgets('a page that slides in opens by itself as the pull begins', (

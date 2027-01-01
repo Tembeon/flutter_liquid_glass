@@ -17,6 +17,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/lifted_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
@@ -265,6 +266,19 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
 
   final _content = GlobalKey();
 
+  // The row that heard of the page's bar.
+  GlassBarRow? _row;
+
+  // The bar builds after the content, whose own bars would have the page's back
+  // button until they hear of it.
+  void _tellRow() {
+    final row = widget.navigationBar is GlassNavigationBar
+        ? GlassPageBarLink.rowOf(context)
+        : null;
+    if (!identical(row, _row)) _row?.leaves(this);
+    _row = row?..stand(this, GlassBarRow.page);
+  }
+
   // The page's route, and whether the page asks for the bar to hide while it
   // stays.
   ModalRoute<Object?>? _route;
@@ -340,6 +354,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   void dispose() {
     _route?.animation?.removeStatusListener(_routeMoved);
     _leaveTabBar();
+    _row?.leaves(this);
     _barRoom.removeListener(_barRoomMoved);
     _lift.dispose();
     _searching.dispose();
@@ -365,6 +380,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
 
   @override
   Widget build(BuildContext context) {
+    _tellRow();
     final outer = GlassChrome.maybeOf(context);
     final given = MediaQuery.of(context);
     _clearance = outer?.nearestTabBarClearance ?? 0;

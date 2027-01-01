@@ -23,6 +23,9 @@ Windows and Linux, and in flat glass on the web.
 
 ### If you took the package from Git before
 
+- Islands with equal `union`s in one `GlassContainer` are one glass body, also
+  where their `id`s have a `namespace` of another container. They were one body
+  to a namespace: to keep them apart, give them unions of their own.
 - An app stays at the display's full rate on a device whose frames take longer
   than its vsync gap. It went down to 60 frames a second for half a minute
   there, longer each time. To have motion spare a device, set
@@ -42,6 +45,9 @@ Windows and Linux, and in flat glass on the web.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.
+- Under Reduce Motion a sheet with a `source` fades in and out where it stands,
+  as on iOS, where it slid, and a finger that drags it down shrinks it into its
+  source as without the setting.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
@@ -103,8 +109,16 @@ Windows and Linux, and in flat glass on the web.
   `GlassSheet.scrollControllerOf`. A list with a `GlassSliverRefreshControl`
   keeps its drags, that controller or not, and one with another refresh
   indicator needs a `ScrollHandoffRegion` with `ScrollHandoff.none` around it.
-- A finger on a scroll bar's thumb scrolls the list wherever it stands: with a
-  `ScrollHandoffController`, that of a sheet for one, it moved the container.
+- `ScrollHandoffController` is gone: a `ScrollHandoffRegion` around the scroll
+  view does what it did. Give the region the same handoff,
+  `ScrollHandoffRegion(handoff: ScrollHandoff.drag(drag), child: list)`, and the
+  list a controller of Flutter's or none. Where the list may be short, keep an
+  `InputRegion` with the same drag around it. `GlassSheet.scrollControllerOf` is
+  a plain `ScrollController`: a list that fits and has it leaves the finger to
+  the sheet, and bounces only with `AlwaysScrollableScrollPhysics`. A
+  `ScrollHandoff` of your own has no `takesShortContent` to answer.
+- A finger on a scroll bar's thumb scrolls the list wherever it stands: in a
+  sheet, with the sheet's controller, it moved the sheet.
 - `ScrollHandoff.takes` and `keeps` answer how much of a move the container
   takes, no longer whether it takes it: the content scrolls by the rest. For
   true return `delta`, for false 0, and a part where the content comes to its
@@ -716,9 +730,7 @@ Windows and Linux, and in flat glass on the web.
 - **A list that pulls what holds it:** a `ScrollHandoffRegion` with a
   `ScrollHandoff.drag` hands the drags of the scroll views in it to a
   `DragInteraction`, once the content is at its start or while its container is
-  on its way, as in a sheet. It asks nothing of their controllers;
-  `ScrollHandoffController.drag` is the controller of one scroll view that does
-  the same.
+  on its way, as in a sheet. It asks nothing of their controllers.
 - **A movement that answers a change:** `MotionReaction` plays a shake, a
   bounce or keyframes of poses, and a haptic with it, each time its trigger
   changes.
