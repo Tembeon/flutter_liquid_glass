@@ -29,6 +29,7 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       hoverColor: self.hoverColor ?? other.hoverColor,
       metrics: self.metrics ?? other.metrics,
       builder: self.builder ?? other.builder,
+      itemBuilder: self.itemBuilder ?? other.itemBuilder,
     );
   }
 
@@ -43,6 +44,7 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     Color? hoverColor,
     GlassTabBarMetrics? metrics,
     GlassSelectorBuilder? builder,
+    GlassTabBarItemBuilder? itemBuilder,
   }) {
     final self = _self;
     return GlassTabBarStyle(
@@ -55,6 +57,7 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       hoverColor: hoverColor ?? self.hoverColor,
       metrics: metrics ?? self.metrics,
       builder: builder ?? self.builder,
+      itemBuilder: itemBuilder ?? self.itemBuilder,
     );
   }
 
@@ -96,6 +99,7 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
         t,
       ),
       builder: t < 0.5 ? self.builder : other.builder,
+      itemBuilder: t < 0.5 ? self.itemBuilder : other.itemBuilder,
     );
   }
 
@@ -112,7 +116,8 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
         other.metrics == self.metrics &&
-        other.builder == self.builder;
+        other.builder == self.builder &&
+        other.itemBuilder == self.itemBuilder;
   }
 
   @override
@@ -128,6 +133,7 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
       self.hoverColor,
       self.metrics,
       self.builder,
+      self.itemBuilder,
     );
   }
 
@@ -193,6 +199,12 @@ base mixin _$GlassTabBarStyle on GlassStyle<GlassTabBarStyle> {
     );
     properties.add(
       ObjectFlagProperty<GlassSelectorBuilder>.has('builder', self.builder),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassTabBarItemBuilder>.has(
+        'itemBuilder',
+        self.itemBuilder,
+      ),
     );
   }
 }

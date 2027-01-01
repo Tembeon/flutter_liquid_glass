@@ -666,6 +666,10 @@ Windows and Linux, and in flat glass on the web.
 - **A held view with round corners:** `GlassContextMenu.borderRadius` says what
   they are. The page that `onPreviewPressed` opens grows out of them and goes
   back into them, and the focus ring and the hover have them.
+- `GlassTabBarStyle.itemBuilder` builds each tab of a bar, and a public
+  `GlassTabBarItem` is the tab as the bar draws it, in a style of its own or with
+  a `child` in place of its glyph and title. A `GlassContextMenu` around one is
+  the menu of a held tab.
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,

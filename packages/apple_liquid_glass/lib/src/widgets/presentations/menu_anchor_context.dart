@@ -73,10 +73,11 @@ part of 'menu_anchor.dart';
 /// inside it (a row under the menu), which is then the one stop and keeps
 /// its own Space and Enter, ring and hover.
 ///
-/// Around what a selector or a sidebar shows for an item (the `itemBuilder` of
-/// a `RawGlassSelector`, the `rowBuilder` of a `GlassTabSidebar`) the menu is
-/// the item's: these keys on the focused item open it, screen readers find its
-/// actions there, and it is no Tab stop.
+/// Around what a bar, a selector or a sidebar shows for an item (the
+/// `itemBuilder` of a `GlassTabBarStyle` and of a `RawGlassSelector`, the
+/// `rowBuilder` of a `GlassTabSidebar`) the menu is the item's: these keys on
+/// the focused item open it, screen readers find its actions there, and it is
+/// no Tab stop.
 ///
 /// Screen readers find the menu's items as custom actions, as UIKit's
 /// `accessibilityCustomActions` give them: each enabled, shown

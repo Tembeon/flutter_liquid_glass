@@ -121,6 +121,7 @@ const Map<String, String> _cuts = {
       'GlassBarTitleNode|_BarIslands|RenderImage|RenderParagraph',
   'split_view/window':
       'GlassBarTitleNode|_BarIslands|_BarItem|RenderImage|RenderParagraph',
+  'tab_bar/held': '_ScrollAway',
   'tab_bar/search': '^vanishes: "[^"]+, [^"]+" .*_InVerticalScroll',
   'testing_accessibility/settings': '.',
   'toolbar/search': 'GlassListRow|_ScrollAway',

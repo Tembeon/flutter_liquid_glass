@@ -52,6 +52,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | more than five tabs: the rest in the sidebar alone | `GlassTab.sidebarOnly` | `widgets/tab-scaffold#keep-tabs-out-of-the-bar` |
 | the list of tabs in a widget of a page, another tab opened from there | `GlassTabs.of(context)` | `widgets/tab-scaffold#find-the-tabs-from-a-widget` |
 | tabs in a panel or a bar of the app's own, or no bar at all | `GlassTabLayout.none`, `GlassTabScaffold.chromeBuilder` | `widgets/tab-scaffold#stand-your-own-panel-around-the-tabs` |
+| a menu on a held tab, one tab that looks another way | `GlassTabBarStyle.itemBuilder` with a `GlassTabBarItem` | `widgets/tab-bar#open-a-menu-from-a-held-tab` |
 | tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
 | buttons in a bar | `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |

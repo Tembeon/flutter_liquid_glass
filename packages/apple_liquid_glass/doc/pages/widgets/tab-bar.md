@@ -1,7 +1,7 @@
 ---
 title: Tab bar
 words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar, NavigationDestination, BottomNavigationBarItem
-names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop
+names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarItem, GlassTabBarItemBuilder, GlassTabBarItemDetails, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop
 ---
 
 # Tab bar
@@ -542,6 +542,42 @@ The whole demo: [`tab_bar/prominent.dart`](https://github.com/Tembeon/flutter_li
 its glyph takes the tint and the lens in the bar fades out over 0.25 s. One tab can be prominent, and
 a bar with one has no search and no action.
 
+## Open a menu from a held tab
+
+*Recording: A finger holds the Library tab. The tab lifts off the bar and a menu with Dunes, Lakes and Coast opens over it; a tap on Lakes opens that page.*
+
+```dart
+tabBarStyle: GlassTabBarStyle(
+  itemBuilder: (context, details) {
+    final item = GlassTabBarItem(details: details);
+    if (details.destination.id != 'Library') return item;
+    final tabs = GlassTabs.of(context);
+    return GlassContextMenu(
+      menuChildren: [
+        for (final tab in tabs.all)
+          if (tab.sidebarOnly)
+            GlassMenuItem(
+              title: tab.id,
+              icon: tab.icon,
+              onPressed: () => tabs.select(tab.id),
+            ),
+      ],
+      child: item,
+    );
+  },
+),
+```
+
+The whole demo: [`tab_bar/held.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/held.dart).
+
+`GlassTabBarStyle.itemBuilder` builds each tab, and a `GlassTabBarItem` in it is the tab as the bar draws it.
+Put a [`GlassContextMenu`](widgets/context-menu) around the one that should have a menu and return the
+others as they are. In the demo the menu lists the tabs the bar leaves out (`sidebarOnly`), which
+[`GlassTabs.of`](widgets/tab-scaffold#find-the-tabs-from-a-widget) knows.
+
+A tap still selects the tab, and a finger that slides still carries the lens. The menu also opens with a right click,
+with the context menu key on the focused tab and from a screen reader, and in a minimized bar on a held circle.
+
 ## Change the tabs
 
 Give every destination an `id` and change the list inside `withSpring`. The tabs, the lens and the
@@ -681,6 +717,7 @@ Fields of `GlassTabBarStyle`:
 - `hoverColor`: `Color?`. What a mouse over a tab adds to its colors; null for the wash of a glass body at half a press's strength, and a transparent color shows none.
 - `metrics`: `GlassTabBarMetrics?`. The bar's geometry: its height, insets, tab slots, circles and search field; null for the window's, `GlassTabBarMetrics.compact` or `GlassTabBarMetrics.wide` (`GlassTabBar.metricsOf`).
 - `builder`: `GlassSelectorBuilder?`. Builds the bar's look in place of the default one; the bar then ignores `thumbColor`, and `backgroundColor` still tints the minimized circle and the bottom accessory.
+- `itemBuilder`: `GlassTabBarItemBuilder?`. Builds what stands for each tab in place of a `GlassTabBarItem`, which it may keep, alone or in something around it, such as a `GlassContextMenu`.
 
 ### Over a dark page
 
@@ -806,7 +843,37 @@ The bar still draws the tabs, their badges and the accessory. When it minimizes,
 the box of the whole bar while the `rect` of `body` shrinks to the circle, so draw your surface in
 that rectangle and not across the box. Null stands for the whole box.
 
-For a bar that draws its own tabs too, take `RawGlassSelector` with a `TabBarSelectorLayout`. It lays
+`GlassTabBarStyle.itemBuilder` draws the tabs, one at a time. A `GlassTabBarItem` is the stock one, in a
+`style` of its own or with a `child` in place of its glyph, title and badge:
+
+```dart
+GlassTabBarStyle(
+  itemBuilder: (context, details) => GlassTabBarItem(
+    details: details,
+    child: details.destination.id == 'account' ? const Avatar() : null,
+  ),
+)
+```
+
+Any other widget fills the tab's place too, and the bar still hears the finger and the keys and tells a screen reader
+what the tab is. The builder is a `GlassTabBarItemBuilder` and gets `GlassTabBarItemDetails`. It runs twice for each
+tab, as it stands in the bar and as the lens shows it. A tab with `prominent` is the exception: it runs once there, and
+the item is the whole circle, glass and press included. A circle you build yourself calls `details.onPressed`.
+
+Fields of `GlassTabBarItemDetails`:
+
+- `destination`: `GlassTabDestination`. The tab.
+- `index`: `int`. The tab's position in `GlassTabBar.destinations`.
+- `states`: `Set<WidgetState>`. The tab's states: [`WidgetState.selected`](https://api.flutter.dev/flutter/widgets/WidgetState.html#selected) in the look the lens shows, and the pressed, hovered, focused and disabled states of its target.
+- `metrics`: `GlassTabBarMetrics`. The metrics the bar lays out by.
+- `style`: `GlassTabBarStyle`. The bar's style, its own over the theme's and the defaults, which a `GlassTabBarItem` draws the tab in.
+- `lensShare`: `ValueListenable<double>`. How much of the lens lies over the tab, as `GlassSelectorItemDetails.lensShare` says.
+- `minimized`: `ValueListenable<double>`. How far the bar has minimized into its circle: 0 expanded, 1 minimized.
+- `opening`: `ValueListenable<double>?`. How far a finger has opened the tabs of iPhone Duo's column, as `GlassSelectorItemDetails.opening` says, or null in a bar, which shows its titles at all times.
+- `isCopy`: `bool`. Whether this is the look that the lens shows, and the circle of a minimized bar, and not the one that stands in the bar.
+- `onPressed`: `VoidCallback?`. What a press of the circle of a `GlassTabDestination.prominent` tab does, or null where the tab is disabled; null, too, for every other tab, whose presses the bar answers itself.
+
+For a bar with a behavior of its own too, take `RawGlassSelector` with a `TabBarSelectorLayout`. It lays
 out, tracks the finger, moves the lens and reports the selection, and draws nothing.
 
 ### Another size
@@ -950,6 +1017,9 @@ Parameters of `GlassTabBarAction`:
 - GlassTabBarAccessoryDetails: Live frame and placement given to `GlassTabBar.accessoryBuilder`.
 - GlassTabBarAction: A glass circle at the trailing end of a `GlassTabBar` that runs an action, where a search tab's circle stands (`GlassTabBar.trailing`).
 - GlassTabBarCustomTrailing: A circle of the app's at the trailing end of a `GlassTabBar`, on the bar's glass group: it shrinks as the bar minimizes (62 to 48 points) and stands beside an inline accessory as an action's circle does.
+- GlassTabBarItem: A tab as a `GlassTabBar` draws it: its glyph over its title, or beside it in a wide bar, with its badge; for a `GlassTabDestination.prominent` tab, the glass circle that holds them, a button of its own.
+- GlassTabBarItemBuilder: Builds a tab of a `GlassTabBar` from `details` (`GlassTabBarStyle.itemBuilder`).
+- GlassTabBarItemDetails: A tab of a `GlassTabBar` as its `GlassTabBarStyle.itemBuilder` draws it.
 - GlassTabBarMinimizeBehavior: When a tab bar minimizes to its selected tab while the content under it scrolls.
 - GlassTabBarSearch: The search tab of a `GlassTabBar`: a glass circle at the trailing end that turns into a search field (`GlassTabBar.trailing`).
 - GlassTabBarStyle: The look of a `GlassTabBar`, like Flutter's `ButtonStyle`.

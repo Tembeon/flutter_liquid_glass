@@ -177,7 +177,8 @@ base class const GlassTabDestination({
   /// A hold lifts the row beside the menu, a press of the secondary mouse
   /// button opens it at the pointer, and Shift+F10 or the context menu key on
   /// the focused row, as `GlassContextMenu` does. Screen readers find the items
-  /// as actions of the row. A bar shows no menu.
+  /// as actions of the row. A bar shows none of it: there a `GlassContextMenu`
+  /// goes around the tab ([GlassTabBarStyle.itemBuilder]).
   final List<GlassMenuEntry> menuChildren = const [],
 }) {
   /// Creates a tab showing [icon] over [label].
@@ -424,6 +425,23 @@ final class const GlassTabBarStyle({
   ///
   /// Null leaves it to the theme's builder, then the default look.
   final GlassSelectorBuilder? builder,
+
+  /// Builds what stands for each tab in place of a [GlassTabBarItem], which it
+  /// may keep, alone or in something around it, such as a `GlassContextMenu`.
+  ///
+  /// The bar builds every tab twice, as it stands in the bar and as the lens
+  /// shows it ([GlassTabBarItemDetails.isCopy]), so what it builds holds no
+  /// `GlobalKey` and no state that has to be one. A `GlassContextMenu` is the
+  /// one menu of both.
+  ///
+  /// A [GlassTabDestination.prominent] tab is built once, and what is built for
+  /// it is its whole circle: glass and press are those of its
+  /// [GlassTabBarItem], and a circle of the app's own in place of it calls
+  /// [GlassTabBarItemDetails.onPressed]. An action, a search tab and a trailing
+  /// circle of the app's are no tabs ([GlassTabBar.trailing]).
+  ///
+  /// Null leaves it to the theme's builder, then the default look.
+  final GlassTabBarItemBuilder? itemBuilder,
 }) extends GlassStyle<GlassTabBarStyle> with _$GlassTabBarStyle {
   /// Creates a style.
   this;
@@ -825,6 +843,7 @@ class const GlassTabBar({
     Color? hoverColor,
     GlassTabBarMetrics? metrics,
     GlassSelectorBuilder? builder,
+    GlassTabBarItemBuilder? itemBuilder,
   }) => GlassTabBarStyle(
     brightness: brightness,
     backgroundColor: GlassStyle.allOrNull(backgroundColor),
@@ -845,9 +864,10 @@ class const GlassTabBar({
     hoverColor: hoverColor,
     metrics: metrics,
     builder: builder,
+    itemBuilder: itemBuilder,
   );
 
-  GlassTabBarStyle _defaults(
+  static GlassTabBarStyle _defaults(
     BuildContext context,
     GlassTabBarMetrics metrics,
   ) => GlassTabBarStyle(
@@ -890,7 +910,7 @@ class const GlassTabBar({
       _defaults(context, metrics),
     );
     final trailing = this.trailing;
-    final (:tabs, :selected, :onSelected, :prominent) = _split();
+    final (:tabs, :places, :selected, :onSelected, :prominent) = _split();
     Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
         _selector(
           context,
@@ -905,13 +925,17 @@ class const GlassTabBar({
           selected: selected,
           onSelected: onSelected,
           look: look,
-          contentOf: (item) => _TabContent(
-            destination: tabs[item.index],
-            metrics: metrics,
-            look: look,
-            states: item.states,
-            circled: item.isCopy,
-            morph: collapse?.morph,
+          contentOf: (item) => _TabSlot(
+            details: GlassTabBarItemDetails(
+              destination: tabs[item.index],
+              index: places[item.index],
+              states: item.states,
+              metrics: metrics,
+              style: look,
+              lensShare: item.lensShare,
+              minimized: collapse?.morph ?? _never,
+              isCopy: item.isCopy,
+            ),
           ),
         );
     final accessory = switch (bottomAccessory) {
@@ -941,19 +965,11 @@ class const GlassTabBar({
         metrics: metrics,
       ),
       GlassTabBarSearch() => null,
-      null when prominent != null => _ProminentCircle(
-        destination: prominent.tab,
-        selected: prominent.selected,
+      null when prominent != null => _circleOf(
+        prominent,
+        look: look,
         metrics: metrics,
-        // The selected circle of a minimized bar expands it and stays
-        // selected, as UIKit's.
-        onPressed: switch (prominent.onSelected) {
-          null => null,
-          final onSelected =>
-            () => prominent.selected && (collapse?.takesFinger ?? false)
-                ? collapse!.activate()
-                : onSelected(),
-        },
+        collapse: collapse,
       ),
       null => null,
     };
@@ -986,6 +1002,34 @@ class const GlassTabBar({
     );
   }
 
+  // The circle of the prominent [tab]. Selected and minimized, as [collapse]
+  // says, it expands the bar and stays selected, as UIKit's.
+  static Widget _circleOf(
+    _ProminentTab tab, {
+    required GlassTabBarStyle look,
+    required GlassTabBarMetrics metrics,
+    GlassSelectorCollapse? collapse,
+  }) => Builder(
+    builder: GlassTabBarItemDetails(
+      destination: tab.tab,
+      index: tab.index,
+      states: {
+        if (tab.selected) WidgetState.selected,
+        if (!tab.tab.enabled) WidgetState.disabled,
+      },
+      metrics: metrics,
+      style: look,
+      minimized: collapse?.morph ?? _never,
+      onPressed: switch (tab.onSelected) {
+        final onSelected? when tab.tab.enabled =>
+          () => tab.selected && (collapse?.takesFinger ?? false)
+              ? collapse!.activate()
+              : onSelected(),
+        _ => null,
+      },
+    )._circled,
+  );
+
   // The tabs of the bar as its selector has them, without those a sidebar alone
   // shows, and the prominent one, which stands in a circle of its own.
   _SplitTabs _split() {
@@ -1014,6 +1058,7 @@ class const GlassTabBar({
     final onSelected = onDestinationSelected;
     return (
       tabs: [for (final at in places) destinations[at]],
+      places: places,
       selected: place < 0 ? null : place,
       onSelected: onSelected == null
           ? null
@@ -1022,6 +1067,7 @@ class const GlassTabBar({
           ? null
           : (
               tab: destinations[circle],
+              index: circle,
               selected: circle == selected,
               onSelected: onSelected == null ? null : () => onSelected(circle),
             ),
@@ -1193,13 +1239,22 @@ abstract final class TabBarLook() {
 
 final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
 
+const ValueListenable<double> _never = AlwaysStoppedAnimation(0);
+
 // What [GlassTabBar._split] makes of a bar's tabs.
 typedef _SplitTabs = ({
   List<GlassTabDestination> tabs,
+  List<int> places,
   int? selected,
   ValueChanged<int>? onSelected,
-  ({GlassTabDestination tab, bool selected, VoidCallback? onSelected})?
-  prominent,
+  _ProminentTab? prominent,
+});
+
+typedef _ProminentTab = ({
+  GlassTabDestination tab,
+  int index,
+  bool selected,
+  VoidCallback? onSelected,
 });
 
 // What a tab bar of [style] builds, in the brightness the style gives it.

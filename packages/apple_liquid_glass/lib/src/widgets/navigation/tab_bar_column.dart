@@ -31,7 +31,7 @@ class const GlassTabColumn({
 
   /// How tall the tabs of [bar] and the circle under them are.
   static double heightOf(GlassTabBar bar) {
-    final (:tabs, selected: _, onSelected: _, :prominent) = bar._split();
+    final _SplitTabs(:tabs, :prominent) = bar._split();
     return _layout.heightOf(tabs.length) +
         (prominent != null || bar.trailing != null
             ? _gap + glassColumnWidth
@@ -61,9 +61,9 @@ class const GlassTabColumn({
       final look = GlassTheme.resolveStyle(
         context,
         bar.style,
-        bar._defaults(context, metrics),
+        GlassTabBar._defaults(context, metrics),
       );
-      final (:tabs, :selected, :onSelected, :prominent) = bar._split();
+      final (:tabs, :places, :selected, :onSelected, :prominent) = bar._split();
       final searches = switch (bar.trailing) {
         GlassTabBarSearch(:final controller) => controller.isOpen,
         _ => false,
@@ -74,11 +74,10 @@ class const GlassTabColumn({
           metrics: metrics,
         ),
         GlassTabBarSearch() => const SizedBox.shrink(),
-        _ when prominent != null => _ProminentCircle(
-          destination: prominent.tab,
-          selected: prominent.selected,
+        _ when prominent != null => GlassTabBar._circleOf(
+          prominent,
+          look: look,
           metrics: metrics,
-          onPressed: prominent.onSelected,
         ),
         _ => null,
       };
@@ -93,14 +92,17 @@ class const GlassTabColumn({
             selected: searches ? null : selected,
             onSelected: onSelected,
             look: look,
-            contentOf: (item) => _TabContent(
-              destination: tabs[item.index],
-              metrics: metrics,
-              look: look,
-              states: item.states,
-              circled: false,
-              morph: null,
-              opening: item.opening,
+            contentOf: (item) => _TabSlot(
+              details: GlassTabBarItemDetails(
+                destination: tabs[item.index],
+                index: places[item.index],
+                states: item.states,
+                metrics: metrics,
+                style: look,
+                lensShare: item.lensShare,
+                opening: item.opening,
+                isCopy: item.isCopy,
+              ),
             ),
           ),
           if (circle != null)

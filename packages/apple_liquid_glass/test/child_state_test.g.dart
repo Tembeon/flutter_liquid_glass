@@ -3946,6 +3946,18 @@ final Map<String, Map<String, _Change>> _written = {
       trailing: on ? GlassTabBarSearch(controller: heldSearch) : null,
     ),
   },
+  'GlassTabBarItem, child': {
+    'style': ({required on}) => GlassTabBarItem(
+      details: const GlassTabBarItemDetails(
+        index: 0,
+        states: {},
+        destination: GlassTabDestination(icon: heldOther, label: Text('a')),
+        metrics: GlassTabBarMetrics.compact,
+      ),
+      style: on ? const GlassTabBarStyle() : null,
+      child: _child,
+    ),
+  },
   'GlassTabScaffold, bottomAccessory': {
     'controller': ({required on}) => GlassTabScaffold(
       tabs: heldTabList,

@@ -5640,6 +5640,7 @@ class GlassTabBar extends StatelessWidget
     Color? hoverColor,
     GlassTabBarMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
+    Widget Function(BuildContext, GlassTabBarItemDetails)? itemBuilder,
   })
   final GlassTabBarTrailing? trailing
   overrides: build, debugFillProperties
@@ -5687,6 +5688,41 @@ final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
   )
   final Widget Function(BuildContext, GlassTabBarTrailingDetails) builder
+class GlassTabBarItem extends StatelessWidget
+  const GlassTabBarItem({
+    required GlassTabBarItemDetails details,
+    GlassTabBarStyle? style,
+    Widget? child,
+    Key? key,
+  })
+  final Widget? child
+  final GlassTabBarItemDetails details
+  final GlassTabBarStyle? style
+  overrides: build, debugFillProperties
+typedef GlassTabBarItemBuilder = Widget Function(BuildContext, GlassTabBarItemDetails)
+final class GlassTabBarItemDetails
+  const GlassTabBarItemDetails({
+    required GlassTabDestination destination,
+    required int index,
+    required Set<WidgetState> states,
+    required GlassTabBarMetrics metrics,
+    GlassTabBarStyle style = ...,
+    ValueListenable<double> lensShare = ...,
+    ValueListenable<double> minimized = ...,
+    ValueListenable<double>? opening,
+    bool isCopy = ...,
+    void Function()? onPressed,
+  })
+  final GlassTabDestination destination
+  final int index
+  final bool isCopy
+  final ValueListenable<double> lensShare
+  final GlassTabBarMetrics metrics
+  final ValueListenable<double> minimized
+  final void Function()? onPressed
+  final ValueListenable<double>? opening
+  final Set<WidgetState> states
+  final GlassTabBarStyle style
 final class GlassTabBarMetrics with Diagnosticable
   const GlassTabBarMetrics({
     required double height,
@@ -5818,6 +5854,7 @@ final class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     Color? hoverColor,
     GlassTabBarMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
+    Widget Function(BuildContext, GlassTabBarItemDetails)? itemBuilder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
   final Brightness? brightness
@@ -5832,10 +5869,12 @@ final class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
     Color? hoverColor,
     GlassTabBarMetrics? metrics,
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
+    Widget Function(BuildContext, GlassTabBarItemDetails)? itemBuilder,
   })
   final Color? focusColor
   final WidgetStateProperty<Color?>? foregroundColor
   final Color? hoverColor
+  final Widget Function(BuildContext, GlassTabBarItemDetails)? itemBuilder
   final GlassTabBarMetrics? metrics
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
@@ -14647,6 +14686,9 @@ typedef GlassTabBarAccessoryBuilder (see package:apple_liquid_glass/apple_liquid
 class GlassTabBarAccessoryDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarCustomTrailing (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabBarItemBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarItemDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarSearch (see package:apple_liquid_glass/apple_liquid_glass.dart)
