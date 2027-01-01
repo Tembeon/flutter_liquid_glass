@@ -462,7 +462,18 @@ abstract class PointerLine<P extends InputTarget>() {
     });
   }
 
-  void _wheel(PointerScrollEvent event) {
+  /// Puts into [result], ahead of what is hit inside the box next, what gives a
+  /// wheel to the [base] and the [part] there before the scroll views
+  /// ([Interaction.goesBeforeScrolls]).
+  void hitWheel(BoxHitTestResult result, [P? part]) {
+    if ([base, ?part].any((target) => target.takes.contains(InputKind.wheel))) {
+      result.add(HitTestEntry(_WheelSight(this)));
+    }
+  }
+
+  // The wheel is whose asks for it first: the scroll views inside the box do
+  // before the box hears it, unless a target goes [beforeScrolls].
+  void _wheel(PointerScrollEvent event, {bool beforeScrolls = false}) {
     final scroll = PointerScrollInput(
       time: clock.stamp(event.timeStamp),
       position: event.localPosition,
@@ -471,8 +482,9 @@ abstract class PointerLine<P extends InputTarget>() {
       kind: event.kind,
     );
     final target = switch (partAt(event.localPosition)) {
-      final part? when part.hearsScroll(scroll) => part,
-      _ when base.hearsScroll(scroll) => base,
+      final part? when part.hearsScroll(scroll, beforeScrolls: beforeScrolls) =>
+        part,
+      _ when base.hearsScroll(scroll, beforeScrolls: beforeScrolls) => base,
       _ => null,
     };
     if (target == null) return;
@@ -1112,6 +1124,16 @@ final class ScrollSight(final BuildContext _context) implements HitTestTarget {
       _context,
       hit.inside,
     ).any((scrollable) => scrollable.position.isScrollingNotifier.value);
+  }
+}
+
+// Hears a wheel before the scroll views in the box of [_line] do.
+final class _WheelSight(final PointerLine _line) implements HitTestTarget {
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is PointerScrollEvent && !PointerLine._wheelZooms) {
+      _line._wheel(event, beforeScrolls: true);
+    }
   }
 }
 

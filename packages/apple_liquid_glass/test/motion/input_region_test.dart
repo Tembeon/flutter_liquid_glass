@@ -1325,6 +1325,37 @@ void main() {
         expect(scroll.position.pixels, 30);
       }
     });
+
+    testWidgets('a scroll over a list in the region is the list\'s, unless an '
+        'interaction goes before the scrolls along its axis', (tester) async {
+      for (final (before, axis, hears) in const [
+        (null, null, false),
+        (Axis.horizontal, null, false),
+        (Axis.vertical, null, true),
+        (Axis.vertical, Axis.horizontal, false),
+      ]) {
+        final wheel = _WheelHeard(axis: axis, before: before);
+        await tester.pumpWidget(
+          _app(
+            InputRegion(
+              key: UniqueKey(),
+              interactions: [wheel],
+              child: ListView(children: const [SizedBox(height: 2000)]),
+            ),
+          ),
+        );
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: tester.getCenter(find.byType(InputRegion)),
+            scrollDelta: const Offset(0, 30),
+          ),
+        );
+        await tester.pump();
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        expect(wheel.deltas, [if (hears) const Offset(0, 30)]);
+        expect(scroll.position.pixels, hears ? 0 : 30);
+      }
+    });
   });
 
   testWidgets('a haptic scope turns the feedback of the regions below off, '
@@ -1750,8 +1781,12 @@ final class _Times() extends Interaction {
   }
 }
 
-final class _WheelHeard({final Axis? axis}) extends Interaction {
+final class _WheelHeard({final Axis? axis, final Axis? before})
+    extends Interaction {
   final List<Offset> deltas = [];
+
+  @override
+  bool goesBeforeScrolls(Axis axis) => axis == before;
 
   @override
   bool acceptsScroll(PointerScrollInput scroll) => switch (axis) {
