@@ -138,12 +138,14 @@ The ellipsis comes all the same, and where no other item left it opens nothing.
   alt="A toolbar shows a song's cover and name in one capsule and play and skip in another."
 />
 
-`GlassBarItem.custom` makes a `GlassBarCustomItem`: your `child` on a capsule, at its own size and at
-most as tall as the bar. The capsule's ends keep 4 points clear in a navigation bar and 5 in a
-toolbar, and any other padding is yours to add. When the child changes its width, as a count or a picture
-that has loaded does, the capsule takes the new width in the same frame. The bar adds no touch either, so
-a control inside works as it does on a page. Give it a `key`, since the bar can't tell what a custom child
-is. Without one it fades at every page change.
+`GlassBarItem.custom` makes a `GlassBarCustomItem`: your `child` on a capsule, at its own size and at most
+as tall as the bar. The capsule's ends keep 4 points clear in a navigation bar and 5 in a toolbar, and any
+other padding is yours to add. `removesPadding: true` gives those up too, for a child that is round at its
+ends itself: it runs to the ends of the capsule, and as much nearer to the item beside it. The glass does
+not cut the child, so a square corner would stand out past the capsule's round end. When the child changes
+its width, as a count or a picture that has loaded does, the capsule takes the new width in the same frame.
+The bar adds no touch either, so a control inside works as it does on a page. Give it a `key`, since the bar
+can't tell what a custom child is. Without one it fades at every page change.
 
 The child keeps its state while another page covers its own: a text field its text, a player its place.
 If the next page has an item with the same `key` and the same kind of widget in it, both pages show one

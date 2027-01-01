@@ -44,8 +44,20 @@ final class const GlassBarButtonSpec(
   final double contentWidth,
 
   /// What the button shows.
-  final GlassBarButtonKind kind,
-) {
+  final GlassBarButtonKind kind, {
+
+  /// Whether the button gives up its own padding: the
+  /// [GlassBarMetrics.capsulePadding] at each of its sides, which the gap to
+  /// the button beside it holds too ([GlassBarMetrics.buttonGap]).
+  ///
+  /// The capsule is as much narrower, and no narrower than it is tall. An icon
+  /// that shares a capsule keeps its padding.
+  ///
+  /// Measured on the iOS 27.3 iPhone 16 Pro simulator. NEAR: a label in a
+  /// navigation bar is not captured, and an icon among others loses 1.2 points
+  /// at each side in one, whose law is not known.
+  final bool removesPadding = false,
+}) {
   /// A button [id] whose content is [contentWidth] wide.
   this;
 
@@ -54,13 +66,16 @@ final class const GlassBarButtonSpec(
       other is GlassBarButtonSpec &&
       other.id == id &&
       other.contentWidth == contentWidth &&
-      other.kind == kind;
+      other.kind == kind &&
+      other.removesPadding == removesPadding;
 
   @override
-  int get hashCode => Object.hash(id, contentWidth, kind);
+  int get hashCode => Object.hash(id, contentWidth, kind, removesPadding);
 
   @override
-  String toString() => 'GlassBarButtonSpec($id, $contentWidth, $kind)';
+  String toString() =>
+      'GlassBarButtonSpec($id, $contentWidth, $kind'
+      '${removesPadding ? ', removesPadding: true' : ''})';
 }
 
 /// One capsule to lay out: adjacent buttons sharing one piece of glass.
@@ -80,7 +95,8 @@ final class const GlassBarCapsuleSpec(
 
   /// Whether the capsule takes the room the bar's runs leave, as a
   /// navigation bar's title item and a toolbar's search field do: its one
-  /// button fills it, less [GlassBarMetrics.capsulePadding] at each side.
+  /// button fills it, less [GlassBarMetrics.capsulePadding] at each side
+  /// unless the button [GlassBarButtonSpec.removesPadding].
   ///
   /// A flexible capsule holds one button, which [layoutGlassBar] asserts;
   /// see it for how the room is shared.
@@ -1087,29 +1103,39 @@ GlassBarCapsuleLayout _capsule(
       buttons.length == 1 &&
       (buttons.first.kind == GlassBarButtonKind.back ||
           buttons.first.kind == GlassBarButtonKind.field);
-  final padding = fills ? 0.0 : metrics.capsulePadding;
-  var inner =
-      widths.fold<double>(0, (a, w) => a + w) +
-      metrics.buttonGap * math.max(0, widths.length - 1);
-  var total = math.max(metrics.capsuleHeight, inner + 2 * padding);
+  final paddings = [
+    for (final button in buttons)
+      if (fills ||
+          button.removesPadding &&
+              (buttons.length == 1 || button.kind != GlassBarButtonKind.icon))
+        0.0
+      else
+        metrics.capsulePadding,
+  ];
+  final between = metrics.buttonGap - 2 * metrics.capsulePadding;
+  final padding =
+      2 * paddings.fold<double>(0, (a, b) => a + b) +
+      between * math.max(0, widths.length - 1);
+  final inner = widths.fold<double>(0, (a, w) => a + w) + padding;
+  var total = math.max(metrics.capsuleHeight, inner);
   if (spec.flexible) {
     total = math.max(total, math.min(total + grow, spec.maxWidth));
-    inner = total - 2 * padding;
-    widths = [inner];
+    widths = [total - padding];
   }
   final rect = Rect.fromLTWH(start, top, total, metrics.capsuleHeight);
   final itemHeight = fills ? metrics.capsuleHeight : metrics.buttonHeight;
   final itemTop = top + (metrics.capsuleHeight - itemHeight) / 2;
-  var x = start + (total - inner) / 2;
+  var x = start + (spec.flexible ? 0 : (total - inner) / 2);
   final items = <GlassBarItemLayout>[];
   for (var i = 0; i < widths.length; i++) {
+    x += paddings[i];
     items.add(
       GlassBarItemLayout(
         buttons[i].id,
         Rect.fromLTWH(x, itemTop, widths[i], itemHeight),
       ),
     );
-    x += widths[i] + metrics.buttonGap;
+    x += widths[i] + paddings[i] + between;
   }
   return GlassBarCapsuleLayout(
     (segment, index),

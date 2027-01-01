@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scroll.dart';
-import 'package:flutter/gestures.dart' show Drag;
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
@@ -28,8 +27,7 @@ export 'package:apple_liquid_glass/motion/input.dart' show DragInteraction;
 ///
 /// See also:
 ///
-///  * `ScrollHandoffRegion`, which asks it for every scroll view inside.
-///  * [ScrollHandoffController], which asks it for its own.
+///  * `ScrollHandoffRegion`, which asks it for the scroll views inside.
 abstract base class ScrollHandoff() {
   /// Creates a container that answers the drags of a scroll view.
   this;
@@ -85,73 +83,6 @@ abstract base class ScrollHandoff() {
   /// release can close: no finger let go of it. Where the container goes with
   /// the scroll view, it hears so once it has gone.
   void cancel() => release(0);
-
-  /// Whether a scroll view whose content fits still takes drags, to hand
-  /// them on.
-  bool get takesShortContent;
-}
-
-/// The controller of a scroll view whose drags move what lies around it: one
-/// finger pulls the container, and on the way back scrolls the content.
-///
-/// Give it to the scroll view, or to a `PrimaryScrollController` above it, and
-/// dispose of it with the state that made it.
-///
-/// ```dart
-/// late final _pull = DragInteraction(
-///   axis: Axis.vertical,
-///   onStart: (drag) => card.grab(drag.time),
-///   onUpdate: (drag) => card.pull(drag.time, drag.translation.dy),
-///   onEnd: (drag) => card.release(drag.time, drag.velocity.dy),
-/// );
-/// late final _scroll = ScrollHandoffController.drag(_pull);
-///
-/// Widget build(BuildContext context) => InputRegion(
-///   interactions: [_pull],
-///   child: Column(
-///     children: [
-///       const Header(),
-///       Expanded(child: ListView(controller: _scroll, children: rows)),
-///     ],
-///   ),
-/// );
-/// ```
-///
-/// See also:
-///
-///  * `ScrollHandoffRegion`, which needs no controller and hands on the drags
-///    of every scroll view inside.
-///  * [ScrollHandoff], for a container that decides by itself which drags it
-///    takes.
-///  * `DragInteraction`, which moves the container where nothing scrolls.
-base class ScrollHandoffController(
-  /// What the drags of the scroll view ask.
-  final ScrollHandoff handoff,
-) extends ScrollController {
-  /// Creates a controller whose scroll view asks [handoff] at every move.
-  this;
-
-  /// Creates a controller that hands drags to [drag], as [ScrollHandoff.drag]
-  /// does.
-  factory ScrollHandoffController.drag(
-    DragInteraction drag, {
-    bool Function()? isAway,
-  }) => ScrollHandoffController(ScrollHandoff.drag(drag, isAway: isAway));
-
-  @override
-  ScrollPosition createScrollPosition(
-    ScrollPhysics physics,
-    ScrollContext context,
-    ScrollPosition? oldPosition,
-  ) => HandoffScrollPosition(
-    controller: this,
-    physics:
-        physics is NeverScrollableScrollPhysics || !handoff.takesShortContent
-        ? physics
-        : physics.applyTo(const AlwaysScrollableScrollPhysics()),
-    context: context,
-    oldPosition: oldPosition,
-  );
 }
 
 /// Where a `ScrollHandoffRegion` stands, which has the drags along [axis] of
@@ -194,9 +125,6 @@ class const ScrollHandoffScope({
 /// The handoff of content that keeps its drags.
 final class _NoHandoff() extends ScrollHandoff {
   @override
-  bool get takesShortContent => false;
-
-  @override
   double takes(ScrollPosition position, double delta, {required bool begins}) =>
       0;
 
@@ -223,9 +151,6 @@ final class _DragHandoff(
   AxisDirection _direction = AxisDirection.down;
   late MotionClock _clock;
   bool _started = false;
-
-  @override
-  bool get takesShortContent => true;
 
   bool get _away => isAway?.call() ?? false;
 
@@ -306,91 +231,3 @@ final class _DragHandoff(
 /// the content, and is no way to pull what holds it.
 @internal
 bool isDragOfContent(DragStartDetails details) => details.kind != null;
-
-/// The position of a scroll view whose drags its container may take
-/// ([ScrollHandoff]).
-@internal
-class HandoffScrollPosition({
-  required final ScrollHandoffController controller,
-  required super.physics,
-  required super.context,
-  super.oldPosition,
-}) extends ScrollPositionWithSingleContext {
-  ScrollHandoff get handoff => controller.handoff;
-
-  // Whether the container follows this position's drag.
-  bool _holds = false;
-  bool _begins = false;
-  bool _asks = false;
-
-  // A scroll view makes its position anew when its physics or its scroll
-  // behavior change, and the drag goes on in the new one.
-  @override
-  void absorb(ScrollPosition other) {
-    super.absorb(other);
-    if (other is! HandoffScrollPosition || other.controller != controller) {
-      return;
-    }
-    _holds = other._holds;
-    _begins = other._begins;
-    _asks = other._asks;
-    other._holds = false;
-  }
-
-  @override
-  Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
-    _begins = true;
-    _asks = isDragOfContent(details);
-    return super.drag(details, dragCancelCallback);
-  }
-
-  @override
-  void applyUserOffset(double delta) {
-    final begins = _begins;
-    if (delta != 0) _begins = false;
-    if (_holds) {
-      final kept = handoff.keeps(delta);
-      if (kept != 0) _holds = handoff.dragBy(kept);
-      if (kept == delta) return;
-      _letGo(0);
-      super.applyUserOffset(delta - kept);
-      return;
-    }
-    final taken = _asks ? handoff.takes(this, delta, begins: begins) : 0.0;
-    if (taken != delta) super.applyUserOffset(delta - taken);
-    if (taken != 0) _holds = handoff.dragBy(taken);
-  }
-
-  @override
-  void goBallistic(double velocity) {
-    if (_holds) {
-      _letGo(velocity);
-      super.goBallistic(0);
-      return;
-    }
-    super.goBallistic(velocity);
-  }
-
-  // A scroll the app starts under the finger ends the drag without
-  // [goBallistic].
-  @override
-  void beginActivity(ScrollActivity? newActivity) {
-    if (_holds) {
-      _holds = false;
-      tellApp(handoff.cancel);
-    }
-    super.beginActivity(newActivity);
-  }
-
-  void _letGo(double velocity) {
-    if (!_holds) return;
-    _holds = false;
-    tellApp(() => handoff.release(velocity));
-  }
-
-  @override
-  void dispose() {
-    if (_holds) tellApp(handoff.cancel);
-    super.dispose();
-  }
-}

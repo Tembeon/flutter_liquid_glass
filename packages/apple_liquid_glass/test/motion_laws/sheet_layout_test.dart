@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_layout.dart';
@@ -699,12 +700,15 @@ void main() {
       GlassSheetDetent.medium,
       GlassSheetDetent.large,
     ];
-    SheetMotion shown(Size window, int detent) {
+    SheetMotion shown(Size window, int detent, {bool scalesOnTouch = true}) {
       final frame = SheetLayout.insetFrame(
         window,
         const EdgeInsets.only(bottom: 34),
       );
-      final motion = SheetMotion.presented();
+      final motion = SheetMotion.presented(
+        scalesOnTouch: scalesOnTouch,
+        clock: ManualMotionClock(),
+      );
       motion.open(0);
       motion.layout(
         0,
@@ -761,6 +765,31 @@ void main() {
         );
       }
       expect(steps, greaterThan(10));
+    });
+
+    test('its bottom corners turn square in step with the bottom gap under a '
+        'finger', () {
+      for (final window in const [Size(466, 678), Size(951, 669)]) {
+        final motion = shown(window, 1, scalesOnTouch: false);
+        final top = motion.visibleRect(window.height).top;
+        motion
+          ..press(3)
+          ..dragStart(3, top);
+        var t = 3.0;
+        var between = 0;
+        for (var y = top; y > 0; y -= 4) {
+          motion.dragUpdate(t += 1 / 60, y);
+          final gap = window.height - motion.visibleRect(window.height).bottom;
+          if (gap > 0 && gap < 8) between++;
+          expect(
+            motion.borderRadius.bottomLeft.x,
+            moreOrLessEquals(40 * gap / 8),
+            reason: '$window, $gap above the edge',
+          );
+        }
+        expect(between, greaterThan(2));
+        expect(motion.borderRadius.bottomLeft.x, 0);
+      }
     });
   });
 }

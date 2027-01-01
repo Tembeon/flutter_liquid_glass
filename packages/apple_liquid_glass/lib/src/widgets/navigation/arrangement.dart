@@ -176,10 +176,11 @@ class _GlassArrangementState() extends State<GlassArrangement> {
     required Axis? axis,
     required BarColumnBox? column,
   }) {
+    final own = !state.shown || axis != null;
     final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
       context,
+      place: own ? GlassBarPlace.inPageOf(context) : null,
     );
-    final own = !state.shown || axis != null;
     final stacked = axis == Axis.vertical;
     final ends =
         state.shown &&

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/animation.dart';
 import 'package:flutter/painting.dart';
@@ -163,6 +165,140 @@ void main() {
       offsetMoreOrLessEquals(const Offset(100, 50), epsilon: 1e-6),
     );
     expect(rect.restsAt(0.5), isTrue);
+  });
+
+  const from = Rect.fromLTWH(300, 10, 40, 48);
+  const wide = Rect.fromLTWH(8, 10, 624, 48);
+  const narrow = Rect.fromLTWH(8, 10, 326, 48);
+  for (final (name, animation, delay) in const [
+    ('a spring', RectAnimation.all(_spring), 0.0),
+    (
+      'a curve',
+      RectAnimation.all(TimingCurve.easeInOut(duration: 0.4)),
+      0.0,
+    ),
+    ('a delayed spring', RectAnimation.all(_spring), 0.1),
+  ]) {
+    MotionRect growing() =>
+        MotionRect(from, animation: animation)..retarget(0, wide, delay: delay);
+
+    test('a rect that grows on $name in a box that gets narrower goes on from '
+        'the width it has', () {
+      for (var at = 0.0; at < 0.6; at += 1 / 60) {
+        final rect = growing();
+        final drawn = rect.valueAt(at);
+        rect.refit(at, wide, narrow);
+        expect(rect.target, narrow);
+        final reason = 'refitted at $at from ${drawn.width}';
+        final first = rect.valueAt(at);
+        expect(
+          first.width,
+          greaterThanOrEqualTo(math.min(drawn.width, 326) - 1e-9),
+          reason: reason,
+        );
+        var before = first;
+        for (var t = at; t < at + 1.2; t += 1 / 120) {
+          final now = rect.valueAt(t);
+          expect(now.top, closeTo(10, 1e-9), reason: reason);
+          expect(now.height, closeTo(48, 1e-9), reason: reason);
+          // The spring swings past its end by a part of what it had to go.
+          expect(now.left, greaterThan(8 - 6), reason: reason);
+          expect(now.right, lessThan(334 + 6), reason: reason);
+          if (now.width < 326) {
+            expect(now.width, greaterThan(before.width - 6), reason: reason);
+          }
+          before = now;
+        }
+        expect(rect.valueAt(3), rectMoreOrLessEquals(narrow), reason: reason);
+      }
+    });
+
+    test('a rect that grows on $name in a box that gets another width is at '
+        'its place when it would have been', () {
+      final rect = growing()..refit(0.15, wide, narrow);
+      final twin = growing();
+      final share =
+          (rect.valueAt(0.15).width - 326) / (twin.valueAt(0.15).width - 624);
+      for (var t = 0.15; t < 1; t += 0.05) {
+        final now = rect.valueAt(t);
+        final was = twin.valueAt(t);
+        expect(now.width - 326, closeTo((was.width - 624) * share, 1e-6));
+        expect(
+          now.center.dx - narrow.center.dx,
+          closeTo((was.center.dx - wide.center.dx) * share, 1e-6),
+        );
+      }
+      final wider = growing()..refit(0.15, narrow, wide);
+      final shifted = growing()..shift(narrow, wide);
+      for (final t in [0.15, 0.3, 2.0]) {
+        expect(wider.valueAt(t), shifted.valueAt(t));
+      }
+    });
+  }
+
+  test('a refit leaves the axis whose size still has its way to go as far from '
+      'its place as it was', () {
+    MotionRect moving() =>
+        MotionRect(from, animation: const RectAnimation.all(_spring))
+          ..retarget(0, const Rect.fromLTWH(8, 400, 624, 90));
+    final rect = moving();
+    final twin = moving();
+    rect.refit(
+      0.1,
+      const Rect.fromLTWH(8, 400, 624, 90),
+      const Rect.fromLTWH(8, 380, 326, 90),
+    );
+    for (final t in [0.1, 0.2, 0.4]) {
+      final now = rect.valueAt(t);
+      final was = twin.valueAt(t);
+      expect(now.top, closeTo(was.top - 20, 1e-9));
+      expect(now.height, closeTo(was.height, 1e-9));
+      expect(now.width, greaterThan(0));
+    }
+  });
+
+  test('a rect that slides and has all but its size goes on sliding as its box '
+      'gets narrower under it', () {
+    const box = Rect.fromLTWH(0, 0, 110, 48);
+    MotionRect sliding() => MotionRect(
+      const Rect.fromLTWH(-80, 0, 109.9, 48),
+      animation: const RectAnimation.all(_spring),
+    )..retarget(0, box);
+    final rect = sliding();
+    final twin = sliding();
+    var was = box;
+    for (var i = 1; i <= 20; i++) {
+      final t = i / 60;
+      final now = Rect.fromLTWH(0, 0, 110 - i * 2.5, 48);
+      rect.refit(t, was, now);
+      was = now;
+      expect(
+        rect.valueAt(t).center.dx - now.center.dx,
+        closeTo(twin.valueAt(t).center.dx - box.center.dx, 0.1),
+        reason: 'frame $i',
+      );
+      expect(rect.valueAt(t).width, closeTo(now.width, 0.1));
+    }
+  });
+
+  test('a rect that gets smaller is as far from a narrower box as it was from '
+      'the wider one', () {
+    MotionRect shrinking() =>
+        MotionRect(wide, animation: const RectAnimation.all(_spring))
+          ..retarget(0, const Rect.fromLTWH(191, 10, 223, 48));
+    final rect = shrinking()
+      ..refit(
+        0.1,
+        const Rect.fromLTWH(191, 10, 223, 48),
+        const Rect.fromLTWH(191, 10, 123, 48),
+      );
+    final twin = shrinking();
+    for (final t in [0.1, 0.2, 2.0]) {
+      expect(
+        rect.valueAt(t).width,
+        closeTo(twin.valueAt(t).width - 100, 1e-9),
+      );
+    }
   });
 
   test('a curve stacks on the curve a rect runs, whatever its additive '

@@ -196,7 +196,7 @@ final class LayoutMotion({
     final from = slot?.model;
     if (slot == null || from == null || rect == from) return;
     advance(t);
-    slot.frame.shift(from, rect);
+    slot.frame.refit(t, from, rect);
     slot.model = rect;
     changed();
   }
@@ -552,7 +552,7 @@ final class LayoutMotion({
         } else if (!carry || slot.frame.settledAt(t)) {
           slot.frame.snap(t, to);
         } else {
-          slot.frame.shift(from, to);
+          slot.frame.refit(t, from, to);
         }
       case LayoutLeaving():
         final slot = _slots[id]!;

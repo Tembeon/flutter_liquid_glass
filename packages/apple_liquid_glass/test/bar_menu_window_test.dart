@@ -1,5 +1,6 @@
 // A menu of a button that a new size of the window takes out of its bar: the
-// menu closes into the capsule that stays, which has the button no longer.
+// menu closes into the capsule that stays, which has the button no longer, and
+// comes from nowhere outside the window.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -101,6 +102,17 @@ void main() {
                 reason: 'turned after $frames frames, frame $frame',
               );
               glass.add(_glass(probe));
+            }
+            // Its shadow reaches past it.
+            final window = (Offset.zero & turn.to.size).inflate(2);
+            for (final (frame, rects) in glass.indexed) {
+              for (final rect in rects) {
+                expect(
+                  window.expandToInclude(rect),
+                  window,
+                  reason: 'turned after $frames frames, frame $frame',
+                );
+              }
             }
             // Its glass fades where it stands.
             if (reduced) continue;

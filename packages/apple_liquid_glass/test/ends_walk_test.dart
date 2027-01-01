@@ -210,7 +210,8 @@ class _PageState() extends State<_Page> {
   /// The pages the app keeps on a tab.
   final List<GlassPage<Object?>> pages = [];
 
-  late ScrollController scroll = _scroll();
+  ScrollController scroll = ScrollController();
+  late ScrollHandoff handoff = _handoff();
   late WidgetStatesController states = WidgetStatesController();
   late GlassSwipeActionsController swipes = _swipes();
 
@@ -221,9 +222,9 @@ class _PageState() extends State<_Page> {
   }
 
   // A pull handed on by a scroll view, which began in the widget there was.
-  ScrollController _scroll() {
+  ScrollHandoff _handoff() {
     var of = 0;
-    return ScrollHandoffController.drag(
+    return ScrollHandoff.drag(
       DragInteraction(
         onStart: (_) => widget.app.begins('pull', of = instance),
         onUpdate: (_) => widget.app.moves('pull', of),
@@ -244,7 +245,8 @@ class _PageState() extends State<_Page> {
     states.dispose();
     // Flutter forbids to dispose of a notifier while it tells.
     scheduleMicrotask(swipes.dispose);
-    scroll = _scroll();
+    scroll = ScrollController();
+    handoff = _handoff();
     states = WidgetStatesController();
     swipes = _swipes();
   }
@@ -455,11 +457,14 @@ final _subjects = [
   }),
   _Subject(
     'a list that hands its pulls on',
-    (page, of) => ListView.builder(
-      controller: page.scroll,
-      itemExtent: 40,
-      itemCount: 30,
-      itemBuilder: (context, i) => Text('$i'),
+    (page, of) => ScrollHandoffRegion(
+      handoff: page.handoff,
+      child: ListView.builder(
+        controller: page.scroll,
+        itemExtent: 40,
+        itemCount: 30,
+        itemBuilder: (context, i) => Text('$i'),
+      ),
     ),
   ),
   _Subject('swiped rows', (page, of) {
