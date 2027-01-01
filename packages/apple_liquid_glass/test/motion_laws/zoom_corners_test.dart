@@ -16,6 +16,8 @@ const _size = Size(402, 874);
 const _display = 62.0;
 const _period = 1 / 120;
 
+const _wide = (rect: Rect.fromLTWH(20, 260, 300, 200), radius: 50.0);
+
 const _circle = (rect: Rect.fromLTWH(40, 279, 44, 44), radius: 22.0);
 const _card = (rect: Rect.fromLTWH(40, 279, 160, 100), radius: 16.0);
 
@@ -134,7 +136,11 @@ class _Page(super.source, {super.window}) extends _Zoom {
   ({double top, double bottom}) get rest => (top: _display, bottom: _display);
 }
 
-class _Sheet(super.source, {super.window}) extends _Zoom {
+class _Sheet(
+  super.source, {
+  super.window,
+  GlassSheetDetent detent = GlassSheetDetent.large,
+}) extends _Zoom {
   this {
     motion
       ..displayRadius = _display
@@ -142,11 +148,11 @@ class _Sheet(super.source, {super.window}) extends _Zoom {
       ..sourceMoved(0, _geometry(source))
       ..layout(
         0,
-        const SheetLayout(
+        SheetLayout(
           size: _size,
-          detents: [GlassSheetDetent.large],
-          selected: GlassSheetDetent.large,
-          padding: EdgeInsets.only(top: 62, bottom: 34),
+          detents: [detent],
+          selected: detent,
+          padding: const EdgeInsets.only(top: 62, bottom: 34),
         ),
       )
       ..open(0);
@@ -323,6 +329,43 @@ void main() {
         expect(frames.last.bottom, closeTo(source.radius, 0.5));
       });
 
+      for (final (way, window) in [
+        for (final way in ['on its way out', 'let go by a finger'])
+          for (final window in [null, 0.0]) (way, window),
+      ]) {
+        test('a $what $way of a $shape turns on into the corners of another '
+            'thing that comes to show its source'
+            '${window == null ? '' : ', in a window of square corners'}', () {
+          final zoom = zoomOf(_wide, window: window);
+          if (way == 'on its way out') {
+            zoom.to(0.08);
+          } else {
+            zoom
+              ..to(3)
+              ..pullDown(175)
+              ..leave();
+          }
+          zoom.to(zoom.t + _period);
+          final last = zoom.frame;
+          zoom.to(zoom.t + _period);
+          final now = zoom.frame;
+          zoom.moveSource(_geometry(source));
+          expect(zoom.frame.top, closeTo(now.top, 1e-6));
+          expect(zoom.frame.bottom, closeTo(now.bottom, 1e-6));
+          zoom.to(zoom.t + _period);
+          final next = zoom.frame;
+          expect(
+            next.top - now.top,
+            closeTo(now.top - last.top, (now.top - last.top).abs() / 3 + 1),
+          );
+          if (way == 'on its way out') zoom.leave();
+          final frames = zoom.until(() => zoom.isIn);
+          expect(frames.last.top, closeTo(source.radius, 0.5));
+          expect(frames.last.bottom, closeTo(source.radius, 0.5));
+          expectSmooth(frames);
+        });
+      }
+
       test('a $what goes back into the corners a $shape has by then', () {
         final zoom = zoomOf(source)
           ..to(3)
@@ -390,6 +433,27 @@ void main() {
         expect(frames.last.bottom, closeTo(_card.radius, 0.5));
       });
     }
+  }
+
+  for (final after in [0.05, 0.1, 0.15, 0.2, 0.3]) {
+    test('a sheet that floats and has gone back for $after s turns on into the '
+        'corners of another thing that comes to show its source', () {
+      _Sheet closing() => _Sheet(_wide, detent: GlassSheetDetent.medium)
+        ..to(3)
+        ..leave()
+        ..to(3 + after);
+      final alone = closing();
+      final zoom = closing()..moveSource(_geometry(_card));
+      expect(zoom.frame.top, closeTo(alone.frame.top, 1e-6));
+      expect(zoom.frame.bottom, closeTo(alone.frame.bottom, 1e-6));
+      alone.to(alone.t + _period);
+      zoom.to(zoom.t + _period);
+      expect(zoom.frame.top, closeTo(alone.frame.top, 1.5));
+      expect(zoom.frame.bottom, closeTo(alone.frame.bottom, 1.5));
+      final frames = zoom.until(() => zoom.isIn);
+      expect(frames.last.top, closeTo(_card.radius, 0.5));
+      expect(frames.last.bottom, closeTo(_card.radius, 0.5));
+    });
   }
 
   test(

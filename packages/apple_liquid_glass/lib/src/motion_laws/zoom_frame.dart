@@ -86,6 +86,41 @@ abstract final class ZoomTuning() {
   static const Spring returnSpring = Spring.response(0.25);
 }
 
+/// The zoom of a sheet that rests floating out of a source that is not glass,
+/// and back into it by itself: its center and its size go on springs of their
+/// own and pass where they rest, and while it is small it is a capsule.
+///
+/// Measured on the iOS 27.3 simulator, a sheet at half the screen's height out
+/// of a card and out of a circle. NEAR: sideways iOS sends the center back at
+/// once, 0.1 s faster than up and down, and here the corners round with the
+/// size, from [LiquidZoomTuning.virtualRadius].
+///
+/// See also:
+///
+///  * [ZoomTuning], the springs of one that docks, and of one a finger let go.
+@internal
+abstract final class FloatingZoomTuning() {
+  /// The sheet's open.
+  static const RectAnimation open = RectAnimation(
+    center: Spring.response(0.34, dampingRatio: 0.79),
+    width: Spring.response(0.4, dampingRatio: 0.78),
+    height: Spring.response(0.4, dampingRatio: 0.78),
+  );
+
+  /// The sheet's close: its size at once, its center 0.03 s later.
+  static const RectAnimation close = RectAnimation(
+    center: Spring.response(0.397, dampingRatio: 0.79),
+    width: Spring.response(0.305, dampingRatio: 0.78),
+    height: Spring.response(0.305, dampingRatio: 0.78),
+    centerDelay: 0.03,
+  );
+
+  /// The share of its way at which a sheet is as round as a capsule, and has
+  /// the source's corners before. NEAR: iOS draws it round from its first
+  /// frame.
+  static const double roundAt = 0.2;
+}
+
 /// The springs of UIKit's liquid morph out of a glass source, which its
 /// zoom runs where both the source and the presentation are glass: the
 /// sheet's glass grows out of a droplet at the source as the source's glass
@@ -207,7 +242,8 @@ abstract final class ZoomFrame() {
       : lerpDouble(from, to, reach)!;
 
   /// How fast the [radius] changes as the reach goes at [reachVelocity], the
-  /// scale at [scaleVelocity] and the radius it turns to at [toVelocity].
+  /// scale at [scaleVelocity], the radius it turns to at [toVelocity] and the
+  /// source's at [fromVelocity].
   static double radiusVelocity(
     double from,
     double to,
@@ -217,10 +253,12 @@ abstract final class ZoomFrame() {
     required double reachVelocity,
     required double scaleVelocity,
     double toVelocity = 0,
+    double fromVelocity = 0,
   }) {
-    final turned = toVelocity * reach;
+    final drawn = sourceScale <= 0 ? 1.0 : sourceScale;
+    final start = from / drawn;
+    final turned = lerpDouble(fromVelocity / drawn, toVelocity, reach)!;
     if (sourceScale <= 0) return (to - from) * reachVelocity + turned;
-    final start = from / sourceScale;
     return ((to - start) * reachVelocity + turned) * scale +
         lerpDouble(start, to, reach)! * scaleVelocity;
   }
@@ -491,6 +529,51 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
       _size.animate(t, source, animation: back);
     }
   }
+}
+
+/// The corners of a zoom's source as its container turns to them, where
+/// another thing came to show the source on the way, or the same at another
+/// size: as where the preview of a context menu goes and the widget below it
+/// shows again.
+///
+/// The container goes on from those the last one had, beside the frame, which
+/// heads to the size of the one that came.
+///
+/// NEAR: not captured on iOS.
+@internal
+final class ZoomCornersTurn(
+  final P Function<P extends MotionPart>(P part) _own,
+) {
+  MotionValue<double>? _left;
+
+  /// How much rounder than the source's they are at time [t].
+  double valueAt(double t) => _left?.valueAt(t) ?? 0;
+
+  /// How fast that goes at time [t].
+  double velocityAt(double t) => _left?.velocityAt(t) ?? 0;
+
+  /// The source, which was [was] points wide with corners of [from], is [now]
+  /// points wide with those of [to] from time [t] on: they turn on [animation].
+  void turn(
+    double t, {
+    required double from,
+    required double to,
+    required double was,
+    required double now,
+    required MotionAnimation animation,
+  }) {
+    final scale = was > 0 && now > 0 ? now / was : 1.0;
+    final by = (from + valueAt(t)) * scale - to;
+    final velocity = velocityAt(t) * scale;
+    if (by == 0 && velocity == 0) return;
+    (_left ??= _own(MotionValue<double>(0, converter: MotionConverter.length)))
+      ..snap(t, by)
+      ..setVelocity(t, velocity)
+      ..animate(t, 0, animation: animation);
+  }
+
+  /// They are the source's from time [t] on.
+  void end(double t) => _left?.snap(t, 0);
 }
 
 /// Where content is drawn in a zoom's container: laid out at its own size,
