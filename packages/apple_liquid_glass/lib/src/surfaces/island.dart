@@ -1298,6 +1298,7 @@ class _GlassContainerState()
   );
   _RenderIslandHost? _host;
   bool _settled = false;
+  bool _settling = false;
   // The two layers of bodies: the unions' and the content of members that
   // left, under the islands, and the leave slots over them; whether each is
   // to be built again in the frame's resolve phase; and the unions the last
@@ -1538,11 +1539,23 @@ class _GlassContainerState()
   // once, as in its first.
   void _standInPlace() {
     _settled = false;
+    if (_host?.hasSize ?? false) _settleAfterFrame();
+  }
+
+  // The first frame of a container is the one that lays it out, which on a page
+  // built under another comes only once it shows.
+  void _laidOut() {
+    if (!_settled) _settleAfterFrame();
+  }
+
+  void _settleAfterFrame() {
+    if (_settling) return;
+    _settling = true;
     // After the frame: the islands stood in place in it, a flag reset.
-    SchedulerBinding.instance.addPostFrameCallback(
-      (_) => _settled = true,
-      debugLabel: 'GlassContainer.settled',
-    );
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _settling = false;
+      _settled = true;
+    }, debugLabel: 'GlassContainer.settled');
   }
 
   // The islands that waited come into the container, as new ones do.
@@ -5046,6 +5059,12 @@ class _RenderIslandHost(final _GlassContainerState _state)
         .._stir();
     }
     super.detach();
+  }
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    _state._laidOut();
   }
 
   // In each round that may move one of its islands or bodies, or let an

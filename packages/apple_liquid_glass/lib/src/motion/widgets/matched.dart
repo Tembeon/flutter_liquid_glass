@@ -563,7 +563,6 @@ class RenderMatched({
       debugResolves++;
       return true;
     }(), 'counts resolves in debug only');
-    if (!hasSize) return;
     final membership = _membership;
     if (membership == null && !_isCopy) return;
     capturePresented();
