@@ -23,6 +23,9 @@ Windows and Linux, and in flat glass on the web.
 
 ### If you took the package from Git before
 
+- Islands with equal `union`s in one `GlassContainer` are one glass body, also
+  where their `id`s have a `namespace` of another container. They were one body
+  to a namespace: to keep them apart, give them unions of their own.
 - An app stays at the display's full rate on a device whose frames take longer
   than its vsync gap. It went down to 60 frames a second for half a minute
   there, longer each time. To have motion spare a device, set
