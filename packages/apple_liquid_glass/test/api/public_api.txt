@@ -12734,6 +12734,7 @@ final class SwipeActionsMotion extends Motion
   int leadingCount
   bool leadingDestructive
   bool leadingFullSwipe
+  double leadingInset
   void moveTo(double t, double value, {double velocity = ...})
   double get offset
   void open(double t, {GlassSwipeSide side = ...})
@@ -12752,6 +12753,7 @@ final class SwipeActionsMotion extends Motion
   int trailingCount
   bool trailingDestructive
   bool trailingFullSwipe
+  double trailingInset
   double wholeWidth(int index, {required GlassSwipeSide side})
 final class SwipeButtonPlacement
   const SwipeButtonPlacement({

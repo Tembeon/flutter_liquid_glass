@@ -356,12 +356,15 @@ The whole demo: [`list/layouts.dart`](https://github.com/Tembeon/flutter_liquid_
 Values of `GlassListLayout`:
 
 - `insetGrouped`: Rows on a card `GlassListSection.margin` in from the list's sides, with 26 point corners, their text 20 points into it (UIKit `.insetGrouped`).
-- `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
-- `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
+- `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in from the safe area's side; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
+- `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in from the safe area's side: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
 - `sidebar`: Rows on the page itself, with no card and no separators, as in the sidebar beside an app's content: 44 points tall and `GlassListSection.margin` in from the list's sides, with the text 16 points into the row, or 54 after a symbol. A selected row stands on a gray capsule, `GlassColors.quaternarySystemFill`, and keeps the colors of its text. A header is as tall as a row and medium, and 10 points follow a section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
 
 A plain list stands on `GlassColors.systemBackground`, which is the default of `GlassPageScaffold`.
 Its headers stand closer to their rows, and sections without a header or footer run on as one list.
+
+In both full width layouts the rows run to the edges of the screen, on a phone held sideways too, and a
+`GlassListRow` keeps what it holds beside the notch. Put a `SafeArea` inside a row of your own.
 
 A sidebar list is for the column beside an app's content, such as the `primary` of a
 [split view](widgets/split-view). It has no cards: each row is 44 points tall on the color of the page,

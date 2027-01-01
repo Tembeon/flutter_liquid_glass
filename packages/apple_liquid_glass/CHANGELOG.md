@@ -185,6 +185,10 @@ Windows and Linux, and in flat glass on the web.
 - `SliverMotionList` takes the type of its `ids`, and `itemBuilder` gets an id of
   it: drop the cast. An empty list written in place names the type,
   `<Task>[]`, and a test finds the list as `SliverMotionList<Task>`.
+- The rows of a list in the `grouped` and `plain` layouts run to the edges of
+  the screen, as on iOS, also beside a notch, under a tab sidebar and under a
+  `GlassSectionIndex`. A `GlassListRow` keeps what it holds in the safe area;
+  put a `SafeArea` inside a row of your own.
 - A `GlassSliverListSection`, a `SliverMotionList`, a `RawGlassList` and a
   `SliverJumpList` that is out of view holds no row, where it kept its first or
   its last: a `GlobalKey` in that row has no context until the list is scrolled

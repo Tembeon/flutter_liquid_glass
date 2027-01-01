@@ -6,14 +6,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/selection_handles.dart';
+
 const _touch = TargetPlatformVariant({.iOS, .android});
 const _iOS = TargetPlatformVariant({.iOS});
 const _wide = TextSelection(baseOffset: 6, extentOffset: 10);
-
-final _handles = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint && '${widget.painter.runtimeType}' == '_Lollipop',
-);
 
 final _fields =
     <String, Widget Function(TextEditingController text, FocusNode focus)>{
@@ -99,7 +96,7 @@ void main() {
 
   void expectWordSelected(WidgetTester tester, TextSelection word) {
     expect(text.selection, word);
-    expect(_handles, findsNWidgets(2));
+    expect(selectionHandles, findsNWidgets(2));
     expect(_menuShows(tester), isTrue);
   }
 
@@ -108,7 +105,10 @@ void main() {
     expectWordSelected(tester, _wide);
     focus.unfocus();
     await tester.pumpAndSettle();
-    expect((_menuShows(tester), _handles.evaluate().length), (false, 0));
+    expect(
+      (_menuShows(tester), selectionHandles.evaluate().length),
+      (false, 0),
+    );
   }
 
   for (final field in _fields.keys) {

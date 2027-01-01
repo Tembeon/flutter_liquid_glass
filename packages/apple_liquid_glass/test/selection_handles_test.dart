@@ -1,18 +1,16 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/capturing_view.dart';
+import 'support/selection_handles.dart';
 
 const _touch = TargetPlatformVariant({.iOS, .android});
 const _screen = Key('screen');
 
 final _text = find.byType(EditableText, skipOffstage: false);
-final _handles = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint && '${widget.painter.runtimeType}' == '_Lollipop',
-);
 
 /// The rows of [screen], a pixel to a point, in which a handle shows.
 Set<int> _rowsWithHandles(RgbaPixels screen) => {
@@ -22,6 +20,40 @@ Set<int> _rowsWithHandles(RgbaPixels screen) => {
           when b > 200 && r < 60 && g < 150)
         y,
 };
+
+/// Where the handles draw their dots on the screen, the start's first.
+List<Offset> _dotsOf(WidgetTester tester) {
+  final field = tester.renderObject<RenderBox>(
+    find.byType(HandlesWithText, skipOffstage: false),
+  );
+  final dots = <Offset>[];
+  expect(
+    field,
+    paints..everything((method, arguments) {
+      if (method == #drawCircle) {
+        dots.add(field.localToGlobal(arguments[0] as Offset));
+      }
+      return true;
+    }),
+  );
+  return dots;
+}
+
+/// How much bluer than red [screen] is at [at]: 205 in a handle that shows
+/// whole, 0 in the page and its text.
+int _blueness(RgbaPixels screen, Offset at) {
+  final (:r, :b, g: _, a: _) = screen.rgbaAt(at.dx.round(), at.dy.round());
+  return b - r;
+}
+
+final class const _WithBar() extends ScrollBehavior {
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => RawScrollbar(controller: details.controller, child: child);
+}
 
 void main() {
   late TextEditingController text;
@@ -66,7 +98,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     await tester.pumpAndSettle();
-    expect(_handles, findsNWidgets(2));
+    expect(selectionHandles, findsNWidgets(2));
   }
 
   // The rows from the start handle's dot to the end's, once the field was
@@ -85,9 +117,8 @@ void main() {
   }
 
   for (final direction in TextDirection.values) {
-    testWidgets('handles scroll under the bars of a page, $direction', (
-      tester,
-    ) async {
+    testWidgets('handles go under the bars of a page with their text, and '
+        'fade there as it does, $direction', (tester) async {
       late EdgeInsets bars;
       await show(
         tester,
@@ -113,20 +144,118 @@ void main() {
       expect(top, greaterThan(40));
       expect(bars.bottom, greaterThan(40));
 
-      for (var by = 40.0; by > -30; by -= 6) {
-        final (shown, from, to) = await scrolledTo(tester, top + by);
-        expect(shown.where((row) => row < top - 1), isEmpty, reason: '$by');
-        expect(shown.isNotEmpty, to > top + 1, reason: '$by');
-        if (from > top) expect(shown.first, closeTo(from, 2));
-      }
-      for (var by = -40.0; by < 30; by += 6) {
-        final (shown, from, to) = await scrolledTo(tester, bottom + by);
-        expect(shown.where((row) => row > bottom + 1), isEmpty, reason: '$by');
-        expect(shown.isNotEmpty, from < bottom - 1, reason: '$by');
-        if (to < bottom) expect(shown.last, closeTo(to, 2));
+      final done = tester.getRect(find.text('Done'));
+      for (final edge in [top, bottom]) {
+        for (var by = -48.0; by <= 48; by += 6) {
+          await scrolledTo(tester, edge + by);
+          final screen = await boundaryPixels(tester, find.byKey(_screen));
+          final dots = _dotsOf(tester);
+          expect(dots, hasLength(2));
+          for (final Offset(:dx, :dy) in dots) {
+            for (final y in [dy - 6, dy, dy + 6]) {
+              if ((y - top).abs() < 2 || y < 0 || y >= height) continue;
+              final at = Offset(dx, y);
+              if (!done.contains(at) && done.inflate(24).contains(at)) continue;
+              expect(
+                _blueness(screen, at),
+                done.contains(at)
+                    ? lessThan(60)
+                    : y < top
+                    ? inInclusiveRange(80, 130)
+                    : greaterThan(200),
+                reason: '$by from $edge, at $at',
+              );
+            }
+          }
+        }
       }
     }, variant: _touch);
   }
+
+  testWidgets('what lies over a field lies over its handles', (tester) async {
+    await show(
+      tester,
+      Stack(
+        children: [
+          list(),
+          const Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            height: 100,
+            child: ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ],
+      ),
+    );
+    for (final by in [30.0, 10.0, 0.0, -10.0]) {
+      final (shown, _, _) = await scrolledTo(tester, 100 + by);
+      expect(shown.where((row) => row < 99), isEmpty, reason: '$by');
+      expect(shown, isNotEmpty, reason: '$by');
+    }
+    final (shown, _, _) = await scrolledTo(tester, 70);
+    expect(shown, isEmpty);
+  }, variant: _touch);
+
+  testWidgets("a search field's capsule cuts no handle", (tester) async {
+    await show(
+      tester,
+      Center(
+        child: SizedBox(width: 300, child: GlassSearchField(controller: text)),
+      ),
+    );
+    final line = tester.getRect(_text);
+    final field = tester.getRect(find.byType(GlassSearchField));
+    expect(line.bottom + 13.5, greaterThan(field.bottom + 1));
+    final shown = _rowsWithHandles(
+      await boundaryPixels(tester, find.byKey(_screen)),
+    );
+    expect(shown.first, closeTo(line.top - 13.5, 3));
+    expect(shown.last, closeTo(line.bottom + 13.5, 1.5));
+  }, variant: _touch);
+
+  testWidgets('handles follow lines that a scroll bar of the app puts into a '
+      'layer of their own', (tester) async {
+    text.text = [for (var i = 0; i < 12; i++) 'Line $i'].join('\n');
+    await show(
+      tester,
+      ScrollConfiguration(
+        behavior: const _WithBar(),
+        child: Center(
+          child: SizedBox(
+            width: 300,
+            child: GlassTextField(controller: text, maxLines: 6),
+          ),
+        ),
+      ),
+    );
+    final render = tester.state<EditableTextState>(_text).renderEditable;
+    void expectOnText() {
+      final ends = render.getEndpointsForSelection(render.selection!);
+      expect(_dotsOf(tester), [
+        for (final (end, by) in [(ends.first, -1), (ends.last, 1)])
+          within(
+            distance: 0.5,
+            from:
+                render.localToGlobal(end.point) +
+                Offset(0, by == 1 ? 5.25 : -render.preferredLineHeight - 5.25),
+          ),
+      ]);
+    }
+
+    expectOnText();
+    text.selection = const TextSelection(baseOffset: 9, extentOffset: 20);
+    await tester.pump();
+    expectOnText();
+    tester
+        .state<ScrollableState>(
+          find.descendant(of: _text, matching: find.byType(Scrollable)),
+        )
+        .position
+        .jumpTo(10);
+    await tester.pump();
+    expectOnText();
+  }, variant: _touch);
 
   testWidgets('handles leave with their line a list that ends in the page', (
     tester,
@@ -164,10 +293,13 @@ void main() {
       SliverToBoxAdapter(child: GlassTextField(controller: text)),
       const SliverToBoxAdapter(child: SizedBox(height: 700)),
     ];
-    const header = SizedBox(
-      height: 40,
-      width: double.infinity,
-      child: Text('Section'),
+    const header = ColoredBox(
+      color: Color(0xFFFFFFFF),
+      child: SizedBox(
+        height: 40,
+        width: double.infinity,
+        child: Text('Section'),
+      ),
     );
     for (final home in [
       sections(GlassPinnedSection(header: header, slivers: rows)),
@@ -229,7 +361,10 @@ void main() {
   testWidgets('handles scroll under a header pinned at the foot of the view', (
     tester,
   ) async {
-    const header = SizedBox(height: 40, width: double.infinity);
+    const header = ColoredBox(
+      color: Color(0xFFFFFFFF),
+      child: SizedBox(height: 40, width: double.infinity),
+    );
     await show(
       tester,
       CustomScrollView(
@@ -286,7 +421,7 @@ void main() {
     );
     final button = tester.getCenter(find.text('Close'));
     await scrolledTo(tester, button.dy);
-    final handle = tester.getCenter(_handles.first);
+    final handle = tester.getCenter(selectionHandles.first);
     await tester.tapAt(Offset(handle.dx, button.dy));
     await tester.pumpAndSettle();
     expect(pressed, 1);
