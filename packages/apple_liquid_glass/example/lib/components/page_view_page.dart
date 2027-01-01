@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
+import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -48,6 +49,7 @@ class _PageViewPageState() extends State<PageViewPage> {
           // The next page shows to the edge of the screen.
           clipBehavior: Clip.none,
           controller: _pages,
+          scrollBehavior: draggedByMouse(context),
           pageSnapping: !_uikit,
           physics: _uikit ? const GlassPageScrollPhysics() : null,
           onPageChanged: (page) => setState(() => _page = page),

@@ -11,7 +11,7 @@ GlassMenuAnchor open rest 0 0 0 28 0 1
 GlassPageView page turn drag 5 8 9 25 0 8
 GlassPageView page turn settle 18 8 9 25 0 33
 GlassPicker fling drag 1 14 49 54 0 6
-GlassPicker fling settle 34 14 49 54 0 107
+GlassPicker fling settle 35 14 49 54 0 107
 GlassScope theme change 46 0 0 15 0 1
 GlassScope theme moving 52 0 25 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
