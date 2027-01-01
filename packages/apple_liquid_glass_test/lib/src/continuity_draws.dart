@@ -905,8 +905,12 @@ class _DrawCanvas(final _Draws _draws) implements Canvas {
   );
 
   @override
-  void drawImageRect(ui.Image image, Rect src, Rect dst, Paint paint) =>
-      _draws.add('image', dst, paint: paint, picture: image);
+  void drawImageRect(ui.Image image, Rect src, Rect dst, Paint paint) {
+    // The spot of a touch on glass, in an image made anew each frame
+    // (glass_glow.dart), is a part of how the glass looks.
+    if (paint.blendMode == BlendMode.colorDodge) return;
+    _draws.add('image', dst, paint: paint, picture: image);
+  }
 
   @override
   void drawParagraph(ui.Paragraph paragraph, Offset offset) {
