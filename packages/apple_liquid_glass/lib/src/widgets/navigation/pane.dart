@@ -271,20 +271,23 @@ class const GlassBandPane({
   }
 
   @override
-  Widget build(BuildContext context) => _writePane(
-    context,
-    sides: (
-      left: _reachesStart(frame.left),
-      top: _reachesStart(frame.top),
-      right: _reachesEnd(frame.right, within.width),
-      bottom: _reachesEnd(frame.bottom, within.height),
+  Widget build(BuildContext context) => WindowExtent(
+    size: WindowExtent.of(context),
+    child: _writePane(
+      context,
+      sides: (
+        left: _reachesStart(frame.left),
+        top: _reachesStart(frame.top),
+        right: _reachesEnd(frame.right, within.width),
+        bottom: _reachesEnd(frame.bottom, within.height),
+      ),
+      leading: leading,
+      covered: covered,
+      frame: frame,
+      band: band,
+      underColumn: underColumn,
+      child: child,
     ),
-    leading: leading,
-    covered: covered,
-    frame: frame,
-    band: band,
-    underColumn: underColumn,
-    child: child,
   );
 }
 
@@ -443,6 +446,6 @@ Widget _writePane(
     data: data,
     height: data.viewInsets.bottom,
     restHeight: bottom ? GlassKeyboard.of(context).restHeight : 0,
-    child: WindowExtent(size: WindowExtent.of(context), child: carriers),
+    child: carriers,
   );
 }

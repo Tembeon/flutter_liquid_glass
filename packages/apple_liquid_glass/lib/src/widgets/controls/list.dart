@@ -478,7 +478,7 @@ EdgeInsets _sectionMargin(
   GlassListStyle look,
 ) {
   final safe = MediaQuery.paddingOf(context);
-  final margin = layout == GlassListLayout.insetGrouped
+  final margin = layout.isInset
       ? look.sectionMargin ?? GlassListSection.margin
       : 0.0;
   final index = EdgeInsetsDirectional.only(
@@ -495,7 +495,10 @@ EdgeInsets _sectionMargin(
 ///
 /// Fidelity. Measured: the inset grouped corners of 26 points (lists passport,
 /// "Table constants"). Measured on the iOS 27.2 simulator: the grouped and
-/// plain layouts (lists passport, "Recheck: grouped and plain tables").
+/// plain layouts (lists passport, "Recheck: grouped and plain tables"), and the
+/// sidebar's sizes, text and colors (lists passport, "Recheck"). NEAR: a
+/// sidebar row at the larger text sizes, in editing, with an accessory, pressed
+/// and lifted.
 enum GlassListLayout() {
   /// Rows on a card [GlassListSection.margin] in from the list's sides,
   /// with 26 point corners, their text 20 points into it (UIKit
@@ -514,6 +517,18 @@ enum GlassListLayout() {
   /// straight on from the one above; the last row keeps its separator
   /// unless a footer follows (UIKit `.plain`).
   plain,
+
+  /// Rows on the page itself, with no card and no separators, as in the
+  /// sidebar beside an app's content: 44 points tall and
+  /// [GlassListSection.margin] in from the list's sides, with the text 16
+  /// points into the row, or 54 after a symbol. A selected row stands on a gray
+  /// capsule, [GlassColors.quaternarySystemFill], and keeps the colors of its
+  /// text. A header is as tall as a row and medium, and 10 points follow a
+  /// section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
+  ///
+  /// The page under it is [GlassColors.secondarySystemBackground], or the color
+  /// a column gives its pages, as the sidebar of a `GlassSplitView` does.
+  sidebar,
 }
 
 // The metrics a layout changes (list passport, table dumps of the three
@@ -521,23 +536,88 @@ enum GlassListLayout() {
 extension on GlassListLayout {
   bool get _plain => this == GlassListLayout.plain;
 
+  bool get isSidebar => this == GlassListLayout.sidebar;
+
+  // Whether the rows stand in from the list's sides.
+  bool get isInset => this == GlassListLayout.insetGrouped || isSidebar;
+
+  bool get showsSeparators => !isSidebar;
+
+  // The corners of a section's card, and those of each of a sidebar's rows,
+  // which a row less than twice as tall wears as a capsule.
+  Radius get cardCorner => this == GlassListLayout.insetGrouped
+      ? const Radius.circular(_Metrics.cornerRadius)
+      : Radius.zero;
+
+  // The corners of the row at [at] of [count].
+  BorderRadius rowCorners(int at, int count) => isSidebar
+      ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
+      : BorderRadius.vertical(
+          top: at == 0 ? cardCorner : Radius.zero,
+          bottom: at == count - 1 ? cardCorner : Radius.zero,
+        );
+
   double get contentInset => this == GlassListLayout.insetGrouped
       ? GlassListSection._contentInset
       : 16;
 
+  double get rowPadding => isSidebar ? 11 : _Metrics.rowPadding;
+
+  double get minRowHeight => isSidebar ? 44 : _Metrics.minRowHeight;
+
+  double get headerRowHeight => isSidebar ? 44 : _Metrics.headerRowHeight;
+
+  double get headerRowPadding => isSidebar ? 11 : _Metrics.headerRowPadding;
+
+  double get leadingGap => isSidebar ? 10 : _Metrics.leadingGap;
+
+  double leadingWidthAt(double body) =>
+      _Metrics.leadingWidthAt(body) + (isSidebar ? 4 : 0);
+
+  double get subtitleGap => isSidebar ? 4 : 0;
+
+  GlassTextRole get subtitleRole =>
+      isSidebar ? GlassTextRole.footnote : _Metrics.subtitle;
+
+  TextStyle? get headerTextStyle =>
+      isSidebar ? const TextStyle(fontWeight: FontWeight.w500) : null;
+
   double get headerGap => _plain ? 22 : 0;
 
-  double get headerTop => _plain ? headerGap + 4 : _Metrics.headerTop;
+  // The least height of a section's header, which centers its text.
+  double get minHeaderHeight => isSidebar ? headerRowHeight : 0;
 
-  double get headerBottom => _plain ? 28 - 4 - 20.33 : _Metrics.headerBottom;
+  double get headerTop => switch (this) {
+    GlassListLayout.plain => headerGap + 4,
+    GlassListLayout.sidebar => headerRowPadding,
+    _ => _Metrics.headerTop,
+  };
 
-  double get noHeaderTop => _plain ? 0 : _Metrics.noHeaderTop;
+  double get headerBottom => switch (this) {
+    GlassListLayout.plain => 28 - 4 - 20.33,
+    GlassListLayout.sidebar => headerRowPadding,
+    _ => _Metrics.headerBottom,
+  };
 
-  double get footerTop => _plain ? 6 : _Metrics.footerTop;
+  double get noHeaderTop => _plain || isSidebar ? 0 : _Metrics.noHeaderTop;
 
-  double get footerBottom => _plain ? 28 - 6 - 15.67 : _Metrics.footerBottom;
+  double get footerTop => switch (this) {
+    GlassListLayout.plain => 6,
+    GlassListLayout.sidebar => 8,
+    _ => _Metrics.footerTop,
+  };
 
-  double get noFooterBottom => _plain ? 0 : _Metrics.noFooterBottom;
+  double get footerBottom => switch (this) {
+    GlassListLayout.plain => 28 - 6 - 15.67,
+    GlassListLayout.sidebar => 6 + noFooterBottom,
+    _ => _Metrics.footerBottom,
+  };
+
+  double get noFooterBottom => switch (this) {
+    GlassListLayout.plain => 0,
+    GlassListLayout.sidebar => 10,
+    _ => _Metrics.noFooterBottom,
+  };
 }
 
 // A grouped card's separators across its whole width at its top and
@@ -596,7 +676,14 @@ ValueListenable<double>? _cardGlass(BuildContext context, Color fill) =>
   GlassListStyle look, {
   bool lifted = false,
 }) {
-  final fill = StateColors(context, const {})(look.backgroundColor);
+  final own = StateColors(context, const {})(look.backgroundColor);
+  // A row with no fill of its own takes the page's along.
+  final fill = lifted && own.a == 0
+      ? GlassDynamicColor.resolve(
+          _pageUnder(context, GlassListLayout.sidebar),
+          context,
+        )
+      : own;
   if (!lifted && _cardGlass(context, fill) != null) {
     return (
       GlassVibrantFill(color: fill, vibrancy: _Metrics.cardVibrancy),
@@ -625,11 +712,16 @@ Widget _card(
   bool lifted = false,
 }) {
   final (fill, vibrant) = _cardFill(context, look, lifted: lifted);
+  // A row on no card stands on the glass itself.
+  final bare =
+      layout.isSidebar &&
+      !lifted &&
+      StateColors(context, const {})(look.backgroundColor).a == 0;
   final glass = GlassMaterialContextInternal.maybeGlassOf(context);
   var card = glass == null
       ? child
       : GlassMaterialScope(
-          glass: vibrant ? glass : GlassMaterialContext.opaque.glass,
+          glass: vibrant || bare ? glass : GlassMaterialContext.opaque.glass,
           child: child,
         );
   // A lift changes only what lies under the row, which keeps its place in
@@ -640,9 +732,7 @@ Widget _card(
   return ClipRSuperellipse(
     borderRadius: radius,
     clipper: ends == null ? null : _CardPiece(ends),
-    clipBehavior: layout == GlassListLayout.insetGrouped
-        ? Clip.antiAlias
-        : Clip.none,
+    clipBehavior: layout.isInset ? Clip.antiAlias : Clip.none,
     child: card,
   );
 }
@@ -798,8 +888,9 @@ class const GlassListSection({
 
   /// Whether the rows draw the separators between them (UIKit
   /// `showsSeparators`, SwiftUI `listRowSeparator`); a row can say
-  /// otherwise for itself ([GlassListRow.showsSeparator]).
-  final bool showsSeparators = true,
+  /// otherwise for itself ([GlassListRow.showsSeparator]). Null for the rule of
+  /// the [layout]: they do in all but [GlassListLayout.sidebar].
+  final bool? showsSeparators,
 
   /// How the section lays out its card and rows.
   final GlassListLayout layout = GlassListLayout.insetGrouped,
@@ -959,7 +1050,7 @@ void _describeSection(
   required int? Function(Object id)? outlineLevelOf,
   required void Function(int fromIndex, int toIndex)? onReorderItem,
   required GlassListDrag<Object>? drag,
-  required bool showsSeparators,
+  required bool? showsSeparators,
   required GlassListLayout layout,
   required GlassListStyle? style,
 }) => properties
@@ -994,7 +1085,7 @@ void _describeSection(
     DiagnosticsProperty<bool>(
       'showsSeparators',
       showsSeparators,
-      defaultValue: true,
+      defaultValue: null,
     ),
   )
   ..add(
@@ -1110,10 +1201,11 @@ class const GlassSliverListSection({
   /// The label below the card; see [GlassListSection.footer].
   final Widget? footer,
 
-  /// Whether the rows draw the separators between them.
+  /// Whether the rows draw the separators between them, or null for the rule of
+  /// the [layout].
   ///
   /// See [GlassListSection.showsSeparators].
-  final bool showsSeparators = true,
+  final bool? showsSeparators,
 
   /// How the section lays out its card and rows.
   ///
@@ -1209,7 +1301,7 @@ Widget _section(
   required GlassListDrag<Object>? drag,
   required Widget? header,
   required Widget? footer,
-  required bool showsSeparators,
+  required bool? showsSeparators,
   required GlassListLayout layout,
   required GlassListStyle? style,
   required bool box,
@@ -1228,11 +1320,11 @@ Widget _section(
     'the ids of the rows differ',
   );
   final look = _sectionLook(context, style, layout);
-  final corners = layout == GlassListLayout.insetGrouped
-      ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
-      : BorderRadius.zero;
+  final corners = BorderRadius.all(layout.cardCorner);
   final ground = _pageUnder(context, layout);
-  final page = GlassMaterialContextInternal.maybeGlassOf(context) == null
+  final page =
+      layout.isSidebar ||
+          GlassMaterialContextInternal.maybeGlassOf(context) == null
       ? GlassDynamicColor.resolve(ground, context)
       : null;
   // The row at [i]; null for one held over the section, of which it knows no
@@ -1242,7 +1334,7 @@ Widget _section(
     count: itemCount,
     layout: layout,
     look: look,
-    separators: showsSeparators,
+    separators: showsSeparators ?? layout.showsSeparators,
     endSeparator: _endSeparator(layout, footer),
     fills: ids != null,
     page: page,
@@ -1288,7 +1380,7 @@ Widget _section(
         ),
         onReorderItem: onReorderItem,
         drag: drag,
-        dragRadius: corners,
+        dragRadius: layout.isSidebar ? layout.rowCorners(0, 1) : corners,
         cardBuilder: drag == null
             ? null
             : (context, parted, rows) => _SliverCardFill(
@@ -1373,20 +1465,14 @@ class const _SliverRow({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    const radius = Radius.circular(_Metrics.cornerRadius);
     final at = RawGlassList.positionOf(context) ?? index;
     final last = at == count - 1;
     final lift = RawGlassList.liftOf(context);
     final fill = StateColors(context, const {})(look.backgroundColor);
-    final corners = BorderRadius.vertical(
-      top: at == 0 ? radius : Radius.zero,
-      bottom: last ? radius : Radius.zero,
-    );
+    final corners = layout.rowCorners(at, count);
     final piece = _LiftShadow(
       lift: lift,
-      radius: layout == GlassListLayout.insetGrouped
-          ? corners
-          : BorderRadius.zero,
+      radius: corners,
       edges:
           layout == GlassListLayout.grouped && separators && (at == 0 || last)
           ? _EdgeLines(
@@ -1409,15 +1495,12 @@ class const _SliverRow({
           color: fill,
           liftedColor: _liftedGround(context, look, page),
           glass: _cardGlass(context, fill),
-          corners: layout == GlassListLayout.insetGrouped
-              ? corners
-              : BorderRadius.zero,
-          liftedCorners:
-              layout == GlassListLayout.insetGrouped && (at == 0 || last)
-              ? const BorderRadius.all(radius)
-              : const BorderRadius.all(
+          corners: corners,
+          liftedCorners: corners == BorderRadius.zero
+              ? const BorderRadius.all(
                   Radius.circular(_Metrics.heldCornerRadius),
-                ),
+                )
+              : const BorderRadius.all(Radius.circular(_Metrics.cornerRadius)),
           child: _RowPlace(
             last: last,
             separators: separators && lift == null,
@@ -1439,9 +1522,11 @@ class const _SliverRow({
 // The page a list in [layout] stands on.
 Color _pageUnder(BuildContext context, GlassListLayout layout) => _pageColor(
   context,
-  layout == GlassListLayout.plain
-      ? GlassColors.systemBackground
-      : GlassColors.systemGroupedBackground,
+  switch (layout) {
+    GlassListLayout.plain => GlassColors.systemBackground,
+    GlassListLayout.sidebar => GlassColors.secondarySystemBackground,
+    _ => GlassColors.systemGroupedBackground,
+  },
 );
 
 // The ground of a row its context menu lifts: UIKit gives the cell the elevated
@@ -1472,15 +1557,25 @@ GlassListStyle _sectionLook(
     style,
     GlassListStyle(
       backgroundColor: WidgetStatePropertyAll(
-        layout == GlassListLayout.plain
-            ? _pageColor(context, GlassColors.systemBackground)
-            // On glass a list keeps the cells that show it.
-            : (GlassMaterialContextInternal.maybeGlassOf(context) == null
-                      ? GlassPageBackground.maybeCellColorOf(context)
-                      : null) ??
-                  GlassColors.secondarySystemGroupedBackground,
+        switch (layout) {
+          GlassListLayout.plain => _pageColor(
+            context,
+            GlassColors.systemBackground,
+          ),
+          GlassListLayout.sidebar => const Color(0x00000000),
+          // On glass a list keeps the cells that show it.
+          _ =>
+            (GlassMaterialContextInternal.maybeGlassOf(context) == null
+                    ? GlassPageBackground.maybeCellColorOf(context)
+                    : null) ??
+                GlassColors.secondarySystemGroupedBackground,
+        },
       ),
-      overlayColor: const WidgetStatePropertyAll(GlassColors.systemGray4),
+      overlayColor: WidgetStatePropertyAll(
+        layout.isSidebar
+            ? GlassColors.quaternarySystemFill
+            : GlassColors.systemGray4,
+      ),
       separatorColor: const WidgetStatePropertyAll(
         GlassColors.separator,
       ),
@@ -1546,17 +1641,17 @@ abstract final class _Metrics() {
   /// The height of a single-line row at the default text size.
   static const double minRowHeight = 53;
 
-  /// The least height of a row at [scale]: [minRowHeight] at the default
+  /// The least height of a row at [scale]: [atLarge] at the default
   /// text size, growing with the body line height, point for point, up to
   /// the XXXL size (lists passport: the body line height, capped at XXXL, plus
   /// 30; the measured 53 at the default size sets where it starts).
-  static double minRowHeightFor(GlassTextScale scale) {
+  static double minRowHeightFor(GlassTextScale scale, double atLarge) {
     const body = GlassTextRole.body;
     final line = math.min(
       body.lineHeightFor(scale.scaler),
       body.lineHeights[6],
     );
-    return minRowHeight + line - body.lineHeights[3];
+    return atLarge + line - body.lineHeights[3];
   }
 
   /// The space above and below a row's text.

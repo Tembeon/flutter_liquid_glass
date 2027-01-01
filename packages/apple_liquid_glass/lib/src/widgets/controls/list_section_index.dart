@@ -108,7 +108,7 @@ final class const GlassSectionIndexStyle({
 /// its top to its bottom, its titles 11 point semibold in the theme's tint,
 /// 13.79 points apart around its middle, with no background, unless the
 /// [style] or the theme's says otherwise. It is 15 points wide beside the
-/// sections of a plain or grouped layout and 18.33 beside inset grouped
+/// sections of a layout without them and 18.33 beside inset grouped
 /// cards, as the sections in [child] say, or [layout]. [child] sees its
 /// trailing padding grown by what of that width the cards' margin does not
 /// already leave, so the sections end beside the strip, as UIKit's inset
@@ -368,11 +368,13 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     }
     final layout = widget.layout ?? _followed;
     // Until a section has said its layout the padding is the least one, that of
-    // cards: a section adds what it lacks, and none could take back a padding a
-    // SliverSafeArea has spent.
+    // a sidebar: a section adds what it lacks, and none could take back a
+    // padding a SliverSafeArea has spent.
     final inset = switch (layout) {
-      null || GlassListLayout.insetGrouped => GlassSectionIndex._insetOf(
-        GlassListLayout.insetGrouped,
+      null ||
+      GlassListLayout.insetGrouped ||
+      GlassListLayout.sidebar => GlassSectionIndex._insetOf(
+        layout ?? GlassListLayout.sidebar,
         GlassTheme.styleOf<GlassListStyle>(context)?.sectionMargin ??
             GlassListSection.margin,
       ),
