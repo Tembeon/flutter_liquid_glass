@@ -830,7 +830,7 @@ class RenderGlassHighlightPaint({
   /// A press that changes in the build that updates this object is heard in the
   /// next frame.
   void lookAgain() {
-    if (_press != _painted) markNeedsPaint();
+    if (_press != _painted) _faded();
   }
 
   double get _press {
