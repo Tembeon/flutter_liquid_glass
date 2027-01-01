@@ -370,6 +370,27 @@ final class _SheetZoom(
     );
   }
 
+  /// The radius of the sheet's corners that rest in the window's, where the
+  /// sheet is now.
+  double get cornerInWindow => WindowCorner.radius(
+    _apart,
+    window: _sheet._windowRadiusInZoom,
+    display: _sheet._displayRadiusInZoom,
+  );
+
+  double get _apart => WindowCorner.apart(_rect.valueAt(_now), _landing);
+
+  double _cornerInWindowVelocity(double t) => WindowCorner.radiusVelocity(
+    _apart,
+    window: _sheet._windowRadiusInZoom,
+    display: _sheet._displayRadiusInZoom,
+    apartVelocity: WindowCorner.apartVelocity(
+      _rect.valueAt(t),
+      _landing,
+      _rect.velocityAt(t),
+    ),
+  );
+
   double get _sourceRadius => _source!.borderRadius.topLeft.x;
 
   BorderRadius get _sourceCorners => BorderRadius.circular(_sourceRadius);
@@ -413,21 +434,31 @@ final class _SheetZoom(
     final reachVelocity = _reach.velocityAt(t);
     final scale = _rect.valueAt(t).width / width;
     final scaleVelocity = _rect.velocityAt(t).size.width / width;
+    final turned = _cornerInWindowVelocity(t);
+    final above = _sheet._turnsAbove ? turned : 0.0;
+    final below = _sheet._turnsBelow ? turned : 0.0;
+    Radius velocityOf(Radius corner, double turned) => Radius.circular(
+      ZoomFrame.radiusVelocity(
+        _sourceRadius,
+        corner.x,
+        reach,
+        scale: scale,
+        sourceScale: _sourceRect.width / width,
+        reachVelocity: reachVelocity,
+        scaleVelocity: scaleVelocity,
+        toVelocity: turned,
+      ),
+    );
+    final corners = _sheet.borderRadius;
     _corners
       ..snap(t, _cornersAt(t))
       ..setVelocity(
         t,
-        _eachCorner(
-          _sheet.borderRadius,
-          (radius) => ZoomFrame.radiusVelocity(
-            _sourceRadius,
-            radius,
-            reach,
-            scale: scale,
-            sourceScale: _sourceRect.width / width,
-            reachVelocity: reachVelocity,
-            scaleVelocity: scaleVelocity,
-          ),
+        BorderRadius.only(
+          topLeft: velocityOf(corners.topLeft, above),
+          topRight: velocityOf(corners.topRight, above),
+          bottomLeft: velocityOf(corners.bottomLeft, below),
+          bottomRight: velocityOf(corners.bottomRight, below),
         ),
       )
       ..retarget(t, _sourceCorners, spring: ZoomTuning.zoomOut);

@@ -3,6 +3,9 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/window_corner.dart';
+import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,8 +36,9 @@ SourceGeometry _geometry(_Source source, {double scale = 1}) {
   );
 }
 
-/// A page or a sheet that covers the page, out of [source].
-abstract class _Zoom(final _Source source) {
+/// A page or a sheet that covers the page, out of [source], in a window that
+/// cuts it to [window] at rest: to the display's corners, where null.
+abstract class _Zoom(final _Source source, {final double? window}) {
   double t = 0;
 
   void to(double time);
@@ -43,6 +47,7 @@ abstract class _Zoom(final _Source source) {
   void grab();
   void drag(double by);
   bool get isIn;
+  bool get isDrawn;
   _Frame get frame;
 
   /// What the corners of the page or the sheet are at rest.
@@ -54,6 +59,14 @@ abstract class _Zoom(final _Source source) {
       to(t + _period);
       frames.add(frame);
       expect(t, lessThan(10));
+    }
+    return frames;
+  }
+
+  List<_Frame> comeIn() {
+    final frames = [frame];
+    for (to(t + _period); isDrawn; to(t + _period)) {
+      frames.add(frame);
     }
     return frames;
   }
@@ -73,10 +86,11 @@ abstract class _Zoom(final _Source source) {
   }
 }
 
-class _Page(super.source) extends _Zoom {
+class _Page(super.source, {super.window}) extends _Zoom {
   this {
     motion
       ..displayRadius = _display
+      ..windowRadius = window
       ..sourceMoved(0, _geometry(source))
       ..open(0)
       ..start(0);
@@ -106,6 +120,9 @@ class _Page(super.source) extends _Zoom {
   bool get isIn => motion.isSettled;
 
   @override
+  bool get isDrawn => !motion.isSettled;
+
+  @override
   _Frame get frame => (
     rect: motion.rect,
     reach: motion.reach,
@@ -117,10 +134,11 @@ class _Page(super.source) extends _Zoom {
   ({double top, double bottom}) get rest => (top: _display, bottom: _display);
 }
 
-class _Sheet(super.source) extends _Zoom {
+class _Sheet(super.source, {super.window}) extends _Zoom {
   this {
     motion
       ..displayRadius = _display
+      ..windowRadius = window
       ..sourceMoved(0, _geometry(source))
       ..layout(
         0,
@@ -155,6 +173,9 @@ class _Sheet(super.source) extends _Zoom {
 
   @override
   bool get isIn => motion.isDismissed;
+
+  @override
+  bool get isDrawn => motion.zoom != null;
 
   @override
   _Frame get frame {
@@ -320,5 +341,89 @@ void main() {
         expectSmooth(frames);
       });
     }
+
+    for (final window in [0.0, 26.0]) {
+      test('a $what comes in to the $window points its window cuts it to, and '
+          'turns there no further than it moves', () {
+        final frames = zoomOf(_card, window: window).comeIn();
+        expect(frames.last.bottom, closeTo(window, 0.1));
+        expect(
+          frames.map((frame) => frame.bottom).reduce(math.max),
+          greaterThan(45),
+          reason: 'a card of the display on the way',
+        );
+        for (var i = 1; i < frames.length; i++) {
+          final (last, next) = (frames[i - 1], frames[i]);
+          if (last.reach < 1 - 1e-3) continue;
+          final moved = [
+            (next.rect.topLeft - last.rect.topLeft).distance,
+            (next.rect.topRight - last.rect.topRight).distance,
+            (next.rect.bottomLeft - last.rect.bottomLeft).distance,
+            (next.rect.bottomRight - last.rect.bottomRight).distance,
+          ].reduce(math.max);
+          expect(
+            (next.bottom - last.bottom).abs(),
+            lessThan(moved + 0.1),
+            reason: '$last, then $next',
+          );
+        }
+      });
+
+      test('a $what that turns back as its corners turn to the $window points '
+          'of its window keeps how fast they do', () {
+        final zoom = zoomOf(_card, window: window);
+        var most = 0.0;
+        final out = zoom.until(() {
+          final radius = zoom.frame.bottom;
+          most = math.max(most, radius);
+          return most > 45 && radius < (window + most) / 2;
+        });
+        final [..., last, now] = out;
+        final frames = zoom.goBack();
+        expect(frames.first.bottom, closeTo(now.bottom, 1e-6));
+        final before = now.bottom - last.bottom;
+        expect(before, lessThan(-1), reason: 'on their way');
+        expect(
+          frames[1].bottom - now.bottom,
+          closeTo(before, before.abs() / 3 + 0.2),
+        );
+        expect(frames.last.bottom, closeTo(_card.radius, 0.5));
+      });
+    }
   }
+
+  test(
+    'a corner turns by a point for the first point it is from its place, and '
+    'by none once it has the corners of the display',
+    () {
+      double at(double apart) =>
+          WindowCorner.radius(apart, window: 0, display: _display);
+      expect(at(0), 0);
+      expect(at(0.01), closeTo(0.01, 1e-4));
+      expect(at(2 * _display), _display);
+      expect(at(900), _display);
+      for (var apart = 0.5; apart < 130; apart += 0.5) {
+        final speed = WindowCorner.radiusVelocity(
+          apart,
+          window: 0,
+          display: _display,
+          apartVelocity: 1,
+        );
+        expect(speed, inInclusiveRange(0, 1));
+        expect(
+          (at(apart + 1e-4) - at(apart - 1e-4)) / 2e-4,
+          closeTo(speed, 1e-3),
+        );
+      }
+    },
+  );
+
+  test('a window of the corners of the display turns none', () {
+    for (final apart in [0.0, 3.0, 62.0, 500.0]) {
+      expect(
+        WindowCorner.radius(apart, window: _display, display: _display),
+        _display,
+      );
+    }
+  });
 }
