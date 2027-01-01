@@ -630,6 +630,27 @@ final class MenuMotion._({
     changed();
   }
 
+  void _roomChanged(
+    double t, {
+    required MenuSource source,
+    required Size bounds,
+    required EdgeInsets padding,
+    required MenuAttachment? attachment,
+  }) {
+    if (_phase == _Phase.idle) return;
+    advance(t);
+    _source = source;
+    _sourceAt = _sourceTold = null;
+    if (_closedFrom != null) _closedFrom = source;
+    _bounds = bounds;
+    _padding = padding;
+    _attachment = attachment;
+    _press.size = source.laidOutSize;
+    _place(_sourceScale);
+    _prefetchedFrom = null;
+    changed();
+  }
+
   void _attachedAgain(
     double t, {
     required Size preferred,
@@ -2043,6 +2064,27 @@ extension MenuMotionInternal on MenuMotion {
       accessory: above,
     );
   }
+
+  /// The room the shown menu was laid out in is another at time [t], as with a
+  /// window that turns: the menu stands at once where it would have opened
+  /// there, out of [source] as that is by now and beside [attachment], and goes
+  /// on from there, on its way or open.
+  ///
+  /// NEAR: nothing else animates in a step of the window on iOS; what it does
+  /// with an open menu is not measured.
+  void roomChanged(
+    double t, {
+    required MenuSource source,
+    required Size bounds,
+    required EdgeInsets padding,
+    MenuAttachment? attachment,
+  }) => _roomChanged(
+    t,
+    source: source,
+    bounds: bounds,
+    padding: padding,
+    attachment: attachment,
+  );
 
   /// The preview of an open context menu, or the accessory above it, was laid
   /// out at another size at time [t]: they and the menu stand by it at once.
