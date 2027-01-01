@@ -26,11 +26,16 @@ GlassRenderer _renderer = const FlatGlassRenderer();
 Widget _app(
   Widget Function(BuildContext context) source, {
   Rect at = _button,
+  bool reduceMotion = false,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassScope(renderer: _renderer, child: child!),
+  builder: (context, child) => GlassScope(
+    renderer: _renderer,
+    traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
+    child: child!,
+  ),
   home: Builder(
     builder: (context) => ColoredBox(
       color: const Color(0xFFF2F2F7),
@@ -123,6 +128,42 @@ void main() {
 }
 
 void _cases() {
+  testWidgets('under Reduce Motion a sheet of a glass button fades in and out '
+      'on its own glass, and under a finger grows back into the button', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app((context) => _glassButton(context, link), reduceMotion: true),
+    );
+    await tester.tap(find.byKey(_label));
+    await tester.pumpMotionFrames(5);
+    final coming = sheetMotion(tester);
+    final resting = sheetRect(tester);
+    expect(coming.liquid, isNull);
+    expect(coming.zoom!.opacity, inExclusiveRange(0, 1));
+    expect(_glass(tester), (own: true, liquid: false));
+    expect(link.isHidden, isFalse);
+    await tester.settleMotion();
+    expect(sheetRect(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+
+    final gesture = await tester.startGesture(
+      resting.topCenter + const Offset(0, 12),
+    );
+    for (var i = 0; i < 8; i++) {
+      await gesture.moveBy(const Offset(0, 40));
+      await tester.pump(glassPumpStep);
+    }
+    expect(coming.liquid, isNotNull);
+    expect(link.isHidden, isTrue);
+    await gesture.up();
+    await tester.pumpMotionFrames(6);
+    expect(coming.liquid!.look, greaterThan(0));
+    await tester.settleMotion();
+    expect(link.isHidden, isFalse);
+  });
+
   testWidgets('a glass button as a zoom source lifts under a finger as it '
       'does anywhere else', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

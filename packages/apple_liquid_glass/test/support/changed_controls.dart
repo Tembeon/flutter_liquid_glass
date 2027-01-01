@@ -265,6 +265,7 @@ Widget _compact({
   bool rounds = true,
   DateTime? minimum,
   DateTime? maximum,
+  bool Function(DateTime)? selectable,
   bool? use24,
   int? firstDay,
   DateTime? today,
@@ -277,6 +278,7 @@ Widget _compact({
   roundsToMinuteInterval: rounds,
   minimumDate: minimum,
   maximumDate: maximum,
+  selectableDayPredicate: selectable,
   use24HourFormat: use24,
   firstDayOfWeek: firstDay,
   today: today ?? DateTime(2026, 10, 5),
@@ -828,6 +830,7 @@ final Map<String, ChangedControl> changedControls = {
       // Held open.
       'minimumDate',
       'maximumDate',
+      'selectableDayPredicate',
       'firstDayOfWeek',
       'today',
       // picker_answer tests: it says what a pick becomes.
@@ -844,6 +847,10 @@ final Map<String, ChangedControl> changedControls = {
       'maximumDate': _compact(
         mode: GlassDatePickerMode.date,
         maximum: DateTime(2026, 10, 12),
+      ),
+      'selectableDayPredicate': _compact(
+        mode: GlassDatePickerMode.date,
+        selectable: (day) => day.day.isOdd,
       ),
       'firstDayOfWeek': _compact(mode: GlassDatePickerMode.date, firstDay: 3),
       'today': _compact(
@@ -1218,6 +1225,8 @@ final Map<String, String> closedByMistake = {
         'the calendar goes, and the focus in it',
   'GlassDatePickerStyle.weekdayBuilder, open':
       'the calendar goes, and the focus in it',
+  'GlassCompactDatePicker.selectableDayPredicate, open':
+      'the calendar goes, and the focus in it',
 };
 
 T _working<T>(T made) => _broken ? throw StateError('A mistake') : made;
@@ -1366,6 +1375,10 @@ editedBuilders = {
     (tester) => tester.tap(find.text('October 2026')),
   ),
   'GlassDatePicker.selectableDayPredicate': (_date(selectable: _open), null),
+  'GlassCompactDatePicker.selectableDayPredicate, open': (
+    _compact(mode: GlassDatePickerMode.date, selectable: _open),
+    (tester) => tester.tap(find.byType(GlassCompactDatePicker)),
+  ),
   'GlassListStyle.builder': (
     _themed(
       const GlassListStyle(builder: _code),

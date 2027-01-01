@@ -347,20 +347,6 @@ late Widget hint;
 late int wrongAttempts;
 late Widget passwordField;
 
-# lib/src/motion/widgets/scroll_handoff.dart
-class Header extends _AppPage {
-  const Header();
-}
-
-late CardMotion card;
-late List<Widget> rows;
-
-abstract class CardMotion {
-  void grab(double t);
-  void pull(double t, double by);
-  void release(double t, double velocity);
-}
-
 # lib/src/motion/widgets/scroll_handoff_region.dart
 class Header extends _AppPage {
   const Header();

@@ -183,7 +183,7 @@ The wheels show every month of every year from 1 to 9999. One outside the bounds
 ## Set the bounds
 
 `minimumDate` and `maximumDate` limit every picker with a date or a time. `selectableDayPredicate`
-closes single days of a calendar.
+closes single days of a calendar, in place or opened by `GlassCompactDatePicker`.
 
 *Recording: A calendar with only Mondays, Wednesdays and Saturdays in full color. A tap on a Thursday does nothing, a tap on a Saturday picks it. The next month ends on the 20th.*
 
@@ -207,12 +207,10 @@ The whole demo: [`date_picker/bounds.dart`](https://github.com/Tembeon/flutter_l
   shows it as it is.
 - The arrows and swipes stop at the months the bounds reach. If the minimum is later than the
   maximum, both are ignored.
-- The day of `value` has to pass the predicate. In debug mode an assertion says so.
+- The day of `value` has to pass the predicate. In debug mode an assertion says so. A compact picker of a
+  time alone asks no predicate.
 - The month wheels move past closed days: they pick the open day nearest to the one you had. In a month
   without an open day the calendar shows that month, but keeps the day you had and calls nothing.
-
-`GlassCompactDatePicker` takes the bounds but no predicate. For one in a form, open a
-`GlassDatePicker` from a button with `showGlassPopover`.
 
 `GlassDateBounds` is the range as the pickers read it. It moves a moment, a day or a month into the
 range and says whether a day or a month lies in it, so a "Tomorrow" button beside the calendar can keep
@@ -672,6 +670,7 @@ Parameters of `GlassCompactDatePicker`:
 - `roundsToMinuteInterval`: `bool`, by default `true`. Whether a time between two multiples of `minuteInterval` shows floored in the label (UIKit `roundsToMinuteInterval`, true by default).
 - `minimumDate`: `DateTime?`. The earliest moment that can be picked; null for no limit.
 - `maximumDate`: `DateTime?`. The latest moment that can be picked; null for no limit.
+- `selectableDayPredicate`: `bool Function(DateTime day)?`. Whether a day, given at midnight, can be picked; null for every day between `minimumDate` and `maximumDate`.
 - `use24HourFormat`: `bool?`. Whether times use 24 hours; null follows the platform's [`MediaQueryData.alwaysUse24HourFormat`](https://api.flutter.dev/flutter/widgets/MediaQueryData/alwaysUse24HourFormat.html) (the device's 24-Hour Time setting on iOS), as UIKit follows the locale's.
 - `firstDayOfWeek`: `int?`. The first column of the calendar, as a [`DateTime`](https://api.flutter.dev/flutter/dart-core/DateTime-class.html) weekday; null for the locale's (`GlassLocalizations.firstDayOfWeek`).
 - `today`: `DateTime?`. The day to tint as today; null for the current day.

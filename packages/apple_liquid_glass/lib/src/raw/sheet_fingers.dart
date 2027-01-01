@@ -25,7 +25,9 @@ final class _SheetFingers(final _SheetViewState _sheet) {
   /// Their region stands around the sheet's own, which stamps an event
   /// ([_stamp]) before the content's pull answers it.
   late final handoff = _SheetHandoff(this);
-  late final scroll = ScrollHandoffController(handoff);
+
+  /// The controller of the content's main scroll view.
+  final scroll = ScrollController(debugLabel: 'sheet');
 
   late final _own = DragInteraction(
     axis: Axis.vertical,
@@ -441,9 +443,6 @@ final class _SheetHandoff(final _SheetFingers fingers) extends ScrollHandoff {
   // 1 where a finger that goes down moves the scroll view by a positive delta,
   // and -1 over a list that grows from the bottom.
   double _down = 1;
-
-  @override
-  bool get takesShortContent => fingers._sheet._stance is! FormSheetStance;
 
   @override
   double takes(ScrollPosition position, double delta, {required bool begins}) {
