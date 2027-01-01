@@ -30,11 +30,56 @@ final class PageWatch._() {
 
   final List<ModalRoute<Object?>> _pages = [];
 
-  /// The pages, each the top one of its navigator as the watch began.
-  Iterable<ModalRoute<Object?>> get pages => _pages;
+  // Whether what comes over each of the pages comes below an overlay, as it was
+  // found with the place in the page.
+  final Map<ModalRoute<Object?>, bool> _below = {};
 
   /// Whether one of the pages goes, or has gone.
   bool get leaves => _pages.any(_goes);
+
+  /// Whether a page has come over one of the pages in a navigator below
+  /// [overlay], so that what shows there from [place] shows over it.
+  ///
+  /// Not where [place] is not drawn in the page, as that of a bar over all
+  /// pages.
+  bool comesUnder(RenderObject overlay, {required RenderObject? place}) =>
+      _pages.any(
+        (page) =>
+            (_below[page] ??= _isBelow(page, overlay, place)) &&
+            _isCovered(page),
+      );
+
+  static bool _isBelow(
+    ModalRoute<Object?> page,
+    RenderObject overlay,
+    RenderObject? place,
+  ) {
+    var at = place;
+    bool rises(RenderObject? to) {
+      while (at != null && !identical(at, to)) {
+        at = at!.parent;
+      }
+      return at != null;
+    }
+
+    return rises(page.subtreeContext?.findRenderObject()) &&
+        rises(page.navigator?.overlay?.context.findRenderObject()) &&
+        !identical(at, overlay) &&
+        rises(overlay);
+  }
+
+  static bool _isCovered(ModalRoute<Object?> page) {
+    final navigator = page.navigator;
+    if (navigator == null || page.isCurrent) return false;
+    final top = topRouteOf(navigator);
+    if (top == null || !isPushed(top)) return false;
+    // Where the page was popped, the one it uncovers is on top.
+    return switch (page.animation?.status) {
+      AnimationStatus.reverse || AnimationStatus.dismissed =>
+        top is ModalRoute && top.animation?.status == AnimationStatus.forward,
+      _ => true,
+    };
+  }
 
   void _add(ModalRoute<Object?> page) {
     if (!_goes(page)) _pages.add(page);
@@ -72,6 +117,14 @@ final class PageWatch._() {
   }
 }
 
+/// Whether [route] is the next page of its navigator, as one that slides in
+/// from the side, and not a route presented over the page: a sheet, an alert, a
+/// page the one below shows through or one that fills the screen for a while
+/// ([PageRoute.fullscreenDialog]).
+@internal
+bool isPushed(Route<Object?> route) =>
+    route is PageRoute<Object?> && route.opaque && !route.fullscreenDialog;
+
 /// Asks, after each frame that is drawn while something shows, whether the
 /// place it shows from goes.
 @internal
@@ -79,7 +132,7 @@ final class PlaceFollower({
   /// Whether it still shows.
   required final ValueGetter<bool> _shows,
 
-  /// Whether its place goes.
+  /// Whether its place goes, or whatever else is waited for has come.
   required final ValueGetter<bool> _goes,
 
   /// Called once, as its place goes.

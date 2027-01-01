@@ -374,7 +374,7 @@ class _RenderZoom({
     with
         ContainerRenderObjectMixin<RenderBox, _ZoomParentData>,
         RenderMotionFollowMixin
-    implements MotionVeil, PresentationOutline {
+    implements MotionVeil {
   this {
     _hear();
   }
@@ -494,44 +494,6 @@ class _RenderZoom({
 
   @override
   bool blursOrClips(RenderObject child) => !_pose.value.rests;
-
-  @override
-  SourceGeometry? get container {
-    final pose = _pose.value;
-    if (pose.rests) return SourceGeometry(rect: Offset.zero & size);
-    if (pose.opacity < 1) return null;
-    return SourceGeometry(
-      rect: pose.rect,
-      borderRadius: BorderRadius.circular(pose.radius),
-    );
-  }
-
-  // While the page fades in over the look, that look hides what lies below, and
-  // the rest of the container shows it through the page.
-  @override
-  SourceGeometry? get solid {
-    final container = this.container;
-    final pose = _pose.value;
-    if (container == null || pose.rests) return container;
-    final filled = pose.fade >= 1 || pose.background?.a == 1 && pose.look >= 1;
-    if (!filled && (pose.lookOnTop || pose.look < 1)) return null;
-    if (filled) return container;
-    final look = _lookIn(pose).intersect(pose.rect);
-    return look.isEmpty
-        ? null
-        : SourceGeometry(rect: look, borderRadius: container.borderRadius);
-  }
-
-  @override
-  double get faded {
-    final pose = _pose.value;
-    return pose.rests ? 0 : (pose.opacity * pose.fade).clamp(0.0, 1.0);
-  }
-
-  Rect _lookIn(_ZoomPose pose) => MatrixUtils.transformRect(
-    _placed(pose.rect, pose.lookAt),
-    Offset.zero & _lookSize.value,
-  );
 
   // The look is a copy of the source, which screen readers find where it
   // is.
@@ -679,8 +641,9 @@ class _RenderZoom({
       _placed(pose.rect, pose.content),
       Offset.zero & _page,
     );
-    final look = _lookIn(
-      pose,
+    final look = MatrixUtils.transformRect(
+      _placed(pose.rect, pose.lookAt),
+      Offset.zero & _lookSize.value,
     ).intersect(pose.rect).deflate(precisionErrorTolerance);
     final sides = (
       left: left > look.left,

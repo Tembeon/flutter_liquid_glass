@@ -39,9 +39,7 @@ class _RenderCard({
   required var double _pixels,
   required var bool _rtl,
   required final bool top,
-}) extends RenderProxyBox
-    with RenderMotionFollowMixin
-    implements MotionVeil, PresentationOutline {
+}) extends RenderProxyBox with RenderMotionFollowMixin implements MotionVeil {
   this {
     _hear();
   }
@@ -109,32 +107,14 @@ class _RenderCard({
 
   bool get _fading => _faded != null;
 
-  double get _shown => switch (_faded) {
+  @override
+  double fadeOf(RenderObject child) => switch (_faded) {
     final fade? when _progress != null => _shownBy(fade),
     _ => 1,
   };
 
   @override
-  double fadeOf(RenderObject child) => _shown;
-
-  @override
   bool blursOrClips(RenderObject child) => !_fading && !_rests;
-
-  @override
-  SourceGeometry? get solid => container;
-
-  @override
-  SourceGeometry? get container {
-    if (_fading) return null;
-    final card = SourceGeometry(
-      rect: Offset(_shift, 0) & _laidOut,
-      borderRadius: _rests ? BorderRadius.zero : _radius,
-    );
-    return _scale == 1 ? card : card.transformed(_receded);
-  }
-
-  @override
-  double get faded => _fading ? _shown : 0;
 
   // Whether the page lies where its route puts it once nothing moves.
   bool get _rests => switch (_progress) {
