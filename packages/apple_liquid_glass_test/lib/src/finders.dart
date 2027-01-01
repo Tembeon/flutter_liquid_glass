@@ -91,7 +91,10 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
       bar?.destinations ??
       column?.findAncestorWidgetOfExactType<GlassTabScaffold>()?.tabs;
   if (destinations == null) return;
-  for (final (i, destination) in destinations.indexed) {
+  var slot = -1;
+  for (final destination in destinations) {
+    if (destination.sidebarOnly) continue;
+    if (!destination.prominent) slot++;
     if (identical(destination.label, widget)) {
       yield destination;
       continue;
@@ -112,9 +115,10 @@ Iterable<GlassTabDestination> _tabsAt(Element element) sync* {
     }
     // iPhone Duo's column draws a tab's glyph alone.
     if (column != null &&
+        !destination.prominent &&
         (identical(destination.icon, widget) ||
             identical(destination.selectedIcon, widget)) &&
-        _tabColumnIndexOf(element, column) == i) {
+        _tabColumnIndexOf(element, column) == slot) {
       yield destination;
     }
   }

@@ -462,7 +462,10 @@ void main() {
             motion.setSelected(t, selected: selected = random.nextBool()),
       },
       letGo: motion.fadeOut,
-      rest: () => {'opacity': (motion.opacity, _flag(selected))},
+      rest: () => {
+        'opacity': (motion.opacity, _flag(selected)),
+        'pressed': (motion.pressed, 0),
+      },
     );
   });
 

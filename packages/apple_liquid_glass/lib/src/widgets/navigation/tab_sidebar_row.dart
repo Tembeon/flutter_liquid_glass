@@ -126,11 +126,14 @@ final class const GlassTabSidebarStyle({
 
   /// The wash over a row under a finger, a pointer or the focus, resolved
   /// with [WidgetState.pressed], [WidgetState.hovered] or
-  /// [WidgetState.focused], as `ButtonStyle.overlayColor` is: the gray of
-  /// [quietIndicatorColor] by default, which reads on the page's ground, and on
-  /// the pill of a prominent action ([GlassTabBarAction.prominent]) a quarter
-  /// of the color that reads there. A row drawn on a fill of an app's own gives
-  /// one that reads on it.
+  /// [WidgetState.focused], as `ButtonStyle.overlayColor` is.
+  ///
+  /// By default a finger washes nothing: the row's content dims to 0.4 of its
+  /// opacity instead, but for the selected row's, as in the sidebars of iOS. A
+  /// pointer washes it with half the gray of [quietIndicatorColor], which reads
+  /// on the page's ground, and a finger the pill of a prominent action
+  /// ([GlassTabBarAction.prominent]) with a quarter of the color that reads
+  /// there. A row drawn on a fill of an app's own gives one that reads on it.
   final WidgetStateProperty<Color?>? overlayColor,
 
   /// The text style of a row's title: the theme's body style, 17 points,
@@ -176,9 +179,6 @@ GlassTabSidebarStyle _sidebarLook(
 final _sidebarDefaults = GlassTabSidebarStyle(
   separatorColor: GlassColors.separator,
   quietIndicatorColor: _Regular.quietPill,
-  overlayColor: const WidgetStateMapper<Color?>({
-    WidgetState.pressed: _Regular.quietPill,
-  }),
   textStyle: const WidgetStateMapper<TextStyle?>({
     WidgetState.selected: _Regular.selectedRow,
   }),
@@ -250,7 +250,9 @@ extension on GlassTabSidebarStyle {
 /// [GlassTabSidebarRowDetails.openWidth], the pill becomes a circle around
 /// the glyph, and the badge moves onto the circle's rim, up and toward the
 /// end, a [GlassBadge] there a dot that leaves the glyph clear. It draws the
-/// press, hover and focus ring of [GlassTabSidebarRowDetails.statesListenable].
+/// press, hover and focus ring of [GlassTabSidebarRowDetails.statesListenable]:
+/// under a finger a row that is not selected dims what it holds to 0.4, where
+/// its style has no [GlassTabSidebarStyle.overlayColor] for a press.
 /// Accessibility reads the row from the sidebar, so the row excludes what
 /// it draws from semantics.
 ///
@@ -281,8 +283,9 @@ extension on GlassTabSidebarStyle {
 /// on the sidebar (tab sidebar passport). UIKit's sidebar has no row for an
 /// action, so a prominent one's look is the package's own. Measured on the iOS
 /// 27.2 simulator: a group's header, its size, its text and its chevron (tab
-/// sidebar passport). NEAR: how the header answers a press and a pointer, as a
-/// row does.
+/// sidebar passport). Measured on the iOS 27.3 simulator: how a row answers a
+/// finger. NEAR: how the header answers one and a pointer, as a row does, and
+/// that the selected row keeps its look under a finger.
 ///
 /// See also:
 ///
@@ -354,6 +357,7 @@ class const GlassTabSidebarRow({
     final overlay = actionFill == null
         ? look.overlayColor
         : style?.overlayColor ?? _overlayOn(onFill!);
+    final press = overlay?.resolve({...states, .pressed});
     const role = GlassTextRole.body;
     final scale = GlassTextScale.of(context, role: role);
     final text = GlassTheme.textStyleOf(context, role).merge(
@@ -398,87 +402,84 @@ class const GlassTabSidebarRow({
             radius: radius,
             child: GlassHighlightPaint(
               statesListenable: details.statesListenable,
-              pressColor: overlay?.resolve({
-                ...states,
-                WidgetState.pressed,
-              }),
-              hoverColor: overlay?.resolve({
-                ...states,
-                WidgetState.hovered,
-              }),
-              focusColor: overlay?.resolve({
-                ...states,
-                WidgetState.focused,
-              }),
+              pressColor: press,
+              hoverColor:
+                  overlay?.resolve({...states, .hovered}) ??
+                  _hoverWithout(press, context),
+              focusColor: overlay?.resolve({...states, .focused}),
               tint: actionFill,
               shape: LiquidRoundedSuperellipse(radius: radius),
               child: DecoratedBox(
                 decoration: _pill(fill, radius),
-                child: ClipRect(
-                  child: CustomMultiChildLayout(
-                    delegate: _RowLayout(
-                      open: open,
-                      openWidth: details.openWidth,
-                      direction: Directionality.of(context),
-                      look: look,
-                    ),
-                    children: [
-                      LayoutId(
-                        id: _RowPart.glyph,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          fit: StackFit.expand,
-                          children: [
-                            Center(
-                              child: IconTheme.merge(
-                                data: IconThemeData(
-                                  color: glyphColor,
-                                  size: look.glyph,
-                                ),
-                                child: icon,
-                              ),
-                            ),
-                            if (badge != null && open < 1)
-                              CustomSingleChildLayout(
-                                delegate: _RailBadgeLayout(
-                                  reach: radius * math.sqrt1_2,
-                                  direction: Directionality.of(context),
-                                ),
-                                child: Opacity(
-                                  opacity: 1 - open,
-                                  child: GlassTheme(
-                                    data: _railBadges,
-                                    child: badge,
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                child: PressDim(
+                  dims: press == null && !selected,
+                  statesListenable: details.statesListenable,
+                  child: ClipRect(
+                    child: CustomMultiChildLayout(
+                      delegate: _RowLayout(
+                        open: open,
+                        openWidth: details.openWidth,
+                        direction: Directionality.of(context),
+                        look: look,
                       ),
-                      if (open > 0)
+                      children: [
                         LayoutId(
-                          id: _RowPart.title,
-                          child: Opacity(
-                            opacity: open,
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: _titled(
-                                    destination.label,
-                                    style: titleStyle,
-                                    scale: scale,
+                          id: _RowPart.glyph,
+                          child: Stack(
+                            clipBehavior: Clip.none,
+                            fit: StackFit.expand,
+                            children: [
+                              Center(
+                                child: IconTheme.merge(
+                                  data: IconThemeData(
+                                    color: glyphColor,
+                                    size: look.glyph,
+                                  ),
+                                  child: icon,
+                                ),
+                              ),
+                              if (badge != null && open < 1)
+                                CustomSingleChildLayout(
+                                  delegate: _RailBadgeLayout(
+                                    reach: radius * math.sqrt1_2,
+                                    direction: Directionality.of(context),
+                                  ),
+                                  child: Opacity(
+                                    opacity: 1 - open,
+                                    child: GlassTheme(
+                                      data: _railBadges,
+                                      child: badge,
+                                    ),
                                   ),
                                 ),
-                                if (badge != null) ...[
-                                  const SizedBox(width: _Regular.badgeGap),
-                                  badge,
-                                ],
-                                const SizedBox(width: _Regular.rowEnd),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
-                    ],
+                        if (open > 0)
+                          LayoutId(
+                            id: _RowPart.title,
+                            child: Opacity(
+                              opacity: open,
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: _titled(
+                                      destination.label,
+                                      style: titleStyle,
+                                      scale: scale,
+                                    ),
+                                  ),
+                                  if (badge != null) ...[
+                                    const SizedBox(width: _Regular.badgeGap),
+                                    badge,
+                                  ],
+                                  const SizedBox(width: _Regular.rowEnd),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -488,6 +489,15 @@ class const GlassTabSidebarRow({
       ),
     );
   }
+
+  // The wash of a pointer over a row that [press] does not wash under a finger;
+  // null where it does, as a share of that one is the pointer's.
+  static Color? _hoverWithout(Color? press, BuildContext context) =>
+      press != null
+      ? null
+      : GlassHighlights.hoverFillOf(
+          GlassDynamicColor.resolve(_Regular.quietPill, context),
+        );
 
   // [label] on one line, in [style] at [scale].
   static Widget _titled(
@@ -589,55 +599,62 @@ class _GroupHeaderState() extends State<_GroupHeader> {
       scale: scale,
     );
     final overlay = look.overlayColor;
+    final press = overlay?.resolve(const {.pressed});
     return ExcludeSemantics(
       child: SizedBox(
         height: height,
         child: GlassHighlightPaint(
           statesListenable: details.statesListenable,
-          pressColor: overlay?.resolve(const {WidgetState.pressed}),
-          hoverColor: overlay?.resolve(const {WidgetState.hovered}),
-          focusColor: overlay?.resolve(const {WidgetState.focused}),
+          pressColor: press,
+          hoverColor:
+              overlay?.resolve(const {.hovered}) ??
+              GlassTabSidebarRow._hoverWithout(press, context),
+          focusColor: overlay?.resolve(const {.focused}),
           shape: LiquidRoundedSuperellipse(radius: height / 2),
-          child: Stack(
-            children: [
-              if (open > 0)
-                PositionedDirectional(
-                  start: titleStart,
-                  end: titleEnd,
-                  top: 0,
-                  bottom: 0,
-                  child: Opacity(
-                    opacity: open,
-                    child: open < 1
-                        ? ClipRect(
-                            child: OverflowBox(
-                              alignment: AlignmentDirectional.centerStart,
-                              minWidth: 0,
-                              maxWidth: math.max(
-                                0,
-                                details.openWidth - titleStart - openTitleEnd,
+          child: PressDim(
+            dims: press == null,
+            statesListenable: details.statesListenable,
+            child: Stack(
+              children: [
+                if (open > 0)
+                  PositionedDirectional(
+                    start: titleStart,
+                    end: titleEnd,
+                    top: 0,
+                    bottom: 0,
+                    child: Opacity(
+                      opacity: open,
+                      child: open < 1
+                          ? ClipRect(
+                              child: OverflowBox(
+                                alignment: AlignmentDirectional.centerStart,
+                                minWidth: 0,
+                                maxWidth: math.max(
+                                  0,
+                                  details.openWidth - titleStart - openTitleEnd,
+                                ),
+                                minHeight: openHeight,
+                                maxHeight: openHeight,
+                                child: title,
                               ),
-                              minHeight: openHeight,
-                              maxHeight: openHeight,
-                              child: title,
-                            ),
-                          )
-                        : title,
-                  ),
-                ),
-              if (collapses)
-                PositionedDirectional(
-                  end: chevronEnd,
-                  top: 0,
-                  bottom: 0,
-                  child: Center(
-                    child: GlassListRowMark.outlineDisclosure(
-                      turn: _turn,
-                      color: color,
+                            )
+                          : title,
                     ),
                   ),
-                ),
-            ],
+                if (collapses)
+                  PositionedDirectional(
+                    end: chevronEnd,
+                    top: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: GlassListRowMark.outlineDisclosure(
+                        turn: _turn,
+                        color: color,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

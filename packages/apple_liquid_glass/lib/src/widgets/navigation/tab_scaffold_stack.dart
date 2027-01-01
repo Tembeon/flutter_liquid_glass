@@ -100,6 +100,7 @@ final class const GlassTab({
   super.enabled,
   super.semanticLabel,
   super.atSidebarEnd,
+  super.sidebarOnly,
   super.prominent,
   super.drop,
   super.group,

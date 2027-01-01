@@ -284,7 +284,8 @@ extension GlassTester on WidgetTester {
   /// taps the circle the tabs turned into, which shows the selected tab; any
   /// other tab it then taps in the bar turned back. A bar minimized into its
   /// circle it opens by a tap on the circle first. It fails where a page
-  /// hides the bar (`GlassPageScaffold.hidesTabBar`).
+  /// hides the bar (`GlassPageScaffold.hidesTabBar`), and where a bar leaves
+  /// the tab out (`GlassTabDestination.sidebarOnly`).
   Future<void> selectGlassTab(String tab) async {
     final semantics = await _readSemantics();
     try {
@@ -293,14 +294,19 @@ extension GlassTester on WidgetTester {
         matching: _searchingTabBars,
       );
       if (searching.evaluate().isNotEmpty) {
-        final bar = widget<GlassTabBar>(searching.first);
-        final label = bar.destinations[bar.selectedIndex].label;
-        final selected = find
+        final bar = element(searching.first);
+        await _leaveTabBarSearch(searching.first);
+        final GlassTabBar(:destinations, :selectedIndex) =
+            bar.widget as GlassTabBar;
+        final label = selectedIndex == null
+            ? null
+            : destinations[selectedIndex].label;
+        if (find
             .glassTab(tab)
             .evaluate()
-            .any((element) => identical(element.widget, label));
-        await _leaveTabBarSearch(searching.first);
-        if (selected) return;
+            .any((element) => identical(element.widget, label))) {
+          return;
+        }
       }
       if (find.glassTab(tab).evaluate().isEmpty) {
         final strings = _strings();

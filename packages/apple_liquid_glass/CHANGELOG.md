@@ -388,12 +388,21 @@ Windows and Linux, and in flat glass on the web.
 - `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
   are gone, as each did what the value beside it does: write `never` and
   `minimal`.
+- `GlassTabBar.selectedIndex` can be null, for a bar with no tab marked. What you
+  pass stays as it is; code that reads it off a bar has to take the null.
 - The tab sidebar slides in from the side of the window and back past it, where
   its glass grew out of its button and shrank back into it. The scaffold's
   button is one on the sidebar and alone, outside the `GlassTabSidebar`: a test
   of yours that looks for it there finds it under the `GlassTabScaffold`.
   In a desktop's window without a title bar it stands 8 points lower, on the
   line of the content's bar (`GlassWindowControls.rowCenterOf`).
+- A finger on a row of a sidebar, a `GlassTabSidebar` or a list with
+  `GlassListLayout.sidebar`, dims what the row holds to 0.4, as on iOS, where it
+  turned the row gray. For the gray, give the style an `overlayColor` of
+  `GlassColors.quaternarySystemFill`.
+- `GlassListRowDetails` and `GlassListRowBodyDetails` have a `pressed`, how
+  strongly a touch shows, the part of `highlight` that is no selection. Code that
+  makes one itself has to pass it: `dart fix` gives it the `highlight`.
 - `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
   `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
   was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
@@ -611,7 +620,11 @@ Windows and Linux, and in flat glass on the web.
   sidebar, which hides and shows their rows;
   `GlassTabController.collapsedGroups` is which are collapsed, and
   `GlassTabLayoutState` keeps it. `menuChildren` of a tab or a group is the
-  context menu of its row. A bar shows every tab in its own order.
+  context menu of its row. A bar shows the tabs in their own order.
+- `GlassTab.sidebarOnly` stands a tab in the sidebar and leaves it out of the bar,
+  for an app with more tabs than a bar has room for. In a shell of your own a
+  `GlassTabBar` and a `GlassTabSidebar` take the same destinations, and a bar
+  whose `selectedIndex` is null marks no tab.
 - `GlassTabScaffold.sidebarToggleIcon` is an app's icon for the button that
   shows and hides the sidebar.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the
@@ -785,6 +798,8 @@ Windows and Linux, and in flat glass on the web.
   beside an app's content: rows on the page with no card and no lines, and a
   selected one on a gray capsule. It has all that the other layouts have:
   sections, swipes, menus, a selection, editing and drags.
+- `ListRowHighlightMotion.pressed` is how strongly a list row shows a touch, apart
+  from its selection, for a row of yours that answers the two in different ways.
 - `GlassLocalizations.yearComesFirst` and `dayPeriodComesFirst` put the wheel of
   the years before the months and that of AM and PM before the hours, for a
   language that says them so; the English order stays the default.
