@@ -360,9 +360,9 @@ Windows and Linux, and in flat glass on the web.
   `GlassListLayout.sidebar`, dims what the row holds to 0.4, as on iOS, where it
   turned the row gray. For the gray, give the style an `overlayColor` of
   `GlassColors.quaternarySystemFill`.
-- `GlassListRowDetails` and `GlassListRowBodyDetails` have a `pressed`, which
-  code that makes one itself has to pass: how strongly a touch shows, the part of
-  `highlight` that is no selection.
+- `GlassListRowDetails` and `GlassListRowBodyDetails` have a `pressed`, how
+  strongly a touch shows, the part of `highlight` that is no selection. Code that
+  makes one itself has to pass it: `dart fix` gives it the `highlight`.
 - `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
   `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
   was `toSidebar`, and `beside`, whether the sidebar stands beside the content,

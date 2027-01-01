@@ -213,3 +213,16 @@ Widget fused() => const GlassGroup(
 );
 
 Widget apart() => const GlassGroup(merge: GlassMerge.none(), child: SizedBox());
+
+GlassListRowBodyDetails rowBody(
+  ValueListenable<Set<WidgetState>> states,
+  ValueListenable<double> highlight,
+) => GlassListRowBodyDetails(
+  states: states.value,
+  statesListenable: states,
+  highlight: highlight,
+  highlights: true,
+  onCard: false,
+  style: const GlassListStyle(),
+  content: const SizedBox(),
+);

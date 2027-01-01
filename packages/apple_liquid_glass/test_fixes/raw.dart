@@ -105,3 +105,12 @@ String? rawStepperLabel(RawGlassStepper stepper) =>
 Object? sheetCapsule(BuildContext context) => GlassSheet.capsuleOf(context);
 
 Object? listRowId(BuildContext context) => RawGlassList.idOf(context);
+
+GlassListRowDetails rowPart(
+  ValueListenable<Set<WidgetState>> states,
+  ValueListenable<double> highlight,
+) => GlassListRowDetails(
+  states: states.value,
+  statesListenable: states,
+  highlight: highlight,
+);

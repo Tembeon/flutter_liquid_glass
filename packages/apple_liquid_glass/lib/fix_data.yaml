@@ -3665,3 +3665,39 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'toSidebar'
         newName: 'shown'
+
+  - title: "Add the 'pressed' argument"
+    date: 2027-01-01
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassListRowBodyDetails'
+    changes:
+      - kind: 'addParameter'
+        index: 3
+        name: 'pressed'
+        style: required_named
+        argumentValue:
+          expression: '{% highlight %}'
+          variables:
+            highlight:
+              kind: 'fragment'
+              value: 'arguments[highlight]'
+
+  - title: "Add the 'pressed' argument"
+    date: 2027-01-01
+    element:
+      uris: ['raw.dart']
+      constructor: ''
+      inClass: 'GlassListRowDetails'
+    changes:
+      - kind: 'addParameter'
+        index: 3
+        name: 'pressed'
+        style: required_named
+        argumentValue:
+          expression: '{% highlight %}'
+          variables:
+            highlight:
+              kind: 'fragment'
+              value: 'arguments[highlight]'
