@@ -231,10 +231,8 @@ DatePickerPlacement placeDatePicker({
 }
 
 /// The press highlight of a compact date picker's label: the text dims under a
-/// finger over 0.47 s on [Curves.ease] and comes back on release.
-///
-/// Under Reduce Motion (the motion's [Motion.traits]) the text does not dim
-/// (approximation, not recorded on the device).
+/// finger over 0.47 s on [Curves.ease] and comes back on release, under Reduce
+/// Motion too: nothing moves, and the label answers the finger.
 ///
 /// Times are seconds on the motion's timeline.
 ///
@@ -257,7 +255,7 @@ final class DatePickerLabelMotion({super.clock}) extends Motion {
     advance(t);
     _highlight.animate(
       t,
-      traits.reduceMotion ? 1 : opacity,
+      opacity,
       animation: const TimingCurve(
         duration: DatePickerTuning.highlightDuration,
         curve: DatePickerTuning.highlightCurve,
