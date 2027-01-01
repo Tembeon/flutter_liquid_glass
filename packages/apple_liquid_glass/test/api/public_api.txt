@@ -12569,7 +12569,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced, 
   Rect visibleRect(double containerHeight)
   double width
   SheetZoom? get zoom
-  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, restsHeld, sourceMoved
+  overrides: backEnded, backMoved, backStarted, didAdvance, holds, isPulled, leave, needsFullFrameRate, open, presence, pullEnded, pullMoved, pullOpens, pullStarted, restsHeld, sourceMoved, sourceShown
 final class SheetRecede
   const SheetRecede({required double scale, required Offset shift})
   final double scale

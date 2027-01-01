@@ -466,7 +466,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// Dragged below its smallest detent it shrinks under the finger instead of
 /// sliding, as the zoomed page of a [GlassPageRoute] does, and let go far or
 /// fast enough it zooms into the source from there. Under Reduce Motion it
-/// slides in and out, the source in place.
+/// fades in and out where it stands, the source in sight, and zooms only under
+/// a finger.
 ///
 /// Where the source is a glass control, as a `GlassButton`, and the sheet
 /// stands on its default glass, the sheet grows out of the control's glass
