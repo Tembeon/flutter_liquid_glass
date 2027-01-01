@@ -54,9 +54,8 @@ final class ListRowHighlightMotion({super.clock})
   /// selected row.
   double get opacity => math.max(pressed, _selection.valueAt(now));
 
-  /// How strongly the row shows a touch, 0 to 1: the whole [opacity] of a row
-  /// that is not selected and was not, and 0 on a selected one, which shows no
-  /// touch.
+  /// How strongly the row shows a touch, 0 to 1: all of [opacity] but what the
+  /// selection shows. A selected row shows no touch.
   double get pressed => _touch.valueAt(now);
 
   /// At [t] the touch that went down at [contact] becomes a tap: the

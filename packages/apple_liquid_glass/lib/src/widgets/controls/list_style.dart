@@ -198,8 +198,8 @@ final class const GlassListRowBodyDetails({
   /// moving on its own clock.
   required final ValueListenable<double> highlight,
 
-  /// How far a press alone shows, 0 to 1: 0 on a selected row, and as it fades
-  /// out after.
+  /// How far a press alone shows, 0 to 1: [highlight] without what the row
+  /// shows as the selected one, which shows no press.
   required final ValueListenable<double> pressed,
 
   /// Whether a press highlights the row: it presses, it is selected, or it
