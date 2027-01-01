@@ -151,11 +151,10 @@ final class const GlassPopoverStyle({
 /// popover presents as ([GlassPopoverAdaptation]): by default a sheet at its
 /// large detent where the window is compact across
 /// ([GlassEnvironment.horizontalSizeClass]: a phone in portrait, a narrow
-/// window on a tablet), as UIKit adapts one in a horizontally compact
-/// environment, and the popover where it is compact only in height (the Plus
-/// and Pro Max in landscape). The sheet takes the popover's dismissal
-/// options. The choice is made when the popover shows: a window whose size
-/// class changes meanwhile keeps it. `routeSettings` names the route, the
+/// window on a tablet) or in height (a phone in landscape, where the sheet
+/// covers the whole window), as UIKit adapts one. The sheet takes the popover's
+/// dismissal options. The choice is made when the popover shows: a window whose
+/// size class changes meanwhile keeps it. `routeSettings` names the route, the
 /// sheet's too, as `showDialog`'s does. [glassPopoverRoute] is the route it
 /// pushes.
 ///
@@ -185,17 +184,17 @@ final class const GlassPopoverStyle({
 /// always takes 320 by 480. Measured on an iPhone 16 Pro: the springs (alerts
 /// passport, "Action sheet popover"). Measured on an iPhone in portrait: a
 /// popover adapts there (presentation passport, "Popover on iPhone"). Measured
-/// on the iOS 27.3 simulator, with the source in no scroll view: what a finger
-/// that drags the page up does to a popover, modal or not; and with the source
-/// in the page that scrolls under it, where one that is not modal stands then,
-/// up to both edges of the screen and past them. NEAR: a finger that goes
-/// across that page closes a modal one too, and one on a page that does not
-/// scroll leaves it; and a popover beside its source changes sides as one above
-/// it does.
-/// That the horizontal size class alone decides, so a phone regular across and
-/// compact in height keeps the popover, is UIKit's documented adaptation, not
-/// measured, and so is the adaptation of a popover shown from a compact column
-/// or a form sheet in a regular window.
+/// on the iOS 27.3 simulator: one shown in a window 956 by 440, regular across
+/// and compact in height, is a sheet over the whole of it, also after the phone
+/// was upright meanwhile, where it is the sheet of any phone; with the source
+/// in no scroll view, what a finger that drags the page up does to a popover,
+/// modal or not; and with the source in the page that scrolls under it, where
+/// one that is not modal stands then, up to both edges of the screen and past
+/// them. NEAR: a finger that goes across that page closes a modal one too, and
+/// one on a page that does not scroll leaves it; and a popover beside its
+/// source changes sides as one above it does. The adaptation of a popover shown
+/// from a compact column or a form sheet in a regular window is UIKit's
+/// documented one, not measured.
 ///
 /// See also:
 ///
@@ -463,18 +462,19 @@ enum GlassPopoverAdaptsTo() {
 /// Where the window is compact across ([GlassEnvironment.isRegularWidth]
 /// false) [compactWidth] decides, and where it is compact in height
 /// ([GlassEnvironment.isRegularHeight] false) [compactHeight] does; where
-/// both are compact the popover presents as a sheet if either asks for one,
-/// and where neither is it stays a popover.
+/// both are compact, as a phone of most sizes in landscape is, the popover
+/// presents as a sheet if either asks for one, and where neither is it stays a
+/// popover.
 @immutable
 final class const GlassPopoverAdaptation({
   /// What the popover presents as where the window is compact across: a
   /// sheet by default, as UIKit adapts a popover on a phone in portrait.
   final GlassPopoverAdaptsTo compactWidth = GlassPopoverAdaptsTo.sheet,
 
-  /// What the popover presents as where the window is compact in height: the
-  /// popover by default, as UIKit keeps it on a phone in landscape that is
-  /// regular across.
-  final GlassPopoverAdaptsTo compactHeight = GlassPopoverAdaptsTo.popover,
+  /// What the popover presents as where the window is compact in height: a
+  /// sheet by default, over the whole window, as UIKit adapts a popover on a
+  /// phone in landscape that is regular across.
+  final GlassPopoverAdaptsTo compactHeight = GlassPopoverAdaptsTo.sheet,
 }) {
   /// Adapts to [compactWidth] and [compactHeight].
   this;
@@ -482,6 +482,7 @@ final class const GlassPopoverAdaptation({
   /// Adapts to nothing: the popover presents as itself in every window.
   static const none = GlassPopoverAdaptation(
     compactWidth: GlassPopoverAdaptsTo.popover,
+    compactHeight: GlassPopoverAdaptsTo.popover,
   );
 
   /// What a popover presents as in [environment].
