@@ -205,6 +205,62 @@ void main() {
     expect(back, const SourceGeometry(rect: _first));
   });
 
+  testWidgets('a box shown at another size than it is laid out at answers '
+      'the corners it shows, and each of them by its own scale', (
+    tester,
+  ) async {
+    final source = MotionSource();
+    Future<SourceGeometry> shown(Matrix4 transform) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Center(
+            child: Transform(
+              transform: transform,
+              child: MotionSourceBox(
+                source: source,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(8),
+                  bottomRight: Radius.elliptical(10, 20),
+                ),
+                child: const SizedBox(width: 80, height: 40),
+              ),
+            ),
+          ),
+        ),
+      );
+      return source.geometry!;
+    }
+
+    expect(
+      (await shown(Matrix4.translationValues(3, 4, 0))).borderRadius,
+      const BorderRadius.only(
+        topLeft: Radius.circular(8),
+        bottomRight: Radius.elliptical(10, 20),
+      ),
+    );
+    expect(
+      (await shown(Matrix4.diagonal3Values(1.5, 1.5, 1))).borderRadius,
+      const BorderRadius.only(
+        topLeft: Radius.circular(12),
+        bottomRight: Radius.elliptical(15, 30),
+      ),
+    );
+    final stretched = await shown(Matrix4.diagonal3Values(2, 0.5, 1));
+    expect(
+      stretched.borderRadius,
+      const BorderRadius.only(
+        topLeft: Radius.elliptical(16, 4),
+        bottomRight: Radius.elliptical(20, 10),
+      ),
+    );
+    final turned = await shown(
+      Matrix4.rotationZ(0.4)..scaleByDouble(1.5, 1.5, 1, 1),
+    );
+    expect(turned.borderRadius.topLeft.x, moreOrLessEquals(12));
+    expect(turned.borderRadius.topLeft.y, moreOrLessEquals(12));
+  });
+
   testWidgets('a source shows as much as what it stands in is drawn at', (
     tester,
   ) async {

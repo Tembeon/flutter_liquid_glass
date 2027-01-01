@@ -208,6 +208,9 @@ Windows and Linux, and in flat glass on the web.
   until it has. It leaves a control inside the drags along an axis that is not
   among its `Interaction.contestedAxes`, by default its `dragAxes`: one that
   takes a dragging finger from the controls inside names its axes there.
+- A source under a `Transform` gives a zoom or a `Matched` flight the corners it
+  shows, scaled with it, where it gave them as they were laid out. If you scale
+  the corners of a `SourceGeometry` by hand before `transformed`, stop doing so.
 - `MatchedZoomScope` is no longer an `InheritedWidget`: what you draw of a zoom's
   source as its `MatchedZoomPart.look` is a `MotionCopy` by that, with no need of
   one of your own around it.
