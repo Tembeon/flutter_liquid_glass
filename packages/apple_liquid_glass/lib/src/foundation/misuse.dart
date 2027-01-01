@@ -236,7 +236,8 @@ void debugTellSource(MotionSource? source, String caller) {
   debugPrint(
     'apple_liquid_glass: $caller was given $source, which no widget holds, so '
     'nothing grows out of a control. Put the control in a GlassZoomSource '
-    'with the same source, or give the source to its bar item as zoomSource.',
+    'with the same source, or give the source to its bar item or the action of '
+    'its tab bar as zoomSource.',
   );
 }
 

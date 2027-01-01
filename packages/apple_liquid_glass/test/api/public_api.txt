@@ -5656,6 +5656,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     required String semanticLabel,
     required void Function()? onPressed,
     bool atSidebarStart = ...,
+    MotionSource? zoomSource,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
@@ -5665,6 +5666,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     required void Function()? onPressed,
     Color? tint,
     bool atSidebarStart = ...,
+    MotionSource? zoomSource,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
@@ -5676,6 +5678,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing
   final String semanticLabel
   final WidgetStatesController? statesController
   final Color? tint
+  final MotionSource? zoomSource
 final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
   const GlassTabBarCustomTrailing(
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,

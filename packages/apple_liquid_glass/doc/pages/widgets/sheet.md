@@ -650,7 +650,7 @@ Widget build(BuildContext context) => Align(
 The whole demo: [`sheet/zoom_button.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/sheet/zoom_button.dart).
 
 A button of a navigation bar or a toolbar takes the source as its `zoomSource` and needs no
-`GlassZoomSource`.
+`GlassZoomSource`, and so does [the action of a tab bar](widgets/tab-bar#put-an-action-beside-the-tabs).
 
 Anything else zooms as a card, crossfading from its own look into the sheet. Tell the
 `GlassZoomSource` the card's corners so the shape carries over:

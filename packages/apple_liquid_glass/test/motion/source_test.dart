@@ -109,6 +109,43 @@ void main() {
     expect(source.geometry!.borderRadius, measured);
   });
 
+  testWidgets('corners past what the box has room for are those it draws, a '
+      'capsule for any large radius', (tester) async {
+    final link = MotionSource();
+    Future<BorderRadius> corners(BorderRadius given) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Align(
+            child: SizedBox(
+              width: 200,
+              height: 44,
+              child: MotionSourceBox(
+                source: link,
+                borderRadius: given,
+                child: const SizedBox(),
+              ),
+            ),
+          ),
+        ),
+      );
+      return link.geometry!.borderRadius;
+    }
+
+    expect(await corners(.circular(1000)), BorderRadius.circular(22));
+    expect(await corners(.circular(22)), BorderRadius.circular(22));
+    expect(await corners(.circular(16)), BorderRadius.circular(16));
+    expect(
+      await corners(
+        const .only(topLeft: .circular(66), bottomLeft: .circular(22)),
+      ),
+      const BorderRadius.only(
+        topLeft: .circular(33),
+        bottomLeft: .circular(11),
+      ),
+    );
+  });
+
   testWidgets('corners given by start and end stand where the reading '
       'direction puts them, and turn with it', (tester) async {
     final source = MotionSource();

@@ -577,7 +577,8 @@ Windows and Linux, and in flat glass on the web.
   message field and send button (`GlassTabBar.maybeSlotOf`): the tabs become
   the field and the circle beside them the button.
 - `GlassTabBarAction.prominent` tints the action beside the tabs, its circle and
-  its row in a sidebar, for the one thing an app is about.
+  its row in a sidebar, for the one thing an app is about. With a `zoomSource`
+  a sheet or a page grows out of the action.
 - `GlassTab.group` stands the tabs of a `GlassTabGroup` under a header in the
   sidebar, which hides and shows their rows;
   `GlassTabController.collapsedGroups` is which are collapsed, and
