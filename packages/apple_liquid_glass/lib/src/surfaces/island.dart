@@ -415,18 +415,22 @@ final _changeKey = MotionTransactionKey<GlassContainerChange?>(
   debugLabel: 'GlassContainerChange',
 );
 
+Spring _moveSpringOf(GlassContainerVariant variant) =>
+    variant.moveSpring ?? variant.spring;
+
 /// Runs [changes] on the glass containers' own animation, as [change] asks:
-/// the islands of every container they change move on its variant's
+/// the islands of every container they change come and go on its variant's
 /// spring, an island that grows out of a neighbour stays in it for the stagger
 /// first, and the neighbour swells and is pushed.
 ///
 /// SwiftUI: `withAnimation(.default)` around changes to a
 /// `GlassEffectContainer`.
 ///
-/// It is also a `withSpring` on the variant's spring, after the change's
+/// It is also a `withSpring` on the spring the variant moves islands on
+/// ([GlassContainerVariant.moveSpring]), after the change's
 /// [GlassContainerChange.delay]: the values the changes set, and the
-/// children a `MotionLayout` lays out, move with the glass. A container of
-/// a variant the change does not name moves its glass on its own
+/// children a `MotionLayout` lays out, move with the glass. In a container of
+/// a variant the change does not name islands come and go on its own
 /// variant's spring while layout follows the standard one, so name the
 /// variant where content must keep to the glass of such a container.
 ///
@@ -451,7 +455,7 @@ void withGlassContainerAnimation(
   VoidCallback changes, {
   GlassContainerChange change = const GlassContainerChange(),
 }) => withSpring(
-  (change.variant ?? GlassContainerVariant.standard).spring,
+  _moveSpringOf(change.variant ?? GlassContainerVariant.standard),
   () => withTransaction(_changeKey, change, changes),
   delay: change._wait,
 );
@@ -2907,7 +2911,7 @@ class _GlassContainerState()
       if (animation == null) {
         return _changeOf(
           change,
-          (change.variant ?? widget.variant).spring,
+          _moveSpringOf(change.variant ?? widget.variant),
           change._wait,
         );
       }
@@ -2979,7 +2983,7 @@ class _GlassContainerState()
     final own = RectAnimation.all(variant.spring);
     return _FrameChange(
       animation: own,
-      moveAnimation: layout ?? own,
+      moveAnimation: layout ?? RectAnimation.all(_moveSpringOf(variant)),
       variant: variant,
       byContainer: !_motions.traits.reduceMotion,
       matches: asked?.matches ?? true,

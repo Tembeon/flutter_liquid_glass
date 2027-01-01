@@ -577,6 +577,9 @@ The timing is a `GlassContainerVariant`:
 | `GlassContainerVariant.toolbar` | 0.416 s, damping 0.75 | 0.083 to 0.249 s |
 | `GlassContainerVariant.search` | 0.25 s, damping 0.9 | 0.1 to 0.3 s |
 
+An island that stays and only moves or takes another size slides without overshoot in the `standard` variant, at the
+same 0.5 s (`moveSpring`); in the other two it moves on the one spring of the table.
+
 Only an island that grows out of a neighbor waits. Where the same change moves or resizes the neighbor too, or the
 island's place touches the neighbor, it sets off at once. The neighbor reacts: it swells by about a fifth, 16 points at
 most, and is pushed toward a newcomer that does not touch it by a sixth of the distance between their centers. The

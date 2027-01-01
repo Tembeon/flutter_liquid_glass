@@ -39,6 +39,10 @@ Windows and Linux, and in flat glass on the web.
   it cannot. If you put a `LiquidGlassTheme` with `LiquidGlassFallback.always`
   over glass of the renderer's own, add `standIn: LiquidGlassStandIn.fake` to
   keep it blurred.
+- A glass island that only moves slides to its place without overshoot, as on
+  iOS, and so does what `withGlassContainerAnimation` takes along. In a
+  container with a `GlassContainerVariant` of your own it moves on the variant's
+  `spring` as before, or on its `moveSpring`.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.

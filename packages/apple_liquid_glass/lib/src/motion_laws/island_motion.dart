@@ -226,6 +226,11 @@ abstract final class GlassContainerTuning() {
     reduced: Spring.response(0.5),
   );
 
+  /// The default container's for an island that only moves: response 0.5,
+  /// critically damped (measured on the iOS 27.3 simulator: an island moved
+  /// 20, 30 and 130 points beside another).
+  static const standardMove = Spring.response(0.5);
+
   /// The toolbar variant's, which glass bars run: response 0.416, damping
   /// 0.75 (islands passport, timing; measured on the iOS 27.2 simulator), under
   /// Reduce Motion too (measured on the iOS 27.3 simulator: a bar's capsules on
@@ -270,10 +275,19 @@ abstract final class GlassContainerTuning() {
 ///  * `GlassContainerChange.variant`, the variant one change asks for.
 @immutable
 final class const GlassContainerVariant({
-  /// The spring the islands move on. Under Reduce Motion those of [standard]
-  /// and [search] are critically damped at the same response
-  /// ([Spring.reduced]), and [toolbar]'s stays as it is, as UIKit's do.
+  /// The spring the islands come, go, join and split on, and turn to another
+  /// tint. Under Reduce Motion those of [standard] and [search] are critically
+  /// damped at the same response ([Spring.reduced]), and [toolbar]'s stays as
+  /// it is, as UIKit's do.
   required final Spring spring,
+
+  /// The spring an island that only moves or takes another size slides on, and
+  /// what `withGlassContainerAnimation` takes along; [spring] where null.
+  ///
+  /// [standard]'s does not overshoot. [toolbar] has none, as UIKit's bars move
+  /// their capsules on the one spring (measured on the iOS 27.3 simulator).
+  /// NEAR: [search] has none either.
+  final Spring? moveSpring,
 
   /// The shortest hold of an island growing out of a partner, in seconds
   /// ([stagger]).
@@ -302,9 +316,11 @@ final class const GlassContainerVariant({
 
   /// The default container's, which app islands take: response 0.5,
   /// damping 0.7, a hold of 0.1 + min(0.2, 0.4 r), r the island's offset
-  /// from its partner over the container's diagonal.
+  /// from its partner over the container's diagonal. An island that only moves
+  /// slides at the same response without overshoot.
   static const standard = GlassContainerVariant(
     spring: GlassContainerTuning.standard,
+    moveSpring: GlassContainerTuning.standardMove,
     debugLabel: 'standard',
   );
 
@@ -356,6 +372,7 @@ final class const GlassContainerVariant({
   bool operator ==(Object other) =>
       other is GlassContainerVariant &&
       other.spring == spring &&
+      other.moveSpring == moveSpring &&
       other.minHold == minHold &&
       other.maxHold == maxHold &&
       other.holdFactor == holdFactor &&
@@ -365,6 +382,7 @@ final class const GlassContainerVariant({
   @override
   int get hashCode => Object.hash(
     spring,
+    moveSpring,
     minHold,
     maxHold,
     holdFactor,
@@ -375,8 +393,8 @@ final class const GlassContainerVariant({
   @override
   String toString() => debugLabel != null
       ? 'GlassContainerVariant.$debugLabel'
-      : 'GlassContainerVariant(spring: $spring, minHold: $minHold, '
-            'maxHold: $maxHold, holdFactor: $holdFactor)';
+      : 'GlassContainerVariant(spring: $spring, moveSpring: $moveSpring, '
+            'minHold: $minHold, maxHold: $maxHold, holdFactor: $holdFactor)';
 }
 
 /// How a body growing out of a neighbour stands and moves when it turns to
