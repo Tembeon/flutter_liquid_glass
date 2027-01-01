@@ -451,6 +451,33 @@ The keyboard raises the sheet by its own height and stops at the full one. A `Gl
 sheet keeps its content above the keyboard; content without one reads what is covered from
 `MediaQuery.viewInsetsOf`. A capsule becomes a sheet while the keyboard is up, then a capsule again.
 
+A `GlassSheetDetent.fitted` sheet with a button under a list needs one thing more. Once it stands at
+its full height it can't rise, and the button stays under the keys. Take the keyboard off the room the
+content gets, and the list gives way instead:
+
+```dart {6,11}
+showGlassSheet<void>(
+  context: context,
+  detents: const [GlassSheetDetent.fitted],
+  builder: (context) => LayoutBuilder(
+    builder: (context, room) => ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: room.maxHeight - MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(
+            child: ListView(shrinkWrap: true, children: recipients),
+          ),
+          sendButton,
+        ],
+      ),
+    ),
+  ),
+)
+```
+
+Don't pad such content by the inset: a sheet with room above it has risen by the keyboard already.
+
 ## Show one sheet from another
 
 Call `showGlassSheet` with a context inside a sheet and the new one stacks on it. A full-height sheet
