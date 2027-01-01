@@ -91,14 +91,18 @@ class GlassSurface extends StatefulWidget {
   /// UIKit: `UIGlassEffect.isInteractive`. SwiftUI:
   /// `.glassEffect(.regular.interactive())`.
   ///
-  /// The press is a glass button's ([FlexLaw.button]: interactive glass was
-  /// not measured apart from it), sized by the surface's box. The body
-  /// follows a touch and takes none: a tap goes to the gesture detector in
-  /// [child] under it, and where a scroll or a control that presses itself,
-  /// such as a `GlassButton`, takes the touch, the body settles. Unlike a
-  /// `RawGlassButton`, which presses only while it is enabled, the surface
-  /// lifts whether or not anything in it answers. Under Reduce Motion it
-  /// glows and holds still.
+  /// The press is a glass button's ([FlexLaw.button]), sized by the surface's
+  /// box. SwiftUI's interactive glass lifts alike and stretches a little less:
+  /// measured on the iOS 27.3 simulator, a body of 120 by 44 under a finger 120
+  /// points away is within 0.4 points of this size there and shifts 0.5 points
+  /// less. NEAR: how long after the touch it starts.
+  ///
+  /// The body follows a touch and takes none: a tap goes to the gesture
+  /// detector in [child] under it, and where a scroll or a control that presses
+  /// itself, such as a `GlassButton`, takes the touch, the body settles. Unlike
+  /// a `RawGlassButton`, which presses only while it is enabled, the surface
+  /// lifts whether or not anything in it answers. Under Reduce Motion it glows
+  /// and holds still.
   const GlassSurface.interactive({
     required this.child,
     LiquidShape this._shape = LiquidShape.capsule,
