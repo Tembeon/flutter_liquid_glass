@@ -331,6 +331,7 @@ final class ZoomPageMotion({
     MotionValue<double>(0, converter: MotionConverter.length),
   );
   bool _cornersBack = false;
+  late final _cornersTurn = ZoomCornersTurn(own);
   late final _look = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
@@ -506,11 +507,9 @@ final class ZoomPageMotion({
   void sourceMoved(double t, SourceGeometry? geometry) {
     advance(t);
     if (_given) return;
-    final along = _ride.goesAlong(
-      t,
-      shows: geometry != null,
-      look: _lookOf?.call(),
-    );
+    final look = _lookOf?.call();
+    final another = _ride.isAnother(look);
+    final along = _ride.goesAlong(t, shows: geometry != null, look: look);
     if (_hasSource != (geometry != null)) {
       _hasSource = geometry != null;
       if (_started && !_shown && !_leavesAfterPush && !_inPlace) {
@@ -526,10 +525,23 @@ final class ZoomPageMotion({
         radius != _sourceRadius ||
         resized ||
         geometry.opacity != _sourceOpacity) {
+      final turns =
+          (another || resized) && _started && !_cornersBack && !_inPlace;
+      final (was, went) = turns
+          ? (_radiusByReach, _radiusVelocity(t))
+          : (0.0, 0.0);
       _source = source;
       _sourceRadius = radius;
       _sourceLaidOut = laidOut;
       _sourceOpacity = geometry.opacity;
+      if (turns) {
+        _cornersTurn.turn(
+          t,
+          by: was - _radiusByReach,
+          speed: went - _radiusVelocity(t),
+          animation: _w.spring,
+        );
+      }
       changed();
     }
     _sourceScale = ZoomPageTuning.recedeScale(_size.width, recede);
@@ -639,6 +651,7 @@ final class ZoomPageMotion({
     _dim.snap(t, 0);
     _reach.snap(t, 0);
     _cornersBack = false;
+    _cornersTurn.end(t);
     final landing = _landing;
     _landing = null;
     _replaces = landing != null && _takes(landing);
@@ -684,6 +697,7 @@ final class ZoomPageMotion({
     _toLineUp?.snap(t, Rect.zero);
     _remains?.snap(t, 1);
     _corners.snap(t, _sourceRadius);
+    _cornersTurn.end(t);
     _layLook(t);
     changed();
   }
@@ -943,7 +957,7 @@ final class ZoomPageMotion({
     if (!held) {
       _corners
         ..snap(t, radius)
-        ..setVelocity(t, _radiusVelocity(t))
+        ..setVelocity(t, _radiusVelocity(t) + _cornersTurn.velocityAt(t))
         ..retarget(t, _sourceRadius, spring: ZoomPageTuning.closeSpring);
       _cornersBack = true;
       _zoomTo(t, _source, ZoomPageTuning.closeSpring);
@@ -1424,18 +1438,23 @@ final class ZoomPageMotion({
   ///
   /// Measured on iOS.
   double get radius => followed(
-    _cornersBack
-        ? math.max(0, _corners.valueAt(now))
-        : _committing || _size.width <= 0
-        ? lerpDouble(_sourceRadius, displayRadius, reach)!
-        : ZoomFrame.radius(
-            _sourceRadius,
-            displayRadius,
-            reach,
-            scale: rect.width / _size.width,
-            sourceScale: _source.width / _size.width,
-          ),
+    math.max(
+      0,
+      _cornersBack
+          ? _corners.valueAt(now)
+          : _radiusByReach + _cornersTurn.valueAt(now),
+    ),
   );
+
+  double get _radiusByReach => _committing || _size.width <= 0
+      ? lerpDouble(_sourceRadius, displayRadius, reach)!
+      : ZoomFrame.radius(
+          _sourceRadius,
+          displayRadius,
+          reach,
+          scale: rect.width / _size.width,
+          sourceScale: _source.width / _size.width,
+        );
 
   // How fast the corners turn by the zoom's reach.
   double _radiusVelocity(double t) {

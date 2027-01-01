@@ -302,6 +302,40 @@ void main() {
         expect(frames.last.bottom, closeTo(source.radius, 0.5));
       });
 
+      for (final way in ['on its way out', 'let go by a finger']) {
+        test('a $what $way of a $shape turns on into the corners of another '
+            'thing that comes to show its source', () {
+          const wide = (rect: Rect.fromLTWH(20, 260, 300, 200), radius: 50.0);
+          final zoom = zoomOf(wide);
+          if (way == 'on its way out') {
+            zoom.to(0.08);
+          } else {
+            zoom
+              ..to(3)
+              ..pullDown(175)
+              ..leave();
+          }
+          zoom.to(zoom.t + _period);
+          final last = zoom.frame;
+          zoom.to(zoom.t + _period);
+          final now = zoom.frame;
+          zoom.moveSource(_geometry(source));
+          expect(zoom.frame.top, closeTo(now.top, 1e-6));
+          expect(zoom.frame.bottom, closeTo(now.bottom, 1e-6));
+          zoom.to(zoom.t + _period);
+          final next = zoom.frame;
+          expect(
+            next.top - now.top,
+            closeTo(now.top - last.top, (now.top - last.top).abs() / 3 + 1),
+          );
+          if (way == 'on its way out') zoom.leave();
+          final frames = zoom.until(() => zoom.isIn);
+          expect(frames.last.top, closeTo(source.radius, 0.5));
+          expect(frames.last.bottom, closeTo(source.radius, 0.5));
+          expectSmooth(frames);
+        });
+      }
+
       test('a $what goes back into the corners a $shape has by then', () {
         final zoom = zoomOf(source)
           ..to(3)

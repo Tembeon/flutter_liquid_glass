@@ -142,4 +142,79 @@ void main() {
       });
     }
   }
+
+  // The menu goes while the finger has the page, and the card shows the source
+  // from then on.
+  for (final (what, _, open) in _presentations) {
+    testWidgets(
+      "$what out of a menu's own preview that a finger throws away as "
+      'the menu goes turns into the corners of the card with no step',
+      (
+        tester,
+      ) async {
+        GlassTestWindows.iPhone.apply(tester);
+        final navigator = GlobalKey<NavigatorState>();
+        const card = Key('card');
+        const preview = Key('preview');
+        await tester.pumpWidget(
+          GlassTestApp(
+            navigatorKey: navigator,
+            home: Align(
+              alignment: const Alignment(-0.6, -0.3),
+              child: GlassContextMenu(
+                onPreviewPressed: (source) => navigator.currentState!.push(
+                  open(
+                    navigator.currentContext!,
+                    source,
+                    (_) => const ColoredBox(
+                      color: Color(0xFFFFFFFF),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                ),
+                previewBuilder: (_) =>
+                    const SizedBox(key: preview, width: 300, height: 200),
+                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+                child: const SizedBox(
+                  key: card,
+                  width: 120,
+                  height: 80,
+                  child: ColoredBox(color: Color(0xFF3478F6)),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.openGlassContextMenu(find.byKey(card));
+        await tester.tap(find.byKey(preview), warnIfMissed: false);
+        await tester.pump();
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(glassPumpStep);
+        }
+        final corners = <double>[];
+        Future<void> pump() async {
+          await tester.pump(glassPumpStep);
+          if (_container(tester) case final clip?) corners.add(clip.top);
+        }
+
+        final finger = await tester.startGesture(const Offset(200, 400));
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(1, 14));
+          await pump();
+        }
+        await finger.up();
+        for (var i = 0; i < 60; i++) {
+          await pump();
+        }
+        expect(find.byKey(preview), findsNothing);
+        expect(corners, hasLength(greaterThan(25)));
+        expect(corners.last, lessThan(5));
+        for (var i = 2; i < corners.length; i++) {
+          final step = corners[i] - corners[i - 1];
+          final last = corners[i - 1] - corners[i - 2];
+          expect((step - last).abs(), lessThan(4), reason: '$i: $corners');
+        }
+      },
+    );
+  }
 }

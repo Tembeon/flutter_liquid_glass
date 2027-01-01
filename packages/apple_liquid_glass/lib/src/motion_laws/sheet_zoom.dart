@@ -223,6 +223,7 @@ final class _SheetZoom(
     MotionValue<BorderRadius>(BorderRadius.zero),
   );
   bool _cornersBack = false;
+  late final _cornersTurn = ZoomCornersTurn(_own);
 
   /// Whether the bottom corners of the docked sheet it draws are square, as
   /// where a finger took one that rests. One caught on its way keeps those it
@@ -375,43 +376,48 @@ final class _SheetZoom(
     if (_cornersBack) {
       return _eachCorner(_corners.valueAt(t), (radius) => math.max(0, radius));
     }
-    final width = _sheet._layout!.size.width;
-    final scale = _rect.valueAt(t).width / width;
-    final sourceScale = _sourceRect.width / width;
-    final reach = _reach.valueAt(t).clamp(0.0, 1.0);
+    final left = _cornersTurn.valueAt(t);
     return _eachCorner(
       _sheet.borderRadius,
-      (radius) => ZoomFrame.radius(
-        _sourceRadius,
-        radius,
-        reach,
-        scale: scale,
-        sourceScale: sourceScale,
-      ),
+      (radius) => math.max(0, _radiusByReach(t, radius) + left),
+    );
+  }
+
+  // The corners of the sheet's own [radius] as they are drawn beside the
+  // source's by the reach, and how fast they turn.
+  double _radiusByReach(double t, double radius) {
+    final width = _sheet._layout!.size.width;
+    return ZoomFrame.radius(
+      _sourceRadius,
+      radius,
+      _reach.valueAt(t).clamp(0.0, 1.0),
+      scale: _rect.valueAt(t).width / width,
+      sourceScale: _sourceRect.width / width,
+    );
+  }
+
+  double _radiusVelocity(double t, double radius) {
+    final width = _sheet._layout!.size.width;
+    return ZoomFrame.radiusVelocity(
+      _sourceRadius,
+      radius,
+      _reach.valueAt(t),
+      scale: _rect.valueAt(t).width / width,
+      sourceScale: _sourceRect.width / width,
+      reachVelocity: _reach.velocityAt(t),
+      scaleVelocity: _rect.velocityAt(t).size.width / width,
     );
   }
 
   void _turnCorners(double t) {
-    final width = _sheet._layout!.size.width;
-    final reach = _reach.valueAt(t);
-    final reachVelocity = _reach.velocityAt(t);
-    final scale = _rect.valueAt(t).width / width;
-    final scaleVelocity = _rect.velocityAt(t).size.width / width;
+    final left = _cornersTurn.velocityAt(t);
     _corners
       ..snap(t, _cornersAt(t))
       ..setVelocity(
         t,
         _eachCorner(
           _sheet.borderRadius,
-          (radius) => ZoomFrame.radiusVelocity(
-            _sourceRadius,
-            radius,
-            reach,
-            scale: scale,
-            sourceScale: _sourceRect.width / width,
-            reachVelocity: reachVelocity,
-            scaleVelocity: scaleVelocity,
-          ),
+          (radius) => _radiusVelocity(t, radius) + left,
         ),
       )
       ..retarget(t, _sourceCorners, spring: ZoomTuning.zoomOut);
@@ -477,17 +483,31 @@ final class _SheetZoom(
         _sourceShows ? _comeBackTo(t) : _leaveWithSource(t);
       }
     }
-    final along = _ride.goesAlong(
-      t,
-      shows: geometry != null,
-      look: lookOf?.call(),
-    );
+    final look = lookOf?.call();
+    final another = _ride.isAnother(look);
+    final along = _ride.goesAlong(t, shows: geometry != null, look: look);
     if (geometry == null) return;
     final last = _source;
+    final turns =
+        last != null &&
+        _sheet.isLaidOut &&
+        draws &&
+        !_liquid &&
+        !_cornersBack &&
+        (another || geometry.laidOutSize != last.laidOutSize);
+    final (was, went) = turns
+        ? (_radiusByReach(t, 0), _radiusVelocity(t, 0))
+        : (0.0, 0.0);
     _source = geometry;
-    _sourceOpacity = preview != null && lookOf?.call() == preview
-        ? 1
-        : geometry.opacity;
+    if (turns) {
+      _cornersTurn.turn(
+        t,
+        by: was - _radiusByReach(t, 0),
+        speed: went - _radiusVelocity(t, 0),
+        animation: _animation.width,
+      );
+    }
+    _sourceOpacity = preview != null && look == preview ? 1 : geometry.opacity;
     _layLook(t);
     if (phase != _ZoomPhase.closing) return;
     if (along) {
@@ -651,6 +671,7 @@ final class _SheetZoom(
       if (!_shadeGoesOn) _shade.snap(t, 0);
       _reach.snap(t, 0);
       _look.snap(t, 1);
+      _cornersTurn.end(t);
       squareBelow = false;
       if (_liquid) {
         _sheet._fill.snap(t, 0);

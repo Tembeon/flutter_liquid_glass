@@ -451,6 +451,50 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
   }
 }
 
+/// What a zoom's corners have yet to turn by since another thing came to show
+/// its source, or the source was laid out at another size: as where the preview
+/// of a context menu goes and the widget below it shows again.
+///
+/// The corners are between the source's and those of what the zoom opens, by
+/// its reach. They go to where the new source has them beside the frame, which
+/// heads to its size.
+///
+/// NEAR: not captured on iOS.
+@internal
+final class ZoomCornersTurn(
+  final P Function<P extends MotionPart>(P part) _own,
+) {
+  MotionValue<double>? _left;
+
+  /// What is left of it at time [t], in points of radius.
+  double valueAt(double t) => _left?.valueAt(t) ?? 0;
+
+  /// How fast that goes at time [t].
+  double velocityAt(double t) => _left?.velocityAt(t) ?? 0;
+
+  /// The corners were [by] rounder at time [t] than the source that came has
+  /// them, and went [speed] faster: they turn to that on [animation].
+  void turn(
+    double t, {
+    required double by,
+    required double speed,
+    required MotionAnimation animation,
+  }) {
+    if (by == 0 && speed == 0) return;
+    final left = _left ??= _own(
+      MotionValue<double>(0, converter: MotionConverter.length),
+    );
+    final velocity = left.velocityAt(t) + speed;
+    left
+      ..snap(t, left.valueAt(t) + by)
+      ..setVelocity(t, velocity)
+      ..animate(t, 0, animation: animation);
+  }
+
+  /// Nothing is left from time [t] on.
+  void end(double t) => _left?.snap(t, 0);
+}
+
 /// Where content is drawn in a zoom's container: laid out at its own size,
 /// scaled uniformly about its top left, and shifted.
 ///
