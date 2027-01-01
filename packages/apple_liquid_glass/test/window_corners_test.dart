@@ -410,6 +410,13 @@ void main() {
         ),
       ),
     ),
+    (
+      'a pane given its sides',
+      (child) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassPane(left: false, child: child),
+      ),
+    ),
   ]) {
     testWidgets(
       'a page that fills $what in the window alone sets out square, as it '
