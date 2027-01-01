@@ -32,8 +32,8 @@ const _song = [
 /// open, and every part of the picture is a function of it, so a finger, a
 /// spring and a test all draw the same. A [PresentationPortal] shows the
 /// player over everything and leaves the finger that pulled it out on it. And
-/// a [ScrollHandoffController] gives the lyrics' drags to the player when they
-/// are at their top, or while the player is on its way.
+/// a [ScrollHandoffRegion] gives the lyrics' drags to the player when they are
+/// at their top, or while the player is on its way.
 class const PlayerPage({super.key}) extends StatefulWidget {
   @override
   State<PlayerPage> createState() => _PlayerPageState();
@@ -493,21 +493,14 @@ class _PlayerState() extends State<_Player> {
     CommandInteraction(onDismiss: (_) => _close()),
   ];
 
-  // The list takes the finger before the region around it does, and hands it
-  // to the same drag.
-  late final _scroll = ScrollHandoffController.drag(
+  // The lyrics take a finger that lands on them, and hand it to the same drag.
+  late final _handoff = ScrollHandoff.drag(
     _pull,
     isAway: () => _motion.isOut,
   );
 
   void _close() =>
       PresentationHandle.of(context).dismiss(DismissTrigger.programmatic);
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => MotionTransition(
@@ -524,18 +517,21 @@ class _PlayerState() extends State<_Player> {
         // the others.
         ClipRSuperellipse(
           clipper: _BodyClipper(_body),
-          child: InputRegion(
-            interactions: _interactions,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                MotionTransition(opacity: _paper, child: const _Paper()),
-                _lines(),
-                _coverImage(),
-                _names(context),
-                _playButton(context),
-                MotionTransition(opacity: _extras, child: _controls()),
-              ],
+          child: ScrollHandoffRegion(
+            handoff: _handoff,
+            child: InputRegion(
+              interactions: _interactions,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  MotionTransition(opacity: _paper, child: const _Paper()),
+                  _lines(),
+                  _coverImage(),
+                  _names(context),
+                  _playButton(context),
+                  MotionTransition(opacity: _extras, child: _controls()),
+                ],
+              ),
             ),
           ),
         ),
@@ -561,7 +557,6 @@ class _PlayerState() extends State<_Player> {
             colors: [Color(0x00FFFFFF), _white, _white, Color(0x00FFFFFF)],
           ).createShader,
           child: ListView(
-            controller: _scroll,
             padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
             children: [
               for (final (i, line) in _song.indexed)

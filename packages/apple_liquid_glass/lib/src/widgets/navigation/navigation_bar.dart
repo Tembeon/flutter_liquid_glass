@@ -784,6 +784,10 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   bool _sized = false;
   late final _searchedBy = MotionSignal<double>(0, clock: _clock);
   bool _risen = false;
+  // When a search let the page down last. A toolbar that moves in the tree, or
+  // gives way to another one with an open search, has it up again at that time,
+  // and the page then goes on as it was.
+  double? _letDownAt;
   // The items' fade as the search set out.
   double _itemsFrom = 1;
   late final _itemsFade = MotionValue<double>(
@@ -979,14 +983,16 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   void _searched() {
     final f = _searching?.value ?? 0;
-    if (f > 0 && !_risen) _pass();
-    _rise();
     final t = _clock.now;
+    final setsOut = f > 0 && !_risen && t != _letDownAt;
+    if (setsOut) _pass();
+    _rise();
     _searchedBy.write(t, f);
     if (f > 0) {
-      if (!_risen) _itemsFrom = _itemsFade.valueAt(t);
+      if (setsOut) _itemsFrom = _itemsFade.valueAt(t);
       _itemsFade.snap(t, _itemsFrom * (1 - f.clamp(0.0, 1.0)));
     } else if (_risen) {
+      _letDownAt = t;
       _itemsFade.retarget(
         t,
         1,
@@ -999,7 +1005,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
 
   @override
   void deactivate() {
-    _bar.withdraw(aside: _aside);
+    _bar.deactivate(aside: _aside);
     _leave();
     // Before a bar that comes in its place lifts the page for itself.
     _pageLift?.lift(0);

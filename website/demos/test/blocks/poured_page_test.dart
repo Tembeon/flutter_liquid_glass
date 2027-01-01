@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:glass_docs_demos/demos/blocks/poured_page.dart';
 
@@ -53,18 +54,25 @@ void main() {
     await show(tester);
     await tester.tap(plate);
     await tester.settleMotion();
-    final scroll = tester.widget<HabitDays>(find.byType(HabitDays)).scroll;
+    final scroll = tester
+        .state<ScrollableState>(
+          find.descendant(
+            of: find.byType(HabitDays),
+            matching: find.byType(Scrollable),
+          ),
+        )
+        .position;
 
     var finger = await tester.startGesture(const Offset(200, 600));
     await move(finger, tester, -300);
     await finger.up();
     await tester.settleMotion();
-    expect(scroll.offset, greaterThan(150));
+    expect(scroll.pixels, greaterThan(150));
     expect(body(tester).top, 0);
 
     finger = await tester.startGesture(const Offset(200, 300));
     await move(finger, tester, 60);
-    expect(scroll.offset, greaterThan(0));
+    expect(scroll.pixels, greaterThan(0));
     expect(body(tester).top, 0, reason: 'the list goes first');
     await finger.up();
     await tester.settleMotion();

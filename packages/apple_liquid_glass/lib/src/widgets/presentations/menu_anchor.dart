@@ -301,6 +301,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     EdgeInsets padding,
   );
 
+  /// Puts a menu that shows where it would have opened from [source] in a room
+  /// that changed under it.
+  void _moveWithRoom(
+    MenuMotion motion,
+    MenuSource source,
+    Size bounds,
+    EdgeInsets padding,
+  );
+
   /// What the layer draws under the menu.
   List<Widget> _backdrop(_MenuLayerState layer) => const [];
 
@@ -628,8 +637,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   /// The one switch for what changes under the open menu, answered in the
   /// next frame, once the source has its new layout: a change of the room
-  /// it was laid out in closes it, landing on the source where it stands
-  /// then, as Flutter's `RawMenuAnchor` closes when the view changes size;
+  /// it was laid out in closes it from where it stands in the new one
+  /// ([_moveWithRoom]), landing on the source where that stands then, as
+  /// Flutter's `RawMenuAnchor` closes when the view changes size;
   /// a change of the text size, of Bold Text, of the reading direction, of the
   /// language or of the style its rows are measured in lays it out again on its
   /// resize springs. The keyboard is neither: the menu takes the focus from a
@@ -890,9 +900,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _laidOut(motion, overlayBox);
   }
 
+  // Whether the menu shows in another room than it was laid out in. One whose
+  // source has gone has no place there, and fades where it stood.
   bool _roomChanged(RenderBox overlayBox) {
     final room = _kept?.room;
-    return room != null && _roomOf(overlayBox) != room;
+    return room != null &&
+        _inTree &&
+        (_motion?.isPresented ?? false) &&
+        _roomOf(overlayBox) != room;
   }
 
   // Asked at its turn in each round of a frame's resolve phase while the
@@ -902,8 +917,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final overlayBox = _overlayBox;
     return overlayBox != null &&
         mounted &&
-        ((_motion?.followsSource ?? false) ||
-            _hearsChanges && _roomChanged(overlayBox));
+        ((_motion?.followsSource ?? false) || _roomChanged(overlayBox));
   }
 
   // In the frame's resolve phase while the menu shows, after layout.
@@ -915,7 +929,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         motion.sourceChanged(motion.clock.now, source);
       }
     }
-    if (overlayBox != null && _hearsChanges && _roomChanged(overlayBox)) {
+    if (overlayBox != null && motion != null && _roomChanged(overlayBox)) {
+      final source = _sourceNow(overlayBox);
+      _moveWithRoom(
+        motion,
+        source,
+        overlayBox.size,
+        _paddingFor(overlayBox, source),
+      );
+      _laidOut(motion, overlayBox);
       _onEnvironmentChanged(_MenuChange.room);
     }
   }

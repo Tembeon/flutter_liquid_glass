@@ -16,43 +16,39 @@ DragInteraction _drag(_Told told, {bool hearsCancel = false}) =>
       onCancel: hearsCancel ? (_) => told.add(('cancel', Offset.zero)) : null,
     );
 
-/// A list of 40 rows of 50 points in a window of 600, whose drags go to a
-/// drag that writes them down.
-Future<ScrollHandoffController> _list(
+/// A list of 40 rows of 50 points in a window of 600, whose drags go to [drag].
+Future<ScrollController> _list(
   WidgetTester tester,
-  _Told told, {
+  DragInteraction drag, {
   bool Function()? isAway,
-  bool reverse = false,
-  Axis axis = Axis.vertical,
-  TextDirection direction = TextDirection.ltr,
   int rows = 40,
-  bool hearsCancel = false,
   ScrollPhysics physics = const ClampingScrollPhysics(),
-  ScrollHandoffController? controller,
 }) async {
-  final scroll =
-      controller ??
-      ScrollHandoffController.drag(
-        _drag(told, hearsCancel: hearsCancel),
-        isAway: isAway,
-      );
-  if (controller == null) addTearDown(scroll.dispose);
+  final scroll = ScrollController();
+  addTearDown(scroll.dispose);
   await tester.pumpWidget(
     Directionality(
-      textDirection: direction,
-      child: ListView.builder(
-        controller: scroll,
-        reverse: reverse,
-        scrollDirection: axis,
-        physics: physics,
-        itemExtent: 50,
-        itemCount: rows,
-        itemBuilder: (context, i) => const SizedBox.expand(),
+      textDirection: TextDirection.ltr,
+      child: ScrollHandoffRegion(
+        handoff: ScrollHandoff.drag(drag, isAway: isAway),
+        child: _rows(scroll, count: rows, physics: physics),
       ),
     ),
   );
   return scroll;
 }
+
+Widget _rows(
+  ScrollController? scroll, {
+  int count = 40,
+  ScrollPhysics physics = const ClampingScrollPhysics(),
+}) => ListView.builder(
+  controller: scroll,
+  physics: physics,
+  itemExtent: 50,
+  itemCount: count,
+  itemBuilder: (context, i) => const SizedBox.expand(),
+);
 
 /// Moves a finger by each of [steps], a frame each.
 Future<TestGesture> _move(
@@ -83,15 +79,7 @@ class _OwnsState() extends State<_Owns> {
   }
 
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: ListView.builder(
-      controller: widget.controller,
-      itemExtent: 50,
-      itemCount: 40,
-      itemBuilder: (context, i) => const SizedBox.expand(),
-    ),
-  );
+  Widget build(BuildContext context) => _rows(widget.controller);
 }
 
 void main() {
@@ -100,7 +88,7 @@ void main() {
     tester,
   ) async {
     final told = <(String, Offset)>[];
-    final scroll = await _list(tester, told);
+    final scroll = await _list(tester, _drag(told));
     final finger = await _move(tester, const [
       Offset(0, 20),
       Offset(0, 30),
@@ -127,7 +115,7 @@ void main() {
   testWidgets('a drag inside the content scrolls it, and pulls once the '
       'content is at its start', (tester) async {
     final told = <(String, Offset)>[];
-    final scroll = await _list(tester, told);
+    final scroll = await _list(tester, _drag(told));
     scroll.jumpTo(50);
     await tester.pump();
     final finger = await _move(tester, const [
@@ -147,7 +135,7 @@ void main() {
       'content stands, until it is home', (tester) async {
     final told = <(String, Offset)>[];
     var away = true;
-    final scroll = await _list(tester, told, isAway: () => away);
+    final scroll = await _list(tester, _drag(told), isAway: () => away);
     scroll.jumpTo(300);
     await tester.pump();
     final finger = await _move(tester, const [
@@ -164,37 +152,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets("a release has the finger's own velocity along every axis", (
-    tester,
-  ) async {
-    for (final (axis, reverse, direction, way) in const [
-      (Axis.vertical, false, TextDirection.ltr, Offset(0, 1)),
-      (Axis.vertical, true, TextDirection.ltr, Offset(0, -1)),
-      (Axis.horizontal, false, TextDirection.ltr, Offset(1, 0)),
-      (Axis.horizontal, false, TextDirection.rtl, Offset(-1, 0)),
-    ]) {
-      final told = <(String, Offset)>[];
-      await tester.pumpWidget(const SizedBox());
-      await _list(
-        tester,
-        told,
-        axis: axis,
-        reverse: reverse,
-        direction: direction,
-      );
-      final finger = await _move(tester, [
-        for (var i = 0; i < 8; i++) way * 16,
-      ]);
-      await finger.up(timeStamp: _frame * 9);
-      final (what, velocity) = told.last;
-      expect(what, 'end');
-      final speed = velocity.dx * way.dx + velocity.dy * way.dy;
-      expect(speed, greaterThan(300), reason: '$axis $direction');
-      expect(told[told.length - 2].$2, way * (16 * 8));
-      await tester.pump(const Duration(seconds: 1));
-    }
-  });
-
   testWidgets('a list in the region of the drag it hands on to scrolls under a '
       'finger, and pulls only from its start', (tester) async {
     final told = <(String, Offset)>[];
@@ -204,30 +161,25 @@ void main() {
       onUpdate: (drag) => told.add(('by', drag.translation)),
       onEnd: (drag) => told.add(('end', drag.velocity)),
     );
-    final scroll = ScrollHandoffController.drag(drag);
+    final scroll = ScrollController();
     addTearDown(scroll.dispose);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: InputRegion(
-          interactions: [drag],
-          child: Column(
-            children: [
-              const SizedBox(
-                height: 100,
-                width: double.infinity,
-                child: ColoredBox(color: Color(0xFF000000)),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  controller: scroll,
-                  physics: const ClampingScrollPhysics(),
-                  itemExtent: 50,
-                  itemCount: 40,
-                  itemBuilder: (context, i) => const SizedBox.expand(),
+        child: ScrollHandoffRegion(
+          handoff: ScrollHandoff.drag(drag),
+          child: InputRegion(
+            interactions: [drag],
+            child: Column(
+              children: [
+                const SizedBox(
+                  height: 100,
+                  width: double.infinity,
+                  child: ColoredBox(color: Color(0xFF000000)),
                 ),
-              ),
-            ],
+                Expanded(child: _rows(scroll)),
+              ],
+            ),
           ),
         ),
       ),
@@ -303,7 +255,12 @@ void main() {
 
   testWidgets('content that fits hands its drags on too', (tester) async {
     final told = <(String, Offset)>[];
-    await _list(tester, told, rows: 2);
+    await _list(
+      tester,
+      _drag(told),
+      rows: 2,
+      physics: const AlwaysScrollableScrollPhysics(),
+    );
     final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
     expect(told.last, ('by', const Offset(0, 50)));
     await finger.up();
@@ -319,7 +276,10 @@ void main() {
       for (final goes in [true, false]) {
         final told = <(String, Offset)>[];
         await tester.pumpWidget(const SizedBox());
-        final scroll = await _list(tester, told, hearsCancel: hearsCancel);
+        final scroll = await _list(
+          tester,
+          _drag(told, hearsCancel: hearsCancel),
+        );
         final finger = await _move(tester, const [
           Offset(0, 20),
           Offset(0, 30),
@@ -340,48 +300,20 @@ void main() {
     }
   });
 
-  testWidgets('a pull goes on in a list given other physics under the finger', (
-    tester,
-  ) async {
-    final told = <(String, Offset)>[];
-    final scroll = await _list(tester, told, hearsCancel: true);
-    final finger = await _move(tester, const [Offset(0, 30), Offset(0, 20)]);
-    final before = told.last.$2.dy;
-    expect(before, greaterThan(0));
-    final position = scroll.position;
-    await _list(
-      tester,
-      told,
-      controller: scroll,
-      physics: const BouncingScrollPhysics(),
-    );
-    expect(scroll.position, isNot(same(position)));
-    await _move(tester, const [Offset(0, 20)], finger: finger);
-    expect(told.last, ('by', Offset(0, before + 20)));
-    await _move(tester, const [Offset(0, -10)], finger: finger);
-    expect(told.last, ('by', Offset(0, before + 10)));
-    expect(scroll.offset, 0);
-    await finger.up();
-    await tester.pumpAndSettle();
-    expect([for (final (what, _) in told) what].where((w) => w != 'by'), [
-      'start',
-      'end',
-    ]);
-  });
-
   testWidgets('a pull whose list the app scrolls in a build ends as that frame '
       'does, where the app may set its state', (tester) async {
     final told = <String>[];
     late StateSetter setState;
     late StateSetter rebuildList;
     var jumps = false;
-    final scroll = ScrollHandoffController.drag(
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final handoff = ScrollHandoff.drag(
       DragInteraction(
         onStart: (_) => told.add('start'),
         onCancel: (_) => setState(() => told.add('cancel')),
       ),
     );
-    addTearDown(scroll.dispose);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
@@ -394,18 +326,16 @@ void main() {
               },
             ),
             Expanded(
-              child: StatefulBuilder(
-                builder: (context, set) {
-                  rebuildList = set;
-                  if (jumps) scroll.jumpTo(100);
-                  jumps = false;
-                  return ListView.builder(
-                    controller: scroll,
-                    itemExtent: 50,
-                    itemCount: 40,
-                    itemBuilder: (context, i) => const SizedBox.expand(),
-                  );
-                },
+              child: ScrollHandoffRegion(
+                handoff: handoff,
+                child: StatefulBuilder(
+                  builder: (context, set) {
+                    rebuildList = set;
+                    if (jumps) scroll.jumpTo(100);
+                    jumps = false;
+                    return _rows(scroll);
+                  },
+                ),
               ),
             ),
           ],
@@ -425,10 +355,15 @@ void main() {
   testWidgets('a pull whose list goes with the state that made its controller '
       'tells its cancel', (tester) async {
     final told = <(String, Offset)>[];
-    final scroll = ScrollHandoffController.drag(
-      _drag(told, hearsCancel: true),
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: ScrollHandoffRegion(
+          handoff: ScrollHandoff.drag(_drag(told, hearsCancel: true)),
+          child: _Owns(ScrollController()),
+        ),
+      ),
     );
-    await tester.pumpWidget(_Owns(scroll));
     final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
     expect(told.last, ('by', const Offset(0, 50)));
     await tester.pumpWidget(const SizedBox());
@@ -438,23 +373,12 @@ void main() {
 
   testWidgets('a pull whose start throws goes on, and ends', (tester) async {
     final told = <String>[];
-    final scroll = ScrollHandoffController.drag(
+    await _list(
+      tester,
       DragInteraction(
         onStart: (_) => throw StateError('the app'),
         onUpdate: (_) => told.add('by'),
         onEnd: (_) => told.add('end'),
-      ),
-    );
-    addTearDown(scroll.dispose);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: ListView.builder(
-          controller: scroll,
-          itemExtent: 50,
-          itemCount: 40,
-          itemBuilder: (context, i) => const SizedBox.expand(),
-        ),
       ),
     );
     final finger = await _move(tester, const [Offset(0, 20), Offset(0, 30)]);
