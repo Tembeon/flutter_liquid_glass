@@ -1464,16 +1464,27 @@ class const _BarItem({
         );
       case _:
     }
+    return _ItemBox(
+      bar: bar,
+      id: id,
+      page: button.page,
+      child: KeptChild(
+        around: (glyph) => _buttonOf(context, glyph),
+        child: _glyphOf(context, id, button),
+      ),
+    );
+  }
+
+  // The button around [glyph], whose widgets come and go with its parameters
+  // and the settings.
+  Widget _buttonOf(BuildContext context, Widget glyph) {
     final item = button.item;
+    final own = item is GlassBarButton
+        ? _asZoomSource(item.zoomSource, glyph)
+        : glyph;
     // A filling capsule lays its item out as wide as it stands, or as its glyph
     // where it is fitted; the glyph stands in its middle, as the menu's copy of
     // the capsule draws it.
-    final own = item is GlassBarButton
-        ? KeptChild(
-            around: (child) => _asZoomSource(item.zoomSource, child),
-            child: _glyphOf(context, id, button),
-          )
-        : _glyphOf(context, id, button);
     final filled = button.fills
         ? Center(widthFactor: button.fitted ? 1 : null, child: own)
         : own;
@@ -1494,7 +1505,7 @@ class const _BarItem({
     final isBack =
         button.back != null ||
         item is GlassBarButton && item.icon is GlassBackChevron;
-    final glyph = isBack
+    final found = isBack
         ? KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn)
         : drawn;
     // With what its own page puts beside it: the page over that one has its
@@ -1522,44 +1533,37 @@ class const _BarItem({
     final controller = bar.inputOf(id).menu;
     // A menu that goes with its page closes into the item, which may have none
     // on the next.
-    if (menu == null && !controller.goesWithPage) {
-      return _ItemBox(bar: bar, id: id, page: button.page, child: glyph);
-    }
+    if (menu == null && !controller.goesWithPage) return found;
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own, and the zone reads it. Its open
     // menu lies in its semantics, so they are read while it shows.
-    return _ItemBox(
+    return _OpenMenuSemantics(
       bar: bar,
       id: id,
-      page: button.page,
-      child: _OpenMenuSemantics(
-        bar: bar,
-        id: id,
-        child: ExcludeFocusTraversal(
-          child: MenuControlRead(
-            controller: controller,
-            child: LargeContentScope(
-              press: bar.inputOf(id).largeContent,
-              shows: showsLarge,
-              child: GlassMenuAnchor(
-                key: ValueKey(bar.inputOf(id).menuPlace),
-                menuChildren: menu ?? const [],
-                menuOrder: action.order,
-                enabled: menu != null,
-                onClose: menu == null ? bar.rebuild : null,
-                semanticLabel: item == null ? null : _BandState._labelOf(item),
-                controller: controller,
-                scalesOnTouch: false,
-                sourceOf: (overlay) => bar.menuSource(id, overlay),
-                heldSource: zones.sourceOf(id),
-                sourceLook: _capsuleLook(context, id),
-                child: menu == null
-                    ? glyph
-                    : _ItemSource(
-                        onPressed: action.onPressed ?? controller.open,
-                        child: glyph,
-                      ),
-              ),
+      child: ExcludeFocusTraversal(
+        child: MenuControlRead(
+          controller: controller,
+          child: LargeContentScope(
+            press: bar.inputOf(id).largeContent,
+            shows: showsLarge,
+            child: GlassMenuAnchor(
+              key: ValueKey(bar.inputOf(id).menuPlace),
+              menuChildren: menu ?? const [],
+              menuOrder: action.order,
+              enabled: menu != null,
+              onClose: menu == null ? bar.rebuild : null,
+              semanticLabel: item == null ? null : _BandState._labelOf(item),
+              controller: controller,
+              scalesOnTouch: false,
+              sourceOf: (overlay) => bar.menuSource(id, overlay),
+              heldSource: zones.sourceOf(id),
+              sourceLook: _capsuleLook(context, id),
+              child: menu == null
+                  ? found
+                  : _ItemSource(
+                      onPressed: action.onPressed ?? controller.open,
+                      child: found,
+                    ),
             ),
           ),
         ),
