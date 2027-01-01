@@ -11,6 +11,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/scroll_cache.dart';
+
 const _source = 20;
 const _count = 60;
 const _extent = 50.0;
@@ -28,7 +30,7 @@ Widget _view(
   controller: scroll,
   scrollDirection: axis,
   reverse: reverse,
-  scrollCacheExtent: ScrollCacheExtent.pixels(cache),
+  scrollCacheExtent: scrollCache(cache),
   slivers: [
     const SliverToBoxAdapter(child: SizedBox.square(dimension: 30)),
     sliver,
@@ -229,7 +231,7 @@ void main() {
       GlassTestApp(
         home: ListView.builder(
           controller: scroll,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+          scrollCacheExtent: scrollCache(0),
           addAutomaticKeepAlives: keepsAlive,
           itemExtent: _extent,
           itemCount: _count,
@@ -316,7 +318,7 @@ void main() {
     Widget app({required int count}) => GlassTestApp(
       home: ListView.builder(
         controller: scroll,
-        scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+        scrollCacheExtent: scrollCache(0),
         itemExtent: _extent,
         itemCount: count,
         itemBuilder: (context, i) => Builder(
@@ -354,7 +356,7 @@ void main() {
           children: [
             ListView.builder(
               controller: scroll,
-              scrollCacheExtent: const ScrollCacheExtent.pixels(0),
+              scrollCacheExtent: scrollCache(0),
               itemExtent: _extent,
               itemCount: _count,
               itemBuilder: (context, i) => Builder(
