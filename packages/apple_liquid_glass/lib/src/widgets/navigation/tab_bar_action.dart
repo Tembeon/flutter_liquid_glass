@@ -454,13 +454,11 @@ enum _CirclePart() {
 
 /// The prominent circle's glyph in its middle and the destination's badge
 /// where UIKit puts the minimized circle's: its top
-/// [GlassTabBarMetrics.circleBadgeDrop] below the circle's top, its leading
-/// edge [GlassTabBarMetrics.circleBadgeInset] inside the glyph's trailing
-/// edge.
+/// [GlassTabBarMetrics.circleBadgeDrop] below the circle's top, its trailing
+/// edge [GlassTabBarMetrics.circleBadgeOverhang] past the circle's.
 ///
-/// Not measured on the prominent circle, which takes the minimized
-/// circle's place (tab bar passport, "Hiding, tabs, prominence and
-/// badges").
+/// NEAR: not measured on the prominent circle, which takes the minimized
+/// circle's place.
 class _CircleBadgeLayout({
   required final GlassTabBarMetrics metrics,
   required final bool rtl,
@@ -476,8 +474,8 @@ class _CircleBadgeLayout({
       _CirclePart.badge,
       Offset(
         rtl
-            ? at.dx + metrics.circleBadgeInset - badge.width
-            : at.dx + glyph.width - metrics.circleBadgeInset,
+            ? -metrics.circleBadgeOverhang
+            : size.width + metrics.circleBadgeOverhang - badge.width,
         metrics.circleBadgeDrop,
       ),
     );

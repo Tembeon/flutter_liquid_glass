@@ -73,6 +73,7 @@ abstract final class ScrollEdgeTuning() {
   /// radius.
   static LiquidGlassFrostTaper taperOf(double radius) {
     final whole = blurSigmaOf(radius);
+    if (whole == 0) return LiquidGlassFrostTaper.followsMask;
     double at(double mask) => blurSigmaOf(radius * mask) / whole;
     return LiquidGlassFrostTaper(
       atZero: at(0),
@@ -100,6 +101,19 @@ abstract final class ScrollEdgeTuning() {
     darken: 0.4,
     cover: 0.25,
   );
+
+  /// The [fill] of a band that is [strength] strong, 0 to 1.
+  ///
+  /// NEAR: it goes with the band's blur and tone, as iOS's is not told apart
+  /// from them on the way.
+  static LiquidGlassFrostFill fillAt(double strength) => strength >= 1
+      ? fill
+      : LiquidGlassFrostFill(
+          sigma: fill.sigma,
+          lighten: fill.lighten * strength,
+          darken: fill.darken * strength,
+          cover: fill.cover * strength,
+        );
 
   /// The blur radius of a hard band whose bar, past the system's own (the
   /// status bar at a full-screen top), is [bar] long: 2 + (b - 54) / 88, from
@@ -334,12 +348,18 @@ class RenderGlassScrollEdge({
   /// How present the effect is now, 0 to 1.
   double get presence => _details.presence.value.clamp(0.0, 1.0);
 
+  // How strong the effect is now. NEAR: under Reduce Transparency, where the
+  // background covers the content, it is whole: iOS's row that comes back is
+  // not captured there.
+  double get _strength =>
+      _reduceTransparency ? 1 : (_details.strength?.value ?? 1).clamp(0.0, 1.0);
+
   /// The band as it paints now: its box, grown past its far edge by the
-  /// details' reach.
+  /// details' reach, or cut short of it.
   @protected
   Size get bandSize => Size(
     size.width,
-    size.height + math.max(0, _details.reach?.value ?? 0),
+    math.max(0, size.height + (_details.reach?.value ?? 0)),
   );
 
   /// The band at [presence] as the glass renderer's values describe it: the
@@ -375,18 +395,19 @@ class RenderGlassScrollEdge({
       : _soft(presence);
 
   LiquidGlassFrostBand _hard(double presence) {
-    final radius = ScrollEdgeTuning.hardBlurOf(
-      bandSize.height - _details.systemExtent,
-    );
+    final strength = _strength;
+    final radius =
+        strength *
+        ScrollEdgeTuning.hardBlurOf(bandSize.height - _details.systemExtent);
     return LiquidGlassFrostBand.hard(
       sigma: ScrollEdgeTuning.blurSigmaOf(radius),
       taper: ScrollEdgeTuning.taperOf(radius),
-      fill: ScrollEdgeTuning.fill,
+      fill: ScrollEdgeTuning.fillAt(strength),
       edge: _details.edge,
       fadeColor: _fadeColor,
       lineColor: ScrollEdgeTuning.hairline(_brightness),
-      saturation: ScrollEdgeTuning.hardSaturation,
-      lighten: ScrollEdgeTuning.hardLighten,
+      saturation: 1 + (ScrollEdgeTuning.hardSaturation - 1) * strength,
+      lighten: ScrollEdgeTuning.hardLighten * strength,
       frostStart: ScrollEdgeTuning.hardFrostStart(
         bandSize.height,
         system: _details.systemExtent,
@@ -401,10 +422,11 @@ class RenderGlassScrollEdge({
       bandSize.height,
       system: _details.systemExtent,
     );
+    final radius = _strength * ScrollEdgeTuning.softBlur;
     return LiquidGlassFrostBand.soft(
-      sigma: ScrollEdgeTuning.blurSigmaOf(ScrollEdgeTuning.softBlur),
-      taper: ScrollEdgeTuning.taperOf(ScrollEdgeTuning.softBlur),
-      fill: ScrollEdgeTuning.fill,
+      sigma: ScrollEdgeTuning.blurSigmaOf(radius),
+      taper: ScrollEdgeTuning.taperOf(radius),
+      fill: ScrollEdgeTuning.fillAt(_strength),
       edge: _details.edge,
       fadeColor: _fadeColor,
       fadeStart: fade.start,
@@ -424,7 +446,7 @@ class RenderGlassScrollEdge({
   @protected
   double fadeAt(double presence) => _reduceTransparency
       ? presence
-      : ScrollEdgeTuning.fade(_brightness) * presence;
+      : ScrollEdgeTuning.fade(_brightness) * _strength * presence;
 
   Color get _fadeColor {
     final background = _details.background;
@@ -452,6 +474,11 @@ class RenderGlassScrollEdge({
     markNeedsCompositedLayerUpdate();
   }
 
+  void _strengthChanged() {
+    _details.mask?._changed();
+    markNeedsPaint();
+  }
+
   /// Updates the layers a subclass drew around the fade to [presence], and
   /// says whether it could without painting.
   @protected
@@ -463,6 +490,7 @@ class RenderGlassScrollEdge({
 
   void _hear() => motionFollow.hear([
     (_details.presence, _presenceChanged),
+    if (_details.strength case final strength?) (strength, _strengthChanged),
     if (_details.reach case final reach?) (reach, markNeedsPaint),
   ]);
 

@@ -1490,6 +1490,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final media = MediaQuery.of(context);
     final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
       context,
+      place: GlassBarPlace.inPageOf(context),
     );
     final look = GlassTheme.resolveStyle(
       context,

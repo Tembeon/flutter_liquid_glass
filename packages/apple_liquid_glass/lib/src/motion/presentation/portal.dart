@@ -14,6 +14,7 @@ import 'package:apple_liquid_glass/src/motion/presentation/portal_stand_in.dart'
 import 'package:apple_liquid_glass/src/motion/presentation/presentation.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/session.dart';
 import 'package:apple_liquid_glass/src/motion/presentation/shell.dart';
+import 'package:apple_liquid_glass/src/motion/presentation/under_routes.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart'
     show runAfterLayout;
 import 'package:flutter/foundation.dart';
@@ -112,6 +113,8 @@ final class PresentationPortalController() {
 /// page comes in a navigator below the overlay it shows on, as in a tab, what
 /// shows goes under the page as it would on the page's own overlay, while its
 /// dim goes by itself over the page and the bars (see [PresentationOutline]).
+/// A sheet, an alert or any other route there that leaves the page to be seen
+/// comes over all that shows, its dim included, once the presentation leaves.
 ///
 /// It ends at once with its place: where a page covers the portal, or its tab
 /// is left, nothing of it is drawn from that frame on and
@@ -614,12 +617,17 @@ class _PresentationPortalState()
                 session: _session,
                 handle: this,
                 onLeave: _didLeave,
-                stage: (content, dim) => UnderPages(
-                  pages: () => _page?.pages ?? const [],
-                  place: () => _active ? this.context.findRenderObject() : null,
-                  overlay: () => _shownOn?.box,
-                  dim: dim,
-                  content: content,
+                stage: (content, dim) => UnderRoutes(
+                  leaves: _canPop,
+                  overlay: () => _shownOn?.overlay,
+                  child: UnderPages(
+                    pages: () => _page?.pages ?? const [],
+                    place: () =>
+                        _active ? this.context.findRenderObject() : null,
+                    overlay: () => _shownOn?.box,
+                    dim: dim,
+                    content: content,
+                  ),
                 ),
               ),
             ),

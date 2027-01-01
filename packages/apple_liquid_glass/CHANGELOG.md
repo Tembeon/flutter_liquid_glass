@@ -23,6 +23,9 @@ Windows and Linux, and in flat glass on the web.
 
 ### If you took the package from Git before
 
+- Islands with equal `union`s in one `GlassContainer` are one glass body, also
+  where their `id`s have a `namespace` of another container. They were one body
+  to a namespace: to keep them apart, give them unions of their own.
 - An app stays at the display's full rate on a device whose frames take longer
   than its vsync gap. It went down to 60 frames a second for half a minute
   there, longer each time. To have motion spare a device, set
@@ -55,6 +58,10 @@ Windows and Linux, and in flat glass on the web.
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
   the finger's rest from the touch.
+- A `GlassRenderer` of yours that draws scroll edges itself reads
+  `GlassScrollEdgeDetails.strength`, how strong the effect under a bar a finger
+  brings back is, and a `reach` below 0, by which its band falls short of the
+  bar. `RenderGlassScrollEdge` does both.
 - A `Spring.settling` moves as UIKit's spring for that duration and damping
   ratio does: below a ratio of 1 it is softer than it was, by 10 % in stiffness
   at 0.7 and 19 % at 0.5, and above 1 it is critically damped. To keep a motion
@@ -128,6 +135,10 @@ Windows and Linux, and in flat glass on the web.
   `ActivateInput` has a `position` too, which a test that makes one has to give.
 - `GlassSwipeActionDetails` has a `shown`, which a test that makes one has to
   give.
+- `GlassTabBarMetrics.circleBadgeOverhang` is in place of `circleBadgeInset`: the
+  badge on a minimized bar stands by the circle's trailing edge, as on iOS, not
+  by the glyph's, so a wider one grows over the glyph. Metrics of your own say
+  how far past the circle it reaches, 4 by default.
 - `GlassSheetDragHandleDetails` and `RawGlassSheetDragHandleDetails` have a
   `statesListenable`, which a test that makes one has to give. A drag handle of
   your own shows with it that the keyboard is there, in a `GlassHighlightPaint`
@@ -318,9 +329,20 @@ Windows and Linux, and in flat glass on the web.
 - `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
   are gone, as each did what the value beside it does: write `never` and
   `minimal`.
-- `TabSidebarMotion.morph` and `jump` send the content along with the glass:
-  give them `beside`, whether the sidebar stands beside it, in place of a
-  `makeRoom` or a `jumpRoom` after them.
+- The tab sidebar slides in from the side of the window and back past it, where
+  its glass grew out of its button and shrank back into it. The scaffold's
+  button is one on the sidebar and alone, outside the `GlassTabSidebar`: a test
+  of yours that looks for it there finds it under the `GlassTabScaffold`.
+  In a desktop's window without a title bar it stands 8 points lower, on the
+  line of the content's bar (`GlassWindowControls.rowCenterOf`).
+- `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
+  `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
+  was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
+  in place of a `makeRoom` or a `jumpRoom` after them. `dart fix` renames the
+  calls. If you drew a shape that turns into another by `across` and `down`, give
+  it a `Motion` with two `MotionValue`s: `across` went on
+  `Spring.response(0.2)`, and `down` on `Spring.response(0.4, dampingRatio: 0.9)`
+  0.105 seconds later.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.

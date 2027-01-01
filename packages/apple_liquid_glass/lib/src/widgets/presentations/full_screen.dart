@@ -308,6 +308,8 @@ class _FullScreenRoute<T>({
   final VoidCallback? onDismissAttempt,
   final VoidCallback? onDismissed,
 }) extends PresentationPageRoute<T> {
+  this : super(fullscreenDialog: true);
+
   // Fixed when the page is installed, as a zoomed page's is.
   late final bool _zooms = source?.geometry != null;
 

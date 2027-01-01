@@ -172,17 +172,30 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
   late MotionSelection<double> _opacity;
   late PopoverTurn _turn;
   late MotionSelection<double> _turned;
+  KeepAliveHandle _anchorStays = KeepAliveHandle();
 
   @override
   void initState() {
     super.initState();
     _select();
+    widget.anchor.keepAlive(_anchorStays);
   }
 
   @override
   void didUpdateWidget(RawGlassPopover oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.motion, widget.motion)) _select();
+    if (oldWidget.anchor != widget.anchor) {
+      final before = _anchorStays;
+      widget.anchor.keepAlive(_anchorStays = KeepAliveHandle());
+      before.dispose();
+    }
+  }
+
+  @override
+  void dispose() {
+    _anchorStays.dispose();
+    super.dispose();
   }
 
   void _select() {
