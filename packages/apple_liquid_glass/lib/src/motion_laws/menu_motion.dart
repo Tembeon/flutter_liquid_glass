@@ -97,9 +97,8 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// closes, as iOS draws a bar item's and a button's menu
 /// ([MenuReducedMotion.tap]); a context menu keeps its open morph and fades
 /// and slides toward its preview as it closes
-/// ([MenuReducedMotion.context]), leaving the held view in place
-/// ([hidesSource]). The preference is taken from [traits] as the menu
-/// opens and kept until it has gone; a host that opens the menu before its
+/// ([MenuReducedMotion.context]). The preference is taken from [traits] as the
+/// menu opens and kept until it has gone; a host that opens the menu before its
 /// presentation holds it sets [traits] from its own place first. A context
 /// menu closed before its open morph has run in full closes by the same
 /// morph, so it never jumps to the faded frame.
@@ -462,15 +461,10 @@ final class MenuMotion._({
   /// its parts to settle.
   bool get fadesInPlace => followed(_fading);
 
-  /// A menu hides its source while it shows, and draws it; a context menu
-  /// under Reduce Motion leaves the held view in place under its preview,
-  /// as iOS 27.2 does, and one at a point holds nothing.
+  /// A menu hides its source while it shows, and draws it, a context menu the
+  /// preview of the held view; one at a point holds nothing.
   @override
-  bool get hidesSource => followed(
-    !(_reduced && _attachment != null) &&
-        !_source.shape.isEmpty &&
-        !_sourceShows,
-  );
+  bool get hidesSource => followed(!_source.shape.isEmpty && !_sourceShows);
 
   /// The source of a menu that goes with its page comes back there as the menu
   /// fades ([leaveWithPage]).

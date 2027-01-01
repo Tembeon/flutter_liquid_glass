@@ -15,6 +15,7 @@ import 'motion/fixtures/resolve_rounds.dart';
 import 'presentations/support.dart';
 
 const _held = Key('held');
+const _windowSize = Size(402, 874);
 
 Widget _app({
   required List<String> log,
@@ -402,9 +403,10 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('under Reduce Motion the held view stays in place under the '
-      'open menu, which closes at its size, fading and sliding toward the '
-      'preview', (tester) async {
+  testWidgets('under Reduce Motion the held view hides under the open menu, '
+      'which closes at its size, fading and sliding toward the preview', (
+    tester,
+  ) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
@@ -413,7 +415,7 @@ void main() {
       ),
     );
     await tester.openGlassContextMenu(find.byKey(_held));
-    expect(_heldHidden(tester), isFalse);
+    expect(_heldHidden(tester), isTrue);
     final rest = menuPanels(tester).firstOrNull!.rect!;
     final preview = tester.getRect(find.byKey(_held).last);
     final toward = rest.center.dy < preview.center.dy ? 1.0 : -1.0;
@@ -439,6 +441,93 @@ void main() {
     }
     expect(slides.last, greaterThan(14));
   });
+
+  for (final reduceMotion in [false, true]) {
+    for (final own in [false, true]) {
+      testWidgets('the held view shows nowhere but in its preview, from the '
+          'press until the menu has gone, with '
+          '${own ? "the app's own preview" : 'a copy for a preview'}'
+          '${reduceMotion ? ', under Reduce Motion' : ''}', (tester) async {
+        const preview = Key('preview');
+        tester.view
+          ..physicalSize = _windowSize
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(
+          MotionTraitsOverride(
+            reduceMotion: reduceMotion,
+            child: _app(
+              log: [],
+              // The menu has no room below: a copy leaves its place for it.
+              alignment: const Alignment(0, 0.95),
+              previewBuilder: own
+                  ? (_) => const SizedBox(
+                      key: preview,
+                      width: 60,
+                      height: 60,
+                      child: ColoredBox(color: Color(0xFFC04020)),
+                    )
+                  : null,
+            ),
+          ),
+        );
+        final home = tester.getRect(find.byKey(_held));
+
+        // The pixels the held view colors blue, away from its preview.
+        Future<int> astray() async {
+          final shown = [
+            for (final key in [_held, preview])
+              if (find.byKey(key).evaluate().isNotEmpty)
+                tester.getRect(find.byKey(key).last).inflate(1),
+          ];
+          final layer =
+              tester.binding.renderViews.single.debugLayer! as OffsetLayer;
+          return (await tester.runAsync(() async {
+            final image = await layer.toImage(Offset.zero & _windowSize);
+            final pixels = (await image.toByteData())!;
+            image.dispose();
+            var count = 0;
+            for (var y = 0; y < _windowSize.height; y++) {
+              for (var x = 0; x < _windowSize.width; x++) {
+                final at = (y * _windowSize.width.toInt() + x) * 4;
+                final blue = pixels.getUint8(at + 2) - pixels.getUint8(at);
+                final pixel = Offset(x + 0.5, y + 0.5);
+                if (blue > 12 && !shown.any((rect) => rect.contains(pixel))) {
+                  count++;
+                }
+              }
+            }
+            return count;
+          }))!;
+        }
+
+        final finger = await tester.startGesture(home.center);
+        for (var frame = 0; frame < 72; frame++) {
+          await tester.pumpMotionFrames(1);
+          if (frame % 4 == 0) {
+            expect(await astray(), 0, reason: 'frame $frame of the hold');
+          }
+        }
+        await finger.up();
+        await tester.settleMotion();
+        if (!own) {
+          final copy = tester.getRect(find.byKey(_held).last);
+          expect(copy.bottom, lessThan(home.top));
+        }
+        expect(await astray(), 0, reason: 'open');
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        for (var frame = 0; frame < 48; frame++) {
+          await tester.pumpMotionFrames(1);
+          if (frame % 4 == 0) {
+            expect(await astray(), 0, reason: 'frame $frame of the close');
+          }
+        }
+        await tester.settleMotion();
+        expect(find.text('Copy'), findsNothing);
+        expect(tester.getRect(find.byKey(_held)), home);
+      });
+    }
+  }
 
   testWidgets('a menu that closes as a scroll moves its view lands its '
       'preview on the view where it stands', (tester) async {

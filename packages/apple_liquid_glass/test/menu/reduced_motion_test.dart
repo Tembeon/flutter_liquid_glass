@@ -339,9 +339,9 @@ void main() {
     expect(reduced.glassOpacity, lessThan(0.01));
   });
 
-  test('under Reduce Motion a context menu keeps its open morph, leaves the '
-      'held view in place, and closes fading and sliding toward its preview '
-      'over the space between them on a critically damped 0.4 s spring', () {
+  test('under Reduce Motion a context menu keeps its open morph, hides the '
+      'held view, and closes fading and sliding toward its preview over the '
+      'space between them on a critically damped 0.4 s spring', () {
     final reduced = _contextMenu(reduceMotion: true);
     final morphing = _contextMenu(reduceMotion: false);
     for (final motion in [reduced, morphing]) {
@@ -349,7 +349,7 @@ void main() {
       motion.open(0);
       motion.advance(0.1);
     }
-    expect(reduced.hidesSource, isFalse);
+    expect(reduced.hidesSource, isTrue);
     expect(morphing.hidesSource, isTrue);
     expect(reduced.fadesInPlace, isFalse);
     _expectRect(reduced.menuBlob.rect, morphing.menuBlob.rect);

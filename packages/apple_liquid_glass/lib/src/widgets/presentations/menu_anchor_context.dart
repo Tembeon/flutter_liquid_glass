@@ -43,10 +43,10 @@ part of 'menu_anchor.dart';
 /// width; a keyboard rising or falling leaves it open. Its dim follows a switch
 /// between light and dark while it shows.
 ///
-/// Under Reduce Motion the held view keeps its size and stays in place under
-/// the preview, which still lifts, the menu still grows out of it, and the menu
-/// closes at its size, fading and sliding over the 16 points to the preview on
-/// a critically damped spring of response 0.4 s.
+/// Under Reduce Motion the held view keeps its size under the finger. The
+/// preview still lifts, the menu still grows out of it, and the menu closes at
+/// its size, fading and sliding over the 16 points to the preview on a
+/// critically damped spring of response 0.4 s.
 ///
 /// A press of the secondary mouse button opens the menu alone at the
 /// pointer, at once, as UIKit's compact appearance does on iPadOS: no
