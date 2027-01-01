@@ -270,6 +270,94 @@ void main() {
     });
   }
 
+  for (final (background, what) in [
+    (_white, 'over the color its source stands on, in no pass of its own'),
+    (null, 'in a pass of its own, where its source stands on no color'),
+  ]) {
+    testWidgets('a page that goes back fades beside the look $what', (
+      tester,
+    ) async {
+      const color = Color(0xFF204080);
+      GlassTestWindows.iPhone.apply(tester);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(402, 874);
+      final navigator = GlobalKey<NavigatorState>();
+      final source = MotionSource();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: _boundary,
+          child: GlassTestApp(
+            navigatorKey: navigator,
+            home: Center(
+              child: GlassZoomSource(
+                source: source,
+                backgroundColor: background,
+                child: SizedBox.fromSize(
+                  size: _card,
+                  child: const ColoredBox(color: _white),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            source: source,
+            builder: (_) => const RepaintBoundary(
+              key: _page,
+              child: ColoredBox(color: color, child: SizedBox.expand()),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      navigator.currentState!.pop();
+      final shown = <double>[];
+      var passes = 0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(_step);
+        final container = tester.layers
+            .whereType<ClipRRectLayer>()
+            .map((layer) => layer.clipRRect!)
+            .singleOrNull;
+        final page = tester
+            .renderObject<RenderRepaintBoundary>(find.byKey(_page))
+            .debugLayer;
+        if (container == null || page == null || !page.attached) break;
+        Layer? above = page.parent;
+        while (above != null && above is! OpacityLayer) {
+          above = above.parent;
+        }
+        if (above != null) passes++;
+        final look = container.width * _card.height / _card.width;
+        if (background == null || container.height < look + 8) continue;
+        final pixel = await _pixel(
+          tester,
+          Offset(container.center.dx, container.bottom - 4),
+        );
+        final part = (1 - pixel.r) / (1 - color.r);
+        expect(pixel.g, closeTo(1 - (1 - color.g) * part, 0.01));
+        expect(pixel.b, closeTo(1 - (1 - color.b) * part, 0.01));
+        shown.add(part);
+      }
+      if (background == null) {
+        expect(passes, greaterThan(6));
+      } else {
+        expect(passes, 0);
+        expect(
+          shown.where((part) => part > 0.02 && part < 0.98).length,
+          greaterThan(10),
+        );
+        for (var i = 1; i < shown.length; i++) {
+          expect(shown[i], lessThanOrEqualTo(shown[i - 1]));
+        }
+      }
+      await tester.settleMotion();
+    });
+  }
+
   testWidgets('the page grows on the background of the source that shows the '
       'look now: of the one below again once the one over it has gone', (
     tester,
