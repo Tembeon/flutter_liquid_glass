@@ -51,8 +51,13 @@ class const GlassBarSupplement({
   /// container is on, once that has one below it and nothing on that page gave
   /// it already.
   ///
-  /// The bars themselves know nothing of the page under the container's.
-  static GlassBarGifts giftsOf(BuildContext context) {
+  /// The bars themselves know nothing of the page under the container's. They
+  /// stand at [place] in the row of its bars, null where they are that page's
+  /// own.
+  static GlassBarGifts giftsOf(
+    BuildContext context, {
+    required GlassBarPlace? place,
+  }) {
     // A page put under this one gives it a back button.
     ModalRoute.canPopOf(context);
     final around = maybeOf(context);
@@ -62,10 +67,12 @@ class const GlassBarSupplement({
         page.hasPageBelow &&
         !identical(around?.back?.value.from, page);
     return (
-      trailing: pops ? null : around?.trailing,
-      beforeBack: around?.beforeBack,
-      back: pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back,
-      places: around?.places ?? const [],
+      trailing: pops ? null : around?.trailing?.at(place),
+      beforeBack: around?.beforeBack?.at(place),
+      back: (pops ? GlassBarGift(GlassWayBack.of(page)) : around?.back)?.at(
+        place,
+      ),
+      places: [...?around?.places, ?place],
     );
   }
 
@@ -101,9 +108,10 @@ final class const GlassBarGift<T extends Object>(
   /// Gives [value] to the bars it reaches [past] every place.
   this;
 
-  /// This gift, handed on to the bars at [place].
-  GlassBarGift<T> at(GlassBarPlace place) =>
-      GlassBarGift(value, past: [...past, place]);
+  /// This gift, handed on to the bars at [place], or to those it reaches
+  /// already for null.
+  GlassBarGift<T> at(GlassBarPlace? place) =>
+      place == null ? this : GlassBarGift(value, past: [...past, place]);
 
   /// What [bar] has of it at its leading end: [value], or null.
   T? leadingIn(Object bar) =>
@@ -235,6 +243,23 @@ final class const GlassBarPlace(
 }) {
   /// The place [at] in [row].
   this;
+
+  /// The place of the bars of a container that fills the page at [context] or
+  /// a part of it: they lead where nothing of that page has a bar before
+  /// them, as the page itself has where it shows one over the container. Null
+  /// outside a page.
+  static GlassBarPlace? inPageOf(BuildContext context) {
+    final row = GlassPageBarLink.rowOf(context);
+    return row == null
+        ? null
+        : GlassBarPlace(
+            row,
+            at: 0,
+            alone: false,
+            turn: row.turn,
+            stacked: true,
+          );
+  }
 
   /// [bar] stands here, as every bar that is given a place does before it asks
   /// what else it was given.
