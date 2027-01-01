@@ -282,8 +282,8 @@ final class const GlassEnvironment({
   ///
   /// Glass that stands in from the window's edges rounds its corners concentric
   /// with them, as a floating tab sidebar does, and a page that slides or zooms
-  /// has them as it moves. Where they are not known, one leaves its place
-  /// square, which fits every window, and rounds on the way.
+  /// has them as it moves. Where they are not known, a page leaves its place
+  /// square and rounds on the way, but on an iPhone, where it has the display's.
   final double? windowCornerRadius,
 }) {
   /// Creates an environment; the defaults are a phone in portrait with no
