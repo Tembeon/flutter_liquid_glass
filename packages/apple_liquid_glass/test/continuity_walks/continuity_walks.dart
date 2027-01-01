@@ -25,6 +25,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart' show MotionClock;
 import 'package:apple_liquid_glass/raw.dart' show RawGlassReorderHandle;
+import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/widgets.dart'
     show
         GlassColumnDivider,
@@ -352,6 +353,11 @@ class _Walk(
             jump.widget.contains(
               RegExp('^fill .RenderDecoratedBox .*GlassTabSidebarRow'),
             ) ||
+        // "Under a finger a row that is not selected dims what it holds to 0.4"
+        // (`GlassTabSidebarRow`), at once, as a held one on iOS has it back.
+        jump.value == 'opacity' &&
+            _dims(jump) &&
+            jump.widget.contains('GlassTabSidebarRow') ||
         // "One materializing out materializes in from its own start"
         // (`GlassIslandMotion.comeBack`).
         const {'vanishes', 'opacity'}.contains(jump.value) &&
@@ -1802,6 +1808,12 @@ final _staleAncestor = RegExp(
 // What a menu shows: its rows, and the title of an open submenu, which is drawn
 // between the rows it flies from and the head of its card.
 final _inMenu = RegExp('GlassMenuRow|_KeptReading');
+
+bool _dims(GlassJump jump) =>
+    (math.min(jump.from, jump.to) / math.max(jump.from, jump.to) -
+            PressDim.pressedOpacity)
+        .abs() <
+    0.01;
 
 // What a line of [_Walk.found] names, whichever frame it was in.
 String _named(String found) => switch (found.split('\n').first.split(': ')) {

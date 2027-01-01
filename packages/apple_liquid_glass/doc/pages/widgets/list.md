@@ -358,7 +358,7 @@ Values of `GlassListLayout`:
 - `insetGrouped`: Rows on a card `GlassListSection.margin` in from the list's sides, with 26 point corners, their text 20 points into it (UIKit `.insetGrouped`).
 - `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in from the safe area's side; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
 - `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in from the safe area's side: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
-- `sidebar`: Rows on the page itself, with no card and no separators, as in the sidebar beside an app's content: 44 points tall and `GlassListSection.margin` in from the list's sides, with the text 16 points into the row, or 54 after a symbol. A selected row stands on a gray capsule, `GlassColors.quaternarySystemFill`, and keeps the colors of its text. A header is as tall as a row and medium, and 10 points follow a section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
+- `sidebar`: Rows on the page itself, with no card and no separators, as in the sidebar beside an app's content: 44 points tall and `GlassListSection.margin` in from the list's sides, with the text 16 points into the row, or 54 after a symbol. A selected row stands on a gray capsule, `GlassColors.quaternarySystemFill`, and keeps the colors of its text; one under a finger has no fill, and its content dims to 0.4 of its opacity. A header is as tall as a row and medium, and 10 points follow a section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
 
 A plain list stands on `GlassColors.systemBackground`, which is the default of `GlassPageScaffold`.
 Its headers stand closer to their rows, and sections without a header or footer run on as one list.
@@ -368,8 +368,9 @@ In both full width layouts the rows run to the edges of the screen, on a phone h
 
 A sidebar list is for the column beside an app's content, such as the `primary` of a
 [split view](widgets/split-view). It has no cards: each row is 44 points tall on the color of the page,
-and the one with `isSelected` stands on a gray capsule. A row under a finger shows the same capsule, and
-one under a mouse half of it.
+and the one with `isSelected` stands on a gray capsule. A row under a mouse shows half of that capsule. One
+under a finger has no fill: its content dims instead, as in a `GlassTabSidebar`. With an `overlayColor` in the
+style of its own it fills, as the rows of the other layouts do.
 
 ```dart
 GlassListSection(
@@ -830,7 +831,7 @@ state.
 Fields of `GlassListStyle`:
 
 - `backgroundColor`: `WidgetStateProperty<Color?>?`. The fill of a section's card; `GlassColors.secondarySystemGroupedBackground` by default, and a shade of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
-- `overlayColor`: `WidgetStateProperty<Color?>?`. The fill of a pressed row; `GlassColors.systemGray4`, the grouped cell's highlighted color, by default.
+- `overlayColor`: `WidgetStateProperty<Color?>?`. The fill of a pressed row and of a selected one; `GlassColors.systemGray4`, the grouped cell's highlighted color, by default.
 - `separatorColor`: `WidgetStateProperty<Color?>?`. The separators between rows; `GlassColors.separator` by default.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. A row's title; the label of `GlassTheme.colorsOf` by default, and its tertiary label on a disabled row.
 - `secondaryColor`: `WidgetStateProperty<Color?>?`. A row's subtitle, detail and `GlassListAccessory.label`, and a section's header and footer; the secondary label of `GlassTheme.colorsOf` by default, and its quaternary label on a disabled row.
@@ -862,7 +863,8 @@ Fields of `GlassListRowBodyDetails`:
 
 - `states`: `Set<WidgetState>`. The row's states now.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states, to repaint on without a rebuild.
-- `highlight`: `ValueListenable<double>`. How far the row's press shows, 0 to 1, moving on its own clock.
+- `highlight`: `ValueListenable<double>`. How far the row's highlight shows, 0 to 1, a press's or a selection's, moving on its own clock.
+- `pressed`: `ValueListenable<double>`. How far a press alone shows, 0 to 1: `highlight` without what the row shows as the selected one, which shows no press.
 - `highlights`: `bool`. Whether a press highlights the row: it presses, it is selected, or it selects in editing. A row that does not highlight shows `content` as it is.
 - `onCard`: `bool`. Whether the row stands on a section's card.
 - `style`: `GlassListStyle`. The row's style, resolved over its section's, the theme's and the defaults.
@@ -886,10 +888,11 @@ Fields of `GlassListRowDetails`:
 
 - `states`: `Set<WidgetState>`. The states the part is in.
 - `highlight`: `ValueListenable<double>`. How strongly the row shows highlighted, 0 to 1, with the measured timing of `ListRowHighlightMotion`: a builder hands it to what paints the row's fill (`GlassHighlightPaint.pressed`), which follows it without a build.
+- `pressed`: `ValueListenable<double>`. How strongly the row shows a touch, 0 to 1: `highlight` without what the row shows as a highlighted one (`RawGlassListRow.isHighlighted`), for a look that answers a finger in another way than it marks a selection, as the rows of a sidebar do.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The part's states as they change: a builder hands it to the highlight of the part, which then draws the focus ring and the hover response.
 
 `highlight` changes every frame of a fade and does not run the builder, so listen to it, as the
-departures do. `infoBuilder` adds a second target inside the row, for an info button of your own.
+departures do. `pressed` is the same for a touch alone, without the selection. `infoBuilder` adds a second target inside the row, for an info button of your own.
 
 `RawGlassList` is the list below the sections: rows by id that come, go and move, without a card. Its
 `planner` says how, and takes any [`LayoutPlanner`](motion/layout#choose-how-children-come-and-go). It
@@ -903,7 +906,8 @@ is a sliver too, and [the editing page](widgets/list-editing) builds one.
 - **Keys.** Tab goes from row to row and to each info button, and Space or Enter presses. The focused
   row shows a ring inside its edges and a light fill of the tint. A list to
   [select in](widgets/list-editing#select-with-a-mouse-and-keys) is one stop, with the arrows inside.
-- **Mouse.** A row that takes a tap fills with half of its pressed color under the pointer.
+- **Mouse.** A row that takes a tap fills with half of its pressed color under the pointer, and a row of a
+  sidebar with half of its selected one.
 - **Text size.** Rows grow with the text. At the accessibility sizes a detail stands under its title.
 - **Right to left.** Leading icons, accessories, chevrons and indents all change sides.
 
@@ -1039,7 +1043,7 @@ Parameters of `RawGlassListRow`:
 - GlassListLayout: How a list section lays out its rows, as UIKit's table styles do.
 - GlassListRow: A row of an inset grouped list: a title with an optional subtitle, symbol, value, control and accessory.
 - GlassListRowAnimation: How a list row that is deleted leaves, and one that is inserted arrives, while the rows around them make room: one of iOS's ways, or poses of the app's own (`GlassListRowAnimation.pose`).
-- GlassListRowBody: A glass list row's default body, the part of its look a `GlassListStyle.builder` may keep: the row's content under its focus ring and fill, hover wash and press, the press in the style's overlay color. Focused from the keyboard, the row fills with its tint at 0.12 under the ring, as a UIKit list cell does; the ring and the fills follow the corners the card gives the row.
+- GlassListRowBody: A glass list row's default body, the part of its look a `GlassListStyle.builder` may keep: the row's content under its focus ring and fill, hover wash and press, the press in the style's overlay color, or the content dimmed where the style has none for it, as in `GlassListLayout.sidebar`. Focused from the keyboard, the row fills with its tint at 0.12 under the ring, as a UIKit list cell does; the ring and the fills follow the corners the card gives the row.
 - GlassListRowBodyBuilder: Builds a glass list row's body from its `GlassListRowBodyDetails`: `GlassListStyle.builder`.
 - GlassListRowBodyDetails: What a `GlassListRowBodyBuilder` builds a row's body from: the row's states, its press, its resolved style and its `content`, the row as the list lays it out for those states (its text, accessories, edit controls and separator).
 - GlassListRowBuilder: Builds a part of a glass list row from `details`; it runs when the part builds, such as when its states change, never on a frame of the highlight.

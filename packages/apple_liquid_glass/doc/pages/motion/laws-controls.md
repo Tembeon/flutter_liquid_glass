@@ -708,7 +708,8 @@ runs them on to the next half turn in 0.3 seconds, and `reset` clears it for the
 
 `ListRowHighlightMotion` decides when a touched row turns gray. Inside a scroll view it waits 0.15 seconds, in
 case the touch becomes a scroll, and a shorter tap shows it at the release. It fades out over half a second.
-`setSelected` keeps it.
+`setSelected` keeps it. `opacity` is how strongly the row shows either, and `pressed` only the touch, for a row
+that answers a finger in another way than it marks a selection: the rows of a sidebar dim.
 
 `ListRowPlanner` gives a [`MotionLayout`](motion/layout) the movement of a list: every row on one spring of
 0.3 seconds, and rows that come or go in the pose of a `GlassListRowAnimation`. Change the rows inside

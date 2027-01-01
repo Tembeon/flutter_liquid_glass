@@ -2,6 +2,9 @@ int tab = 0;
 late Widget page;
 late List<Widget> rows;
 late List<GlassTab> tabs;
+late GlassTab library;
+late GlassTab settings;
+late List<String> albums;
 late List<GlassTabDestination> destinations;
 late GlassTabController controller;
 late Map<String, Object?> saved;
@@ -26,6 +29,15 @@ class TripPage extends StatelessWidget {
   const TripPage(this.id, {super.key});
 
   final String id;
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class AlbumPage extends StatelessWidget {
+  const AlbumPage(this.album, {super.key});
+
+  final String album;
 
   @override
   Widget build(BuildContext context) => const SizedBox();

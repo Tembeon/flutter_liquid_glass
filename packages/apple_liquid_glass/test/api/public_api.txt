@@ -2495,6 +2495,7 @@ final class GlassListRowBodyDetails
     required Set<WidgetState> states,
     required ValueListenable<Set<WidgetState>> statesListenable,
     required ValueListenable<double> highlight,
+    required ValueListenable<double> pressed,
     required bool highlights,
     required bool onCard,
     required GlassListStyle style,
@@ -2504,6 +2505,7 @@ final class GlassListRowBodyDetails
   final ValueListenable<double> highlight
   final bool highlights
   final bool onCard
+  final ValueListenable<double> pressed
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable
   final GlassListStyle style
@@ -5573,6 +5575,7 @@ final class GlassTab extends GlassTabDestination
     bool enabled = ...,
     String? semanticLabel,
     bool atSidebarEnd = ...,
+    bool sidebarOnly = ...,
     bool prominent = ...,
     GlassTabDrop<Object>? drop,
     GlassTabGroup? group,
@@ -5591,7 +5594,7 @@ enum GlassTabAccessoryPlacement
 class GlassTabBar extends StatelessWidget
   const GlassTabBar({
     required List<GlassTabDestination> destinations,
-    required int selectedIndex,
+    required int? selectedIndex,
     required void Function(int)? onDestinationSelected,
     GlassTabBarStyle? style,
     WidgetStatesController? statesController,
@@ -5621,7 +5624,7 @@ class GlassTabBar extends StatelessWidget
   })
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final void Function(int)? onDestinationSelected
-  final int selectedIndex
+  final int? selectedIndex
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassTabBarStyle? style
@@ -5878,6 +5881,7 @@ base class GlassTabDestination
     String? semanticLabel,
     String? id,
     bool atSidebarEnd = ...,
+    bool sidebarOnly = ...,
     bool prominent = ...,
     GlassTabDrop<Object>? drop,
     GlassTabGroup? group,
@@ -5895,6 +5899,7 @@ base class GlassTabDestination
   final bool prominent
   final Widget? selectedIcon
   final String? semanticLabel
+  final bool sidebarOnly
 final class GlassTabDrop<T extends Object>
   const GlassTabDrop({
     required void Function(MotionDrop<T>) onDrop,
@@ -11653,6 +11658,7 @@ final class ListRowHighlightMotion extends Motion with PointerFollower
   void fadeOut(double t)
   double get opacity
   void press(double t, {required double contact, double delay = ...})
+  double get pressed
   void setSelected(double t, {required bool selected})
   static const double touchDelay
   overrides: cancel, down, hover, move, up
@@ -13178,9 +13184,11 @@ final class GlassListRowDetails
   const GlassListRowDetails({
     required Set<WidgetState> states,
     required ValueListenable<double> highlight,
+    required ValueListenable<double> pressed,
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final ValueListenable<double> highlight
+  final ValueListenable<double> pressed
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)

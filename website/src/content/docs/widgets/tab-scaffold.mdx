@@ -269,9 +269,9 @@ Give the tabs that belong together one `GlassTabGroup` as their `group`. In the 
 its header, below the tabs without a group. A tap on the header hides the rows and shows them again.
 With `collapsible` off the header is a heading alone.
 
-The bar and iPhone Duo's column know no groups: they show every tab, in the order of `tabs`. So put the
-tabs in the order a bar should have. If a tab is selected while its row is hidden, its page shows and
-the group stays collapsed.
+The bar and iPhone Duo's column know no groups: they show the tabs in the order of `tabs`. So put the
+tabs in the order a bar should have, and [keep the ones it has no room for](#keep-tabs-out-of-the-bar)
+out of it. If a tab is selected while its row is hidden, its page shows and the group stays collapsed.
 
 `GlassTabController.collapsedGroups` is the set of groups that are collapsed, by their ids. Set it to
 collapse or open them from code; the rows move as they do under a tap. The
@@ -284,6 +284,39 @@ has `collapsedGroups` and `onCollapsedGroupsChanged` in place of the controller.
 or header. A hold opens it, as does a right click, and Shift+F10 or the context menu key on the focused
 row. A screen reader finds the items as actions of the row. A bar shows no menu, so give what the menu
 does a place on the tab's page as well.
+
+## Keep tabs out of the bar
+
+A sidebar has room for every album, a bar for five tabs. Set `sidebarOnly` on a tab that only the sidebar
+shows:
+
+```dart {12}
+GlassTabScaffold(
+  controller: controller,
+  tabs: [
+    library,
+    settings,
+    for (final album in albums)
+      GlassTab(
+        id: album,
+        icon: const Icon(CupertinoIcons.rectangle_stack),
+        label: Text(album),
+        group: const GlassTabGroup(id: 'albums', label: Text('Albums')),
+        sidebarOnly: true,
+        builder: (context) => AlbumPage(album),
+      ),
+  ],
+)
+```
+
+The bar and iPhone Duo's column leave the tab out. A phone has no sidebar, so give the tab a way in on
+another page: a row of the library that sets `GlassTabController.selectedTab` to the album's id.
+`GlassTabScaffold.maybeLayoutOf` tells that page whether the sidebar stands there already.
+
+While such a tab is selected, no tab of the bar is marked, and a tap on any of them leaves it. A window that
+gets too narrow for the sidebar keeps the tab's page, and the row is marked again when the sidebar is back.
+
+`GlassSelectTabIntent.at` and the number shortcuts count all of `tabs`, so put the ones of the bar first.
 
 ## Stand the sidebar on something else
 
@@ -369,6 +402,11 @@ Row(
 Put a `GlassColumnDivider` on its edge if the user should drag it. With an `onToggle` it draws the
 sidebar's button too, with your `toggleIcon` if you give one, and hiding or folding the box is then up
 to you.
+
+In a narrow window your shell shows a [`GlassTabBar`](/widgets/tab-bar/) instead, usually in a
+[`GlassFloatingTabBar`](/widgets/floating-tab-bar/). The two take the same destinations and the same index,
+and the bar leaves out those with `sidebarOnly`. They can also have a list each: pass the bar a null
+`selectedIndex` while the page you show has no tab in it.
 
 ## Keyboard, pointer and screen reader
 

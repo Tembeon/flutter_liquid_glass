@@ -372,9 +372,9 @@ Give the tabs that belong together one `GlassTabGroup` as their `group`. In the 
 its header, below the tabs without a group. A tap on the header hides the rows and shows them again.
 With `collapsible` off the header is a heading alone.
 
-The bar and iPhone Duo's column know no groups: they show every tab, in the order of `tabs`. So put the
-tabs in the order a bar should have. If a tab is selected while its row is hidden, its page shows and
-the group stays collapsed.
+The bar and iPhone Duo's column know no groups: they show the tabs in the order of `tabs`. So put the
+tabs in the order a bar should have, and [keep the ones it has no room for](#keep-tabs-out-of-the-bar)
+out of it. If a tab is selected while its row is hidden, its page shows and the group stays collapsed.
 
 `GlassTabController.collapsedGroups` is the set of groups that are collapsed, by their ids. Set it to
 collapse or open them from code; the rows move as they do under a tap. The
@@ -387,6 +387,39 @@ has `collapsedGroups` and `onCollapsedGroupsChanged` in place of the controller.
 or header. A hold opens it, as does a right click, and Shift+F10 or the context menu key on the focused
 row. A screen reader finds the items as actions of the row. A bar shows no menu, so give what the menu
 does a place on the tab's page as well.
+
+## Keep tabs out of the bar
+
+A sidebar has room for every album, a bar for five tabs. Set `sidebarOnly` on a tab that only the sidebar
+shows:
+
+```dart {12}
+GlassTabScaffold(
+  controller: controller,
+  tabs: [
+    library,
+    settings,
+    for (final album in albums)
+      GlassTab(
+        id: album,
+        icon: const Icon(CupertinoIcons.rectangle_stack),
+        label: Text(album),
+        group: const GlassTabGroup(id: 'albums', label: Text('Albums')),
+        sidebarOnly: true,
+        builder: (context) => AlbumPage(album),
+      ),
+  ],
+)
+```
+
+The bar and iPhone Duo's column leave the tab out. A phone has no sidebar, so give the tab a way in on
+another page: a row of the library that sets `GlassTabController.selectedTab` to the album's id.
+`GlassTabScaffold.maybeLayoutOf` tells that page whether the sidebar stands there already.
+
+While such a tab is selected, no tab of the bar is marked, and a tap on any of them leaves it. A window that
+gets too narrow for the sidebar keeps the tab's page, and the row is marked again when the sidebar is back.
+
+`GlassSelectTabIntent.at` and the number shortcuts count all of `tabs`, so put the ones of the bar first.
 
 ## Stand the sidebar on something else
 
@@ -475,7 +508,7 @@ Fields of `GlassTabSidebarStyle`:
 - `quietIndicatorColor`: `Color?`. The pill of the selected row while the selection is quiet (`GlassTabSidebar.quietSelection`); `GlassColors.quaternarySystemFill`, UIKit's gray, by default.
 - `foregroundColor`: `WidgetStateProperty<Color?>?`. The color of a row's title: the label of `GlassTheme.colorsOf` by default, and on an opaque pill of the selected row the color that reads on it.
 - `iconColor`: `WidgetStateProperty<Color?>?`. The color of a row's glyph: the accent by default, and on an opaque pill of the selected row the color that reads on it.
-- `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is: the gray of `quietIndicatorColor` by default, which reads on the page's ground, and on the pill of a prominent action (`GlassTabBarAction.prominent`) a quarter of the color that reads there. A row drawn on a fill of an app's own gives one that reads on it.
+- `overlayColor`: `WidgetStateProperty<Color?>?`. The wash over a row under a finger, a pointer or the focus, resolved with [`WidgetState.pressed`](https://api.flutter.dev/flutter/widgets/WidgetState.html#pressed), [`WidgetState.hovered`](https://api.flutter.dev/flutter/widgets/WidgetState.html#hovered) or [`WidgetState.focused`](https://api.flutter.dev/flutter/widgets/WidgetState.html#focused), as `ButtonStyle.overlayColor` is.
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of a row's title: the theme's body style, 17 points, medium on the selected row, by default.
 - `iconSize`: `double?`. The size of a row's glyph: 24 by default.
 - `groupTextStyle`: `TextStyle?`. The text style of a group's title (`GlassTabGroup.label`), over the theme's body style: medium in the secondary label color by default, which its chevron takes too.
@@ -530,6 +563,11 @@ Row(
 Put a `GlassColumnDivider` on its edge if the user should drag it. With an `onToggle` it draws the
 sidebar's button too, with your `toggleIcon` if you give one, and hiding or folding the box is then up
 to you.
+
+In a narrow window your shell shows a [`GlassTabBar`](widgets/tab-bar) instead, usually in a
+[`GlassFloatingTabBar`](widgets/floating-tab-bar). The two take the same destinations and the same index,
+and the bar leaves out those with `sidebarOnly`. They can also have a list each: pass the bar a null
+`selectedIndex` while the page you show has no tab in it.
 
 ## Keyboard, pointer and screen reader
 
@@ -591,7 +629,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 
 Parameters of `GlassTabScaffold`:
 
-- `tabs`: `List<GlassTab>`, required. The tabs, two to five on a compact width.
+- `tabs`: `List<GlassTab>`, required. The tabs, of which two to five stand in a bar: the sidebar alone shows those with `GlassTab.sidebarOnly`.
 - `controller`: `GlassTabController?`. The selected tab and the pages on each tab, or null for the scaffold's own.
 - `restorationId`: `String?`. Restores the selected tab of the scaffold's own `controller` under this id, as a `CupertinoTabScaffold` restores its own, and the state each tab's root page keeps, by the tab's id, so a reorder of the tabs keeps it. Null restores nothing.
 - `search`: `GlassTabBarSearch?`. The bar's search tab, or null for a bar without one; a scaffold has a search or an `action`, not both.
@@ -633,6 +671,7 @@ Parameters of `GlassTab`:
 - `enabled`: `bool`, by default `true`. Whether the tab can be selected.
 - `semanticLabel`: `String?`. What accessibility reads for the tab; null reads the text of its label: a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s, or an `Icon`'s semantic label.
 - `atSidebarEnd`: `bool`, by default `false`. Whether a tab sidebar stands the tab's row at its end, below the others, as an account tab stands; a tab bar keeps the tabs' order.
+- `sidebarOnly`: `bool`, by default `false`. Whether a tab sidebar alone shows the tab, and a tab bar and iPhone Duo's column leave it out, as UIKit's `UITab.Placement.sidebarOnly` and SwiftUI's `defaultVisibility(.hidden, for: .tabBar)` do: an app with more tabs than a bar has room for gives both the same destinations.
 - `prominent`: `bool`, by default `false`. Whether a tab bar draws the tab in a glass circle of its own at the trailing side instead of among the others, as UIKit's `prominentTabIdentifier` and SwiftUI's prominent tab role do: 62 points across, where a search tab's circle stands.
 - `drop`: `GlassTabDrop<Object>?`. What the tab does with a thing dropped on it, on all of the tab in a bar and on the whole row in a sidebar; null for a tab that takes none.
 - `group`: `GlassTabGroup?`. The group a sidebar stands the tab's row in, or null for a row of its own.
