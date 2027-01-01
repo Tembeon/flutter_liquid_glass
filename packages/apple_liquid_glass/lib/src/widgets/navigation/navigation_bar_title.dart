@@ -23,7 +23,7 @@ class _TitleLayout(
   /// How far below the row's top the capsules are centered, and with them
   /// a title with no [top]: they sit at the top of the row, the title's center
   /// on theirs on an iPhone and an iPad (device recordings, iOS 27.2
-  /// simulator). On iPhone Duo the title's line is not measured (NEAR).
+  /// simulator) and on iPhone Duo (iOS 27.3 simulator).
   required final double capsuleCenter,
 
   /// How much of the row's sides the title leaves out of what it centers on

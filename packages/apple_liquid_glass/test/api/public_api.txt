@@ -5699,7 +5699,7 @@ final class GlassTabBarMetrics with Diagnosticable
     double titleBottom = ...,
     double badgeInset = ...,
     double badgeDrop = ...,
-    double circleBadgeInset = ...,
+    double circleBadgeOverhang = ...,
     double circleBadgeDrop = ...,
     double besideGap = ...,
     double besideBadgeOverlap = ...,
@@ -5714,7 +5714,7 @@ final class GlassTabBarMetrics with Diagnosticable
   final double bottomInset
   double get buttonHeight
   final double circleBadgeDrop
-  final double circleBadgeInset
+  final double circleBadgeOverhang
   final double circleSize
   static const GlassTabBarMetrics compact
   GlassTabBarMetrics copyWith({
@@ -5742,7 +5742,7 @@ final class GlassTabBarMetrics with Diagnosticable
     double? titleBottom,
     double? badgeInset,
     double? badgeDrop,
-    double? circleBadgeInset,
+    double? circleBadgeOverhang,
     double? circleBadgeDrop,
     double? besideGap,
     double? besideBadgeOverlap,
@@ -12918,17 +12918,14 @@ final class TabSidebarMotion extends Motion
   TabSidebarMotion({
     MotionClock? clock,
     required double side,
-    double Function()? acrossRest,
-    double Function()? downRest,
-    double Function()? roomRest,
+    double Function()? rest,
   })
-  double get across
-  double get down
   void fold(double t, {required double to})
-  void jump(double t, {required bool toSidebar, required bool beside})
+  void jump(double t, {required bool shown, required bool beside})
   void jumpSide(double t, {required double to})
-  void morph(double t, {required bool toSidebar, required bool beside})
+  double get reveal
   double get room
+  void show(double t, {required bool shown, required bool beside})
   double get side
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})
@@ -14245,6 +14242,7 @@ final class GlassScrollEdgeDetails
     required ValueListenable<double> presence,
     required Color background,
     double systemExtent = ...,
+    ValueListenable<double>? strength,
     ValueListenable<double>? reach,
     GlassScrollEdgeMask? mask,
   })
@@ -14255,6 +14253,7 @@ final class GlassScrollEdgeDetails
   final GlassScrollEdgeMask? mask
   final ValueListenable<double> presence
   final ValueListenable<double>? reach
+  final ValueListenable<double>? strength
   final double systemExtent
   overrides: ==, hashCode, toString
 final class GlassScrollEdgeMask extends ChangeNotifier

@@ -3641,3 +3641,27 @@ transforms:
       style:
         kind: 'fragment'
         value: 'arguments[style]'
+
+  - title: "Rename to 'show'"
+    date: 2027-01-01
+    element:
+      uris: ['motion_laws.dart']
+      method: 'morph'
+      inClass: 'TabSidebarMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'show'
+      - kind: 'renameParameter'
+        oldName: 'toSidebar'
+        newName: 'shown'
+
+  - title: "Rename to 'shown'"
+    date: 2027-01-01
+    element:
+      uris: ['motion_laws.dart']
+      method: 'jump'
+      inClass: 'TabSidebarMotion'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'toSidebar'
+        newName: 'shown'

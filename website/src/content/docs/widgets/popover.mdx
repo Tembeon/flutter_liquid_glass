@@ -125,6 +125,10 @@ context. Give the item a `MotionSource` as its `zoomSource`, and the popover the
 
 An anchor that leaves the page while the popover is up keeps its last place.
 
+A row that scrolls out of a lazy list hasn't left: the list keeps it while the popover is up, as it keeps one whose
+text field has the focus, and the popover goes off the screen with the row and comes back with it. A list with
+`addAutomaticKeepAlives: false` lets the row go, and the popover stays where it was last.
+
 ## Keep the page in use
 
 By default the page waits: a tap beside the popover closes it and does nothing else. With `modal: false`

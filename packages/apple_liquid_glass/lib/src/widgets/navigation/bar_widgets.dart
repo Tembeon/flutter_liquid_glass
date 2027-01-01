@@ -1284,10 +1284,11 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
           bar.motion.capsuleOf(item)?.id ?? capsule.id,
           capsule.segment,
         );
-    bar.islands.hiddenUnions = {
-      for (final (capsule, _, item, _, _) in placed)
-        if (bar.inHeldCapsule(item)) unionOf(capsule, item),
-    };
+    final unions = <_CapsuleUnion, Set<Object>>{};
+    for (final (capsule, _, item, _, _) in placed) {
+      (unions[unionOf(capsule, item)] ??= {}).add(item);
+    }
+    bar.hideHeldUnions(unions);
     return IgnorePointer(
       child: GlassContainer(
         spacing: _fusion,

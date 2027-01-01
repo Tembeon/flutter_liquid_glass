@@ -19,6 +19,9 @@ abstract interface class ScrollBackList() implements RenderSliver {
 
   /// Gives the scroll [by] more of a way back on those springs.
   void addScrollLag(double by);
+
+  /// Takes what is left of it from them: none of it is under way any more.
+  void dropScrollLag();
 }
 
 /// The scroll of a scroll view on its way back, since rows left that it stood
@@ -46,6 +49,14 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
   // Where the scroll ended at the most as the way was last reckoned, or null
   // where it is to be reckoned anew.
   double? _end;
+
+  // Whether a finger, a glide or the app has the scroll, or has just moved it:
+  // what is left of the way is then from where it stands.
+  bool _isTaken = false;
+
+  // What moves the scroll, heard as another does: a layout that corrects it
+  // tells nobody.
+  ViewportOffset? _offset;
 
   final Set<ScrollBackList> _lists = {};
 
@@ -94,8 +105,12 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
 
   void _finish() {
     _lists.clear();
-    _backs[_view] = null;
+    if (identical(_backs[_view], this)) _backs[_view] = null;
+    _offset?.removeListener(_take);
+    _offset = null;
   }
+
+  void _take() => _isTaken = true;
 
   double get _lag => _lists.fold(0, (sum, list) => sum + list.scrollLag);
 
@@ -122,10 +137,18 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
   ) => math.max(around.filledEnd, _reachWith(around, length, lengthOf));
 
   // Another has scrolled: the scroll goes back from there. Past the end it is
-  // for the physics to take back.
+  // for the physics to take back, but for the room [roomFor] leaves past it and
+  // what rounding adds to that.
   void _follow(_Around around, double drawn) {
+    if (!identical(_offset, _view.offset)) {
+      _offset?.removeListener(_take);
+      _offset = _view.offset..addListener(_take);
+    }
     final end = _endWith(around, drawn, (list) => list.length + list.lag);
-    final at = math.min(_view.offset.pixels, math.max<double>(_at, end));
+    final at = math.min(
+      _view.offset.pixels,
+      math.max<double>(_at, end) + 2 * precisionErrorTolerance,
+    );
     final by = at - _at;
     _at = at;
     if (by.abs() < precisionErrorTolerance) return;
@@ -133,51 +156,49 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
     _end = null;
   }
 
-  /// How far the scroll goes in this frame, as a correction of its offset: the
-  /// first list laid out makes it.
+  /// Takes up where the scroll stands as [list] is laid out: what is laid out
+  /// before it may have corrected that.
+  void follow(ScrollBackList list) {
+    final around = _Around.of(list);
+    if (around == null || !_lists.any(_isMoving)) return _finish();
+    _follow(around, list.length + list.lag);
+  }
+
+  /// Takes the scroll as far as the springs of the rows have come, before the
+  /// frame is laid out.
   ///
   /// Nothing takes it from a finger, a glide or the app.
-  double step(ScrollBackList list) {
-    final around = _Around.of(list);
-    if (around == null) {
-      _finish();
-      return 0;
-    }
-    _follow(around, list.length + list.lag);
+  void step() {
+    final around = _lists.isEmpty ? null : _Around.of(_first);
+    if (around == null) return _finish();
+    _follow(around, around.list.length + around.list.lag);
     final rests = !_lists.any(_isMoving);
     if (rests) _finish();
-    final isScrolling = switch (_view.offset) {
-      final ScrollPosition offset => offset.isScrollingNotifier.value,
-      _ => false,
-    };
-    if (isScrolling) {
-      _end = null;
-      return 0;
+    if (_view.offset case final ScrollPosition offset
+        when offset.isScrollingNotifier.value) {
+      _isTaken = true;
     }
+    if (_isTaken) return;
     final lag = _lag;
     final isBack = around.endWaits && lag.abs() < _near;
     final by = math.max(isBack ? _to : _to + lag, math.min(_to, 0)) - _at;
     // Where the scroll goes to the end, that takes it the last of the way, and
     // so exactly there. A position does not notice an end this close.
-    final isTaken =
+    final isAtEnd =
         rests && _to == _end && -by >= Tolerance.defaultTolerance.distance;
-    if (isTaken || by.abs() < precisionErrorTolerance) return 0;
-    if (!_isReached(list)) {
-      leave(list);
-      return 0;
-    }
+    if (isAtEnd || by.abs() < precisionErrorTolerance) return;
     _at += by;
-    return by;
+    _view.offset.correctBy(by);
   }
 
-  // Whether another scroll offset lays [list] out anew. One that lies past all
-  // that the scroll view keeps would ask for the same correction again and
-  // again, and has no part in the way back any more: its end does not end the
-  // scroll.
-  static bool _isReached(ScrollBackList list) =>
-      list.constraints.scrollOffset > 0 ||
-      list.constraints.remainingPaintExtent > 0 ||
-      list.constraints.remainingCacheExtent > 0;
+  // The first of the lists in the scroll view.
+  ScrollBackList get _first => _lists.reduce(
+    (one, other) =>
+        other.constraints.precedingScrollExtent <
+            one.constraints.precedingScrollExtent
+        ? other
+        : one,
+  );
 
   /// The content moves by [by] under the scroll, and the scroll with it.
   void shift(double by) {
@@ -191,6 +212,13 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
   void settle(ScrollBackList list) {
     final around = _lists.contains(list) ? _Around.of(list) : null;
     if (around == null) return;
+    if (_isTaken) {
+      _isTaken = false;
+      _end = null;
+      for (final list in _lists) {
+        list.dropScrollLag();
+      }
+    }
     final end = _endWith(around, list.length, (list) => list.length);
     if (_end case final last?
         when (end - last).abs() < precisionErrorTolerance) {

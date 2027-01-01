@@ -26,3 +26,7 @@ List<GlassDimension> ends(GlassDimensionRange range) => [
 
 void lift(MenuMotion motion, double t, Offset at) =>
     motion.releaseBeforeOpen(t, at);
+
+void sidebar(TabSidebarMotion motion, double t) => motion
+  ..jump(t, toSidebar: false, beside: false)
+  ..morph(t, toSidebar: true, beside: true);

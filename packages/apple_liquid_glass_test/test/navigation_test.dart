@@ -504,8 +504,15 @@ void main() {
     );
     await tester.toggleGlassSidebar(find.byType(GlassSplitView));
     expect(controller.splitOf('inbox').showsPrimary, isFalse);
-    await tester.toggleGlassSidebar(find.byType(GlassTabScaffold));
-    expect(controller.showsSidebar, isTrue);
+    for (final (shell, shown) in [
+      (GlassTabScaffold, true),
+      (GlassTabScaffold, false),
+      (GlassTabScaffold, true),
+      (GlassTabSidebar, false),
+    ]) {
+      await tester.toggleGlassSidebar(find.byType(shell));
+      expect(controller.showsSidebar, shown, reason: '$shell');
+    }
   });
 
   for (final physics in [

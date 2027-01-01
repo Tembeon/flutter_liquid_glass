@@ -44,6 +44,7 @@ Future<void> _pumpScaffold(
   GlassTabController controller,
   Size size, {
   bool edgeEffects = true,
+  GlassTabLayoutPolicy? layout,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -61,6 +62,7 @@ Future<void> _pumpScaffold(
         renderer: const LiquidGlassRenderer(),
         child: GlassTabScaffold(
           controller: controller,
+          layout: layout ?? const GlassTabLayoutPolicy.automatic(),
           action: GlassTabBarAction(
             icon: const SizedBox.square(dimension: 20),
             semanticLabel: 'Add',
@@ -85,14 +87,21 @@ Future<void> _pumpScaffold(
 }
 
 void main() {
-  // The bar and the sidebar at rest read one copy of the screen, the sidebar
-  // a second for its hide button on its glass; while the glass morphs the
-  // fading action circle reads a third.
-  testWidgets('the bar at the top of an iPad, the sidebar and the glass '
-      'morphing between them take what was reviewed', (tester) async {
+  // The sidebar's button alone reads one copy of the screen, and the sidebar
+  // one more under it, also as it slides.
+  testWidgets("a sidebar over the content, its slide and its button alone take "
+      'what was reviewed', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pumpScaffold(tester, controller, const Size(1032, 1376));
+    await _pumpScaffold(
+      tester,
+      controller,
+      const Size(1032, 1376),
+      edgeEffects: false,
+      layout: GlassTabLayoutPolicy.custom(
+        (_, _) => const GlassTabLayout.sidebar(),
+      ),
+    );
     await expectGlassBudget(
       tester,
       reads: lessThanOrEqualTo(1),
@@ -101,13 +110,13 @@ void main() {
 
     controller.showsSidebar = true;
     await tester.pump();
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 8; i++) {
       await tester.pump(_frame);
     }
     await expectGlassBudget(
       tester,
-      reads: lessThanOrEqualTo(3),
-      passes: lessThanOrEqualTo(18),
+      reads: lessThanOrEqualTo(2),
+      passes: lessThanOrEqualTo(3),
     );
 
     for (var i = 0; i < 90; i++) {
@@ -116,7 +125,7 @@ void main() {
     await expectGlassBudget(
       tester,
       reads: lessThanOrEqualTo(2),
-      passes: lessThanOrEqualTo(13),
+      passes: lessThanOrEqualTo(3),
     );
     // Test fonts are wider than any real one and overflow a row.
     tester.takeException();
