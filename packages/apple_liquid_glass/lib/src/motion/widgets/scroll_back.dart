@@ -200,6 +200,9 @@ final class ScrollBack._(final RenderViewport _view, var double _at) {
         : one,
   );
 
+  /// The same for the one under way in [view], if any.
+  static void along(RenderViewport view, double by) => _backs[view]?.shift(by);
+
   /// The content moves by [by] under the scroll, and the scroll with it.
   void shift(double by) {
     _at += by;

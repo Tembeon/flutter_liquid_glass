@@ -45,7 +45,9 @@ import 'package:flutter/widgets.dart';
 /// Once the start of the list has scrolled out of view, what the reader sees
 /// stays where it is, whatever arrives, leaves or grows before it, in this
 /// list or in one that has scrolled away whole: the scroll offset takes the
-/// change instead. Rows in view that are put into another order hold nothing.
+/// change instead. So it does as whole slivers come or go there, such as the
+/// sections of a page, which need a [key] for it. Rows in view that are put
+/// into another order hold nothing.
 ///
 /// Rects are in the list's scroll offsets, so a scroll during a change moves
 /// the rows together and neither starts nor bends a motion. Rows are drawn
@@ -1021,6 +1023,13 @@ class _RenderSliverRows({required super.childManager})
     super.rowsGiven();
   }
 
+  // The host has asked before it laid the rows out.
+  @override
+  double takeSliversBefore() => 0;
+
+  /// What [takeSliversBefore] is for the host.
+  double takeBeforeHost() => takeBefore(_host);
+
   @override
   void performLayout() {
     _layouts++;
@@ -1348,6 +1357,10 @@ class _RenderSliverHost(
 
   @override
   void performLayout() {
+    if (_list.takeBeforeHost() case final by when by != 0) {
+      geometry = SliverGeometry(scrollOffsetCorrection: by);
+      return;
+    }
     _scrollBack = ScrollBack.of(this)?..follow(this);
     var lag = this.lag;
     // The list lies before the view, all of it.
