@@ -52,6 +52,8 @@ GlassTabBar(
 - `onDestinationSelected` runs for every selection, the selected tab's too. That second tap is where
   an app scrolls its content back to the top. Pass null and the bar is disabled.
 - If you don't pass the new index back, the lens returns to the tab it has.
+- Pass a null `selectedIndex` while you show a page that belongs to none of the tabs. No tab is marked then,
+  and the next one picked has the lens at once.
 
 If your app keeps its own pages, a router's shell or a page view, float the bar over them with a
 [`GlassFloatingTabBar`](/widgets/floating-tab-bar/). It gives the pages the room to scroll clear of
@@ -98,7 +100,9 @@ At the accessibility text sizes a finger that rests on a tab brings up a card wi
 large and in the middle of the window ([What stays small](/guide/accessibility/#what-stays-small)). It follows the
 finger along the bar, and the lift selects the tab it shows.
 
-With more than five tabs iOS shows four and More, and this bar shows them all, so keep it to five.
+With more than five tabs iOS shows four and More, and this bar shows them all, so keep it to five. The
+bar leaves out a destination with `sidebarOnly`, which stands
+[in the sidebar alone](/widgets/tab-scaffold/#keep-tabs-out-of-the-bar).
 
 Where the window is wide, the bar is too. Titles stand beside their glyphs, the bar is 44 points
 tall, and it hugs its tabs in the middle of the window:

@@ -222,10 +222,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 ///
 /// In the sidebar the tabs of a [GlassTabGroup] ([GlassTab.group]) stand under
 /// a header that hides and shows their rows, and a row or a header with
-/// `menuChildren` opens a context menu. The bar and iPhone Duo's column show
-/// every tab in the order of [tabs], whatever its group.
-/// [GlassTabController.collapsedGroups] is which groups are collapsed, and
-/// [GlassTabController.layoutState] keeps it too.
+/// `menuChildren` opens a context menu. [GlassTabController.collapsedGroups] is
+/// which groups are collapsed, and [GlassTabController.layoutState] keeps it
+/// too. The bar and iPhone Duo's column show the tabs in the order of [tabs],
+/// whatever their groups, but for those with [GlassTab.sidebarOnly], which
+/// stand in the sidebar alone: while one of them is selected its page shows,
+/// and no tab of the bar is marked.
 ///
 /// While the focus is in the scaffold, [GlassToggleSidebarIntent],
 /// control-command-S by default ([shortcuts]), shows and hides the list
@@ -265,7 +267,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 ///  * [GlassTabSidebar], the sidebar as a block of its own.
 ///  * [GlassSplitView], two columns without tabs.
 class const GlassTabScaffold({
-  /// The tabs, two to five on a compact width.
+  /// The tabs, of which two to five stand in a bar: the sidebar alone shows
+  /// those with [GlassTab.sidebarOnly].
   required final List<GlassTab> tabs,
 
   /// The selected tab and the pages on each tab, or null for the
@@ -1201,7 +1204,7 @@ class _GlassTabScaffoldState()
       required GlassTabBarTrailing? trailing,
     }) => GlassTabBar(
       destinations: tabs,
-      selectedIndex: math.max(0, selected),
+      selectedIndex: selected < 0 ? null : selected,
       onDestinationSelected: onSelected,
       style: widget.tabBarStyle,
       statesController: widget.tabBarStatesController,

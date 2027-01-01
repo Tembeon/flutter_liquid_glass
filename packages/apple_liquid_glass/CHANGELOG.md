@@ -388,6 +388,8 @@ Windows and Linux, and in flat glass on the web.
 - `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
   are gone, as each did what the value beside it does: write `never` and
   `minimal`.
+- `GlassTabBar.selectedIndex` can be null, for a bar with no tab marked. What you
+  pass stays as it is; code that reads it off a bar has to take the null.
 - The tab sidebar slides in from the side of the window and back past it, where
   its glass grew out of its button and shrank back into it. The scaffold's
   button is one on the sidebar and alone, outside the `GlassTabSidebar`: a test
@@ -618,7 +620,11 @@ Windows and Linux, and in flat glass on the web.
   sidebar, which hides and shows their rows;
   `GlassTabController.collapsedGroups` is which are collapsed, and
   `GlassTabLayoutState` keeps it. `menuChildren` of a tab or a group is the
-  context menu of its row. A bar shows every tab in its own order.
+  context menu of its row. A bar shows the tabs in their own order.
+- `GlassTab.sidebarOnly` stands a tab in the sidebar and leaves it out of the bar,
+  for an app with more tabs than a bar has room for. In a shell of your own a
+  `GlassTabBar` and a `GlassTabSidebar` take the same destinations, and a bar
+  whose `selectedIndex` is null marks no tab.
 - `GlassTabScaffold.sidebarToggleIcon` is an app's icon for the button that
   shows and hides the sidebar.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the
