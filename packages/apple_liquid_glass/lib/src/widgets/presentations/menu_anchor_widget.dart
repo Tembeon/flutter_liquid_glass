@@ -486,6 +486,19 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   );
 
   @override
+  void _moveWithRoom(
+    MenuMotion motion,
+    MenuSource source,
+    Size bounds,
+    EdgeInsets padding,
+  ) => motion.roomChanged(
+    motion.clock.now,
+    source: source,
+    bounds: bounds,
+    padding: padding,
+  );
+
+  @override
   void didUpdateWidget(GlassMenuAnchor oldWidget) {
     super.didUpdateWidget(oldWidget);
     _controlled(oldWidget.controller ?? _ownController);
