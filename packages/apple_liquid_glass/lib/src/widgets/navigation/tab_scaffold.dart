@@ -540,8 +540,9 @@ const _barDefaults = GlassTabBarStyle(
 );
 
 /// Gives the bars of [child] what the bar around the scaffold supplements,
-/// and the back button of the route the scaffold stands on, unless a container
-/// on that route gives the way back of it already.
+/// and the back button of the page the scaffold is pushed as, unless a
+/// container on that page gives the way back of it already. What is presented
+/// over the page, a sheet or a cover, has no page to go back to.
 ///
 /// It alone depends on the route: whatever is pushed over the scaffold
 /// changes the route's status, which builds this again and not the tabs.
@@ -551,20 +552,29 @@ class const _RouteBack({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final outer = GlassBarSupplement.maybeOf(context);
+    final place = GlassBarPlace.inPageOf(context);
+    final (:trailing, :beforeBack, :back, :places) = GlassBarSupplement.giftsOf(
+      context,
+      place: place,
+    );
     final route = ModalRoute.of(context);
-    final own =
-        (route?.impliesAppBarDismissal ?? false) &&
-        !identical(outer?.back?.value.from?.route, route);
+    final pushed = switch (route) {
+      PageRoute<Object?>(
+        fullscreenDialog: false,
+        impliesAppBarDismissal: true,
+      ) =>
+        !identical(back?.value.from?.route, route),
+      _ => false,
+    };
     return GlassBarSupplement(
-      trailing: own ? null : outer?.trailing,
-      beforeBack: outer?.beforeBack,
-      back: own
+      trailing: pushed ? null : trailing,
+      beforeBack: beforeBack,
+      back: pushed
           ? GlassBarGift(
               GlassWayBack(onLeave, from: GlassPageBarLink.maybeOf(context)),
-            )
-          : outer?.back,
-      places: outer?.places ?? const [],
+            ).at(place)
+          : back,
+      places: places,
       child: child,
     );
   }
