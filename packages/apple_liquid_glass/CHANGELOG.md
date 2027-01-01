@@ -67,6 +67,9 @@ Windows and Linux, and in flat glass on the web.
   after half a second, where it crept on for three. `settlingDuration`, and a
   `MotionAnimator` with it, is up to 5 % longer for a spring that swings past,
   and as long as the motion takes for one with a bounce below 0.
+- A sheet that rests clear of the screen's edges comes out of a card as on iOS:
+  round while it is small, and swinging a little past the size it rests at. It
+  grew as a zoomed page does, which one at full height still does.
 - `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
   itself, as on iOS, instead of the lifted child's. One that takes all the
   room, as in a `SizedBox.expand`, is now a card as wide as the window
