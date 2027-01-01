@@ -242,7 +242,8 @@ abstract final class ZoomFrame() {
       : lerpDouble(from, to, reach)!;
 
   /// How fast the [radius] changes as the reach goes at [reachVelocity], the
-  /// scale at [scaleVelocity] and the radius it turns to at [toVelocity].
+  /// scale at [scaleVelocity], the radius it turns to at [toVelocity] and the
+  /// source's at [fromVelocity].
   static double radiusVelocity(
     double from,
     double to,
@@ -252,10 +253,12 @@ abstract final class ZoomFrame() {
     required double reachVelocity,
     required double scaleVelocity,
     double toVelocity = 0,
+    double fromVelocity = 0,
   }) {
-    final turned = toVelocity * reach;
+    final drawn = sourceScale <= 0 ? 1.0 : sourceScale;
+    final start = from / drawn;
+    final turned = lerpDouble(fromVelocity / drawn, toVelocity, reach)!;
     if (sourceScale <= 0) return (to - from) * reachVelocity + turned;
-    final start = from / sourceScale;
     return ((to - start) * reachVelocity + turned) * scale +
         lerpDouble(start, to, reach)! * scaleVelocity;
   }
@@ -486,6 +489,51 @@ final class ZoomLookSize(P Function<P extends MotionPart>(P part) own) {
       _size.animate(t, source, animation: back);
     }
   }
+}
+
+/// The corners of a zoom's source as its container turns to them, where
+/// another thing came to show the source on the way, or the same at another
+/// size: as where the preview of a context menu goes and the widget below it
+/// shows again.
+///
+/// The container goes on from those the last one had, beside the frame, which
+/// heads to the size of the one that came.
+///
+/// NEAR: not captured on iOS.
+@internal
+final class ZoomCornersTurn(
+  final P Function<P extends MotionPart>(P part) _own,
+) {
+  MotionValue<double>? _left;
+
+  /// How much rounder than the source's they are at time [t].
+  double valueAt(double t) => _left?.valueAt(t) ?? 0;
+
+  /// How fast that goes at time [t].
+  double velocityAt(double t) => _left?.velocityAt(t) ?? 0;
+
+  /// The source, which was [was] points wide with corners of [from], is [now]
+  /// points wide with those of [to] from time [t] on: they turn on [animation].
+  void turn(
+    double t, {
+    required double from,
+    required double to,
+    required double was,
+    required double now,
+    required MotionAnimation animation,
+  }) {
+    final scale = was > 0 && now > 0 ? now / was : 1.0;
+    final by = (from + valueAt(t)) * scale - to;
+    final velocity = velocityAt(t) * scale;
+    if (by == 0 && velocity == 0) return;
+    (_left ??= _own(MotionValue<double>(0, converter: MotionConverter.length)))
+      ..snap(t, by)
+      ..setVelocity(t, velocity)
+      ..animate(t, 0, animation: animation);
+  }
+
+  /// They are the source's from time [t] on.
+  void end(double t) => _left?.snap(t, 0);
 }
 
 /// Where content is drawn in a zoom's container: laid out at its own size,
