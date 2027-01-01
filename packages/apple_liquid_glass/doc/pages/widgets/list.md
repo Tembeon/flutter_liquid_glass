@@ -352,11 +352,14 @@ The whole demo: [`list/layouts.dart`](https://github.com/Tembeon/flutter_liquid_
 Values of `GlassListLayout`:
 
 - `insetGrouped`: Rows on a card `GlassListSection.margin` in from the list's sides, with 26 point corners, their text 20 points into it (UIKit `.insetGrouped`).
-- `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
-- `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
+- `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in from the safe area's side; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
+- `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in from the safe area's side: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
 
 A plain list stands on `GlassColors.systemBackground`, which is the default of `GlassPageScaffold`.
 Its headers stand closer to their rows, and sections without a header or footer run on as one list.
+
+In both full width layouts the rows run to the edges of the screen, on a phone held sideways too, and a
+`GlassListRow` keeps what it holds beside the notch. Put a `SafeArea` inside a row of your own.
 
 ## Let rows pass under the bars
 

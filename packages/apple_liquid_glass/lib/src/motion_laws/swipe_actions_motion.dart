@@ -294,6 +294,15 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// See [trailingButtons].
   List<double> leadingButtons = const [];
 
+  /// How far in from the row's trailing edge its strip begins: what a notch or
+  /// another bar covers of a row that runs under it.
+  ///
+  /// NEAR: where iOS puts the buttons of such a row is not measured.
+  double trailingInset = 0;
+
+  /// See [trailingInset].
+  double leadingInset = 0;
+
   /// The number of trailing and leading actions.
   int trailingCount = 0;
 
@@ -359,11 +368,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   _Phase _phase = const _Free();
 
   /// The width the strip of [side] opens to: its buttons, the gaps between
-  /// them and a margin at each end.
+  /// them, a margin at each end and its [trailingInset] or [leadingInset].
   double stripWidth({required GlassSwipeSide side}) {
     final _ = now;
     final count = _countOf(side);
-    return count == 0 ? 0 : gap + _startOf(count, side: side);
+    return count == 0 ? 0 : _startOf(count, side: side) + gap;
   }
 
   /// The whole width of button [index] of [side].
@@ -381,6 +390,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     GlassSwipeSide.trailing => trailingCount,
   };
 
+  double _insetOf(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => leadingInset,
+    GlassSwipeSide.trailing => trailingInset,
+  };
+
   bool _destroysOf(GlassSwipeSide side) => switch (side) {
     GlassSwipeSide.leading => leadingDestructive,
     GlassSwipeSide.trailing => trailingDestructive,
@@ -392,9 +406,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   };
 
   // How far from its side's edge the place of button [index] begins, the gap
-  // before it included: the buttons before it, each with its gap.
+  // before it included: the side's inset and the buttons before it, each with
+  // its gap.
   double _startOf(int index, {required GlassSwipeSide side}) {
-    var sum = index * gap;
+    var sum = _insetOf(side) + index * gap;
     for (var i = 0; i < index; i++) {
       sum += wholeWidth(i, side: side);
     }
@@ -806,7 +821,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final past = pull - _openAt(side);
     if (!_stretchesOf(side) && past > 0) {
       final spread = pull / _openAt(side);
-      final gaps = (index + 1) * gap;
+      final gaps = _insetOf(side) + (index + 1) * gap;
       return (
         center: (middle - gaps) * spread + gaps * math.min(spread, _stretch),
         width: whole,
@@ -814,9 +829,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     }
     if (index > 0) return (center: middle + math.max(0, past), width: whole);
     final beside = whole + math.max(0, past);
-    final over = math.max(beside, pull - 2 * gap);
+    final edge = _insetOf(side) + gap;
+    final over = math.max(beside, pull - edge - gap);
     final width = beside + (over - beside) * _cover.valueAt(now);
-    return (center: gap + width / 2, width: width);
+    return (center: edge + width / 2, width: width);
   }
 
   /// The buttons of the side the row is moved toward, the outermost first: none

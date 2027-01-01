@@ -469,23 +469,31 @@ class const _MenuScope({
       menu.style != oldWidget.menu.style;
 }
 
-// A card's margin from the list's edges, past the safe area's sides as
-// UIKit's inset grouped table keeps its cards inside the safe area: on an
-// iPhone in landscape, or beside a tab sidebar.
-EdgeInsets _sectionMargin(
+// How far in from the list's edges a card stands, and how far in from its own
+// its rows keep what they hold. UIKit's inset grouped table keeps its cards
+// inside the safe area, on an iPhone in landscape or beside a tab sidebar; its
+// other tables run their rows to the edges, under a section index too, and keep
+// the content of each inside.
+({EdgeInsets card, EdgeInsets sides}) _sectionInsets(
   BuildContext context,
   GlassListLayout layout,
   GlassListStyle look,
 ) {
   final safe = MediaQuery.paddingOf(context);
-  final margin = layout == GlassListLayout.insetGrouped
-      ? look.sectionMargin ?? GlassListSection.margin
-      : 0.0;
+  final inset = layout == GlassListLayout.insetGrouped;
+  final margin = inset ? look.sectionMargin ?? GlassListSection.margin : 0.0;
+  final room = SectionIndexRoom.of(context, layout: layout, margin: margin);
   final index = EdgeInsetsDirectional.only(
-    end: SectionIndexRoom.lackingOf(context, layout: layout, margin: margin),
+    end: room.lacking,
   ).resolve(Directionality.of(context));
-  return EdgeInsets.only(left: margin + safe.left, right: margin + safe.right) +
-      index;
+  final sides = EdgeInsets.only(
+    left: margin + safe.left,
+    right: margin + safe.right,
+  );
+  if (inset) return (card: sides + index, sides: EdgeInsets.zero);
+  return room.spent
+      ? (card: index, sides: sides)
+      : (card: EdgeInsets.zero, sides: sides + index);
 }
 
 /// How a list section lays out its rows, as UIKit's table styles do.
@@ -503,16 +511,17 @@ enum GlassListLayout() {
   insetGrouped,
 
   /// Rows on a card as wide as the list, square, with a separator across
-  /// its whole width at its top and bottom and the text 16 points in;
+  /// its whole width at its top and bottom and the text 16 points in from
+  /// the safe area's side;
   /// headers, footers and the space between sections are the inset
   /// grouped ones (UIKit `.grouped`).
   grouped,
 
   /// Rows as wide as the list on the page's own color, systemBackground,
-  /// the text 16 points in: a header stands 22 points below the rows above
-  /// it and 28 tall, a footer 28 tall, and a section without either runs
-  /// straight on from the one above; the last row keeps its separator
-  /// unless a footer follows (UIKit `.plain`).
+  /// the text 16 points in from the safe area's side: a header stands 22
+  /// points below the rows above it and 28 tall, a footer 28 tall, and a
+  /// section without either runs straight on from the one above; the last row
+  /// keeps its separator unless a footer follows (UIKit `.plain`).
   plain,
 }
 
@@ -732,12 +741,14 @@ class const _CardPiece(final ValueListenable<ListRowEnds> _ends)
 /// `GlassScope` above.
 ///
 /// [GlassListRow]s on the card draw the separators between them; other
-/// children are laid out on the card as they are. The space between two
-/// sections comes from their own headers and footers (35 points between a
-/// card without a footer and one without a header). The card is [margin]
-/// in from the safe area's sides with 26 point corners, its rows' text
-/// 20 points inside it, and it paints in a layer of its own, so a
-/// scroll moving it composites that layer instead of repainting its rows.
+/// children are laid out on the card as they are: in the grouped and plain
+/// layouts that is up to the screen's edges, so put a `SafeArea` inside one
+/// that stands on a phone held sideways. The space between two sections comes
+/// from their own headers and footers (35 points between a card without a
+/// footer and one without a header). The card is [margin] in from the safe
+/// area's sides with 26 point corners, its rows' text 20 points inside it, and
+/// it paints in a layer of its own, so a scroll moving it composites that layer
+/// instead of repainting its rows.
 ///
 /// [layout] lays the section out as UIKit's grouped and plain tables do
 /// instead: a plain list stands on [GlassColors.systemBackground], which a
@@ -746,11 +757,9 @@ class const _CardPiece(final ValueListenable<ListRowEnds> _ends)
 /// Fidelity. Measured on iOS 27: the insets, corners and spacing (lists
 /// passport, "Spec - geometry"), and on iOS 27.2 the card's [margin], the
 /// text's inset and the grouped and plain layouts (lists passport, "Recheck"
-/// and "Recheck: grouped and plain tables"). NEAR: a grouped or plain card
-/// stops at the safe area's sides, where UIKit's rows run to the screen's edges
-/// with their content inside the safe area; a plain header scrolls with its
-/// rows, where UIKit's stays pinned at the bar while its section scrolls under
-/// it, as a [GlassSliverListSection]'s does; its label stands 0.67 points
+/// and "Recheck: grouped and plain tables"). NEAR: a plain header scrolls with
+/// its rows, where UIKit's stays pinned at the bar while its section scrolls
+/// under it, as a [GlassSliverListSection]'s does; its label stands 0.67 points
 /// shorter than UIKit's 21.
 ///
 /// See also:
@@ -832,9 +841,9 @@ class const GlassListSection({
         'section ids, one for each row.',
       );
 
-  /// How far a section's card stands in from the list's edges, past the
-  /// safe area's sides, in points: what to line up a page's own content
-  /// with the cards' edges by.
+  /// How far an inset grouped section's card stands in from the list's edges,
+  /// past the safe area's sides, in points: what to line up a page's own
+  /// content with the cards' edges by.
   static const double margin = 16;
 
   /// How far a row's text, the separators and the header and footer labels
@@ -1231,6 +1240,7 @@ Widget _section(
   final corners = layout == GlassListLayout.insetGrouped
       ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
       : BorderRadius.zero;
+  final insets = _sectionInsets(context, layout, look);
   final ground = _pageUnder(context, layout);
   final page = GlassMaterialContextInternal.maybeGlassOf(context) == null
       ? GlassDynamicColor.resolve(ground, context)
@@ -1245,6 +1255,7 @@ Widget _section(
     separators: showsSeparators,
     endSeparator: _endSeparator(layout, footer),
     fills: ids != null,
+    sides: insets.sides,
     page: page,
     row: i == null
         ? SizedBox(height: RawGlassList.guestSizeOf(context)?.height)
@@ -1266,6 +1277,7 @@ Widget _section(
         child: _SectionLabel.header(
           look: look,
           layout: layout,
+          sides: insets.sides,
           label: header,
           afterGap: true,
         ),
@@ -1275,6 +1287,7 @@ Widget _section(
         child: _SectionLabel.header(
           look: look,
           layout: layout,
+          sides: insets.sides,
           label: header,
         ),
       ),
@@ -1318,12 +1331,13 @@ Widget _section(
       child: _SectionLabel.footer(
         look: look,
         layout: layout,
+        sides: insets.sides,
         label: footer,
       ),
     ),
   ];
   final section = SliverPadding(
-    padding: _sectionMargin(context, layout, look),
+    padding: insets.card,
     // With no header that pins it lays out as a SliverMainAxisGroup.
     sliver: PinnedSectionLayout(
       headers: scope?.headers,
@@ -1366,6 +1380,9 @@ class const _SliverRow({
   required final bool separators,
   required final bool endSeparator,
   required final bool fills,
+
+  // How far in from the card's sides the row keeps what it holds.
+  required final EdgeInsets sides,
 
   // The color of the page under the card, null where that is glass.
   required final Color? page,
@@ -1422,12 +1439,13 @@ class const _SliverRow({
             last: last,
             separators: separators && lift == null,
             layout: layout,
+            sides: sides,
             endSeparator: endSeparator,
             look: look,
             around: listRowLiftOf(context) == null
                 ? MotionDragSource.liftOf(context)
                 : null,
-            child: SwipePlace(index: at, child: row),
+            child: SwipePlace(index: at, sides: sides, child: row),
           ),
         ),
       ),

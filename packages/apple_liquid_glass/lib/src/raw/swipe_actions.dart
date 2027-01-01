@@ -548,9 +548,18 @@ class const _OpenRowScope({required final _OpenRow open, required super.child})
 @internal
 class const SwipePlace({
   required final int index,
+
+  /// What of the row's sides lies under a notch or a bar, where its actions do
+  /// not stand.
+  required final EdgeInsets sides,
   required super.child,
   super.key,
 }) extends InheritedWidget {
+  /// The [sides] of the row at [context].
+  static EdgeInsets sidesOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SwipePlace>()?.sides ??
+      EdgeInsets.zero;
+
   static _RowAt? _of(BuildContext context) {
     final row = context.getElementForInheritedWidgetOfExactType<SwipePlace>();
     if (row == null) return null;
@@ -559,7 +568,8 @@ class const SwipePlace({
   }
 
   @override
-  bool updateShouldNotify(SwipePlace oldWidget) => index != oldWidget.index;
+  bool updateShouldNotify(SwipePlace oldWidget) =>
+      index != oldWidget.index || sides != oldWidget.sides;
 }
 
 /// A row at its [SwipePlace]: a row on its way out of its list keeps the index
@@ -1395,7 +1405,10 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final rtl = context.isRightToLeft;
     final trailing = _trailing;
     final leading = _leading;
+    final sides = SwipePlace.sidesOf(context);
     _motion
+      ..trailingInset = rtl ? sides.left : sides.right
+      ..leadingInset = rtl ? sides.right : sides.left
       ..trailingFullSwipe = widget.trailingFullSwipe
       ..leadingFullSwipe = widget.leadingFullSwipe
       ..trailingDestructive = trailing.firstOrNull?.destructive ?? false
