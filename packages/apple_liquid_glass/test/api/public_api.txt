@@ -10351,15 +10351,6 @@ abstract base class ScrollHandoff
     double delta, {
     required bool begins,
   })
-  abstract bool get takesShortContent
-base class ScrollHandoffController extends ScrollController
-  factory ScrollHandoffController.drag(
-    DragInteraction drag, {
-    bool Function()? isAway,
-  })
-  ScrollHandoffController(ScrollHandoff handoff)
-  final ScrollHandoff handoff
-  overrides: createScrollPosition
 class ScrollHandoffRegion extends StatefulWidget
   const ScrollHandoffRegion({
     required ScrollHandoff handoff,
@@ -10927,7 +10918,6 @@ class ScopeCommands (see package:apple_liquid_glass/motion.dart)
 class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
 class ScrollGlide (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoff (see package:apple_liquid_glass/motion.dart)
-class ScrollHandoffController (see package:apple_liquid_glass/motion.dart)
 class ScrollHandoffRegion (see package:apple_liquid_glass/motion.dart)
 class ScrollStep (see package:apple_liquid_glass/motion.dart)
 class ScrollThrough (see package:apple_liquid_glass/motion.dart)

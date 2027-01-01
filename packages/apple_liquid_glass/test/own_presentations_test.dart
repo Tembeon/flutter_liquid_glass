@@ -323,29 +323,23 @@ class _StagedState() extends State<_Staged> {
       PresentationHandle.of(context).endInteraction();
     },
   );
-  late final _scroll = ScrollHandoffController.drag(
+  late final _handoff = ScrollHandoff.drag(
     _drag,
     isAway: () => _motion.shown < _motion.height,
   );
-
-  @override
-  void dispose() {
-    _scroll.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) => GlassPresentationBoundary(
     level: GlassInterfaceLevel.elevated,
     child: MotionTransition(
       translateY: _motion.select((m) => m.height - m.shown),
-      child: InputRegion(
-        interactions: [_drag],
-        child: ColoredBox(
-          key: _body,
-          color: const Color(0xFFFFFFFF),
-          child: PrimaryScrollController(
-            controller: _scroll,
+      child: ScrollHandoffRegion(
+        handoff: _handoff,
+        child: InputRegion(
+          interactions: [_drag],
+          child: ColoredBox(
+            key: _body,
+            color: const Color(0xFFFFFFFF),
             child: widget.child,
           ),
         ),
