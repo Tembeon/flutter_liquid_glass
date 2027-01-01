@@ -145,20 +145,16 @@ void main() {
 
       await page.show();
       await page.open(modal: false, fromRow: fromRow);
-      final row = find.text('Row 3', skipOffstage: false);
       final popover = find.text('Hi', skipOffstage: false);
       final place = tester.getTopLeft(popover);
-      final below = place - tester.getTopLeft(row);
       final along = await page.fling(
-        each: (_) {
-          final now = tester.getTopLeft(popover);
-          if (!fromRow) {
-            expect(now, place);
-          } else if (row.evaluate().isNotEmpty) {
-            final at = tester.getTopLeft(row) + below;
-            expect(now, offsetMoreOrLessEquals(at, epsilon: 1e-6));
-          }
-        },
+        each: (_) => expect(
+          tester.getTopLeft(popover),
+          offsetMoreOrLessEquals(
+            place - Offset(0, fromRow ? page.scroll.offset : 0),
+            epsilon: 1e-6,
+          ),
+        ),
       );
       expect(along, alone);
       expect(page.isOpen, isTrue);
