@@ -12263,6 +12263,7 @@ final class ScrollIndicatorMotion extends Motion
     TextDirection textDirection = ...,
   })
   void setExpanded(double t, {required bool expanded, bool animated = ...})
+  void setPointed(double t, {required bool pointed})
   void show(double t, {bool animated = ...})
   double get thickness
   static Rect? thumbRect({

@@ -1366,7 +1366,7 @@ void main() {
       }
     });
 
-    testWidgets('a scroll over a list in the region is the list\'s, unless an '
+    testWidgets("a scroll over a list in the region is the list's, unless an "
         'interaction goes before the scrolls along its axis', (tester) async {
       for (final (before, axis, hears) in const [
         (null, null, false),

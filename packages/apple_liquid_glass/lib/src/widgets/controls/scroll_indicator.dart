@@ -817,11 +817,17 @@ class RenderGlassScrollIndicator({
   }
 
   /// Whether [point] lies at the edge the indicator runs along, no farther in
-  /// than the indicator reaches under a finger and its margin again, while the
-  /// content does not fit.
+  /// than the indicator reaches under a finger and its margin again, while a
+  /// drag scrolls the content.
   bool trackHolds(Offset point) {
     _findPosition();
-    if (thumb == null || !size.contains(point)) return false;
+    final position = _position;
+    if (position == null ||
+        thumb == null ||
+        !size.contains(point) ||
+        !position.physics.shouldAcceptUserOffset(position)) {
+      return false;
+    }
     final depth = _held + 2 * ScrollIndicatorMotion.margin;
     return switch (_axis) {
       Axis.vertical when _textDirection == TextDirection.rtl =>
