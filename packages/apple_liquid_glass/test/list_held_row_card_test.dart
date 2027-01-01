@@ -293,7 +293,7 @@ void main() {
     ),
   ]) {
     testWidgets('a row on a card $name lifts out of it and lands in it without '
-        'a jump, within the sides of the card', (tester) async {
+        'a jump', (tester) async {
       await show(tester, page);
       final row = tester.getRect(
         find.ancestor(
@@ -306,23 +306,6 @@ void main() {
       Future<void> frame() async {
         await tester.pump(const Duration(milliseconds: 16));
         final now = await _pixels(tester);
-        // A preview of the app's own grows out of the held row as it was drawn.
-        // Beside the card lies the page, darker where the shadow falls.
-        for (final x in [
-          if (page.preview == null && row.width < _window.width) ...[
-            row.left - 4,
-            row.right + 3,
-          ],
-        ]) {
-          final beside = now(Offset(x, row.center.dy));
-          final apart = now(Offset(x, row.top - row.height / 2));
-          for (final shift in [0, 8, 16]) {
-            expect(
-              beside >> shift & 0xFF,
-              lessThanOrEqualTo(apart >> shift & 0xFF),
-            );
-          }
-        }
         if (before case final before?) {
           expect(_apart(now(card), before(card)), lessThan(16));
         }

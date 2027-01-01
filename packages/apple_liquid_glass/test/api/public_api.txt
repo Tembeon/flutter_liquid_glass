@@ -11015,8 +11015,12 @@ final class ContextHoldMotion extends Motion
   static double growthAfter(double held)
   double growthAt(double t)
   bool get isHeld
+  bool get isLifted
   static const double openAfter
   double release(double t)
+  double get shadow
+  static double shadowAfter(double held)
+  double shadowAt(double t)
   overrides: holds
 final class DatePickerCalendarMotion extends Motion
   DatePickerCalendarMotion({MotionClock? clock})

@@ -549,6 +549,9 @@ longer side. It opens no menu itself. Call `down` and `release` from your long p
 seconds, `ContextHoldMotion.openAfter`, or when a finger lifts after `ContextHoldMotion.commitAfter`, 0.42. A finger that
 lifts earlier opens nothing, and the view drops back. Under Reduce Motion the view does not grow.
 
+A row of a list also leaves its place as it starts to grow. `isLifted` says when to draw it in front of the rows around
+it, and `shadow` how dark its shadow is by then, from 0 to 1, whole after 0.58 seconds.
+
 ## Point at something
 
 *Recording: A red glass pin on a map of the coast is dragged across the bay. Its note closes, and opens again where the pin lands: above it where there is room, beside it near the top edge, with the arrow on the pin.*
@@ -705,7 +708,7 @@ Take the shape alone for a bubble on a chart or a callout in a tour. `PopoverSha
 ## Everything on this page
 
 - AlertMotion: The motion of an iOS 27 alert: the dimming, the alert's opacity and its scale.
-- ContextHoldMotion: A finger resting on a context menu's view before its menu opens, as UIKit's `UIContextMenuInteraction` runs it: the view grows by `growthAfter` while the finger rests, and keeps its size under Reduce Motion, as UIKit does.
+- ContextHoldMotion: A finger resting on a context menu's view before its menu opens, as UIKit's `UIContextMenuInteraction` runs it: the view grows by `growthAfter` while the finger rests, and keeps its size under Reduce Motion, as UIKit does. As it starts to grow it is lifted off the page (`isLifted`), and its shadow comes by `shadowAfter`.
 - EdgeAttachedSheetStance: A sheet that hangs from the window's bottom edge across it, as an iPhone's does in portrait (UIKit's edge-attached sheet).
 - FloatingSheetStance: A sheet with detents that stands clear of the window's edges at `frame`, every corner `SheetLayout.detachedRadius`, as a page sheet does in a tablet's wide window and a form sheet with detents in a regular one.
 - FormSheetStance: A form sheet's card at `frame` (`SheetStance.formFrame`): it stands clear of the window's edges, never follows a finger and leaves on `SheetLayout.formReleaseDismisses`.

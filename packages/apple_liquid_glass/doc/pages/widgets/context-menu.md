@@ -329,9 +329,10 @@ GlassListContextMenu<String>(
 
 The rows' menus take the theme's `GlassMenuStyle`, or the `style` you give here.
 
-A held row lifts with its piece of the card. So does a row that has a `GlassContextMenu` of its own, as
-long as the menu is around the whole row. A menu around a part of the row, such as a photo in it, lifts
-that part alone.
+A held row lifts with its piece of the card. As soon as it grows it lies in front of the rows around it, and a
+shadow darkens under it. Its corners round as the menu opens. A row that has a `GlassContextMenu` of its own
+lifts the same way, as long as the menu is around the whole row. A menu around a part of the row, such as a
+photo in it, lifts that part alone.
 
 ## Order of the items
 

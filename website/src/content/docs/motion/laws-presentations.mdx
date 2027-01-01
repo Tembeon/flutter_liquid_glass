@@ -220,6 +220,9 @@ longer side. It opens no menu itself. Call `down` and `release` from your long p
 seconds, `ContextHoldMotion.openAfter`, or when a finger lifts after `ContextHoldMotion.commitAfter`, 0.42. A finger that
 lifts earlier opens nothing, and the view drops back. Under Reduce Motion the view does not grow.
 
+A row of a list also leaves its place as it starts to grow. `isLifted` says when to draw it in front of the rows around
+it, and `shadow` how dark its shadow is by then, from 0 to 1, whole after 0.58 seconds.
+
 ## Point at something
 
 <Demo

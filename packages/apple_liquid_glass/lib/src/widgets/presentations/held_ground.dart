@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -44,18 +46,26 @@ class const HeldGround({
     return ground is RenderBox && ground.hasSize && ground.size == held;
   }
 
-  /// The fill [lift] of the way from where it lies to lifted.
+  /// The fill [lift] of the way from where it lies to lifted, in a copy that a
+  /// hold had lifted with a shadow as dark as [hold], or that none had.
   ///
   /// An opaque fill covers the one it lies on from the start. One that shows
-  /// what lies under it, or a glass one, comes as it lifts, so that it is
-  /// never drawn twice.
-  Color colorAt(double lift) {
+  /// what lies under it, or a glass one, comes as the copy lifts, so that it is
+  /// never drawn twice where that lands. A hold has the first there at once,
+  /// and the glass one, which has no color to be there in, as its shadow comes:
+  /// NEAR, a row on glass is not measured.
+  Color colorAt(double lift, {required double? hold}) {
     final seeThrough = color.a < 1;
     final through = seeThrough ? 1.0 : glass?.value ?? 0;
+    final shown = switch (hold) {
+      null => lift,
+      _ when seeThrough => 1.0,
+      final shadow => lerpDouble(shadow, 1, lift)!,
+    };
     final fill = seeThrough
         ? liftedColor
         : Color.lerp(color, liftedColor, lift)!;
-    return fill.withValues(alpha: fill.a * (1 - through * (1 - lift)));
+    return fill.withValues(alpha: fill.a * (1 - through * (1 - shown)));
   }
 
   @override
@@ -85,70 +95,43 @@ class const HeldLift({
       !identical(lift, oldWidget.lift);
 }
 
-/// The outline of a lifted ground in its copy: [inset] of the copy's size in
-/// from each of its sides, with [corners].
-@internal
-@immutable
-class const HeldOutline({
-  /// The share of the copy's size the outline stands in from each side.
-  required final double inset,
-
-  /// The corners of the outline.
-  required final BorderRadius corners,
-}) extends CustomClipper<RSuperellipse> {
-  @override
-  RSuperellipse getClip(Size size) => RSuperellipse.fromRectAndCorners(
-    Rect.fromLTRB(
-      size.width * inset,
-      size.height * inset,
-      size.width * (1 - inset),
-      size.height * (1 - inset),
-    ),
-    topLeft: corners.topLeft,
-    topRight: corners.topRight,
-    bottomLeft: corners.bottomLeft,
-    bottomRight: corners.bottomRight,
-  );
-
-  @override
-  bool shouldReclip(HeldOutline oldClipper) =>
-      inset != oldClipper.inset || corners != oldClipper.corners;
-}
-
-/// The shadow around the [outline] of a ground lifted by [lift], in a copy
-/// drawn [scale] times its size.
+/// The shadow around a lifted ground with [corners], drawn [scale] times its
+/// size.
 @internal
 class const HeldShadow({
-  /// The outline.
-  required final HeldOutline outline,
+  /// The corners of the ground.
+  required final BorderRadius corners,
 
-  /// From 0 where the held view lies to 1 in the open menu.
-  required final double lift,
+  /// How dark it is, up to 1.
+  required final double strength,
 
-  /// How much larger than its size the copy is drawn.
+  /// How much larger than its size the ground is drawn.
   required final double scale,
 }) extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    if (lift <= 0 || scale <= 0) return;
-    final ground = outline.getClip(size);
+    if (strength <= 0 || scale <= 0) return;
+    final BorderRadius(:topLeft, :topRight, :bottomLeft, :bottomRight) =
+        corners;
+    final radius = (topLeft + topRight + bottomLeft + bottomRight) / 4;
     LiftShadow.held.paint(
       canvas,
-      ground.outerRect,
-      (box) => Path()
-        ..addRSuperellipse(
-          ground.shift(box.topLeft - ground.outerRect.topLeft),
-        ),
-      lift,
+      Offset.zero & size,
+      RoundedSuperellipseBorder(borderRadius: corners).getOuterPath,
+      strength,
       scale: scale,
+      // Impeller blurs a rectangle with corners of one radius by a formula, and
+      // another outline in passes, which draw it another shadow: the same one
+      // from square to round has no jump as the first corner turns.
+      cast: (box) => Path()..addRRect(RRect.fromRectAndRadius(box, radius)),
     );
   }
 
   @override
   bool shouldRepaint(HeldShadow oldDelegate) =>
-      lift != oldDelegate.lift ||
+      strength != oldDelegate.strength ||
       scale != oldDelegate.scale ||
-      outline.shouldReclip(oldDelegate.outline);
+      corners != oldDelegate.corners;
 
   @override
   bool hitTest(Offset position) => false;
