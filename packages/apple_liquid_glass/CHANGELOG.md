@@ -199,6 +199,9 @@ Windows and Linux, and in flat glass on the web.
 - A `GlassSectionIndex` with no `layout` follows the list sections in it, where
   it stood beside plain ones. Around slivers of your own alone give it
   `layout: GlassListLayout.plain`.
+- `showsSeparators` of a `GlassListSection` and a `GlassSliverListSection` is a
+  `bool?`, null by default: its layout says then. Code that only sets it stays as
+  it is.
 - `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
   than its spacing, as the other renderers do, where it kept them apart. Give
   islands that should rest as separate pieces more room than the spacing.
@@ -678,6 +681,10 @@ Windows and Linux, and in flat glass on the web.
   `MotionDragScope.tellMoved` says so of a thing moved with none, as Move up and
   Move down of a reorder grip do; `MotionDragScope.takesFocus` leaves the keys to
   a list that has its own.
+- `GlassListLayout.sidebar` is a list with the look of a sidebar, for a column
+  beside an app's content: rows on the page with no card and no lines, and a
+  selected one on a gray capsule. It has all that the other layouts have:
+  sections, swipes, menus, a selection, editing and drags.
 - `GlassLocalizations.yearComesFirst` and `dayPeriodComesFirst` put the wheel of
   the years before the months and that of AM and PM before the hours, for a
   language that says them so; the English order stays the default.
