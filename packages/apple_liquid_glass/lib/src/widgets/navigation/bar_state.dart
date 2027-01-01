@@ -87,6 +87,9 @@ final class _Button {
   // column keeps the toolbar's.
   final GlassBarLook? look;
 
+  // Whether it gives up its padding, as its item asks.
+  bool get unpadded => item?.removesPadding ?? false;
+
   // What the app says of it in its hint, or null for nothing.
   String? get tooltip => switch (item) {
     GlassBarButton(:final tooltip) => tooltip,
@@ -194,16 +197,16 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (_fillSizes[item] case final rest?) return rest;
     return button?.field ?? false
         ? Size(metrics.titleItemMinWidth, metrics.capsuleHeight)
-        : Size(_leastTitleWidth, metrics.buttonHeight);
+        : Size(_leastTitleWidthOf(button), metrics.buttonHeight);
   }
 
   /// The size the item of [frame] is laid out at.
   Size sizeOf(BarItemFrame frame) => switch (buttons[frame.id]) {
     _Button(field: true) => frame.drawn,
-    _Button(follows: true) => Size(
+    final _Button button when button.follows => Size(
       math.max(
         frame.drawn.width,
-        math.min(frame.size.width, _leastTitleWidth),
+        math.min(frame.size.width, _leastTitleWidthOf(button)),
       ),
       frame.drawn.height,
     ),
@@ -214,9 +217,19 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   // that expands does.
   final Set<Object> _expanded = {};
 
-  // The least room a title item's content has.
-  double get _leastTitleWidth =>
-      math.max(0, metrics.titleItemMinWidth - 2 * metrics.capsulePadding);
+  // The least room the content of [button], a title item, has.
+  double _leastTitleWidthOf(_Button? button) =>
+      _titleContentIn(metrics.titleItemMinWidth, button, metrics);
+
+  // The room for the content of [button], a title item, in a capsule [width]
+  // wide.
+  static double _titleContentIn(
+    double width,
+    _Button? button,
+    GlassBarMetrics metrics,
+  ) => button?.unpadded ?? false
+      ? width
+      : math.max(0, width - 2 * metrics.capsulePadding);
 
   /// How much wider the search field [item] comes to rest in the layout than it
   /// is drawn now.
@@ -2137,8 +2150,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               else
                 GlassBarButtonSpec(
                   id,
-                  math.max(0, title - 2 * metrics.capsulePadding),
+                  _titleContentIn(title, button, metrics),
                   GlassBarButtonKind.custom,
+                  removesPadding: button.unpadded,
                 ),
             ],
           )
@@ -2148,7 +2162,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               if (button.back case final back?)
                 _backSpec(page, id, back)
               else
-                GlassBarButtonSpec(id, widths[id] ?? 0, button.kind),
+                GlassBarButtonSpec(
+                  id,
+                  widths[id] ?? 0,
+                  button.kind,
+                  removesPadding: button.unpadded,
+                ),
           ]),
     ];
     if (runs.isEmpty) return (layout: const [], overflow: null);
@@ -2311,6 +2330,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         id,
         fit(id, math.max(0, room - 2 * padding)),
         button.kind,
+        removesPadding: button.unpadded,
       );
       widest = math.min(widest, glassBarLoneWidth(item, metrics));
       title = math.min(title, widest);
