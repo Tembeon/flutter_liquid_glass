@@ -849,7 +849,7 @@ finger lifts without one, give `close` the `caret` where it is by then.
 
 - ActivityMotion: UIKit's activity indicator turning: `images` images a `turn` of 0.8 s, each a step of half a spoke for the brightest one, so it stands on a spoke and between two in turn.
 - DatePickerCalendarMotion: The motion of a date picker's calendar: its month page turns and its change between the day grid and the month and year wheels.
-- DatePickerLabelMotion: The press highlight of a compact date picker's label: the text dims under a finger over 0.47 s on [`Curves.ease`](https://api.flutter.dev/flutter/animation/Curves/ease-constant.html) and comes back on release.
+- DatePickerLabelMotion: The press highlight of a compact date picker's label: the text dims under a finger over 0.47 s on [`Curves.ease`](https://api.flutter.dev/flutter/animation/Curves/ease-constant.html) and comes back on release, under Reduce Motion too: nothing moves, and the label answers the finger.
 - DatePickerMotion: The motion of a compact date picker's overlay: opening out of its label and closing back, and a switch between the date and the time picker.
 - DatePickerPlacement: Where the overlay of a compact date picker sits.
 - FlexLaw: How a `GlassPressMotion` takes a touch: whether it stretches after a dragging finger and glows, and how late it takes the touch up.

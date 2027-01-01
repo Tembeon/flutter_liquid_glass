@@ -398,40 +398,47 @@ void main() {
       await settlePicker(tester);
     });
 
-    testWidgets('the label dims its text color, not through a layer', (
-      tester,
-    ) async {
-      await pump(tester, onChanged: (_) {});
-      double alpha() {
-        final paragraph = _paragraphOf(tester, 'Oct 3, 2026');
-        return (paragraph.text as TextSpan).style!.color!.a;
-      }
-
-      int fades() {
-        var count = 0;
-        void walk(Layer layer) {
-          if (layer is OpacityLayer && (layer.alpha ?? 255) < 255) count++;
-          if (layer is ContainerLayer) {
-            for (var c = layer.firstChild; c != null; c = c.nextSibling) {
-              walk(c);
-            }
-          }
+    for (final reduceMotion in [false, true]) {
+      testWidgets('the label dims its text color, not through a layer'
+          '${reduceMotion ? ', under Reduce Motion too' : ''}', (
+        tester,
+      ) async {
+        MotionTraits.debugPlatformOverride = MotionTraits(
+          reduceMotion: reduceMotion,
+        );
+        addTearDown(() => MotionTraits.debugPlatformOverride = null);
+        await pump(tester, onChanged: (_) {});
+        double alpha() {
+          final paragraph = _paragraphOf(tester, 'Oct 3, 2026');
+          return (paragraph.text as TextSpan).style!.color!.a;
         }
 
-        walk(tester.binding.renderViews.first.debugLayer!);
-        return count;
-      }
+        int fades() {
+          var count = 0;
+          void walk(Layer layer) {
+            if (layer is OpacityLayer && (layer.alpha ?? 255) < 255) count++;
+            if (layer is ContainerLayer) {
+              for (var c = layer.firstChild; c != null; c = c.nextSibling) {
+                walk(c);
+              }
+            }
+          }
 
-      final press = await tester.startGesture(
-        tester.getCenter(find.text('Oct 3, 2026')),
-      );
-      await tester.pumpMotionFrames(15);
-      expect(alpha(), lessThan(0.9));
-      expect(fades(), 0);
-      await press.cancel();
-      await settlePicker(tester);
-      expect(alpha(), 1);
-    });
+          walk(tester.binding.renderViews.first.debugLayer!);
+          return count;
+        }
+
+        final press = await tester.startGesture(
+          tester.getCenter(find.text('Oct 3, 2026')),
+        );
+        await tester.pumpMotionFrames(15);
+        expect(alpha(), lessThan(0.9));
+        expect(fades(), 0);
+        await press.cancel();
+        await settlePicker(tester);
+        expect(alpha(), 1);
+      });
+    }
 
     testWidgets('the label dims its text in a selectable region too', (
       tester,

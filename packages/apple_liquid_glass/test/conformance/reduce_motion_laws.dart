@@ -78,7 +78,7 @@ const _loupe = HeldBy(
 );
 const _datePicker = HeldBy(
   'test/motion_laws/date_picker_reduce_motion_test.dart',
-  'reduced motion drops the label dim and fades the overlay',
+  'reduced motion fades the overlay, and a label dims as without it',
 );
 const _wheel = Unchanged(
   'a wheel scrolls under the finger; UIKit reads Reduce Motion only for '

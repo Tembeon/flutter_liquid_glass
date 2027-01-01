@@ -26,14 +26,15 @@ void main() {
     expect(m.isClosed, isTrue);
   });
 
-  test('reduced motion drops the label dim and fades the overlay', () {
+  test('reduced motion fades the overlay, and a label dims as without it', () {
     const start = DatePickerTuning.openDelay;
     const fade = DatePickerTuning.reducedMotionDuration;
     final regular = DatePickerMotion();
     regular.open(0);
     final pressed = DatePickerLabelMotion();
     pressed.press(0);
-    expect(pressed.seenAt(0.2).highlight, lessThan(1));
+    final dimmed = pressed.seenAt(0.2).highlight;
+    expect(dimmed, lessThan(1));
     expect(regular.seenAt(start + fade / 2).scale, lessThan(1));
     MotionTraits.debugPlatformOverride = const MotionTraits(
       reduceMotion: true,
@@ -43,7 +44,7 @@ void main() {
     reduced.open(0);
     final calm = DatePickerLabelMotion();
     calm.press(0);
-    expect(calm.seenAt(0.2).highlight, 1);
+    expect(calm.seenAt(0.2).highlight, dimmed);
     reduced.advance(start + fade / 2);
     expect(reduced.seenAt(start + fade / 2).opacity, closeTo(0.5, 1e-9));
     expect(reduced.seenAt(start + fade / 2).scale, 1);
