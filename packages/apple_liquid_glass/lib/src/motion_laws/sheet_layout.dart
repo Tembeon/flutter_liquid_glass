@@ -126,21 +126,24 @@ final class const SheetLayout({
         : 20;
   }
 
-  /// How far below the crease of iPhone Duo's inner display a sheet at
-  /// [GlassSheetDetent.medium] stands, in points.
+  /// How far the band of the crease of iPhone Duo's inner display reaches to
+  /// each side of its middle, in points.
   ///
-  /// NEAR: one reading, unfolded flat in portrait on the iOS 27.3 simulator,
-  /// where the medium detent is 421.5 points, 46 short of its share.
-  static const double _creaseGap = 12;
+  /// Measured on the iOS 27.3 simulator.
+  static const double _creaseReach = 20;
 
   /// The tallest value [GlassSheetDetent.medium] takes where the crease of
   /// iPhone Duo's inner display runs across the middle of a window [height]
-  /// points tall with the safe area [padding], as in portrait: the sheet stands
-  /// whole on the lower half, 12 points clear of the crease.
+  /// points tall with the safe area [padding], as in portrait: what the band of
+  /// the crease leaves of the lower half above the safe area. The sheet floats
+  /// 8 points up, so it stands 12 points below the middle.
+  ///
+  /// Measured on the iOS 27.3 simulator: unfolded flat in portrait, where it is
+  /// 421.5 points, and half open in the laptop posture.
   static double mediumBelowCrease(double height, EdgeInsets padding) =>
       math.max(
         0,
-        height / 2 - _creaseGap - sheetFloatingInset - padding.bottom,
+        height / 2 - _creaseReach - padding.bottom,
       );
 
   /// The width of a detached sheet's content at the default text size, in
