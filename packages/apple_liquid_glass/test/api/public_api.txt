@@ -1538,6 +1538,7 @@ final class GlassContainerSlot
 final class GlassContainerVariant
   const GlassContainerVariant({
     required Spring spring,
+    Spring? moveSpring,
     double minHold = ...,
     double maxHold = ...,
     double holdFactor = ...,
@@ -1551,6 +1552,7 @@ final class GlassContainerVariant
   MatchPolicy get matchPolicy
   final double maxHold
   final double minHold
+  final Spring? moveSpring
   final GlassPartnerMotionStyle partner
   static const GlassContainerVariant search
   final Spring spring
