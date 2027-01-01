@@ -42,6 +42,9 @@ Windows and Linux, and in flat glass on the web.
 - A popover with `modal: false` stays up as the page scrolls, as on iOS with
   `passthroughViews`. Where a scroll has to close it, close it from the scroll
   view's notifications.
+- Under Reduce Motion a sheet with a `source` fades in and out where it stands,
+  as on iOS, where it slid, and a finger that drags it down shrinks it into its
+  source as without the setting.
 - `SwitchMotion.pointerDown` and `PageControlMotion.pointerDown` take a
   `contact`. A control of yours that feeds one gives it
   `PointerDownInput.contactTime`, so that in a scroll view the motion counts
