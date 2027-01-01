@@ -600,7 +600,9 @@ class _JournalState() extends State<_Journal> {
                           : null,
                       title: Text(title),
                       subtitle: Text(note),
-                      detail: Text('${index + 1} d'),
+                      accessories: [
+                        GlassListAccessory.label(Text('${index + 1} d')),
+                      ],
                       onPressed: () {
                         if (!_selecting) return;
                         setState(() {

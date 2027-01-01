@@ -73,6 +73,10 @@ Windows and Linux, and in flat glass on the web.
   them.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
+- The `detail` of a `GlassListRow` goes under the texts as soon as the subtitle
+  does not fit beside it on one line, as on iOS, where a long subtitle used to
+  wrap or be cut there. For a text that stays at the side, the time of a message
+  for one, use the new `GlassListAccessory.label`.
 - A `GlassTextView` takes the color of its text from its style's
   `foregroundColor`, as a `GlassTextField` and a `GlassSearchField` do. A color
   in its `textStyle` does nothing: move it.
@@ -439,6 +443,8 @@ Windows and Linux, and in flat glass on the web.
   `rect` of that part, clear of the bars over it, in a list that grows from the
   bottom too.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
+- `GlassListAccessory.label` is a text at a row's trailing end that looks like
+  its detail and stays there whatever the title and the subtitle say.
 - `GlassListSelection` selects the rows of a list as on a desktop: by click,
   Shift-click and Command-click (Control-click outside of Apple's platforms), by
   the arrow, page, Home and End keys and by typed letters, with one Tab stop for
