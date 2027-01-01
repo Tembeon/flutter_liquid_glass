@@ -4463,7 +4463,8 @@ class _GlassContainerState()
 
   // What the glass of [identity] flies to its island on: it only moves there,
   // from another island or the glass of the container that had the slot, and
-  // one still leaving comes back.
+  // one still leaving comes back. NEAR, ours: iOS cuts glass whose id goes to
+  // another view.
   RectAnimation? _flightOf((MotionNamespace, Object) identity) {
     final change = _change();
     final comesBack =
