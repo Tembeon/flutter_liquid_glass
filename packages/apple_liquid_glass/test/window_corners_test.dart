@@ -78,6 +78,17 @@ Widget _app({
   ),
 );
 
+Widget _duo(MotionSource source) => GlassTestApp(
+  navigatorKey: _navigator,
+  home: Align(
+    child: GlassZoomSource(
+      source: source,
+      borderRadius: BorderRadius.circular(16),
+      child: const SizedBox(width: 120, height: 90),
+    ),
+  ),
+);
+
 Widget _content(BuildContext _) => RepaintBoundary(
   key: _page,
   child: const ColoredBox(color: _above, child: SizedBox.expand()),
@@ -360,41 +371,81 @@ void main() {
   }
 
   testWidgets(
-    'a page that fills a part of the window alone sets out square, as it rests',
-    variant: TargetPlatformVariant.only(TargetPlatform.android),
+    "a sheet that zooms in beside the corners of an iPhone Duo's display stands "
+    'square there all along',
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     (tester) async {
-      _desktopWindow(tester);
-      await tester.pumpWidget(
-        _app(
-          size: _desktop,
-          told: BorderRadius.circular(40),
-          around: (child) => Row(
-            textDirection: TextDirection.ltr,
-            children: [
-              const SizedBox(width: 300),
-              Expanded(child: child),
-            ],
-          ),
-        ),
-      );
-      _push(tester, _Way.slide, MotionSource());
+      GlassTestWindows.duoInnerClassic.apply(tester);
+      final source = MotionSource();
+      await tester.pumpWidget(_duo(source));
+      _push(tester, _Way.zoomSheet, source);
       await tester.pump();
-      await tester.settleMotion();
-      final finger = await tester.startGesture(const Offset(303, 200));
-      final radii = <double>[];
-      for (var i = 0; i < 40; i++) {
-        await finger.moveBy(const Offset(4, 0));
+      final frames = <_Frame>[];
+      for (var i = 0; i < 90; i++) {
         await tester.pump(glassPumpStep);
-        final frame = _frame()!;
-        final away = frame.at.first.dx - 300;
-        radii.add(frame.radii.first);
-        expect(radii.last, lessThanOrEqualTo(away), reason: '$away away');
+        frames.add(_frame()!);
       }
-      expect(radii.last, 40);
-      await finger.cancel();
       await tester.settleMotion();
+      double width(_Frame frame) => frame.at[1].dx - frame.at[0].dx;
+      final landing = frames.where(
+        (frame) => width(frame) > 0.99 * width(frames.last),
+      );
+      expect(landing.length, greaterThan(20));
+      for (final frame in landing) {
+        expect(frame.radii[2], lessThan(6), reason: '$frame');
+      }
     },
   );
+
+  for (final (what, part) in <(String, Widget Function(Widget))>[
+    ('a box', (child) => child),
+    (
+      'a pane',
+      (child) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassPane.frame(
+          const Rect.fromLTWH(300, 0, 600, 600),
+          within: _desktop,
+          child: child,
+        ),
+      ),
+    ),
+  ]) {
+    testWidgets(
+      'a page that fills $what in the window alone sets out square, as it '
+      'rests',
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+      (tester) async {
+        _desktopWindow(tester);
+        await tester.pumpWidget(
+          _app(
+            size: _desktop,
+            told: BorderRadius.circular(40),
+            around: (child) => Align(
+              alignment: Alignment.centerRight,
+              child: SizedBox(width: 600, child: part(child)),
+            ),
+          ),
+        );
+        _push(tester, _Way.slide, MotionSource());
+        await tester.pump();
+        await tester.settleMotion();
+        final finger = await tester.startGesture(const Offset(303, 200));
+        final radii = <double>[];
+        for (var i = 0; i < 40; i++) {
+          await finger.moveBy(const Offset(4, 0));
+          await tester.pump(glassPumpStep);
+          final frame = _frame()!;
+          final away = frame.at.first.dx - 300;
+          radii.add(frame.radii.first);
+          expect(radii.last, lessThanOrEqualTo(away), reason: '$away away');
+        }
+        expect(radii.last, 40);
+        await finger.cancel();
+        await tester.settleMotion();
+      },
+    );
+  }
 
   for (final direction in TextDirection.values) {
     testWidgets(

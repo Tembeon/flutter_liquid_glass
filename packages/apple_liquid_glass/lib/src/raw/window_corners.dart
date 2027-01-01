@@ -15,6 +15,27 @@ BorderRadius displayCornersOf(BuildContext context) =>
     MediaQuery.maybeDisplayCornerRadiiOf(context) ??
     const BorderRadius.all(Radius.circular(SheetTuning.fallbackDisplayRadius));
 
+/// Tells what is below it how large the window is, where its [MediaQuery] has
+/// the size of a part of that alone, as in a pane.
+@internal
+class const WindowExtent({
+  /// The size of the window.
+  required final Size size,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Tells the window's [size] to [child].
+  this;
+
+  /// The size of the window of [context].
+  static Size of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<WindowExtent>()?.size ??
+      MediaQuery.sizeOf(context);
+
+  @override
+  bool updateShouldNotify(WindowExtent oldWidget) => size != oldWidget.size;
+}
+
 /// The corners of what fills a window, a page or a sheet: those the window cuts
 /// it to where it rests, and those of the card it is away from there
 /// ([WindowCorner]).
@@ -54,12 +75,10 @@ final class const WindowCorners._({
         told == null &&
         isIOS &&
         environment.formFactor == GlassFormFactor.phone;
-    final size = MediaQuery.sizeOf(context);
-    final view = View.maybeOf(context);
     return WindowCorners._(
       window: told ?? (isIPhone ? card : BorderRadius.zero),
       card: card,
-      size: view == null ? size : view.physicalSize / view.devicePixelRatio,
+      size: WindowExtent.of(context),
       isIPhone: isIPhone,
       isContinuous: isIOS,
     );

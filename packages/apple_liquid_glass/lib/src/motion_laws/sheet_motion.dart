@@ -778,7 +778,9 @@ final class SheetMotion extends Motion
       _stance is InsetSheetStance ? 0 : displayRadius ?? fallbackDisplayRadius;
 
   // The radius of the corners in the window's of a sheet that a zoom draws.
-  double get _windowRadiusInZoom => _windowRadius ?? _displayRadiusInZoom;
+  double get _windowRadiusInZoom => _stance is InsetSheetStance
+      ? 0
+      : _windowRadius ?? _displayRadiusInZoom;
 
   /// The radii of the corners now, in unscaled pixels.
   ///
