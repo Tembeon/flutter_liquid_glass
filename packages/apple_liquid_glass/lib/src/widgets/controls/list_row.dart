@@ -617,6 +617,9 @@ class _GlassListRowState() extends State<GlassListRow> {
               (primary == null || (editing?.editing ?? false)
                   ? null
                   : () => primary({id}));
+    final selected = edit == _EditKind.select
+        ? picked
+        : pick?.selected ?? widget.isSelected;
     final row = RawGlassListRow(
       key: menus == null ? _held : null,
       onPressed: onPressed,
@@ -625,9 +628,7 @@ class _GlassListRowState() extends State<GlassListRow> {
       isSelected: edit == _EditKind.select
           ? picked
           : !edits && (pick?.selected ?? widget.isSelected || check),
-      isHighlighted: edit == _EditKind.select
-          ? picked
-          : pick?.selected ?? widget.isSelected,
+      isHighlighted: selected,
       isFocused: pick?.ringed,
       statesController: widget.statesController,
       focusNode: selection == null
@@ -698,6 +699,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         edit: edit,
         grip: grip,
         picked: picked,
+        selected: selected,
         acts: onPressed != null,
       ),
     );
@@ -799,7 +801,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     Set<WidgetState> states,
     BuildContext context,
   ) {
-    final fill = StateColors(context, states)(look.overlayColor);
+    final fill = _rowFill(context, look, states);
     return look.hoverColor ?? GlassHighlights.hoverFillOf(fill);
   }
 
@@ -812,6 +814,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     required _EditKind? edit,
     required bool grip,
     required bool picked,
+    required bool selected,
     required bool acts,
   }) {
     final states = details.states;
@@ -1104,6 +1107,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         statesListenable: details.statesListenable,
         highlight: details.highlight,
         highlights: highlights,
+        isSelected: selected,
         onCard: place != null && !place.layout.isSidebar,
         style: builder == null ? look : _tinted(context, look),
         content: marked,
@@ -1138,9 +1142,14 @@ class _GlassListRowState() extends State<GlassListRow> {
 /// the corners the card gives the row.
 ///
 /// On a section's card on glass the press shifts the card's glass the rest
-/// of the way to a selected cell instead of laying a fill over it.
+/// of the way to a selected cell instead of laying a fill over it. Where the
+/// style gives no [GlassListStyle.overlayColor] for a pressed row, as in a
+/// [GlassListLayout.sidebar] by default, what the row holds dims to 0.4 under
+/// the press; the fill of a selected row stays.
 ///
-/// Measured on the iOS 27.2 simulator (lists passport, "Spec - colors").
+/// Measured on the iOS 27.2 simulator (lists passport, "Spec - colors"); the
+/// press in a sidebar on the iOS 27.3 simulator. NEAR: a press on a selected
+/// row of a sidebar and on a header's.
 class const GlassListRowBody({
   /// The row's body details.
   required final GlassListRowBodyDetails details,
@@ -1172,7 +1181,14 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
     final content = KeyedSubtree(key: _content, child: details.content);
     if (!details.highlights) return content;
     final look = details.style;
-    final press = StateColors(context, details.states)(look.overlayColor);
+    final states = details.states;
+    final fill = _rowFill(context, look, states);
+    final dims =
+        look.overlayColor!.resolve(const {WidgetState.pressed}) == null;
+    final press =
+        dims && !details.isSelected && states.contains(WidgetState.pressed)
+        ? const Color(0x00000000)
+        : fill;
     // A press on a stock card on glass shifts the card's glass the rest of
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
@@ -1190,7 +1206,7 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
           : null,
       hoverColor:
           look.hoverColor ??
-          (vibrant ? GlassHighlights.hoverFillOf(press) : null),
+          (vibrant || dims ? GlassHighlights.hoverFillOf(fill) : null),
       pressColor: vibrant ? null : press,
       pressed: details.highlight,
       shape: LiquidRoundedSuperellipse.vertical(
@@ -1205,10 +1221,29 @@ class _GlassListRowBodyState() extends State<GlassListRowBody> {
               strength: details.highlight,
               child: content,
             )
+          : dims
+          ? PressDim(
+              statesListenable: details.statesListenable,
+              enabled: true,
+              child: content,
+            )
           : content,
     );
   }
 }
+
+// The fill of a row in [states]; what a pressed row has without the press,
+// where [look] gives no color for it.
+Color _rowFill(
+  BuildContext context,
+  GlassListStyle look,
+  Set<WidgetState> states,
+) =>
+    StateColors(context, states).maybe(look.overlayColor) ??
+    StateColors(
+      context,
+      states.difference(const {WidgetState.pressed}),
+    )(look.overlayColor);
 
 class const _RowPlace({
   required final bool last,

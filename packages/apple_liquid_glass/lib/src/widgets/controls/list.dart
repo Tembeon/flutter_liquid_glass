@@ -39,6 +39,7 @@ import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_section_index.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/press_dim.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/switch.dart';
@@ -532,7 +533,8 @@ enum GlassListLayout() {
   /// [GlassListSection.margin] in from the list's sides, with the text 16
   /// points into the row, or 54 after a symbol. A selected row stands on a gray
   /// capsule, [GlassColors.quaternarySystemFill], and keeps the colors of its
-  /// text. A header is as tall as a row and medium, and 10 points follow a
+  /// text; what a row holds dims under a finger, and the capsule shows with the
+  /// tap. A header is as tall as a row and medium, and 10 points follow a
   /// section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
   ///
   /// The page under it is [GlassColors.secondarySystemBackground], or the color
@@ -1604,11 +1606,12 @@ GlassListStyle _sectionLook(
                 GlassColors.secondarySystemGroupedBackground,
         },
       ),
-      overlayColor: WidgetStatePropertyAll(
-        layout.isSidebar
-            ? GlassColors.quaternarySystemFill
-            : GlassColors.systemGray4,
-      ),
+      overlayColor: layout.isSidebar
+          ? const WidgetStateMapper<Color?>({
+              WidgetState.pressed: null,
+              WidgetState.any: GlassColors.quaternarySystemFill,
+            })
+          : const WidgetStatePropertyAll(GlassColors.systemGray4),
       separatorColor: const WidgetStatePropertyAll(
         GlassColors.separator,
       ),

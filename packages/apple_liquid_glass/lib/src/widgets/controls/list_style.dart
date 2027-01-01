@@ -33,8 +33,12 @@ final class const GlassListStyle({
   /// of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
   final WidgetStateProperty<Color?>? backgroundColor,
 
-  /// The fill of a pressed row; [GlassColors.systemGray4], the
-  /// grouped cell's highlighted color, by default.
+  /// The fill of a pressed row, and of a selected one;
+  /// [GlassColors.systemGray4], the grouped cell's highlighted color, by
+  /// default. A `GlassListLayout.sidebar` has
+  /// [GlassColors.quaternarySystemFill], and none for [WidgetState.pressed]:
+  /// there what a row holds dims under a finger, as on iOS, and a color of your
+  /// own fills it instead.
   final WidgetStateProperty<Color?>? overlayColor,
 
   /// The separators between rows; [GlassColors.separator] by default.
@@ -202,6 +206,10 @@ final class const GlassListRowBodyDetails({
 
   /// The row as the list lays it out.
   required final Widget content,
+
+  /// Whether the row shows selected, with [highlight] at 1 whatever touches
+  /// do.
+  final bool isSelected = false,
 }) {
   /// Creates the details of a row's body.
   this;

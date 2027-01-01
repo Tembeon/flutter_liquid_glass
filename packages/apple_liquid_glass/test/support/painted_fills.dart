@@ -114,6 +114,15 @@ class _FillCanvas(final Color color) implements Canvas {
   @override
   void drawRRect(RRect rrect, Paint paint) => _fill(rrect.outerRect, paint);
 
+  @override
+  void drawRSuperellipse(RSuperellipse rsuperellipse, Paint paint) =>
+      _fill(rsuperellipse.outerRect, paint);
+
+  @override
+  void drawPath(Path path, Paint paint) {
+    if (paint.style == PaintingStyle.fill) _fill(path.getBounds(), paint);
+  }
+
   // What is drawn otherwise is no fill.
   @override
   void noSuchMethod(Invocation invocation) {}
