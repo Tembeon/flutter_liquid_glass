@@ -1342,6 +1342,60 @@ void main() {
     expect(await way(80), contains('appears'));
   });
 
+  testWidgets(
+    'leaves alone a body that is gone in another as a third comes out '
+    'of that, and names one that jumps, in it, beside it and alone',
+    (
+      tester,
+    ) async {
+      Widget frame(Object owner, double left, double side, Rect? neighbour) =>
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Stack(
+              children: [
+                for (final (key, rect) in [
+                  if (neighbour != null) ('neighbour', neighbour),
+                  (owner, Rect.fromLTWH(left, 25 - side / 2, side, side)),
+                ])
+                  Positioned.fromRect(
+                    key: ValueKey(key),
+                    rect: rect,
+                    child: const ColoredBox(color: Color(0xEB2B2B2E)),
+                  ),
+              ],
+            ),
+          );
+      Future<Iterable<String>> way(
+        Rect? neighbour, {
+        required Object goesOnAs,
+      }) async => [
+        for (final jump in await run(tester, [
+          for (final side in [18.0, 16.0, 14.0, 12.0])
+            frame('one', 106, side, neighbour),
+          for (final side in [12.0, 13.0, 14.0, 15.0])
+            frame(goesOnAs, 98, side, neighbour),
+        ]))
+          jump.value,
+      ];
+      const around = Rect.fromLTWH(80, 0, 70, 50);
+      const beside = Rect.fromLTWH(126, 0, 70, 50);
+      expect(await way(around, goesOnAs: 'other'), isEmpty);
+      for (final (neighbour, goesOnAs) in [
+        (around, 'one'),
+        (beside, 'one'),
+        (beside, 'other'),
+        (null, 'one'),
+        (null, 'other'),
+      ]) {
+        expect(
+          await way(neighbour, goesOnAs: goesOnAs),
+          ['left', 'right'],
+          reason: '$goesOnAs, neighbour $neighbour',
+        );
+      }
+    },
+  );
+
   testWidgets('follows content into the image of it that was drawn unseen, and '
       'names one that shows elsewhere', (tester) async {
     final recorder = PictureRecorder();

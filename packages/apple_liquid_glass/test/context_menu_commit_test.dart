@@ -254,7 +254,7 @@ void main() {
       expect(back, hasLength(greaterThan(20)));
       expect(back, everyElement(greaterThan(21)));
       expect(back.last, closeTo(22, 0.5));
-    });
+    }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
   }
 
   testWidgets("an app's own preview comes out of the corners of the held "

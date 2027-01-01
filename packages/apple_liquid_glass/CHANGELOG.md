@@ -42,6 +42,12 @@ Windows and Linux, and in flat glass on the web.
   it cannot. If you put a `LiquidGlassTheme` with `LiquidGlassFallback.always`
   over glass of the renderer's own, add `standIn: LiquidGlassStandIn.fake` to
   keep it blurred.
+- A page that slides or zooms in a window whose corners nobody tells, as a
+  desktop's and Android's before 12, leaves its place square and rounds as it
+  goes, where it had an iPhone's corners from the first frame, and is cut to
+  plain arcs: the continuous corners are iOS's. If you know your window's, give
+  them to `GlassEnvironmentOverride.windowCornerRadius`, and a page has those
+  all the way.
 - A glass island that only moves slides to its place without overshoot, as on
   iOS, and so does what `withGlassContainerAnimation` takes along. In a
   container with a `GlassContainerVariant` of your own it moves on the variant's
