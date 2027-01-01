@@ -8,9 +8,11 @@ import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart'
     show GlassThemeInternal;
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion_laws/pressed_label_motion.dart';
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -792,7 +794,22 @@ class GlassButton extends StatelessWidget {
       statesListenable: details.statesListenable,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,
-      child: _label(context, look, states, details.label),
+      child: _label(
+        context,
+        look,
+        states,
+        details.labelIn(
+          (label) => PressDim(
+            dims: !_prominent && !states.contains(WidgetState.selected),
+            pressed: details.labelDim,
+            statesListenable: details.statesListenable,
+            opacity: _clear
+                ? PressedLabelMotion.clearOpacity
+                : PressedLabelMotion.glassOpacity,
+            child: label,
+          ),
+        ),
+      ),
     );
   }
 

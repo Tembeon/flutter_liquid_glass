@@ -1563,6 +1563,7 @@ class const _BarItem({
                   ? found
                   : _ItemSource(
                       onPressed: action.onPressed ?? controller.open,
+                      input: bar.inputOf(id),
                       child: found,
                     ),
             ),
@@ -1602,6 +1603,19 @@ class const _BarItem({
             id: _glyphOf(context, id, button),
     },
   );
+
+  // A finger dims the glyph wherever it is drawn: in the bar, and by what grows
+  // out of its capsule. Measured on the iOS 27.3 simulator: a label and a
+  // symbol, each alone in its capsule; a prominent button's stays as it is, as
+  // it does outside a bar. NEAR: of several in one capsule the pressed one
+  // alone.
+  Widget _dimming(Object id, Widget glyph, {required bool prominent}) =>
+      PressDim(
+        dims: !prominent,
+        pressed: bar.inputOf(id).dim,
+        opacity: PressedLabelMotion.barOpacity,
+        child: glyph,
+      );
 
   Widget _glyphOf(BuildContext context, Object id, _Button button) {
     final barLook = bar._lookIn(id);
@@ -1663,7 +1677,7 @@ class const _BarItem({
           title,
         _ => null,
       };
-      final drawn = Row(
+      final row = Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(width: metrics.backChevronInset),
@@ -1693,6 +1707,7 @@ class const _BarItem({
             SizedBox(width: metrics.backChevronInset),
         ],
       );
+      final drawn = _dimming(id, row, prominent: false);
       final builder = barLook?.itemStyle?.builder;
       if (builder == null) return drawn;
       final item = GlassBarButton(
@@ -1716,16 +1731,20 @@ class const _BarItem({
         selected: false,
       );
     }
-    final glyph = _GlyphMetrics(
-      metrics: bar.metrics,
-      child: IconTheme.merge(
-        data: IconThemeData(size: bar.metrics.iconSize, color: color),
-        child: DefaultTextStyle(
-          style: text,
-          maxLines: 1,
-          child: scale.apply(_glyphOfItem(item)!),
+    final glyph = _dimming(
+      id,
+      _GlyphMetrics(
+        metrics: bar.metrics,
+        child: IconTheme.merge(
+          data: IconThemeData(size: bar.metrics.iconSize, color: color),
+          child: DefaultTextStyle(
+            style: text,
+            maxLines: 1,
+            child: scale.apply(_glyphOfItem(item)!),
+          ),
         ),
       ),
+      prominent: prominent,
     );
     final badge = item is GlassBarButton ? item.badge : null;
     final drawn = !selected && badge == null
