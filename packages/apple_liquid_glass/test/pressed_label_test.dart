@@ -222,6 +222,50 @@ void main() {
     expect(shown(tester, label), 1);
   });
 
+  testWidgets('the label of a toggle comes back as it went, whatever the app '
+      'turns it to', (tester) async {
+    var on = false;
+    await tester.pumpWidget(
+      app(
+        StatefulBuilder(
+          builder: (context, setState) => Center(
+            child: GlassButton(
+              isSelected: on,
+              onPressed: () => setState(() => on = !on),
+              child: text,
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<List<double>> tap() async {
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(label)),
+      );
+      await tester.pumpMotionFrames(40);
+      final seen = [shown(tester, label)];
+      await finger.up();
+      for (var i = 0; i < 80; i++) {
+        await tester.pump(glassPumpStep);
+        seen.add(shown(tester, label));
+      }
+      await tester.settleMotion();
+      return seen;
+    }
+
+    final turnedOn = await tap();
+    expect(on, true);
+    expect(turnedOn.first, closeTo(0.67, 0.005));
+    expect(turnedOn.last, closeTo(1, 0.005));
+    for (final (i, next) in turnedOn.skip(1).indexed) {
+      expect(next - turnedOn[i], inInclusiveRange(-0.001, 0.05));
+    }
+    final turnedOff = await tap();
+    expect(on, false);
+    expect(turnedOff, everyElement(1));
+    expect((await tap()).first, closeTo(0.67, 0.005));
+  });
+
   testWidgets('a toggle keeps its label as it turns on and off', (
     tester,
   ) async {

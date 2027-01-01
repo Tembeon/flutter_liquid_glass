@@ -18,6 +18,10 @@ import 'package:flutter/widgets.dart';
 @internal
 class const PressDim({
   /// Whether a press dims the child.
+  ///
+  /// What [pressed] tells of comes back over time, so there it is asked as a
+  /// press begins: a toggle an app turns on as it is let go has its label come
+  /// back as it dimmed, and one it turns off keeps its own whole.
   required final bool dims,
   required super.child,
 
@@ -114,6 +118,10 @@ class RenderPressDim({
 
   double _opacity = 1;
 
+  // The opacity of the child under the whole of the press it shows, 1 where that
+  // dims nothing, or null before the first.
+  double? _floor;
+
   /// The control's states as they change.
   ValueListenable<Set<WidgetState>>? get statesListenable => _statesListenable;
   set statesListenable(ValueListenable<Set<WidgetState>>? value) {
@@ -144,11 +152,7 @@ class RenderPressDim({
     if (_copied case final copied?) (copied, lookAgain),
   ]);
 
-  double get _press {
-    if (!dims) return 0;
-    final copied = _copied?.value ?? 0;
-    return math.max(copied, _own).clamp(0.0, 1.0);
-  }
+  double get _press => math.max(_copied?.value ?? 0, _own).clamp(0.0, 1.0);
 
   double get _own {
     if (_pressed case final pressed?) return pressed.value;
@@ -161,7 +165,10 @@ class RenderPressDim({
   /// A press that changes in the build that updates this object is heard in the
   /// next frame.
   void lookAgain() {
-    final opacity = 1 - _press * (1 - pressedOpacity);
+    final press = _press;
+    if (press == 0 || _pressed == null) _floor = null;
+    final floor = _floor ??= dims ? pressedOpacity : 1;
+    final opacity = 1 - press * (1 - floor);
     if (opacity == _opacity) return;
     final wasWhole = _opacity == 1;
     _opacity = opacity;
