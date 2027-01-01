@@ -52,6 +52,18 @@ enum _Way() {
   uncovered,
   // It does not come.
   none,
+  // Routes that leave the page to be seen, each with its dim and its glass.
+  sheet,
+  alert,
+  popover,
+  translucent,
+  // A sheet that comes once the menu closes already, and one that goes back
+  // before the menu is gone.
+  late,
+  brief;
+
+  /// Whether what comes is over the page of the menu, which stays.
+  bool get isOver => index > none.index;
 }
 
 /// Where the navigator stands that the page comes in.
@@ -60,6 +72,8 @@ enum _Place() {
   tab,
   // Beside another, which the page slides in across.
   column,
+  // Away from the corner the window's overlay begins in, and drawn smaller.
+  inset,
 }
 
 const _column = 260.0;
@@ -139,9 +153,42 @@ final class _Stage(
 
   void _go() {
     final state = navigator.currentState!;
+    final context = state.context;
     switch (way) {
-      case _Way.none:
+      case _Way.none || _Way.late:
         break;
+      case _Way.sheet || _Way.brief:
+        _showSheet();
+      case _Way.alert:
+        showGlassAlert<int>(
+          context: context,
+          level: PresentationLevel.page,
+          title: const SizedBox(
+            width: 100,
+            height: 40,
+            child: ColoredBox(color: Color(0xFF00C800)),
+          ),
+          actions: const [GlassAlertAction(value: 1, child: Text('Yes'))],
+        ).ignore();
+      case _Way.popover:
+        showGlassPopover<void>(
+          context: context,
+          level: PresentationLevel.page,
+          anchor: GlassAnchor.source(source),
+          adaptation: GlassPopoverAdaptation.none,
+          builder: (context) =>
+              SizedBox(width: 200, height: 200, child: _page(context)),
+        ).ignore();
+      case _Way.translucent:
+        state
+            .push(
+              PageRouteBuilder<void>(
+                opaque: false,
+                pageBuilder: (context, _, _) =>
+                    Align(heightFactor: 0.6, child: _page(context)),
+              ),
+            )
+            .ignore();
       case _Way.uncovered:
         state.pop();
       case _Way.replacing:
@@ -151,12 +198,26 @@ final class _Stage(
     }
   }
 
-  // What happens to the page that comes, on its way.
-  void _goOn() {
+  // What happens once [frame] has shown, to the page that comes on its way or
+  // while the menu still closes.
+  void _goOn(int frame) {
     final state = navigator.currentState!;
-    if (way == _Way.twice) state.push(_route(way, source)).ignore();
-    if (way == _Way.back) state.pop();
+    switch ((way, frame)) {
+      case (_Way.twice, 5):
+        state.push(_route(way, source)).ignore();
+      case (_Way.back, 5) || (_Way.brief, 2):
+        state.pop();
+      case (_Way.late, 1):
+        _showSheet();
+      case _:
+    }
   }
+
+  void _showSheet() => showGlassSheet<void>(
+    context: navigator.currentState!.context,
+    level: PresentationLevel.page,
+    builder: _page,
+  ).ignore();
 
   Widget _holder() {
     final held = GlassZoomSource(
@@ -258,6 +319,10 @@ final class _Stage(
           ),
       ],
     ),
+    _Place.inset => Padding(
+      padding: const EdgeInsetsDirectional.only(start: 40, top: 60),
+      child: Transform.scale(scale: 0.95, child: app),
+    ),
     _Place.column => Row(
       textDirection: TextDirection.ltr,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -325,7 +390,7 @@ final class _Stage(
     for (var frame = 0; frame < 24; frame++) {
       await tester.pump(const Duration(microseconds: 33333));
       frames.add(await _picture());
-      if (frame == 5) _goOn();
+      _goOn(frame);
     }
     await tester.settleMotion();
     await tester.pumpWidget(const SizedBox());
@@ -402,6 +467,7 @@ void main() {
           brightness: brightness,
           reduced: reduced,
           place: place,
+          dims: way.isOver,
         ).frames(),
     ];
     expect(
@@ -418,7 +484,8 @@ void main() {
         levels: fades ? 72 : 8,
         // Beside the look a zoom begins with, its page fades in. The bar of the
         // tabs is above the page and below the menu.
-        inPage: !fades && way == _Way.zoom || place == _Place.tab,
+        inPage:
+            !way.isOver && (!fades && way == _Way.zoom || place == _Place.tab),
       ),
       isEmpty,
     );
@@ -427,7 +494,7 @@ void main() {
   for (final holder in _Holder.values) {
     for (final way in switch (holder) {
       _Holder.copy => _Way.values.where(
-        (way) => way != _Way.none && way != _Way.own,
+        (way) => way != _Way.none && way != _Way.own && !way.isOver,
       ),
       _Holder.button || _Holder.title => const [_Way.push],
       // What it shows stays where it was.
@@ -473,6 +540,62 @@ void main() {
       ),
     );
   }
+
+  for (final holder in _Holder.values) {
+    for (final way in switch (holder) {
+      _Holder.copy => _Way.values.where((way) => way.isOver),
+      _ => const [_Way.sheet],
+    }) {
+      testWidgets(
+        'what the menu of a ${holder.name} shows goes under what comes over '
+        'its page by ${way.name}',
+        (tester) => expectUnderPage(tester, holder: holder, way: way),
+      );
+    }
+  }
+
+  for (final (variant, direction, brightness, reduced) in [
+    ('right to left', TextDirection.rtl, Brightness.light, false),
+    ('in dark', TextDirection.ltr, Brightness.dark, false),
+    ('under Reduce Motion', TextDirection.ltr, Brightness.light, true),
+  ]) {
+    testWidgets(
+      'it goes under a sheet in a tab $variant',
+      (tester) => expectUnderPage(
+        tester,
+        holder: _Holder.copy,
+        way: _Way.sheet,
+        place: _Place.tab,
+        direction: direction,
+        brightness: brightness,
+        reduced: reduced,
+      ),
+    );
+  }
+
+  testWidgets('it stays in its place as it goes under, wherever the navigator '
+      'stands', (tester) async {
+    final [alone, under] = [
+      for (final way in const [_Way.none, _Way.sheet])
+        await _Stage(
+          tester,
+          holder: _Holder.copy,
+          way: way,
+          above: true,
+          place: _Place.inset,
+        ).frames(),
+    ];
+    Rect held(Uint32List picture) => _blocks([
+      for (final pixel in picture)
+        (pixel & 0xFF) > 100 &&
+            (pixel >> 8 & 0xFF) < 40 &&
+            (pixel >> 16 & 0xFF) > 100,
+    ], _window.width.toInt()).reduce((a, b) => a.expandToInclude(b));
+
+    for (var frame = 0; frame < 3; frame++) {
+      expect(held(under[frame]), held(alone[frame]), reason: 'frame $frame');
+    }
+  });
 
   testWidgets('the menu of a bar over all pages stays above the page that '
       'comes', (tester) async {

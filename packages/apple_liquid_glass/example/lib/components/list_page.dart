@@ -169,7 +169,7 @@ class _ListPageState() extends State<ListPage> {
 
   Widget _section(BuildContext context, _Level level) => GlassListSection(
     layout: _layout,
-    showsSeparators: _separators,
+    showsSeparators: _separators ? null : false,
     style: _styleOf(context, level),
     header: _headers ? const Text('Living room') : null,
     footer: _headers ? const Text('Three plants by the east window.') : null,
@@ -294,6 +294,7 @@ class _ListPageState() extends State<ListPage> {
           GlassListLayout.insetGrouped: 'Inset',
           GlassListLayout.grouped: 'Grouped',
           GlassListLayout.plain: 'Plain',
+          GlassListLayout.sidebar: 'Sidebar',
         },
         onChanged: (layout) => setState(() => _layout = layout),
       ),

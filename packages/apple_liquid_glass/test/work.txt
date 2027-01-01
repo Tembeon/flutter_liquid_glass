@@ -5,13 +5,13 @@
 GlassActivityIndicator spinning 0 0 2 16 0 21
 GlassListEditing editing on change 747 488 478 102 0 1
 GlassListEditing editing on moving 48 0 300 102 0 25
-GlassMenuAnchor open change 256 103 140 41 0 1
+GlassMenuAnchor open change 259 103 140 41 0 1
 GlassMenuAnchor open moving 16 9 34 42 1 51
 GlassMenuAnchor open rest 0 0 0 28 0 1
 GlassPageView page turn drag 5 8 9 25 0 8
 GlassPageView page turn settle 18 8 9 25 0 33
 GlassPicker fling drag 1 14 49 54 0 6
-GlassPicker fling settle 34 14 49 54 0 107
+GlassPicker fling settle 35 14 49 54 0 107
 GlassScope theme change 46 0 0 15 0 1
 GlassScope theme moving 52 0 25 15 0 43
 GlassScope theme rest 0 0 0 15 0 1
@@ -19,9 +19,9 @@ GlassSliverListSection reorder drag 89 20 39 79 0 15
 GlassSliverListSection reorder drop 513 0 39 79 0 21
 GlassSwipeActions swipe drag 63 42 20 21 0 12
 GlassSwipeActions swipe settle 2 4 19 23 0 48
-showGlassFullScreen zoom close 111 23 121 67 0 39
-showGlassFullScreen zoom drag 78 23 121 64 0 12
-showGlassFullScreen zoom drag return 63 9 75 64 0 33
+showGlassFullScreen zoom close 111 23 123 67 0 39
+showGlassFullScreen zoom drag 78 23 123 64 0 12
+showGlassFullScreen zoom drag return 63 9 77 64 0 33
 showGlassFullScreen zoom open 412 152 103 67 0 46
 showGlassSheet drag dragging 10 67 74 74 0 30
 showGlassSheet drag rest 0 0 0 61 0 1

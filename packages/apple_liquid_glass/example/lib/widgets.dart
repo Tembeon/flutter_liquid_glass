@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/settings_sheet.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 
 /// The rounded square icon of an iOS Settings row.
@@ -21,6 +22,14 @@ class const SettingsIcon({
     ),
   );
 }
+
+/// How a plain `PageView` or a row of cards scrolls at [context]: a mouse drags
+/// it too, as it does a `GlassPageView`.
+ScrollBehavior draggedByMouse(BuildContext context) =>
+    ScrollConfiguration.of(context).copyWith(
+      scrollbars: false,
+      dragDevices: PointerDeviceKind.values.toSet(),
+    );
 
 /// The settings item of a page's navigation bar.
 GlassBarItem settingsItem(BuildContext context) => GlassBarItem(

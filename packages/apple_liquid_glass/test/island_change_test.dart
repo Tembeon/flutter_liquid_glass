@@ -183,13 +183,14 @@ Future<void> _slideIn(
 void main() {
   testWidgets('inside withGlassContainerAnimation an island grows out of its '
       'neighbour, at once where the change moves it too, the neighbour swells, '
-      'and an island a MotionLayout moved slides on the same spring', (
+      'and an island a MotionLayout moved slides on the spring of one that '
+      'only moves', (
     tester,
   ) async {
     await _slideIn(
       tester,
       withGlassContainerAnimation,
-      slide: GlassContainerVariant.standard.spring,
+      slide: GlassContainerVariant.standard.moveSpring!,
     );
   });
 

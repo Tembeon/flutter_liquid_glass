@@ -386,8 +386,9 @@ motion by 0.084 seconds, and comes no closer than 8 points to the left side of i
 It follows the finger along the line and takes its height from the caret, so it works over a waveform or a
 timeline as well as over text.
 
-Where a scroll or the keyboard moves the text under a finger at rest, call `carry` with how far it went: the
-loupe goes with it as it is, in the middle of a slide too.
+Where something moves the text under a finger at rest, leave the loupe alone: it stays on the screen and
+magnifies what is there now. The next `move` takes it back over the caret in about 0.2 seconds. Where the
+finger lifts without one, give `close` the `caret` where it is by then.
 
 ## Everything on this page
 

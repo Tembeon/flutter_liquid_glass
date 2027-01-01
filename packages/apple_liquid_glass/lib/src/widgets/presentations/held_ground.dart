@@ -1,5 +1,10 @@
+import 'dart:ui' show lerpDouble;
+
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// What fills the box of [child] under it and belongs to it, as a list row's
@@ -38,24 +43,30 @@ class const HeldGround({
   /// Whether a view as large as [held] at [context] is all that lies on the
   /// ground around it, rather than a part of what does.
   static bool isFilledBy(BuildContext context, Size held) {
-    final ground = context
-        .getElementForInheritedWidgetOfExactType<HeldGround>()
-        ?.findRenderObject();
-    return ground is RenderBox && ground.hasSize && ground.size == held;
+    final ground = _boxOf(context);
+    return ground != null && ground.hasSize && ground.size == held;
   }
+
+  static RenderBox? _boxOf(BuildContext context) =>
+      context
+              .getElementForInheritedWidgetOfExactType<HeldGround>()
+              ?.findRenderObject()
+          as RenderBox?;
 
   /// The fill [lift] of the way from where it lies to lifted.
   ///
-  /// An opaque fill covers the one it lies on from the start. One that shows
-  /// what lies under it, or a glass one, comes as it lifts, so that it is
-  /// never drawn twice.
+  /// It leaves the card with the view, and is the one that lay there at the
+  /// start. A glass one stays in its card: the lifted one comes over it, as it
+  /// does where the view lies on no fill.
   Color colorAt(double lift) {
-    final seeThrough = color.a < 1;
-    final through = seeThrough ? 1.0 : glass?.value ?? 0;
-    final fill = seeThrough
-        ? liftedColor
-        : Color.lerp(color, liftedColor, lift)!;
-    return fill.withValues(alpha: fill.a * (1 - through * (1 - lift)));
+    final fill = lerpDouble(color.a, liftedColor.a, lift)!;
+    final lifted = fill <= 0 ? 0.0 : liftedColor.a * lift / fill;
+    final glass = this.glass?.value ?? 0;
+    return Color.lerp(
+      color,
+      liftedColor,
+      lifted,
+    )!.withValues(alpha: fill * (1 - glass * (1 - lift)));
   }
 
   @override
@@ -65,6 +76,90 @@ class const HeldGround({
       !identical(glass, oldWidget.glass) ||
       corners != oldWidget.corners ||
       liftedCorners != oldWidget.liftedCorners;
+}
+
+/// The piece of a card under a view that fills its [HeldGround]: it leaves the
+/// card with the view while a presentation hides that, and what the card lies
+/// on shows there, as the page does where UIKit has lifted a cell.
+///
+/// NEAR: a piece of glass stays in its card. What shows where a row has left
+/// the list of a sheet is not measured.
+@internal
+final class HeldPiece._({
+  required super.source,
+  required final RenderBox _ground,
+  required final List<HeldCard> _cards,
+}) extends MotionSourceView {
+  /// The piece under the view of [source] at [context], which fills [ground].
+  factory HeldPiece.of(
+    BuildContext context, {
+    required HeldGround ground,
+    required MotionSource source,
+  }) {
+    final box = HeldGround._boxOf(context)!;
+    final cards = <HeldCard>[];
+    if ((ground.glass?.value ?? 0) == 0) {
+      // A row has a card of its own or one with the others of its section, or
+      // both, and the section may itself lie in a row.
+      var inSection = false;
+      for (var at = box.parent; at != null; at = at.parent) {
+        if (at is RenderSliver) {
+          inSection = true;
+        } else if (inSection) {
+          break;
+        }
+        if (at is HeldCard) cards.add(at);
+      }
+    }
+    return HeldPiece._(source: source, ground: box, cards: cards);
+  }
+
+  // The view itself says where the source is.
+  @override
+  SourceGeometry? get geometry => null;
+
+  @override
+  void leaseChanged() {
+    for (final card in _cards) {
+      if (card.attached) card.markNeedsPaint();
+    }
+  }
+
+  @override
+  void join() {
+    super.join();
+    for (final card in _cards) {
+      card._pieces.add(this);
+    }
+    leaseChanged();
+  }
+
+  @override
+  void leave() {
+    super.leave();
+    for (final card in _cards) {
+      card._pieces.remove(this);
+    }
+    leaseChanged();
+  }
+}
+
+/// A card that views lie on which a menu lifts with their [HeldPiece] of it.
+@internal
+mixin HeldCard on RenderObject {
+  final Set<HeldPiece> _pieces = {};
+
+  /// Where pieces are out of the card, in its coordinates.
+  List<Rect> get holes => _pieces.isEmpty
+      ? const []
+      : [
+          for (final HeldPiece(:source, _ground: ground) in _pieces)
+            if (source.isHidden && ground.attached)
+              MatrixUtils.transformRect(
+                transformBetween(ground, this),
+                Offset.zero & ground.size,
+              ),
+        ];
 }
 
 /// Tells the lifted copy in [child] how far it is lifted, for what stands

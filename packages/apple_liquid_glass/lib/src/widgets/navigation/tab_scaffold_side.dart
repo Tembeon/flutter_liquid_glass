@@ -25,6 +25,13 @@ final class const _SideWidths({
   // The width a row's title lies on while it fades, in [room].
   double narrowestRow(EdgeInsetsDirectional room) =>
       minimum - room.start - room.end;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _SideWidths && other.rail == rail && other.minimum == minimum;
+
+  @override
+  int get hashCode => Object.hash(rail, minimum);
 }
 
 typedef _SideToggle = ({VoidCallback onPressed, String semanticLabel});
@@ -62,19 +69,55 @@ class _SideLayout(
       oldDelegate.edge != edge;
 }
 
-// Where the chrome lays the glass out: the side's button, the room the side
-// fills the height of less its margin, the edge the side stands at, the
-// side's corner radius, whether the glass fades into a flush panel's fill,
-// and the tint the glass takes on as it grows into the side.
+// Where the chrome lays the side out: the room the side fills the height of
+// less its margin, the edge it stands at, its corner radius, the place of its
+// button on it, and the place of that button with the side hidden, from the
+// room's top and the edge the side stands at.
 typedef _Place = ({
-  Rect button,
   Size size,
   bool rtl,
   double margin,
   double radius,
-  bool opaque,
-  Color? tint,
+  _ToggleSpot toggle,
+  Offset alone,
 });
+
+// Where the sidebar's button stands on a side of any width: at the sidebar's
+// trailing side, and in the middle of the rail, below the window buttons there.
+@immutable
+final class const _ToggleSpot({
+  required final _SideWidths widths,
+  required final double top,
+  required final double railDrop,
+  required final bool beside,
+}) {
+  // How far below the top the button and the rows stand, at [open].
+  double topAt(double open) => top + railDrop * (1 - open);
+
+  // How far the button stands from the side's trailing edge, at [open].
+  double endAt(double open) => _lerp(
+    widths.railInset(_Regular.circle),
+    beside ? _Regular.circleEndBeside : _Regular.circleEnd,
+    open,
+  );
+
+  // The button's place from the leading top corner of a side [width] wide.
+  Offset on(double width) {
+    final open = widths.openAt(width);
+    return Offset(width - endAt(open) - _Regular.circle, topAt(open));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ToggleSpot &&
+      other.widths == widths &&
+      other.top == top &&
+      other.railDrop == railDrop &&
+      other.beside == beside;
+
+  @override
+  int get hashCode => Object.hash(widths, top, railDrop, beside);
+}
 
 // How far from the edge the side's button stands at the content's bars start:
 // past the [button], and past the window's [own] buttons once the content has
@@ -95,19 +138,18 @@ double _floatingRadius(BuildContext context, double margin) {
   return window == null ? _Regular.circle / 2 : math.max(0, window - margin);
 }
 
-// A flush side: its opaque fill and a hairline on the content's side, over
-// the glass's [frame] and as present as the side has [grown], or over the
-// whole box without them. It only paints: the scaffold's spans the whole
-// chrome, and the sidebar's rows over it take their own touches.
+// A flush side: its opaque fill and a hairline on the content's side, over the
+// side's [frame], or over the whole box without one. It only paints: the
+// scaffold's spans the whole chrome, and the sidebar's rows over it take their
+// own touches.
 class _FlushPanel({
   required final Color fill,
   required final Color line,
   required final double hairline,
   required final bool rtl,
   final ValueListenable<GlassFrame>? frame,
-  final ValueListenable<double>? grown,
 }) extends CustomPainter {
-  this : super(repaint: Listenable.merge([frame?.inFrame, grown?.inFrame]));
+  this : super(repaint: frame?.inFrame);
 
   // The panel of [look] in [context], filled with [fill] unless [look]
   // names a fill.
@@ -116,7 +158,6 @@ class _FlushPanel({
     GlassTabSidebarStyle look, {
     required Color fill,
     ValueListenable<GlassFrame>? frame,
-    ValueListenable<double>? grown,
   }) => _FlushPanel(
     fill: GlassDynamicColor.resolve(look.backgroundColor ?? fill, context),
     line: GlassDynamicColor.resolve(
@@ -126,18 +167,14 @@ class _FlushPanel({
     hairline: 1 / GlassTraits.of(context).viewPixelRatio,
     rtl: context.isRightToLeft,
     frame: frame,
-    grown: grown,
   );
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = frame == null ? Offset.zero & size : frame!.value.rect;
-    final present = grown?.value ?? 1;
-    if (rect == null || present <= 0) return;
-    Paint paint(Color color) =>
-        Paint()..color = color.withValues(alpha: color.a * present);
+    if (rect == null) return;
     canvas
-      ..drawRect(rect, paint(fill))
+      ..drawRect(rect, Paint()..color = fill)
       ..drawRect(
         Rect.fromLTWH(
           rtl ? rect.left : rect.right - hairline,
@@ -145,7 +182,7 @@ class _FlushPanel({
           hairline,
           rect.height,
         ),
-        paint(line),
+        Paint()..color = line,
       );
   }
 
@@ -155,15 +192,13 @@ class _FlushPanel({
   @override
   bool shouldRepaint(_FlushPanel oldDelegate) =>
       oldDelegate.frame != frame ||
-      oldDelegate.grown != grown ||
       oldDelegate.fill != fill ||
       oldDelegate.line != line ||
       oldDelegate.hairline != hairline ||
       oldDelegate.rtl != rtl;
 }
 
-// Clips the chrome's content to the glass it lies on while the glass
-// morphs.
+// Clips the side's content to the glass it lies on while the side folds.
 class _FrameClip(final ValueListenable<GlassFrame> frame)
     extends CustomClipper<Rect> {
   this : super(reclip: frame.inFrame);
@@ -181,6 +216,7 @@ Widget _circle({
   required Widget child,
   FocusNode? focusNode,
   Color? color,
+  Color? background,
 }) => SizedBox.square(
   dimension: _Regular.circle,
   child: GlassButton(
@@ -190,6 +226,7 @@ Widget _circle({
     style: GlassButton.styleFrom(
       minimumSize: const Size.square(_Regular.circle),
       padding: EdgeInsets.zero,
+      backgroundColor: background,
       iconColor: color,
       iconSize: _Regular.glyphSize,
     ),
@@ -197,30 +234,21 @@ Widget _circle({
   ),
 );
 
-// The button that shows the sidebar, alone on the glass circle the hidden
-// side morphs from.
-class const _SidebarButton({
-  required final VoidCallback onPressed,
-  required final FocusNode focusNode,
-  required final GlassTabBarStyle look,
+// The glyph of the sidebar's button, which turns from the color it has [alone]
+// to the one it has [onSide] as the side is [revealed].
+class const _ToggleGlyph({
+  required final ValueListenable<double> revealed,
+  required final Color onSide,
+  required final Color alone,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => RawGlassButton(
-    onPressed: onPressed,
-    focusNode: focusNode,
-    semanticLabel: GlassLocalizations.of(context).showSidebarLabel,
-    builder: (context, details) => GlassHighlightPaint(
-      statesListenable: details.statesListenable,
-      hoverColor: GlassHighlightsInternal.noHover,
-      child: Center(child: details.label),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: revealed,
+    builder: (context, glyph) => IconTheme.merge(
+      data: IconThemeData(color: Color.lerp(alone, onSide, revealed.value)),
+      child: glyph!,
     ),
-    child: IconTheme.merge(
-      data: IconThemeData(
-        color: StateColors(context, const {})(look.foregroundColor),
-        size: _Regular.glyphSize,
-      ),
-      child: const GlassSidebarGlyph(),
-    ),
+    child: const GlassSidebarGlyph(),
   );
 }
 

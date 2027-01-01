@@ -92,29 +92,55 @@ void main() {
     expect(_handles, findsNWidgets(2));
   }
 
+  // The field scrolls [by] under a finger at rest, and the loupe stays on the
+  // screen.
   Future<void> scrollBy(WidgetTester tester, double by) async {
+    final (loupe, caret) = (_loupe(tester), caretRect(tester).center);
+    final selection = text.selection;
     for (var i = 0; i < 10; i++) {
       scroll.jumpTo(scroll.offset + by / 10);
       await tester.pump(glassPumpStep);
-      expect(
-        _loupe(tester).dy,
-        closeTo(caretRect(tester).center.dy - 75, 1),
-        reason: 'frame $i',
-      );
+      expect(_loupe(tester), loupe, reason: 'frame $i');
     }
+    expect(text.selection, selection);
+    expect(caretRect(tester).center.dy, closeTo(caret.dy - by, 0.01));
   }
 
-  testWidgets('the loupe stands over the caret of a field that scrolls under '
-      'the finger, in each frame, and the finger drags on from there', (
+  // After a lift: the loupe goes into the caret where that is now.
+  Future<void> expectClosesIntoCaret(WidgetTester tester) async {
+    late Offset last;
+    for (var i = 0; _lens.evaluate().isNotEmpty; i++) {
+      expect(i, lessThan(60));
+      last = _loupe(tester);
+      await tester.pump(glassPumpStep);
+    }
+    expect((last - caretRect(tester).center).distance, lessThan(4));
+  }
+
+  testWidgets('the loupe stays on the screen as its field scrolls under a '
+      'finger at rest, and is back over the caret with its first move', (
     tester,
   ) async {
     await tester.pumpWidget(_Page(text: text, scroll: scroll));
     final finger = await pressed(tester, 8);
+    final off = _loupe(tester) - caretRect(tester).center;
     await scrollBy(tester, 120);
     final caret = text.selection;
 
-    await finger.moveBy(const Offset(1, 3));
+    await finger.moveBy(const Offset(0, 3));
     await tester.pump();
+    final away = (_loupe(tester) - caretRect(tester).center - off).distance;
+    expect(away, greaterThan(100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      (_loupe(tester) - caretRect(tester).center - off).distance,
+      inExclusiveRange(5, away - 20),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(
+      (_loupe(tester) - caretRect(tester).center - off).distance,
+      lessThan(12),
+    );
     await tester.pump(const Duration(seconds: 1));
     expect(text.selection, caret);
     expect(_lens, findsOneWidget);
@@ -127,7 +153,8 @@ void main() {
     await tester.pumpAndSettle();
   }, variant: _ios);
 
-  testWidgets('the loupe of a dragged handle goes with its field', (
+  testWidgets('the loupe of a dragged handle stays on the screen as its field '
+      'scrolls, and closes into the handle where the field has it', (
     tester,
   ) async {
     await tester.pumpWidget(_Page(text: text, scroll: scroll));
@@ -140,8 +167,8 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await scrollBy(tester, 120);
     await finger.up();
+    await expectClosesIntoCaret(tester);
     await tester.pumpAndSettle();
-    expect(_lens, findsNothing);
   }, variant: _touch);
 
   testWidgets('a caret pressed in a text view stays on its line as the view '
@@ -168,56 +195,70 @@ void main() {
     await tester.pumpAndSettle();
   }, variant: _ios);
 
-  testWidgets('the loupe goes to where the caret is once its text is laid out '
-      'anew under a finger at rest', (tester) async {
-    Widget page(TextAlign align) => GlassTestApp(
-      home: Center(
-        child: SizedBox(
-          width: 360,
-          child: GlassTextField(controller: text, textAlign: align),
+  testWidgets(
+    'the loupe stays on the screen as its text is laid out anew under '
+    'a finger at rest, and closes into the caret where that is now',
+    (
+      tester,
+    ) async {
+      Widget page(TextAlign align) => GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: GlassTextField(controller: text, textAlign: align),
+          ),
         ),
-      ),
-    );
-    text.text = 'Hello wide';
-    await tester.pumpWidget(page(TextAlign.start));
-    final finger = await pressed(tester, 8);
-    final was = caretRect(tester).center;
-    final off = _loupe(tester).dx - was.dx;
+      );
+      text.text = 'Hello wide';
+      await tester.pumpWidget(page(TextAlign.start));
+      final finger = await pressed(tester, 8);
+      final (was, loupe) = (caretRect(tester).center, _loupe(tester));
 
-    await tester.pumpWidget(page(TextAlign.center));
-    await tester.pump(const Duration(seconds: 1));
-    expect(caretRect(tester).center.dx, greaterThan(was.dx + 40));
-    expect(_loupe(tester).dx, closeTo(caretRect(tester).center.dx + off, 0.5));
-    await finger.up();
-    await tester.pumpAndSettle();
-  }, variant: _ios);
+      await tester.pumpWidget(page(TextAlign.center));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(glassPumpStep);
+        expect(_loupe(tester), loupe, reason: 'frame $i');
+      }
+      expect(caretRect(tester).center.dx, greaterThan(was.dx + 40));
+      await finger.up();
+      await expectClosesIntoCaret(tester);
+      await tester.pumpAndSettle();
+    },
+    variant: _ios,
+  );
 
-  testWidgets('the loupe stays over the caret of a field that shrinks into a '
-      'corner under the finger, as one on a sheet between its heights', (
-    tester,
-  ) async {
-    Widget page(double scale) => GlassTestApp(
-      home: Center(
-        child: Transform.scale(
-          scale: scale,
-          alignment: Alignment.bottomRight,
-          child: SizedBox(width: 360, child: GlassTextField(controller: text)),
+  testWidgets(
+    'the loupe stays on the screen as its field shrinks into a corner '
+    'under the finger, as one on a sheet between its heights',
+    (
+      tester,
+    ) async {
+      Widget page(double scale) => GlassTestApp(
+        home: Center(
+          child: Transform.scale(
+            scale: scale,
+            alignment: Alignment.bottomRight,
+            child: SizedBox(
+              width: 360,
+              child: GlassTextField(controller: text),
+            ),
+          ),
         ),
-      ),
-    );
-    await tester.pumpWidget(page(1));
-    final finger = await pressed(tester, 8);
-    final was = caretRect(tester).center;
-    final off = _loupe(tester) - was;
-    for (var i = 1; i <= 10; i++) {
-      await tester.pumpWidget(page(1 - i / 50), duration: glassPumpStep);
-      final now = _loupe(tester) - caretRect(tester).center;
-      expect((now - off).distance, lessThan(0.5), reason: 'frame $i');
-    }
-    expect((caretRect(tester).center - was).distance, greaterThan(20));
-    await finger.up();
-    await tester.pumpAndSettle();
-  }, variant: _ios);
+      );
+      await tester.pumpWidget(page(1));
+      final finger = await pressed(tester, 8);
+      final (was, loupe) = (caretRect(tester).center, _loupe(tester));
+      for (var i = 1; i <= 10; i++) {
+        await tester.pumpWidget(page(1 - i / 50), duration: glassPumpStep);
+        expect(_loupe(tester), loupe, reason: 'frame $i');
+      }
+      expect((caretRect(tester).center - was).distance, greaterThan(20));
+      await finger.up();
+      await expectClosesIntoCaret(tester);
+      await tester.pumpAndSettle();
+    },
+    variant: _ios,
+  );
 
   testWidgets('the loupe of a handle dragged past the other one closes into '
       'the end that was dragged', (tester) async {
@@ -233,13 +274,7 @@ void main() {
     expect(text.selection.baseOffset, fixed);
     expect(text.selection.extentOffset, greaterThan(fixed + 2));
     await finger.up();
-    late Offset last;
-    for (var i = 0; _lens.evaluate().isNotEmpty; i++) {
-      expect(i, lessThan(60));
-      last = _loupe(tester);
-      await tester.pump(glassPumpStep);
-    }
-    expect((last - caretRect(tester).center).distance, lessThan(4));
+    await expectClosesIntoCaret(tester);
     await tester.pumpAndSettle();
   }, variant: _ios);
 

@@ -58,7 +58,8 @@ Touch and hold on the text and the loupe comes up: 115 x 85 points, 75 above the
 
 On iOS the hold moves the cursor. It slides under the finger and settles between two letters when you
 let go. The hold takes half a second, or 0.07 seconds when the finger lands within 40 points of the
-cursor, so you can pick the cursor up and carry it. A field without the focus takes it on the way.
+cursor, so you can pick the cursor up and carry it. A field without the focus takes it on the way, and
+its keyboard comes up as the finger lifts.
 
 On Android, and in a read-only field on iOS, the hold selects the word under the finger, and sliding
 on adds words, as in Flutter's own fields. A mouse raises no loupe anywhere.

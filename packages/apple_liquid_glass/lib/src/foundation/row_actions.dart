@@ -101,6 +101,16 @@ mixin RowActionsClaim<T extends StatefulWidget> on State<T> {
   }
 }
 
+/// The states of a menu around a row that shows the pointer over it itself.
+@internal
+class RowMenuStates() extends WidgetStatesController {
+  @override
+  set value(Set<WidgetState> states) {
+    final shown = states.difference(const {WidgetState.hovered});
+    if (!setEquals(shown, value)) super.value = shown;
+  }
+}
+
 /// A text that is a node of its own under [RowActions], such as a bar's title:
 /// it takes what they offer, as a control does.
 @internal

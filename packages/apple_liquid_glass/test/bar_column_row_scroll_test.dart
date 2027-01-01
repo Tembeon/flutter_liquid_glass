@@ -227,9 +227,9 @@ void main() {
   });
 
   testWidgets('over scrolled content the row has the edge effect of a bar, as '
-      'much of it as shows of the row', (tester) async {
+      'strong as it shows of the row', (tester) async {
     final scroll = await _pump(tester, duoCover);
-    double presence() => tester
+    GlassScrollEdgeDetails edge() => tester
         .widget<GlassScrollEdgeBand>(
           find.byWidgetPredicate(
             (widget) =>
@@ -237,9 +237,8 @@ void main() {
                 widget.details.edge == AxisDirection.up,
           ),
         )
-        .details
-        .presence
-        .value;
+        .details;
+    double presence() => edge().presence.value;
     final finger = await _finger(tester);
     await _scroll(tester, finger, 20 - scroll.offset);
     expect(presence(), 0);
@@ -248,10 +247,11 @@ void main() {
     expect(presence(), 0);
     for (var back = 10.0; back <= 50; back += 10) {
       await _scroll(tester, finger, -10);
-      expect(presence(), moreOrLessEquals(back / _height));
+      expect(edge().strength!.value, moreOrLessEquals(back / _height));
     }
     await _scroll(tester, finger, -20);
-    expect(presence(), 1);
+    await tester.settleMotion();
+    expect((presence(), edge().strength!.value), (1, 1));
     await finger.up();
     await tester.settleMotion();
     scroll.jumpTo(0);

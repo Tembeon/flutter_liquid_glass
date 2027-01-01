@@ -110,10 +110,11 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// "Reduce Motion and large Dynamic Type, button menu"). NEAR: the dim of a
 /// context menu rises without its overshoot on iOS, its spring unmeasured, and
 /// keeps the dim's; a menu opened again on its way out, or closed on its way
-/// in, turns from as present as it is. Not measured under Reduce Motion and
-/// kept as without it: the context menu's preview, the submenu cards, the flex
-/// and glow under a finger. A hold's menu lands on a bar capsule's edges as a
-/// tap's does, unmeasured.
+/// in, turns from as present as it is. Measured on the iOS 27.3 simulator: the
+/// open menu stands still under a finger and keeps its glow. Not measured under
+/// Reduce Motion and kept as without it: the context menu's preview and the
+/// submenu cards, which stand still under a finger as the menu does. A hold's
+/// menu lands on a bar capsule's edges as a tap's does, unmeasured.
 ///
 /// See also:
 ///
@@ -627,6 +628,27 @@ final class MenuMotion._({
     _press.size = source.laidOutSize;
     _prefetchedFrom = null;
     _frameMemo = null;
+    changed();
+  }
+
+  void _roomChanged(
+    double t, {
+    required MenuSource source,
+    required Size bounds,
+    required EdgeInsets padding,
+    required MenuAttachment? attachment,
+  }) {
+    if (_phase == _Phase.idle) return;
+    advance(t);
+    _source = source;
+    _sourceAt = _sourceTold = null;
+    if (_closedFrom != null) _closedFrom = source;
+    _bounds = bounds;
+    _padding = padding;
+    _attachment = attachment;
+    _press.size = source.laidOutSize;
+    _place(_sourceScale);
+    _prefetchedFrom = null;
     changed();
   }
 
@@ -1325,8 +1347,7 @@ final class MenuMotion._({
       );
       if (!pointer.touchesTopList) return;
       _touchGlow.pointerDown(t, position);
-      final flex = pointer.flex = _topFlex;
-      flex.down(t, position);
+      if (!_reduced) (pointer.flex = _topFlex).down(t, position);
       return;
     }
     if (_openPending) {
@@ -1376,9 +1397,11 @@ final class MenuMotion._({
     } else {
       _touchGlow.pointerDown(t, position);
     }
-    final flex = pointer.flex ??= _topFlex;
-    if (!flex.isTouched) flex.down(t, previous);
-    flex.move(t, position);
+    if (!_reduced) {
+      final flex = pointer.flex ??= _topFlex;
+      if (!flex.isTouched) flex.down(t, previous);
+      flex.move(t, position);
+    }
     _frameMemo = null;
   }
 
@@ -2043,6 +2066,27 @@ extension MenuMotionInternal on MenuMotion {
       accessory: above,
     );
   }
+
+  /// The room the shown menu was laid out in is another at time [t], as with a
+  /// window that turns: the menu stands at once where it would have opened
+  /// there, out of [source] as that is by now and beside [attachment], and goes
+  /// on from there, on its way or open.
+  ///
+  /// NEAR: nothing else animates in a step of the window on iOS; what it does
+  /// with an open menu is not measured.
+  void roomChanged(
+    double t, {
+    required MenuSource source,
+    required Size bounds,
+    required EdgeInsets padding,
+    MenuAttachment? attachment,
+  }) => _roomChanged(
+    t,
+    source: source,
+    bounds: bounds,
+    padding: padding,
+    attachment: attachment,
+  );
 
   /// The preview of an open context menu, or the accessory above it, was laid
   /// out at another size at time [t]: they and the menu stand by it at once.

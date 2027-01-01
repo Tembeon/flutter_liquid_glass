@@ -65,6 +65,34 @@ void main() {
     expect(motion.thickness, closeTo(3.0, 0.1));
   });
 
+  test('a mouse that points at the indicator shows it wide and keeps it, '
+      'whatever hides it meanwhile', () {
+    final clock = ManualMotionClock();
+    final motion = ScrollIndicatorMotion(clock: clock);
+    void at(double t) {
+      clock.advanceTo(t);
+      motion.advance(t);
+    }
+
+    motion.setPointed(0, pointed: true);
+    at(0.5);
+    expect(motion.opacity, 1);
+    expect(motion.thickness, closeTo(8, 0.01));
+    motion
+      ..flash(0.5)
+      ..hide(0.6);
+    at(3);
+    expect(motion.opacity, 1);
+    expect(motion.thickness, closeTo(8, 0.01));
+    motion.setPointed(3, pointed: false);
+    at(3.5);
+    expect(motion.opacity, 1);
+    expect(motion.thickness, closeTo(3, 0.01));
+    motion.hide(3.5);
+    at(4);
+    expect(motion.opacity, 0);
+  });
+
   test('scroll indicator shade colors and the luma-reactive color law', () {
     expect(
       ScrollIndicatorMotion.colorForShade(

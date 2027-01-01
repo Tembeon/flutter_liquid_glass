@@ -415,18 +415,22 @@ final _changeKey = MotionTransactionKey<GlassContainerChange?>(
   debugLabel: 'GlassContainerChange',
 );
 
+Spring _moveSpringOf(GlassContainerVariant variant) =>
+    variant.moveSpring ?? variant.spring;
+
 /// Runs [changes] on the glass containers' own animation, as [change] asks:
-/// the islands of every container they change move on its variant's
+/// the islands of every container they change come and go on its variant's
 /// spring, an island that grows out of a neighbour stays in it for the stagger
 /// first, and the neighbour swells and is pushed.
 ///
 /// SwiftUI: `withAnimation(.default)` around changes to a
 /// `GlassEffectContainer`.
 ///
-/// It is also a `withSpring` on the variant's spring, after the change's
+/// It is also a `withSpring` on the spring the variant moves islands on
+/// ([GlassContainerVariant.moveSpring]), after the change's
 /// [GlassContainerChange.delay]: the values the changes set, and the
-/// children a `MotionLayout` lays out, move with the glass. A container of
-/// a variant the change does not name moves its glass on its own
+/// children a `MotionLayout` lays out, move with the glass. In a container of
+/// a variant the change does not name islands come and go on its own
 /// variant's spring while layout follows the standard one, so name the
 /// variant where content must keep to the glass of such a container.
 ///
@@ -451,7 +455,7 @@ void withGlassContainerAnimation(
   VoidCallback changes, {
   GlassContainerChange change = const GlassContainerChange(),
 }) => withSpring(
-  (change.variant ?? GlassContainerVariant.standard).spring,
+  _moveSpringOf(change.variant ?? GlassContainerVariant.standard),
   () => withTransaction(_changeKey, change, changes),
   delay: change._wait,
 );
@@ -1180,7 +1184,8 @@ final class _Frame(var _Ledger last) {
       <(MotionNamespace, Object), ({Rect rect, _GlassIslandState? of})>{};
 
   // The islands layout moved, as the ledger has them ([_Ledger.moving]), and
-  // those of them that slide there, which a union of theirs follows.
+  // those of them that slide there or stand there at once, as a union of theirs
+  // does with them.
   final moved = <_GlassIslandState, LayoutCarry>{};
   final slid = <_GlassIslandState>{};
 
@@ -1196,11 +1201,12 @@ final class _Frame(var _Ledger last) {
   // Where the glass of islands of this container stands that another
   // container of the slot drew leaving when this one took the slot back: each
   // grows again from there. The glass of the container that had the slot which
-  // islands of this one go on from, and how far the content of an island had
-  // gone where it comes back into that glass.
+  // islands of this one go on from, the unions whose bodies do, and how far the
+  // content of an island had gone where it comes back into that glass.
   final returned =
       <(MotionNamespace, Object), (Rect rect, GlassIslandMomentum momentum)>{};
   final successions = <_GlassIslandState, _Given>{};
+  final taken = <_UnionSlot>{};
   final contentsBack = <(MotionNamespace, Object), GlassIslandMomentum>{};
 
   // The islands whose glass set out of a neighbour in it, and with them the
@@ -1595,7 +1601,8 @@ class _GlassContainerState()
   }) {
     final host = _host;
     final toHost = host == null || !host.attached ? null : _fromScreen(host);
-    final animation = _change().animation;
+    final change = _change();
+    final animation = change.animation;
     if (toHost == null) return;
     _anchor();
     _recordAfterFrame();
@@ -1605,7 +1612,7 @@ class _GlassContainerState()
       _UnionSlot? union,
       _Successor? successor,
     }) => departure.handedOver(
-      animation: animation,
+      animation: successor == null ? animation : change.moveAnimation,
       union: union,
       momentum: departure.momentum?.under(opacity),
       successor: successor,
@@ -1659,7 +1666,7 @@ class _GlassContainerState()
       gone.addAll(body.contents);
       _asks.departures.addAll([
         for (final content in body.contents)
-          _contentOf(content, body, next, animation!),
+          _contentOf(content, body, next, change.moveAnimation!),
       ]);
     }
 
@@ -1948,6 +1955,7 @@ class _GlassContainerState()
         animation: change.animation!.center,
         delay: change.wait,
       );
+    _frame.taken.add(slot);
     final identity = (_namespace, slot);
     _frame.gone[identity] = (rect: given.rect, of: null);
     return identity;
@@ -2290,7 +2298,7 @@ class _GlassContainerState()
       ..places = _Ledger.movedPlaces(_frame.places, islands)
       ..unions = _Ledger.movedUnions(_frame.unions, unions);
     for (final slot in _letGoUnions.followedBy(_unions.values)) {
-      slot.motion.carry((bounds) => unions(slot, bounds));
+      slot.motion.carry(_clock.now, (bounds) => unions(slot, bounds));
     }
   }
 
@@ -2907,7 +2915,7 @@ class _GlassContainerState()
       if (animation == null) {
         return _changeOf(
           change,
-          (change.variant ?? widget.variant).spring,
+          _moveSpringOf(change.variant ?? widget.variant),
           change._wait,
         );
       }
@@ -2979,7 +2987,7 @@ class _GlassContainerState()
     final own = RectAnimation.all(variant.spring);
     return _FrameChange(
       animation: own,
-      moveAnimation: layout ?? own,
+      moveAnimation: layout ?? RectAnimation.all(_moveSpringOf(variant)),
       variant: variant,
       byContainer: !_motions.traits.reduceMotion,
       matches: asked?.matches ?? true,
@@ -3127,6 +3135,7 @@ class _GlassContainerState()
       final reshaped = joined.isNotEmpty || left.isNotEmpty;
       if (!reshaped) {
         slot.motion.resized(
+          now,
           from: _boundsOf(previous.values)!,
           to: _boundsOf([
             for (final MapEntry(key: member, value: rect) in previous.entries)
@@ -3139,12 +3148,15 @@ class _GlassContainerState()
       }
       final moved = !reshaped && shown.keys.any(_frame.slid.contains);
       final change = !(reshaped || moved) ? null : _changeOfUnion(slot);
-      final animation = moved ? change?.moveAnimation : change?.animation;
+      final animation = change?.animation;
       slot.motion.follow(
         now,
         bounds,
-        animation: animation,
+        animation: moved || _frame.taken.contains(slot)
+            ? change?.moveAnimation
+            : animation,
         delay: change?.wait ?? 0,
+        cuts: change != null && animation == null,
       );
       if (reshaped && change != null && animation != null) {
         final split = [
@@ -4237,7 +4249,7 @@ class _GlassContainerState()
         animation: animation,
         delay: change.wait,
       );
-      if (animation != null) frame.slid.add(island);
+      frame.slid.add(island);
     }
   }
 
@@ -4447,6 +4459,17 @@ class _GlassContainerState()
       }
     }
     return null;
+  }
+
+  // What the glass of [identity] flies to its island on: it only moves there,
+  // from another island or the glass of the container that had the slot, and
+  // one still leaving comes back. NEAR, ours: iOS cuts glass whose id goes to
+  // another view.
+  RectAnimation? _flightOf((MotionNamespace, Object) identity) {
+    final change = _change();
+    final comesBack =
+        _frame.returned.containsKey(identity) || _leavingAs(identity) != null;
+    return comesBack ? change.animation : change.moveAnimation;
   }
 
   // Stops the body of [identity] still leaving from an earlier change, and
@@ -5367,12 +5390,17 @@ class const GlassIsland._({
   /// The space of [id], or null for the container's.
   final MotionNamespace? namespace,
 
-  /// The union the island joins, equal by `==` in [namespace], or null for
-  /// none: the islands of one union in a container draw one glass body
-  /// over their bounding box ([GlassIslandLaw.unionRect]), however far
-  /// apart, in the shape, corner curve and glass of the union's first
-  /// island, and each draws only its content. The first island is the
-  /// earliest to join; a clear and a regular island are never one union.
+  /// The union the island joins, equal by `==` in its container, or null for
+  /// none: the islands of one union draw one glass body over their bounding
+  /// box ([GlassIslandLaw.unionRect]), however far apart, in the shape, corner
+  /// curve and glass of the union's first island, and each draws only its
+  /// content. The first island is the earliest to join; a clear and a regular
+  /// island are never one union.
+  ///
+  /// [namespace] is that of [id] alone: an island whose identity flies to
+  /// another container is in one union with its neighbours that have ids of
+  /// the container's own. Unions under a [MotionNamespaceScope] inside the
+  /// container are apart from those around it.
   ///
   /// A touch on an [interactive] member lifts the union's whole body, as a
   /// press on a glass surface of the body's size does, the members' content
@@ -5844,10 +5872,11 @@ class _GlassIslandState() extends State<GlassIsland> {
   _UnionKey? _union;
 
   // Glass of one kind joins a union: a clear island and a regular one under
-  // one union id are two unions.
+  // one union id are two unions. An island's own namespace is where its
+  // identity is known, which says nothing of the body it is part of.
   _UnionKey? _unionNow() => switch (widget.union) {
     final union? => (
-      widget.namespace ?? MotionNamespaceScope.of(context),
+      MotionNamespaceScope.of(context),
       union,
       widget.glass.isClear,
     ),
@@ -6170,11 +6199,12 @@ class _GlassIslandState() extends State<GlassIsland> {
     );
   }
 
-  SourceGeometry? _appear(SourceGeometry rest, RectAnimation? animation) {
+  SourceGeometry? _appear(SourceGeometry rest) {
     final container = _container;
-    if (container == null || !container._settled || animation == null) {
-      return null;
-    }
+    if (container == null || !container._settled) return null;
+    final change = container._change();
+    final animation = change.animation;
+    if (animation == null) return null;
     final part = _part;
     final body = part.bodyIn(rest.rect);
     // An island coming into a union has no glass of its own: the union's
@@ -6184,7 +6214,6 @@ class _GlassIslandState() extends State<GlassIsland> {
       return _goOnFrom(given, rest, animation);
     }
     final traits = _motion.traits;
-    final change = container._change();
     final appearance = change.variant.appearance.under(traits);
     final now = _clock.now;
     // The body of this identity still leaving: a match shrinking into a
@@ -6302,7 +6331,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     );
   }
 
-  void _departed(SourceGeometry presented, RectAnimation? animation) {
+  void _departed(SourceGeometry presented) {
     final container = _container;
     if (container == null || _leaving) return;
     final part = _part;
@@ -6313,7 +6342,7 @@ class _GlassIslandState() extends State<GlassIsland> {
           borderRadius: presented.borderRadius,
           velocity: part.bodyVelocity(presented.velocity),
         ),
-        animation,
+        container._change().animation,
       ),
     );
   }
@@ -6562,7 +6591,7 @@ final class _IslandParticipant(final _GlassIslandState _island)
   // frame's change asks it.
   @override
   RectAnimation? flightAnimation() => switch (_island._container) {
-    final container? => container._change().animation,
+    final container? => container._flightOf(_island._identity),
     null => super.flightAnimation(),
   };
 
@@ -6589,14 +6618,14 @@ final class _IslandParticipant(final _GlassIslandState _island)
 
   @override
   SourceGeometry? appearFrom(SourceGeometry rest, RectAnimation? animation) =>
-      _island._appear(rest, animation);
+      _island._appear(rest);
 
   @override
   SourceGeometry? get standsAt => _island._standsAt;
 
   @override
   void departed(SourceGeometry presented, RectAnimation? animation) =>
-      _island._departed(presented, animation);
+      _island._departed(presented);
 
   // Heard in the resolve phase, after the island's state may have gone.
   @override

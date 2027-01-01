@@ -121,7 +121,7 @@ void main() {
             (
               slides,
               withGlassContainerAnimation,
-              GlassContainerVariant.standard.spring,
+              GlassContainerVariant.standard.moveSpring,
             ),
             (slides, withoutAnimation, null),
           ],
@@ -177,6 +177,86 @@ void main() {
         tester.getRect(find.byKey(const ValueKey('content-cdef'))),
         content.shift(after.topLeft - before.topLeft),
       );
+    }
+  });
+
+  testWidgets('an island that only moves comes to its place as on iOS and '
+      'does not pass it; a bar capsule passes it', (tester) async {
+    const late = 1 / 60;
+    for (final (way, seconds, left) in const [
+      (30.0, 0.07, 26.0),
+      (20.0, 0.2, 6.0),
+      (130.0, 0.3, 17.0),
+      (130.0, 0.4, 6.0),
+    ]) {
+      for (final animated in [true, false]) {
+        for (final variant in const [
+          GlassContainerVariant.standard,
+          GlassContainerVariant.toolbar,
+        ]) {
+          final lead = ValueNotifier<double>(0);
+          addTearDown(lead.dispose);
+          MotionClock.debugReset();
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            _app(
+              Align(
+                alignment: Alignment.topLeft,
+                child: GlassContainer(
+                  variant: variant,
+                  spacing: 40,
+                  child: ValueListenableBuilder(
+                    valueListenable: lead,
+                    builder: (context, lead, _) => Row(
+                      children: [
+                        SizedBox(width: lead),
+                        const GlassIsland(
+                          key: ValueKey('moves'),
+                          id: 'moves',
+                          child: SizedBox(width: 90, height: 60),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          if (animated) {
+            withGlassContainerAnimation(
+              () => lead.value = way,
+              change: GlassContainerChange(variant: variant),
+            );
+          } else {
+            lead.value = way;
+          }
+          await tester.pump();
+          await tester.pump(
+            Duration(microseconds: ((seconds - late) * 1e6).round()),
+          );
+          final reason = '$way in $seconds, $variant, $animated';
+          if (variant == GlassContainerVariant.standard) {
+            expect(
+              _drawnOf(tester, 'moves').left,
+              closeTo(way - left, 1),
+              reason: reason,
+            );
+          }
+          var farthest = 0.0;
+          for (var i = 0; i < 60; i++) {
+            await tester.pump(glassPumpStep);
+            farthest = math.max(farthest, _drawnOf(tester, 'moves').left);
+          }
+          expect(
+            farthest - way,
+            variant == GlassContainerVariant.standard
+                ? lessThan(1e-3)
+                : greaterThan(way * 0.01),
+            reason: reason,
+          );
+        }
+      }
     }
   });
 
@@ -395,11 +475,12 @@ void main() {
         "with no step back, no later than its container's spring takes from "
         'the last change, and after two no faster than by one slide all the '
         'way', (tester) async {
-      final spring = GlassContainerVariant.standard.spring;
+      final spring = GlassContainerVariant.standard.moveSpring!;
+      const arrived = 0.998;
       final frame = step.inMicroseconds / Duration.microsecondsPerSecond;
       var arrives = 0;
       var fastest = 0.0;
-      for (var at = 0.0; at < 1; arrives++) {
+      for (var at = 0.0; at < arrived; arrives++) {
         final next = springProgress(spring, (arrives + 1) * frame);
         fastest = math.max(fastest, next - at);
         at = next;
@@ -445,11 +526,10 @@ void main() {
             );
           }
           drawn = now;
-          if (i >= changes && drawn >= height.value) break;
         }
         expect(
           drawn,
-          greaterThanOrEqualTo(height.value - 1e-3),
+          closeTo(height.value, (height.value - 44) * (1 - arrived)),
           reason: '$changes changes',
         );
       }

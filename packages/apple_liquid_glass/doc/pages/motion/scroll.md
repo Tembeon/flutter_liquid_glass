@@ -1,7 +1,7 @@
 ---
 title: Moving with a scroll
 words: snap to item, mouse wheel, snapping list, scrollTargetBehavior, viewAligned, parallax, carousel, CarouselView, collapsing header, scroll animation
-names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffController, ScrollHandoffRegion, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
+names: MotionFollow, MotionScroll, MotionScrollPhase, MotionScrollPlace, MotionScrollPosed, PagingPhysics, RenderMotionFollowMixin, ScrollDeceleration, ScrollGlide, ScrollHandoff, ScrollHandoffRegion, ScrollStep, ScrollToTopCurve, SliverJumpList, SnapScrollPhysics, WheelScrollPhysics, WholePixelScrollPhysics, followsMotion, revealOffsetOf, scrollOffsetOf
 ---
 
 # Moving with a scroll
@@ -270,8 +270,10 @@ class _PulledCardState() extends State<PulledCard> {
 
 It makes no difference which `controller` a scroll view has, or how deep in the card it lies. The nearest region
 along its axis has its drags, so a region with `ScrollHandoff.none` around one list leaves that list its own, as a
-refresh indicator in it needs. Where one list alone pulls, a `ScrollHandoffController.drag` as its `controller`
-does the same with no region.
+refresh indicator in it needs. Where one list alone pulls, put the region around that one.
+
+A list whose rows fit may take no drag of its own. A finger on it reaches the `DragInteraction` around it, as one
+on the header does.
 
 A sheet of the package moves by the same region. For rules of your own, such as a card that grows before its
 content scrolls up, extend `ScrollHandoff`. At every move it answers how much of it the container takes, and the
@@ -501,7 +503,6 @@ Parameters of `MotionScroll`:
 - ScrollDeceleration: UIKit `UIScrollView` exponential deceleration and unified edge-bounce physics (`UIScrollView.DecelerationRate`).
 - ScrollGlide: A throw that comes to rest on the stop it is sent to: it leaves at the speed the value has and slows down as a scroll view does, at the rate that ends it there.
 - ScrollHandoff: What a drag of a scroll view asks of the container around it, which it moves in place of the content: a sheet that comes down once its list is at the top, a player that a flick of its lyrics puts away.
-- ScrollHandoffController: The controller of a scroll view whose drags move what lies around it: one finger pulls the container, and on the way back scrolls the content.
 - ScrollHandoffRegion: Hands the drags of the scroll views in `child` to the container around them, whatever controller each has: one of its own, that of a route in a nested navigator, or a coordinator's, as in a `NestedScrollView`.
 - ScrollStep: Result of a single `ScrollDeceleration.step`.
 - ScrollToTopCurve: UIKit's status-bar tap scroll-to-top curve (`UIScrollView.scrollsToTop`).

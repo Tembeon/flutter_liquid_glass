@@ -1269,6 +1269,46 @@ void main() {
       expect(heard.times, [100, 100, 200, 200]);
     });
 
+    testWidgets('a mouse presses a row of a list at once, as it drags no list, '
+        'unless the app has it drag them; a finger waits', (tester) async {
+      for (final (kind, dragDevices, waits) in const [
+        (PointerDeviceKind.touch, <PointerDeviceKind>{.touch}, true),
+        (PointerDeviceKind.mouse, <PointerDeviceKind>{.touch}, false),
+        (PointerDeviceKind.mouse, <PointerDeviceKind>{.touch, .mouse}, true),
+      ]) {
+        final states = WidgetStatesController();
+        addTearDown(states.dispose);
+        await tester.pumpWidget(
+          ScrollConfiguration(
+            key: UniqueKey(),
+            behavior: const ScrollBehavior().copyWith(dragDevices: dragDevices),
+            child: _list(
+              InputRegion(
+                statesController: states,
+                interactions: [
+                  PressInteraction(role: InteractionRole.content),
+                ],
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ),
+        );
+        final press = await tester.startGesture(
+          tester.getCenter(find.byType(InputRegion)),
+          kind: kind,
+        );
+        expect(
+          states.value.contains(WidgetState.pressed),
+          !waits,
+          reason: '$kind $dragDevices',
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(states.value, contains(WidgetState.pressed));
+        await press.up();
+        await tester.pumpAndSettle();
+      }
+    });
+
     testWidgets('the wheel reaches an interaction that takes it, and scrolls '
         'the list otherwise', (tester) async {
       final wheel = _WheelHeard();
@@ -1323,6 +1363,37 @@ void main() {
         await tester.pump();
         expect(wheel.deltas, [const Offset(30, 0)]);
         expect(scroll.position.pixels, 30);
+      }
+    });
+
+    testWidgets("a scroll over a list in the region is the list's, unless an "
+        'interaction goes before the scrolls along its axis', (tester) async {
+      for (final (before, axis, hears) in const [
+        (null, null, false),
+        (Axis.horizontal, null, false),
+        (Axis.vertical, null, true),
+        (Axis.vertical, Axis.horizontal, false),
+      ]) {
+        final wheel = _WheelHeard(axis: axis, before: before);
+        await tester.pumpWidget(
+          _app(
+            InputRegion(
+              key: UniqueKey(),
+              interactions: [wheel],
+              child: ListView(children: const [SizedBox(height: 2000)]),
+            ),
+          ),
+        );
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: tester.getCenter(find.byType(InputRegion)),
+            scrollDelta: const Offset(0, 30),
+          ),
+        );
+        await tester.pump();
+        final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+        expect(wheel.deltas, [if (hears) const Offset(0, 30)]);
+        expect(scroll.position.pixels, hears ? 0 : 30);
       }
     });
   });
@@ -1750,8 +1821,12 @@ final class _Times() extends Interaction {
   }
 }
 
-final class _WheelHeard({final Axis? axis}) extends Interaction {
+final class _WheelHeard({final Axis? axis, final Axis? before})
+    extends Interaction {
   final List<Offset> deltas = [];
+
+  @override
+  bool goesBeforeScrolls(Axis axis) => axis == before;
 
   @override
   bool acceptsScroll(PointerScrollInput scroll) => switch (axis) {

@@ -19,15 +19,15 @@ import 'package:flutter/widgets.dart';
 /// A [GlassMaterialScope] says it for its subtree and [of] reads the
 /// nearest. A sheet says it for its content: glass while it floats, its
 /// opaque fill once it docks, and the share between as the fill fades in
-/// over the glass. A box of an opaque colour of its own, such as a list
-/// card of the app's colour, says so for what it holds with
+/// over the glass. A popover says glass. A box of an opaque colour of its own,
+/// such as a list card of the app's colour, says so for what it holds with
 /// [GlassMaterialScope.opaque]. Content that reads it follows it: a
 /// [GlassVibrantFill] shows the glass where the content sits on glass and
 /// its colour where it does not.
 ///
-/// Fidelity. Only the sheet says its content sits on glass: vibrancy over
-/// other materials, such as a menu's or a popover's glass, is not
-/// measured, so content anywhere else counts as on an opaque fill.
+/// Fidelity. Only a sheet and a popover say their content sits on glass:
+/// vibrancy over other materials, such as a menu's glass, is not measured, so
+/// content anywhere else counts as on an opaque fill.
 ///
 /// See also:
 ///
@@ -380,8 +380,11 @@ final class const GlassVibrancy({
 /// the fill is opaque under Reduce Transparency, and what it holds counts as
 /// on an opaque fill.
 ///
-/// NEAR: how iOS draws a cell on a sheet's glass under Reduce Transparency is
-/// not measured.
+/// Measured on the iOS 27.3 simulator, in a floating sheet: a card shifts the
+/// glass by 15 of 255, lighter in dark, and a pressed row shifts the card as
+/// much again in light and by 12 to 14 in dark. Under Reduce Transparency iOS
+/// shifts it as far, where the black or white laid here leaves a dark sheet up
+/// to 4 of 255 darker.
 ///
 /// See also:
 ///

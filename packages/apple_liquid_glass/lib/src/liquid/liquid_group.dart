@@ -115,7 +115,8 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
   /// A member placed [_Placement.alone] fuses with none of the others and
   /// reads what they read, in a blend group of its own on its kind's layer.
   /// One of a kind the group has not built a layer for yet draws on a layer
-  /// of its own.
+  /// of its own, over the others' contents, until the group builds again
+  /// ([reportGlass]).
   Widget place(
     GlassSurfaceDetails details,
     Widget member, {
@@ -133,7 +134,12 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
     return _LiquidGroup(glass: glass, child: placed);
   }
 
-  void reportGlass(Object member, Glass? glass) {
+  /// Tells the group that [member] draws [glass], or null as it leaves.
+  ///
+  /// The group builds the layers its members ask for as it is laid out, in the
+  /// frame [member] builds in; after the frame for one that leaves, whose layer
+  /// then holds nothing, and for one that builds in a layout inside the group.
+  void reportGlass(_LiquidSurfaceState member, Glass? glass) {
     if (glass == null) {
       _clearMembers.remove(member);
     } else {
@@ -149,9 +155,31 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
       _groupClear = clear;
       _writeFrame();
     }
+    if (_host case final host? when glass != null && _buildsWith(member)) {
+      _regroups = true;
+      host.scheduleLayoutCallback();
+      return;
+    }
     tellApp(() {
       if (mounted) setState(() {});
     });
+  }
+
+  bool _buildsWith(_LiquidSurfaceState member) => identical(
+    (member.context as Element).buildScope,
+    (context as Element).buildScope,
+  );
+
+  // Whether the group builds again in its next layout.
+  bool _regroups = false;
+  _RenderRegrouped? _host;
+
+  // The frame has built, so the group builds here as a layout builder does.
+  void _regroup() {
+    if (!_regroups) return;
+    _regroups = false;
+    final element = context as Element;
+    element.owner!.buildScope(element, () => setState(() {}));
   }
 
   @override
@@ -200,7 +228,7 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
       child: widget.child,
     );
     if (!_nests) _regularPlace = null;
-    return LiquidGlassLayer.live(
+    final layer = LiquidGlassLayer.live(
       frame: _layer,
       backdrop: backdrop,
       child: blended(
@@ -218,6 +246,43 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
             : members(),
       ),
     );
+    return _grouped ? _Regrouped(group: this, child: layer) : layer;
+  }
+}
+
+/// Lays out a [group], which builds again first where its members ask for
+/// other layers than it has: a build cannot build again what lies above it.
+class const _Regrouped({
+  required final _LiquidGroupState group,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderRegrouped createRenderObject(BuildContext context) =>
+      _RenderRegrouped(group);
+}
+
+class _RenderRegrouped(final _LiquidGroupState _group)
+    extends RenderProxyBox
+    with RenderObjectWithLayoutCallbackMixin {
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _group._host = this;
+  }
+
+  @override
+  void detach() {
+    if (identical(_group._host, this)) _group._host = null;
+    super.detach();
+  }
+
+  @override
+  void layoutCallback() => _group._regroup();
+
+  @override
+  void performLayout() {
+    runLayoutCallback();
+    super.performLayout();
   }
 }
 
