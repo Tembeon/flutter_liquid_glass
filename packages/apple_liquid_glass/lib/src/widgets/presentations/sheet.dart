@@ -186,7 +186,8 @@ final class const GlassSheetStyle({
 /// shown, from the context it is shown from: a theme that changes while it
 /// shows leaves its springs as they were, as Flutter's route transitions
 /// read their theme when they are pushed. Under Reduce Motion the sheet
-/// moves on the measured law, whatever this says.
+/// moves on the measured springs, whatever this says, and a release still
+/// settles by [release] and [flingVelocity].
 ///
 /// Fidelity. UIKit gives an app no say over a sheet's motion, so a sheet on
 /// other springs no longer moves as iOS's.
@@ -728,14 +729,14 @@ PresentationRoute<T> _sheetRoute<T>(
     presentation: Presentation<T, SheetMotion>(
       source: spec.source,
       motion: (environment) {
-        final own = environment.traits.reduceMotion ? null : given;
+        final reduced = environment.traits.reduceMotion;
         final motion = SheetMotion.presented(
           dismissible: isDismissible,
           scalesOnTouch: scalesOnTouch,
-          spring: own?.spring,
-          flingSpring: own?.flingSpring,
-          release: own?.release,
-          flingVelocity: own?.flingVelocity,
+          spring: reduced ? null : given?.spring,
+          flingSpring: reduced ? null : given?.flingSpring,
+          release: given?.release,
+          flingVelocity: given?.flingVelocity,
           clock: environment.clock,
         );
         if (spec.source case final source?) {

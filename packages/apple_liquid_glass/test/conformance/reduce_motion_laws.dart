@@ -98,7 +98,7 @@ const _split = Unchanged(
 );
 const _sheet = HeldBy(
   'test/presentations/sheet_motion_style_test.dart',
-  'under Reduce Motion a sheet keeps the measured law, whatever',
+  'under Reduce Motion a sheet keeps the measured springs, whatever',
 );
 const _popover = HeldBy(
   'test/motion_laws/popover_replay_test.dart',
