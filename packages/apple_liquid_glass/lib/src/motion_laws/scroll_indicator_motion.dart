@@ -90,6 +90,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   );
 
   bool _expanded = false;
+  bool _pointed = false;
 
   /// Current opacity (`0` hidden to `1` visible).
   double get opacity => _opacity.valueAt(now).clamp(0.0, 1.0);
@@ -133,10 +134,12 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
     at(t + flashHold, hide, slot: _hideSlot);
   }
 
-  /// Hides the indicator at time [t].
+  /// Hides the indicator at time [t], unless a mouse points at it
+  /// ([setPointed]).
   void hide(double t, {bool animated = true}) {
     advance(t);
     unschedule(_hideSlot);
+    if (_pointed) return;
     if (!animated) {
       _opacity.snap(t, 0);
       return;
@@ -159,6 +162,19 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
       target,
       spring: expanded ? _expandSpring : _collapseSpring,
     );
+  }
+
+  /// Shows the indicator from time [t] on, as wide as under a finger, while a
+  /// mouse points at where it runs; with [pointed] false it narrows again, and
+  /// hides when it is told to.
+  ///
+  /// NEAR, ours: iOS was not measured under a mouse. The scrollers of macOS
+  /// stay and widen so under one.
+  void setPointed(double t, {required bool pointed}) {
+    if (pointed == _pointed) return;
+    _pointed = pointed;
+    setExpanded(t, expanded: pointed);
+    if (pointed) show(t);
   }
 
   /// The thumb inside [box] along [axis], or null when the content fits or

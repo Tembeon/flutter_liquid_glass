@@ -2038,8 +2038,8 @@ extension SheetMotionLiquid on SheetMotion {
   /// floats with.
   ///
   /// Measured on a phone (sheets passport, "Spec - sheet on sheet, dimming,
-  /// Reduce Motion"), and at rest on the Duo, on the iOS 27.3 simulator. NEAR:
-  /// the Duo's on their way.
+  /// Reduce Motion") and on both displays of the Duo, on the iOS 27.3
+  /// simulator.
   BorderRadius cornersUnder(BorderRadius corners, double depth) {
     final _ = now;
     Radius toward(Radius from, double to) =>

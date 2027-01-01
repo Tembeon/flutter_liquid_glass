@@ -132,8 +132,8 @@ class _InboxPageState() extends State<InboxPage> {
       leading: Avatar(chat, size: 48),
       title: Text(chat.name),
       subtitle: Text(chat.last, maxLines: 1, overflow: TextOverflow.ellipsis),
-      detail: Text(chat.time),
       accessories: [
+        GlassListAccessory.label(Text(chat.time)),
         if (chat.unread > 0)
           GlassListAccessory.custom(GlassBadge.count(chat.unread)),
       ],

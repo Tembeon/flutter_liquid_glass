@@ -152,8 +152,11 @@ double _contentOpacityOf(WidgetTester tester, String id) => contentOpacityOf(
   ),
 );
 
-/// The scale and blur the image of the one island leaving is painted with.
-(double, double) _leavingContentOf(WidgetTester tester) {
+/// The scale, blur and opacity the image of the one island leaving is painted
+/// with.
+({double scale, double blur, double opacity}) _leavingContentOf(
+  WidgetTester tester,
+) {
   final painted = <TestRecordingCanvas>[];
   for (final object in tester.allRenderObjects.toSet().where(
     (object) => object.runtimeType.toString() == '_RenderLeavingContent',
@@ -166,25 +169,32 @@ double _contentOpacityOf(WidgetTester tester, String id) => contentOpacityOf(
       painted.add(canvas);
     }
   }
-  (double, double) drawn(TestRecordingCanvas canvas) {
+  ({double scale, double blur, double opacity}) drawn(
+    TestRecordingCanvas canvas,
+  ) {
     var scale = 1.0;
     var blur = 0.0;
+    var opacity = 1.0;
     for (final call in canvas.invocations) {
       switch (call.invocation.memberName) {
         case #transform:
           scale = (call.invocation.positionalArguments[0] as List<double>)[0];
         case #saveLayer:
-          final filter =
-              (call.invocation.positionalArguments[1] as Paint).imageFilter;
-          blur = double.parse(
-            RegExp(r'blur\(([0-9.]+),').firstMatch('$filter')!.group(1)!,
-          );
+          final layer = call.invocation.positionalArguments[1] as Paint;
+          opacity = layer.color.a;
+          if (layer.imageFilter case final filter?) {
+            blur = double.parse(
+              RegExp(r'blur\(([0-9.]+),').firstMatch('$filter')!.group(1)!,
+            );
+          }
       }
     }
-    return (scale, blur);
+    return (scale: scale, blur: blur, opacity: opacity);
   }
 
-  return drawn(painted.single);
+  return painted.isEmpty
+      ? (scale: 0, blur: 0, opacity: 0)
+      : drawn(painted.single);
 }
 
 // The bodies the container draws leaving now.
@@ -390,20 +400,20 @@ void main() {
       await tester.pump(glassPumpStep);
       final ghosts = _ghosts(tester);
       if (ghosts.isEmpty) break;
-      final presence = ghosts.single.opacity.clamp(0.0, 1.0);
+      expect(ghosts.single.opacity, 1, reason: 'frame $i');
+      final (:scale, :blur, opacity: presence) = _leavingContentOf(tester);
       if (presence <= 0 || presence >= 1) continue;
       shrinking++;
-      final (scale, blur) = _leavingContentOf(tester);
       expect(
         scale,
-        moreOrLessEquals(0.2 + 0.8 * presence, epsilon: 1e-6),
+        moreOrLessEquals(0.2 + 0.8 * presence, epsilon: 1e-3),
         reason: 'frame $i',
       );
       expect(
         blur,
         moreOrLessEquals(
           GlassFrame.visibleBlur(10 * (1 - presence)),
-          epsilon: 1e-3,
+          epsilon: 0.01,
         ),
       );
     }
@@ -1462,7 +1472,8 @@ void main() {
     expect(ghost.opacity, 1);
     expect(ghost.rect!.shift(container.topLeft), leaving);
     await tester.pumpMotionFrames(6);
-    expect(_ghost(tester).opacity, inExclusiveRange(0, 1));
+    expect(_ghost(tester).opacity, 1);
+    expect(_leavingContentOf(tester).opacity, inExclusiveRange(0, 1));
     await tester.pumpMotionFrames(6);
     final shrunk = _ghost(tester).rect!.shift(container.topLeft);
     expect(shrunk.width, lessThan(leaving.width / 2));

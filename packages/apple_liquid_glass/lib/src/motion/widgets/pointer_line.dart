@@ -462,7 +462,18 @@ abstract class PointerLine<P extends InputTarget>() {
     });
   }
 
-  void _wheel(PointerScrollEvent event) {
+  /// Puts into [result], ahead of what is hit inside the box next, what gives a
+  /// wheel to the [base] and the [part] there before the scroll views
+  /// ([Interaction.goesBeforeScrolls]).
+  void hitWheel(BoxHitTestResult result, [P? part]) {
+    if ([base, ?part].any((target) => target.takes.contains(InputKind.wheel))) {
+      result.add(HitTestEntry(_WheelSight(this)));
+    }
+  }
+
+  // The wheel is whose asks for it first: the scroll views inside the box do
+  // before the box hears it, unless a target goes [beforeScrolls].
+  void _wheel(PointerScrollEvent event, {bool beforeScrolls = false}) {
     final scroll = PointerScrollInput(
       time: clock.stamp(event.timeStamp),
       position: event.localPosition,
@@ -471,8 +482,9 @@ abstract class PointerLine<P extends InputTarget>() {
       kind: event.kind,
     );
     final target = switch (partAt(event.localPosition)) {
-      final part? when part.hearsScroll(scroll) => part,
-      _ when base.hearsScroll(scroll) => base,
+      final part? when part.hearsScroll(scroll, beforeScrolls: beforeScrolls) =>
+        part,
+      _ when base.hearsScroll(scroll, beforeScrolls: beforeScrolls) => base,
       _ => null,
     };
     if (target == null) return;
@@ -675,7 +687,9 @@ abstract class PointerLine<P extends InputTarget>() {
       globalPosition: globalPosition,
       kind: kind,
       buttons: buttons,
-      scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+      scrollAxes: origin is _Captured
+          ? const {}
+          : _scrollAxesAround(context, kind),
       innerScrollAxes: () => {
         for (final scroll in scrolls) scroll.position.axis,
       },
@@ -1115,6 +1129,16 @@ final class ScrollSight(final BuildContext _context) implements HitTestTarget {
   }
 }
 
+// Hears a wheel before the scroll views in the box of [_line] do.
+final class _WheelSight(final PointerLine _line) implements HitTestTarget {
+  @override
+  void handleEvent(PointerEvent event, HitTestEntry entry) {
+    if (event is PointerScrollEvent && !PointerLine._wheelZooms) {
+      _line._wheel(event, beforeScrolls: true);
+    }
+  }
+}
+
 /// An input host's place in the gesture arena for one pointer: it waits for
 /// the host to resolve it and tells the host when it won the pointer and
 /// when another gesture took it.
@@ -1139,11 +1163,16 @@ final class _ArenaMember(
   void rejectGesture(int pointer) => onRejected(pointer);
 }
 
-/// The axes of the scroll views around [context].
-Set<Axis> _scrollAxesAround(BuildContext context) {
+/// The axes of the scroll views around [context] that a [kind] of pointer
+/// drags.
+Set<Axis> _scrollAxesAround(BuildContext context, PointerDeviceKind kind) {
   final axes = <Axis>{};
   context.visitAncestorElements((element) {
-    if (element case StatefulElement(state: final ScrollableState state)) {
+    if (element
+        case StatefulElement(
+          state: final ScrollableState state,
+        )
+        when _draggedBy(state, kind)) {
       axes.add(state.position.axis);
     }
     return true;
@@ -1190,10 +1219,12 @@ Iterable<AxisDirection> _scrolledBy(
 // As the scroll view itself decides whether its gesture detector drags.
 bool _scrollsWith(ScrollableState scrollable, PointerDeviceKind kind) {
   final position = scrollable.position;
-  if (!position.hasContentDimensions ||
-      !position.physics.shouldAcceptUserOffset(position)) {
-    return false;
-  }
+  return position.hasContentDimensions &&
+      position.physics.shouldAcceptUserOffset(position) &&
+      _draggedBy(scrollable, kind);
+}
+
+bool _draggedBy(ScrollableState scrollable, PointerDeviceKind kind) {
   final behavior =
       scrollable.widget.scrollBehavior ??
       ScrollConfiguration.of(scrollable.context);

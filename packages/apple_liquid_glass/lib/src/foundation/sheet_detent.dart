@@ -109,7 +109,8 @@ final class GlassSheetDetent {
   static const fitted = GlassSheetDetent._(_DetentKind.fitted, 0);
 
   /// UIKit's medium detent: 0.56 of the maximum in a container taller than
-  /// 568 points, else 0.63.
+  /// 568 points, else 0.63. A sheet has none on iPhone Duo's cover display in
+  /// landscape.
   static const medium = GlassSheetDetent._(_DetentKind.medium, 0);
 
   /// UIKit's large detent: the whole maximum.

@@ -1304,7 +1304,7 @@ final Map<String, Map<String, _Change>> _written = {
     'showsSeparators': ({required on}) => GlassListSection(
       children: const [_child],
       ids: const ['a'],
-      showsSeparators: on,
+      showsSeparators: on ? true : null,
     ),
     'layout': ({required on}) => GlassListSection(
       children: const [_child],
@@ -1352,7 +1352,7 @@ final Map<String, Map<String, _Change>> _written = {
       children: const [heldOther],
       ids: const ['a'],
       header: _child,
-      showsSeparators: on,
+      showsSeparators: on ? true : null,
     ),
     'style': ({required on}) => GlassListSection(
       children: const [heldOther],
@@ -1396,7 +1396,7 @@ final Map<String, Map<String, _Change>> _written = {
       children: const [heldOther],
       ids: const ['a'],
       footer: _child,
-      showsSeparators: on,
+      showsSeparators: on ? true : null,
     ),
     'layout': ({required on}) => GlassListSection(
       children: const [heldOther],
@@ -2957,7 +2957,7 @@ final Map<String, Map<String, _Change>> _written = {
           itemCount: 1,
           ids: const ['a'],
           header: _child,
-          showsSeparators: on,
+          showsSeparators: on ? true : null,
         ),
       ],
     ),
@@ -3036,7 +3036,7 @@ final Map<String, Map<String, _Change>> _written = {
           itemCount: 1,
           ids: const ['a'],
           footer: _child,
-          showsSeparators: on,
+          showsSeparators: on ? true : null,
         ),
       ],
     ),
