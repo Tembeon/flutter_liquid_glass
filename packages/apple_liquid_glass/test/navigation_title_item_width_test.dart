@@ -305,6 +305,99 @@ void main() {
     expect(_capsuleAt(tester, find.byKey(_content)), home);
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('a name cut in its title item stays so as the item leaves and '
+        'comes back, ${direction.name}', (tester) async {
+      _window(tester, 402);
+      final navigator = GlobalKey<NavigatorState>();
+      const name = 'Persian buttercups in pots, and some more';
+      await tester.pumpWidget(
+        _app(
+          _page(
+            width: const GlassTitleItemWidth.fitted(max: 216),
+            titleItem: GlassBarButton(
+              onPressed: () {},
+              label: const Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          navigator: navigator,
+          direction: direction,
+        ),
+      );
+      await tester.settleMotion();
+      final label = find.text(name);
+      final rest = tester.getSize(label);
+      expect(rest.width, lessThan(216));
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => const GlassPageScaffold(
+              navigationBar: GlassNavigationBar(title: Text('Next')),
+              child: ColoredBox(color: Color(0xFFFFFFFF)),
+            ),
+          ),
+        ),
+      );
+      var left = 0;
+      await tester.pump();
+      for (; label.evaluate().isNotEmpty; left++) {
+        expect(tester.getSize(label), rest, reason: 'frame $left away');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(left, greaterThan(5));
+      await tester.settleMotion();
+      navigator.currentState!.pop();
+      await tester.pump();
+      for (var frame = 0; frame < 40; frame++) {
+        expect(tester.getSize(label), rest, reason: 'frame $frame back');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    });
+  }
+
+  testWidgets(
+    'the menu of a title item that cuts its name grows out of it with '
+    'the name cut so',
+    (tester) async {
+      _window(tester, 402);
+      const name = 'Persian buttercups in pots, and some more';
+      await tester.pumpWidget(
+        _app(
+          _page(
+            width: const GlassTitleItemWidth.fitted(max: 216),
+            titleItem: GlassBarButton(
+              label: const Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              menuChildren: [GlassMenuItem(title: 'Mute', onPressed: () {})],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final rest = tester.getSize(find.text(name));
+      await tester.tap(find.text(name));
+      var copied = 0;
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        final shown = [
+          for (final element in find.text(name).evaluate()) element.size,
+        ];
+        expect(shown, everyElement(rest), reason: 'frame $frame');
+        if (shown.length > 1) copied++;
+      }
+      expect(copied, greaterThan(3));
+      expect(find.text('Mute'), findsOneWidget);
+      await tester.settleMotion();
+    },
+  );
+
   test('widths compare by value and say what they are', () {
     expect(
       const GlassTitleItemWidth.fitted(max: 200),

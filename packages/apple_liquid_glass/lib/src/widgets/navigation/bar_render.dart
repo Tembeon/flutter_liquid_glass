@@ -247,10 +247,7 @@ class _RenderBarItems(
         }
         box.layout(const BoxConstraints());
       } else if ((button?.fills ?? false) && !fitted.containsKey(id)) {
-        child.layout(
-          BoxConstraints.tight(bar.fillSizeOf(id)),
-          parentUsesSize: true,
-        );
+        child.layout(bar.contentRoomOf(id), parentUsesSize: true);
       }
       child = childAfter(child);
     }
@@ -258,15 +255,11 @@ class _RenderBarItems(
 
   // How wide the content of a fitted title item is in [room].
   double _fit(Object id, double room) {
+    bar._fitRooms[id] = room;
     var child = firstChild;
     while (child != null) {
       if (_idOf(child) == id) {
-        child.layout(
-          BoxConstraints.tightFor(
-            height: bar.metrics.buttonHeight,
-          ).copyWith(maxWidth: room),
-          parentUsesSize: true,
-        );
+        child.layout(bar.contentRoomOf(id), parentUsesSize: true);
         return child.size.width;
       }
       child = childAfter(child);

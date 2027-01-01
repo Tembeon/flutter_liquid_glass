@@ -571,7 +571,7 @@ final class ZoomPageMotion({
     t,
     _sourceLaidOut,
     look: _lookOf?.call(),
-    drawn: _started && lookOpacity > 0,
+    drawn: _started && (lookOpacity > 0 || _shown && reach < 1),
     back: _shown || _leavesAfterPush ? null : _w.spring,
   );
 
