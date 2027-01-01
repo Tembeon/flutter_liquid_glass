@@ -19,15 +19,15 @@ import 'package:flutter/widgets.dart';
 /// A [GlassMaterialScope] says it for its subtree and [of] reads the
 /// nearest. A sheet says it for its content: glass while it floats, its
 /// opaque fill once it docks, and the share between as the fill fades in
-/// over the glass. A box of an opaque colour of its own, such as a list
-/// card of the app's colour, says so for what it holds with
+/// over the glass. A popover says glass. A box of an opaque colour of its own,
+/// such as a list card of the app's colour, says so for what it holds with
 /// [GlassMaterialScope.opaque]. Content that reads it follows it: a
 /// [GlassVibrantFill] shows the glass where the content sits on glass and
 /// its colour where it does not.
 ///
-/// Fidelity. Only the sheet says its content sits on glass: vibrancy over
-/// other materials, such as a menu's or a popover's glass, is not
-/// measured, so content anywhere else counts as on an opaque fill.
+/// Fidelity. Only a sheet and a popover say their content sits on glass:
+/// vibrancy over other materials, such as a menu's glass, is not measured, so
+/// content anywhere else counts as on an opaque fill.
 ///
 /// See also:
 ///

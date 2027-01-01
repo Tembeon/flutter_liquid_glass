@@ -71,6 +71,9 @@ Windows and Linux, and in flat glass on the web.
   `GlassScrollEdgeBand`, `GlassScrollEdgeMasked`, `RenderGlassScrollEdge`,
   `RenderGlassScrollEdgeMasked` and `LiquidGlassLensContent`. `dart fix` renames
   them.
+- The content of a popover stands on its glass, as on iOS: the cards of a list
+  let the glass through, and a page in a popover has no background. To keep both
+  solid, put a `GlassMaterialScope.opaque` around the content.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
 - A `GlassTextView` takes the color of its text from its style's
