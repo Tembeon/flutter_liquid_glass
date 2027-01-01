@@ -155,10 +155,7 @@ void main() {
           for (var i = 0; i < 60; i++) {
             expect(
               hides[i + 1].clear,
-              moreOrLessEquals(
-                280 * (1 - _spring(i * step - 0.13)),
-                epsilon: 1.5,
-              ),
+              moreOrLessEquals(280 * (1 - _spring(i * step)), epsilon: 1.5),
               reason: 'hides, frame $i',
             );
             expect(
@@ -194,8 +191,8 @@ void main() {
     expect(last, moreOrLessEquals(0, epsilon: 0.1));
   });
 
-  testWidgets('the content makes room for a rail that comes out of the button, '
-      'and gives it back as the rail grows into a sidebar over it', (
+  testWidgets('the content makes room for a rail that slides in, and gives it '
+      'back as the rail grows into a sidebar over it', (
     tester,
   ) async {
     final app = _App(tester, beside: false);
@@ -221,7 +218,7 @@ void main() {
     app.controller.showsSidebar = false;
     await tester.pump();
     expect(app.see().clear, 280);
-    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(app.see().clear, inExclusiveRange(1, 279));
     await tester.settleMotion();
     expect(app.see().clear, 0);

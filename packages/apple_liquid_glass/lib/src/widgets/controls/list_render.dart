@@ -1085,7 +1085,8 @@ class _RenderCardRow()
     extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _CardRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _CardRowParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _CardRowParentData>,
+        HeldCard {
   final List<_RenderRowStack> _stacks = [];
 
   RenderBox get _row => lastChild!;
@@ -1146,15 +1147,20 @@ class _RenderCardRow()
   void paint(PaintingContext context, Offset offset) {
     if (!_cuts) {
       layer = null;
-      return defaultPaint(context, offset);
+      return _paintPiece(context, offset);
     }
     layer = context.pushClipRect(
       needsCompositing,
       offset,
       Offset.zero & size,
-      defaultPaint,
+      _paintPiece,
       oldLayer: layer as ClipRectLayer?,
     );
+  }
+
+  void _paintPiece(PaintingContext context, Offset offset) {
+    if (holes.isEmpty) return defaultPaint(context, offset);
+    context.paintChild(_row, offset);
   }
 
   @override
@@ -1681,7 +1687,8 @@ class _RenderSliverCardFill(
 ) extends RenderSliver
     with
         SlottedContainerRenderObjectMixin<_CardSlot, RenderObject>,
-        RenderMotionFollowMixin {
+        RenderMotionFollowMixin,
+        HeldCard {
   this {
     _hear();
   }
@@ -1709,6 +1716,7 @@ class _RenderSliverCardFill(
   RenderSliver? get _rows => childForSlot(_CardSlot.rows) as RenderSliver?;
 
   final _clip = LayerHandle<ClipRSuperellipseLayer>();
+  final _holed = LayerHandle<ClipPathLayer>();
 
   @override
   void performLayout() {
@@ -1756,7 +1764,7 @@ class _RenderSliverCardFill(
     if (_fill case final fill? when _parted?.value ?? true) {
       if (_corners == BorderRadius.zero) {
         _clip.layer = null;
-        context.paintChild(fill, offset);
+        _paintFill(context, offset, fill);
       } else {
         final card = _card;
         _clip.layer = context.pushClipRSuperellipse(
@@ -1770,12 +1778,37 @@ class _RenderSliverCardFill(
             bottomLeft: _corners.bottomLeft,
             bottomRight: _corners.bottomRight,
           ),
-          (context, offset) => context.paintChild(fill, offset),
+          (context, offset) => _paintFill(context, offset, fill),
           oldLayer: _clip.layer,
         );
       }
     }
     context.paintChild(rows, offset);
+  }
+
+  void _paintFill(PaintingContext context, Offset offset, RenderBox fill) {
+    final holes = this.holes;
+    if (holes.isEmpty) {
+      _holed.layer = null;
+      return context.paintChild(fill, offset);
+    }
+    final shown = Offset.zero & fill.size;
+    final path = Path()..addRect(shown);
+    _holed.layer = context.pushClipPath(
+      fill.needsCompositing,
+      offset,
+      shown,
+      holes.fold(
+        path,
+        (left, hole) => Path.combine(
+          PathOperation.difference,
+          left,
+          Path()..addRect(hole),
+        ),
+      ),
+      (context, offset) => context.paintChild(fill, offset),
+      oldLayer: _holed.layer,
+    );
   }
 
   @override
@@ -1808,6 +1841,7 @@ class _RenderSliverCardFill(
   @override
   void dispose() {
     _clip.layer = null;
+    _holed.layer = null;
     super.dispose();
   }
 }

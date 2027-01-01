@@ -28,6 +28,8 @@ const _Islands _line = {
 };
 const _Islands _tabsAlone = {#tabs: Rect.fromLTWH(20, 500, 332, 60)};
 
+const _Islands _far = {#field: Rect.fromLTWH(16, 210, 270, 50)};
+
 // The glass that goes on: what each island of a line was in the bar.
 const _was = <Object, Object>{#field: #tabs, #send: #search};
 
@@ -345,6 +347,80 @@ void main() {
       near(const Rect.fromLTRB(16, 510, 346, 560)),
     );
     expect(frames.last.map((body) => body.id), [#tabs, #search]);
+  });
+
+  for (final (name, turns) in const [
+    ('as another island', _Turns(bar: _tabsAlone, line: _far)),
+    (
+      'as a union',
+      _Turns(
+        bar: _tabsAlone,
+        line: {..._far, #send: Rect.fromLTWH(296, 210, 50, 50)},
+        united: {#field, #send},
+      ),
+    ),
+  ]) {
+    testWidgets('glass that goes on $name slides to its place without '
+        'overshoot', (tester) async {
+      final frames = await run(tester, turns);
+      final rest = _far[#field]!.top;
+      var top = _tabsAlone[#tabs]!.top;
+      for (final frame in frames) {
+        final body = frame.first;
+        expect(body.rect.top, lessThanOrEqualTo(top + 1e-6));
+        expect(body.rect.top, greaterThanOrEqualTo(rest - 1e-6));
+        top = body.rect.top;
+      }
+      expect(top, moreOrLessEquals(rest, epsilon: 0.05));
+    });
+  }
+
+  testWidgets('the old content rides in the middle of the glass that goes on', (
+    tester,
+  ) async {
+    final view = CapturingView(
+      tester,
+      logicalSize: const Size(372, 600),
+      pixelRatio: 1,
+    );
+    await view.empty();
+    await tester.pumpWidget(
+      wrapWithView: false,
+      View(
+        view: view,
+        child: const Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassTestScope(
+            child: _Turns(
+              bar: _tabsAlone,
+              line: _far,
+              contents: {#tabs: _Mark(Color(0xFFFF0000), Alignment.center)},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    state(tester).turn();
+    await tester.pump();
+    for (var i = 0; i < 8; i++) {
+      await pacedFrame(tester, glassPumpStep);
+      final pixels = (await view.pixels()).bytes;
+      var weight = 0.0;
+      var moment = 0.0;
+      for (var at = 0; at < pixels.length; at += 4) {
+        final red = pixels[at] - math.max(pixels[at + 1], pixels[at + 2]);
+        if (red < 25) continue;
+        weight += red;
+        moment += red * (at ~/ 4 ~/ 372 + 0.5);
+      }
+      expect(weight, greaterThan(0), reason: 'frame $i');
+      expect(
+        moment / weight,
+        moreOrLessEquals(drawn(tester).first.rect.center.dy, epsilon: 2),
+        reason: 'frame $i',
+      );
+    }
   });
 
   for (final united in const [

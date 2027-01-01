@@ -376,12 +376,12 @@ extension GlassTester on WidgetTester {
   /// The buttons are found by what a screen reader reads for them, Show
   /// Sidebar or Hide Sidebar in the app's `GlassLocalizations`. Where
   /// several shells show one, as a scaffold whose tab is a split view does,
-  /// [shell] says whose to tap: a finder of the scaffold, the sidebar or
-  /// the split view.
+  /// [shell] says whose to tap: a finder of the scaffold, its sidebar, a
+  /// sidebar of your own or the split view.
   Future<void> toggleGlassSidebar([Finder? shell]) async {
     final semantics = await _readSemantics();
     try {
-      final owner = shell == null
+      final found = shell == null
           ? null
           : element(
               _single(
@@ -398,6 +398,11 @@ extension GlassTester on WidgetTester {
                     .firstOrNull,
               ),
             );
+      // A sidebar with no button of its own is its scaffold's.
+      final owner = switch (found?.widget) {
+        GlassTabSidebar(onToggle: null) => _shellOf(found!) ?? found,
+        _ => found,
+      };
       final buttons = find.glassSidebarButton().evaluate().where(
         (button) => owner == null || _shellOf(button) == owner,
       );
