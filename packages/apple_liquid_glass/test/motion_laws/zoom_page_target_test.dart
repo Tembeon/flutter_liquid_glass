@@ -1,8 +1,10 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
-import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // A page whose photo, in the middle of it, grows out of a square card that
@@ -175,12 +177,15 @@ void main() {
       const photo = Rect.fromLTWH(-454, 0, 1311, 874);
       final motion = _motion(target: () => photo)..start(0);
       final left = <double>[];
-      _run(motion, 0, (t) {
-        final page = _drawn(motion.contentPlacement, Offset.zero & _page);
-        if (page.left < 1e-6) return;
-        left.add(page.left);
-        expect(motion.lookOpacity, 1, reason: 't $t, ${page.left}');
-      });
+      for (var t = 0.0; left.isEmpty || left.last > 1e-6; t += _step / 100) {
+        motion
+          ..advance(t)
+          ..followTarget(t);
+        left.add(_drawn(motion.contentPlacement, Offset.zero & _page).left);
+        if (left.last > 1e-6) {
+          expect(motion.lookOpacity, 1, reason: 't $t, ${left.last}');
+        }
+      }
       expect(left, contains(inExclusiveRange(0, 0.1)));
     },
   );
@@ -256,10 +261,11 @@ void main() {
           '${thrown ? ' as a finger throws it' : ''}', () {
         final motion = _motion(target: () => photo)..start(0);
         void filled(double t) {
-          if (motion.reach < ZoomPageTuning.landingReach) return;
           final Size(:width, :height) = motion.rect.size;
+          // The page goes from beside the look as it lands.
+          final lands = motion.reach < ZoomPageTuning.landingReach;
           final whole = [
-            if (motion.fade > 0.998)
+            if (lands || motion.fade > 0.998)
               _drawn(motion.contentPlacement, Offset.zero & _page),
             if (motion.lookOpacity > 0.998) _lookIn(motion),
           ];
@@ -312,6 +318,92 @@ void main() {
       coincide(motion, _middle.shift(photo.topLeft - _photo.topLeft), t);
     }
   });
+
+  // Measured on iOS: a card of 200 x 80 points whose look lies over a part of
+  // 300 x 120 points of the page, in frames of the way in and of the way back.
+  for (final (width, left, top) in const [
+    (250.3, 7.85, 15.3),
+    (274.3, 12.8, 24.7),
+    (280.7, 14.35, 28.0),
+    (296.0, 17.65, 35.3),
+    (315.3, 22.85, 44.7),
+  ]) {
+    test('in a container $width wide the look and the photo of the page both '
+        'start $left from its side and $top from its top', () {
+      const card = Size(200, 80);
+      const photo = Rect.fromLTWH(51, 100, 300, 120);
+      final reach = (width - card.width) / (_page.width - card.width);
+      final shown = ZoomFrame.shownAround(
+        ZoomFrame.partUnder(card, page: _page, target: photo, lined: 1),
+        page: _page,
+        frame: Size(width, lerpDouble(card.height, _page.height, reach)!),
+        reach: reach,
+        look: 1,
+      );
+      final scale = width / shown.width;
+      expect((photo.left - shown.left) * scale, closeTo(left, 0.8));
+      expect((photo.top - shown.top) * scale, closeTo(top, 0.8));
+      expect(
+        photo.width * scale,
+        closeTo(width * (1 - (1 - photo.width / _page.width) * reach), 1e-9),
+      );
+
+      final motion =
+          ZoomPageMotion(page: Offset.zero & _page, clock: ManualMotionClock())
+            ..target = _told(() => photo)
+            ..sourceMoved(
+              0,
+              SourceGeometry(rect: const Offset(60, 300) & card),
+            )
+            ..open(0)
+            ..start(0);
+      for (var t = 0.0; motion.rect.width < width; t += 1 / 1200) {
+        motion.advance(t);
+      }
+      expect(_lookIn(motion).left, closeTo(left, 1));
+      expect(_lookIn(motion).top, closeTo(top, 1));
+    });
+  }
+
+  for (final (what, from, to) in [
+    ('comes in place of another', _photo, _photo.shift(const Offset(0, -203))),
+    ('comes', null, _photo),
+    ('goes', _photo, null),
+  ]) {
+    test('a photo that $what on a page a finger holds leaves the page where '
+        'the finger has it, and the page goes on from there', () {
+      for (final lets in [false, true]) {
+        var photo = from;
+        final motion = _motion(target: () => photo, of: () => photo ?? 0)
+          ..start(0);
+        var t = _run(motion, 0, (_) {});
+        const finger = Offset(200, 300);
+        motion.dragStart(t, finger);
+        void hold(Offset travel) {
+          t += _step;
+          motion
+            ..dragUpdate(t, finger + travel)
+            ..advance(t)
+            ..followTarget(t);
+          expect(motion.contentPlacement.shift.distance, lessThan(0.05));
+        }
+
+        for (var i = 1; i <= 60; i++) {
+          hold(Offset(0, 12.0 * i.clamp(0, 20)));
+        }
+        photo = to;
+        if (!lets) {
+          for (var i = 0; i < 90; i++) {
+            hold(const Offset(0, 240));
+          }
+        }
+        motion.leave(t);
+        expect(motion.contentPlacement.shift.distance, lessThan(0.05));
+        _run(motion, t, (_) {});
+        fillsAt(motion, _card);
+      }
+    });
+  }
 
   for (final (what, from, to) in [
     ('comes in place of another', _photo.shift(const Offset(-402, 0)), _photo),
