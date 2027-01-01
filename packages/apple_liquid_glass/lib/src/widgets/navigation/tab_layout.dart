@@ -32,15 +32,12 @@ enum GlassTabPlacement() {
 /// A sidebar over the content, dimmed until its button hides it, floats
 /// on every panel but [glass].
 enum GlassTabSidebarPanel() {
-  /// Glass to the window's edges, one with the button it morphs from, as
-  /// UIKit draws its sidebar.
+  /// Glass to the window's edges, as UIKit draws its sidebar.
   glass,
 
   /// Part of the window: an opaque fill
   /// ([GlassTabSidebarStyle.backgroundColor]) and a hairline on the content's
   /// side, no glass.
-  ///
-  /// The button's glass morphs into it and fades as it grows.
   flush,
 
   /// Glass [GlassTabLayout.sidebarMargin] from the window's edges, its
@@ -112,9 +109,10 @@ final class GlassTabLayout {
   ///
   /// With [folds], a drag of its edge past its minimum folds it into a
   /// rail of icons [railWidth] wide; with [hides], the rail or the sidebar
-  /// hides into its button alone, on the content's top line where the first
-  /// item of the content's bar would stand, the content's bars starting past
-  /// it as they start past the window buttons. A sidebar that cannot hide
+  /// slides out past the side of the window and leaves its button alone, on the
+  /// content's top line where the first item of the content's bar would stand,
+  /// the content's bars starting past it as they start past the window
+  /// buttons. A sidebar that cannot hide
   /// stands beside the content. It leaves the content [minContentWidth]
   /// beside it.
   /// It stands on [sidebarPanel], a floating one [sidebarMargin] from the
@@ -174,7 +172,7 @@ final class GlassTabLayout {
   /// where [placement] is [GlassTabPlacement.sidebar].
   final bool sidebarBeside;
 
-  /// Whether the sidebar hides into its button.
+  /// Whether the sidebar hides, leaving its button alone.
   final bool sidebarHides;
 
   /// Whether the sidebar folds into a rail of icons.
@@ -308,9 +306,9 @@ abstract base class const GlassTabLayoutPolicy() {
   /// the tab bar at the bottom narrower, or at the foot of iPhone Duo's column
   /// of bars where the window has it.
   ///
-  /// With `hides` the sidebar also hides, into its button alone. A list stands
-  /// beside its pages from `listBesideFrom` points wide, by default where the
-  /// sidebar at its preferred width, the list at its minimum and the
+  /// With `hides` the sidebar also hides, leaving its button alone. A list
+  /// stands beside its pages from `listBesideFrom` points wide, by default
+  /// where the sidebar at its preferred width, the list at its minimum and the
   /// [GlassSplitView.defaultMinSecondaryWidth] a split view's detail keeps
   /// fit, and is one stack with its pages narrower.
   ///

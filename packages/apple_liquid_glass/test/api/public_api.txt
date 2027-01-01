@@ -12914,17 +12914,14 @@ final class TabSidebarMotion extends Motion
   TabSidebarMotion({
     MotionClock? clock,
     required double side,
-    double Function()? acrossRest,
-    double Function()? downRest,
-    double Function()? roomRest,
+    double Function()? rest,
   })
-  double get across
-  double get down
   void fold(double t, {required double to})
-  void jump(double t, {required bool toSidebar, required bool beside})
+  void jump(double t, {required bool shown, required bool beside})
   void jumpSide(double t, {required double to})
-  void morph(double t, {required bool toSidebar, required bool beside})
+  double get reveal
   double get room
+  void show(double t, {required bool shown, required bool beside})
   double get side
 final class TextLoupeMotion extends Motion
   TextLoupeMotion({MotionClock? clock})

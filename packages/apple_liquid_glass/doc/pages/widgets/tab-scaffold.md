@@ -198,8 +198,9 @@ policies are ready to use, `GlassTabLayoutPolicy.automatic` and `GlassTabLayoutP
 
 The two also treat the sidebar differently:
 
-- Under `GlassTabLayoutPolicy.automatic` it hides behind its button. The choice lasts as long as the
-  scaffold does, and a [saved layout](#let-the-user-size-the-sidebar) leaves it out.
+- Under `GlassTabLayoutPolicy.automatic` its button hides it: it slides out past the side of the
+  window, and the button stays. The choice lasts as long as the scaffold does, and a
+  [saved layout](#let-the-user-size-the-sidebar) leaves it out.
 - Under `GlassTabLayoutPolicy.desktop` it folds into a rail of icons, and a saved layout keeps the
   choice.
 
@@ -229,7 +230,7 @@ Fields of `GlassTabLayout`:
 
 - `placement`: `GlassTabPlacement`. Where the tabs go.
 - `sidebarBeside`: `bool`. Whether the sidebar stands beside the content and shows by itself, where `placement` is `GlassTabPlacement.sidebar`.
-- `sidebarHides`: `bool`. Whether the sidebar hides into its button.
+- `sidebarHides`: `bool`. Whether the sidebar hides, leaving its button alone.
 - `sidebarFolds`: `bool`. Whether the sidebar folds into a rail of icons.
 - `sidebarWidth`: `GlassWidthRange`. The sidebar's widths.
 - `railWidth`: `double`. The width of the sidebar folded into a rail.
@@ -306,7 +307,7 @@ The whole demo: [`tab_scaffold/sidebar.dart`](https://github.com/Tembeon/flutter
 
 The sidebar's edge follows the hand between the minimum and the maximum of
 `GlassTabLayout.sidebarWidth`. 50 points past the minimum it folds into a rail of icons. Where the
-layout lets it hide, 50 points past the rail hide it behind its button. The same drag brings it back
+layout lets it hide, 50 points past the rail hide it and leave its button. The same drag brings it back
 at the width it had, and a double tap on the edge resets it. `resizable: false` turns off this drag
 and the one of the list column. The buttons stay.
 
@@ -404,7 +405,7 @@ The whole demo: [`tab_scaffold/panel.dart`](https://github.com/Tembeon/flutter_l
 
 Values of `GlassTabSidebarPanel`:
 
-- `glass`: Glass to the window's edges, one with the button it morphs from, as UIKit draws its sidebar.
+- `glass`: Glass to the window's edges, as UIKit draws its sidebar.
 - `flush`: Part of the window: an opaque fill (`GlassTabSidebarStyle.backgroundColor`) and a hairline on the content's side, no glass.
 - `floating`: Glass `GlassTabLayout.sidebarMargin` from the window's edges, its corners concentric with the window's where they are known (`GlassEnvironment.windowCornerRadius`) and the button's elsewhere; the content stands beside it, the margin past it.
 
@@ -466,7 +467,7 @@ GlassTabScaffold(
 
 Fields of `GlassTabSidebarStyle`:
 
-- `backgroundColor`: `Color?`. What the sidebar's panel is filled with: the opaque fill of a `GlassTabSidebarPanel.flush` panel, the scaffold's background by default, and a tint over a glass one, which the button's glass crosses into as it morphs into the sidebar, none by default.
+- `backgroundColor`: `Color?`. What the sidebar's panel is filled with: the opaque fill of a `GlassTabSidebarPanel.flush` panel, the scaffold's background by default, and a tint over a glass one, none by default.
 - `separatorColor`: `Color?`. The hairline a `GlassTabSidebarPanel.flush` panel draws on the content's side; `GlassColors.separator` by default.
 - `indicatorColor`: `Color?`. The pill of the selected row; the accent by default.
 - `quietIndicatorColor`: `Color?`. The pill of the selected row while the selection is quiet (`GlassTabSidebar.quietSelection`); `GlassColors.quaternarySystemFill`, UIKit's gray, by default.

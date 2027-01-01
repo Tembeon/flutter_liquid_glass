@@ -301,9 +301,18 @@ Windows and Linux, and in flat glass on the web.
 - `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
   are gone, as each did what the value beside it does: write `never` and
   `minimal`.
-- `TabSidebarMotion.morph` and `jump` send the content along with the glass:
-  give them `beside`, whether the sidebar stands beside it, in place of a
-  `makeRoom` or a `jumpRoom` after them.
+- The tab sidebar slides in from the side of the window and back past it, where
+  its glass grew out of its button and shrank back into it. The scaffold's
+  button is one on the sidebar and alone, outside the `GlassTabSidebar`: a test
+  of yours that looks for it there finds it under the `GlassTabScaffold`.
+- `TabSidebarMotion` slides that sidebar: `show` is in place of `morph`, and its
+  `reveal` in place of `across` and `down`. `show` and `jump` take `shown`, which
+  was `toSidebar`, and `beside`, whether the sidebar stands beside the content,
+  in place of a `makeRoom` or a `jumpRoom` after them. `dart fix` renames the
+  calls. If you drew a shape that turns into another by `across` and `down`, give
+  it a `Motion` with two `MotionValue`s: `across` went on
+  `Spring.response(0.2)`, and `down` on `Spring.response(0.4, dampingRatio: 0.9)`
+  0.105 seconds later.
 - `GlassListRowAnimation` is a class with the same constants, no longer an enum:
   a `switch` over it needs a default, and its `values`, `name` and `index` are
   gone.

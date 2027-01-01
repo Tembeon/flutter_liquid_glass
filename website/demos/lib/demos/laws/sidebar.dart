@@ -1,5 +1,3 @@
-import 'dart:ui' show lerpDouble;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -9,8 +7,11 @@ import 'package:glass_docs_demos/demos/laws/_plot.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-class const ToolPanel(final TabSidebarMotion motion, {super.key})
-    extends StatefulWidget {
+class const ToolPanel(
+  final TabSidebarMotion motion, {
+  required final Widget page,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<ToolPanel> createState() => _ToolPanelState();
 }
@@ -23,40 +24,21 @@ class _ToolPanelState() extends State<ToolPanel> {
     (CupertinoIcons.wand_stars, 'Fix'),
   ];
 
-  var _open = false;
+  var _shown = false;
 
-  late final _glass = widget.motion.select((motion) {
-    final across = motion.across;
-    final down = motion.down;
-    return GlassFrame(
-      shape: const LiquidRoundedSuperellipse(radius: 24),
-      rect: Rect.fromLTWH(
-        0,
-        0,
-        lerpDouble(212, 132, across)!,
-        lerpDouble(48, 204, down)!,
-      ),
-    );
-  });
-  late final _places = [
-    for (var i = 0; i < _tools.length; i++)
-      widget.motion.select(
-        (motion) => Offset(
-          lerpDouble(i * 48.0 + 10, 12, motion.across)!,
-          lerpDouble(0, i * 48.0 + 6, motion.down)!,
-        ),
-      ),
-  ];
-  late final _names = widget.motion.select(
-    (motion) => motion.down.clamp(0.0, 1.0),
+  late final _panel = widget.motion.select(
+    (motion) => Offset((motion.reveal - 1) * motion.side, 0),
+  );
+  late final _page = widget.motion.select(
+    (motion) => Offset(motion.room * motion.side / 2, 0),
   );
 
   void _toggle() {
-    _open = !_open;
-    widget.motion.morph(
+    _shown = !_shown;
+    widget.motion.show(
       widget.motion.clock.now,
-      toSidebar: _open,
-      beside: _open,
+      shown: _shown,
+      beside: _shown,
     );
   }
 
@@ -66,34 +48,41 @@ class _ToolPanelState() extends State<ToolPanel> {
     child: GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _toggle,
-      child: SizedBox(
-        width: 212,
-        height: 212,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: GlassSurface.live(
-                frame: _glass,
-                child: const SizedBox.expand(),
-              ),
-            ),
-            for (final (i, (icon, name)) in _tools.indexed)
-              MotionTransition(
-                offset: _places[i],
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          MotionTransition(
+            offset: _page,
+            child: Center(child: widget.page),
+          ),
+          MotionTransition(
+            offset: _panel,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: GlassSurface(
+                shape: const LiquidRoundedSuperellipse(radius: 0),
                 child: SizedBox(
-                  height: 48,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    spacing: 10,
+                  width: widget.motion.side,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SizedBox(width: 44, child: Icon(icon, size: 22)),
-                      MotionTransition(opacity: _names, child: Text(name)),
+                      for (final (icon, name) in _tools)
+                        SizedBox(
+                          height: 48,
+                          child: Row(
+                            children: [
+                              SizedBox(width: 56, child: Icon(icon, size: 22)),
+                              Text(name),
+                            ],
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     ),
   );
@@ -115,15 +104,23 @@ class _SidebarDemoState() extends State<SidebarDemo> {
       law: _motion,
       seconds: 1,
       lines: [
-        Line('Across', GlassColors.systemBlue, () {
-          return _motion.across;
-        }),
-        Line('Down', GlassColors.systemOrange, () {
-          return _motion.down;
+        Line('The side and the page', GlassColors.systemBlue, () {
+          return _motion.reveal;
         }),
       ],
     ),
-    child: ToolPanel(_motion),
+    child: ToolPanel(
+      _motion,
+      page: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(18),
+        child: Image(
+          image: Photo.coast.image,
+          width: 84,
+          height: 112,
+          fit: BoxFit.cover,
+        ),
+      ),
+    ),
   );
 }
 

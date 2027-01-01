@@ -920,20 +920,20 @@ void main() {
 
   _settlesOnItsState('a sidebar', (clock, random) {
     final motion = TabSidebarMotion(side: 320, clock: clock);
-    var out = false;
+    var shown = false;
     var beside = false;
     var side = 320.0;
     return (
       motion: motion,
       commands: {
-        'morph': (t) => motion.morph(
+        'show': (t) => motion.show(
           t,
-          toSidebar: out = random.nextBool(),
+          shown: shown = random.nextBool(),
           beside: beside = random.nextBool(),
         ),
         'jump': (t) => motion.jump(
           t,
-          toSidebar: out = random.nextBool(),
+          shown: shown = random.nextBool(),
           beside: beside = random.nextBool(),
         ),
         'fold': (t) => motion.fold(t, to: side = random.nextInt(2) * 320),
@@ -942,8 +942,7 @@ void main() {
       },
       letGo: (t) {},
       rest: () => {
-        'across': (motion.across, _flag(out)),
-        'down': (motion.down, _flag(out)),
+        'reveal': (motion.reveal, _flag(shown)),
         'room': (motion.room, _flag(beside)),
         'side': (motion.side, side),
       },

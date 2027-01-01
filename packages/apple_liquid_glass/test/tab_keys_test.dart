@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/tab_bar.dart';
+
 const _iPadPro11Landscape = Size(1210, 834);
 const _iPadPro13Portrait = Size(1032, 1376);
 const _phone = Size(402, 874);
@@ -587,14 +589,19 @@ void main() {
           focused.findAncestorWidgetOfExactType<GlassTabSidebar>() != null;
     }
 
-    for (var i = 0; i < 10 && !inSidebar(); i++) {
+    bool onButton() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<GlassButton>() ==
+        tester.widget(scaffoldSidebarButton);
+
+    for (var i = 0; i < 10 && !onButton(); i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.settleMotion();
     }
-    expect(inSidebar(), isTrue);
-    // The toggle comes first, then the tabs.
+    expect(onButton(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.settleMotion();
+    expect(inSidebar(), isTrue);
     expect(
       tester
           .getRect(find.byType(GlassTabSidebarRow).first)
@@ -773,11 +780,12 @@ void main() {
             focused.findAncestorWidgetOfExactType<T>() != null;
         return within<GlassColumnDivider>()
             ? 'edge'
-            : !within<GlassTabSidebar>()
-            ? 'content'
-            : within<GlassButton>()
+            : within<GlassTabSidebar>()
+            ? 'tabs'
+            : focused.findAncestorWidgetOfExactType<GlassButton>() ==
+                  tester.widget(scaffoldSidebarButton)
             ? 'toggle'
-            : 'tabs';
+            : 'content';
       }
 
       Future<void> walks(String when) async {

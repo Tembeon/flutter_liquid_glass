@@ -69,8 +69,7 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// ([GlassTabSidebarPanel.flush]), or glass with rounded corners that a
 /// shell stands away from the window's edges
 /// ([GlassTabSidebarPanel.floating]). Without one the rows stand on what
-/// the shell draws under them, as the scaffold's stand on the glass that
-/// morphs from its button.
+/// the shell draws under them.
 ///
 /// The tabs' rows are one Tab stop, entered at the selected row; the up and
 /// down arrows move the focus to the row above or below and select its tab,
@@ -258,6 +257,17 @@ class const GlassTabSidebar({
       buttons.lineIn(context) + GlassWindowControls.rowCenter - top,
     );
   }
+
+  static _ToggleSpot _toggleSpot(
+    BuildContext context,
+    _SideWidths widths, {
+    required bool beside,
+  }) => _ToggleSpot(
+    widths: widths,
+    top: MediaQuery.paddingOf(context).top,
+    railDrop: _railDrop(context),
+    beside: beside,
+  );
 
   @override
   State<GlassTabSidebar> createState() => _GlassTabSidebarState();
@@ -714,7 +724,12 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     final width = constraints.maxWidth;
     final open = widths.openAt(width);
     final railInset = widths.railInset(look.height);
-    final top = padding.top + GlassTabSidebar._railDrop(context) * (1 - open);
+    final toggle = GlassTabSidebar._toggleSpot(
+      context,
+      widths,
+      beside: widget.besideContent,
+    );
+    final top = toggle.topAt(open);
     final start = _lerp(railInset, room.start, open);
     final end = _lerp(railInset, room.end, open);
     final openWidth = widths.narrowestRow(room);
@@ -1002,13 +1017,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         if (onToggle != null)
           PositionedDirectional(
             top: top,
-            end: _lerp(
-              widths.railInset(_Regular.circle),
-              widget.besideContent
-                  ? _Regular.circleEndBeside
-                  : _Regular.circleEnd,
-              open,
-            ),
+            end: toggle.endAt(open),
             child: Semantics(
               container: true,
               sortKey: const OrdinalSortKey(0),

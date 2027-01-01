@@ -95,8 +95,7 @@ final class const GlassTabSidebarRowDetails({
 final class const GlassTabSidebarStyle({
   /// What the sidebar's panel is filled with: the opaque fill of a
   /// [GlassTabSidebarPanel.flush] panel, the scaffold's background by
-  /// default, and a tint over a glass one, which the button's glass
-  /// crosses into as it morphs into the sidebar, none by default.
+  /// default, and a tint over a glass one, none by default.
   final Color? backgroundColor,
 
   /// The hairline a [GlassTabSidebarPanel.flush] panel draws on the

@@ -37,10 +37,13 @@ Future<void> dragContentUp(
   await tester.settleMotion();
 }
 
-/// The tab scaffold's own sidebar button, the one that stands apart from
-/// the sidebar, found by its type: its label is also the dimming's and the
-/// sidebar toggle's, and it reads none while it leaves.
-Finder get scaffoldSidebarButton => find.byWidgetPredicate(
-  (widget) => '${widget.runtimeType}' == '_SidebarButton',
-  description: "the tab scaffold's sidebar button",
+/// The button of a tab scaffold that shows and hides its sidebar, one and the
+/// same on the sidebar and alone, found by its glyph: its label is also the
+/// dimming's.
+Finder get scaffoldSidebarButton => find.ancestor(
+  of: find.byWidgetPredicate(
+    (widget) => '${widget.runtimeType}' == '_ToggleGlyph',
+    description: "the glyph of the tab scaffold's sidebar button",
+  ),
+  matching: find.byType(GlassButton),
 );
