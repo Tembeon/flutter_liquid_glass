@@ -368,15 +368,18 @@ class _GlassSectionIndexState() extends State<GlassSectionIndex> {
     final layout = widget.layout ?? _followed;
     // Until a section has said its layout the padding is the least one, that of
     // a sidebar: a section adds what it lacks, and none could take back a
-    // padding a SliverSafeArea has spent.
-    final inset = switch (layout) {
-      null ||
-      GlassListLayout.insetGrouped ||
-      GlassListLayout.sidebar => GlassSectionIndex._insetOf(
-        layout ?? GlassListLayout.sidebar,
+    // padding a SliverSafeArea has spent. It is never 0 then: the least double
+    // moves nothing, and a section sees by it whether a safe area spent it.
+    final margin =
         GlassTheme.styleOf<GlassListStyle>(context)?.sectionMargin ??
-            GlassListSection.margin,
+        GlassListSection.margin;
+    final inset = switch (layout) {
+      null => math.max(
+        GlassSectionIndex._insetOf(GlassListLayout.sidebar, margin),
+        double.minPositive,
       ),
+      GlassListLayout.insetGrouped ||
+      GlassListLayout.sidebar => GlassSectionIndex._insetOf(layout, margin),
       GlassListLayout.grouped ||
       GlassListLayout.plain => GlassSectionIndex._insetOf(layout, 0),
     };
