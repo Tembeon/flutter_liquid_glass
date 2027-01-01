@@ -86,7 +86,7 @@ class const PressDimCopy({
 /// more. A body that took its own only as it starts to move, a frame later,
 /// would have it painted again.
 @internal
-abstract interface class PressDimBody implements RenderObject {
+abstract interface class PressDimBody() implements RenderObject {
   /// Holds the layer of this body for one thing more that is dimmed in it.
   void holdForDim();
 
