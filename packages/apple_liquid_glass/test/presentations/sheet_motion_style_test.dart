@@ -133,17 +133,63 @@ void main() {
     );
   });
 
-  testWidgets('under Reduce Motion a sheet keeps the measured law, whatever '
-      'its style says', (tester) async {
-    GlassTestWindows.iPhone.apply(tester);
-    final measured = await _open(tester, reduceMotion: true);
-    await tester.settleMotion();
-    const style = GlassSheetStyle(motion: GlassSheetMotionStyle(spring: _slow));
-    final styled = await _open(tester, style: style, reduceMotion: true);
-    for (var i = 0; i < 40; i++) {
-      expect(styled[i], moreOrLessEquals(measured[i], epsilon: 0.01));
-    }
-  });
+  testWidgets(
+    'under Reduce Motion a sheet keeps the measured springs, whatever '
+    'its style says',
+    (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final measured = await _open(tester, reduceMotion: true);
+      await tester.settleMotion();
+      const style = GlassSheetStyle(
+        motion: GlassSheetMotionStyle(spring: _slow),
+      );
+      final styled = await _open(tester, style: style, reduceMotion: true);
+      for (var i = 0; i < 40; i++) {
+        expect(styled[i], moreOrLessEquals(measured[i], epsilon: 0.01));
+      }
+    },
+  );
+
+  for (final (what, motion, velocity) in const [
+    ('the speed of a fling', GlassSheetMotionStyle(flingVelocity: 400), 700.0),
+    (
+      'how far a release carries',
+      GlassSheetMotionStyle(release: Projection(lookahead: 1)),
+      300.0,
+    ),
+  ]) {
+    testWidgets('under Reduce Motion a sheet settles where it does without it '
+        'by $what of its style', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      Future<GlassSheetDetent?> detentAfter({
+        required GlassSheetStyle? style,
+        required bool reduceMotion,
+      }) async {
+        await _open(tester, style: style, reduceMotion: reduceMotion);
+        await tester.settleMotion();
+        await tester.flingFrom(
+          sheetRect(tester).center,
+          const Offset(0, -40),
+          velocity,
+        );
+        await tester.settleMotion();
+        return sheetOf(tester).detent;
+      }
+
+      final style = GlassSheetStyle(motion: motion);
+      expect(
+        await detentAfter(style: null, reduceMotion: false),
+        GlassSheetDetent.medium,
+      );
+      for (final reduceMotion in [false, true]) {
+        expect(
+          await detentAfter(style: style, reduceMotion: reduceMotion),
+          GlassSheetDetent.large,
+          reason: 'Reduce Motion $reduceMotion',
+        );
+      }
+    });
+  }
 
   group('a sheet motion made with its own values', () {
     SheetMotion sheet({

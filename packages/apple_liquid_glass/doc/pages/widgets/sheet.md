@@ -1042,8 +1042,8 @@ Fields of `GlassSheetMotionStyle`:
 - `flingVelocity`: `double?`. The release speed, in points per second, from which a release that would settle where it started goes one detent on in its direction, or off the screen from the smallest detent, and settles on `flingSpring`.
 
 A flick of 1000 points a second or more takes the sheet to the next detent. A slower release goes to
-the detent nearest to where its speed would carry it. The sheet reads the motion once, as it opens, and
-ignores it under Reduce Motion.
+the detent nearest to where its speed would carry it. The sheet reads the motion once, as it opens.
+Under Reduce Motion it ignores the springs and still settles by `release` and `flingVelocity`.
 
 The sheet also swells under a finger and stretches along the drag, as a glass button does. Pass
 `scalesOnTouch: false` for a sheet that keeps still.
