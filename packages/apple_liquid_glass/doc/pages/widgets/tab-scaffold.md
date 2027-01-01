@@ -246,7 +246,7 @@ Values of `GlassTabPlacement`:
 
 - `bottom`: A tab bar floating over the bottom of the content, each tab one stack or a list beside its pages, as on an iPhone.
 - `column`: The foot of iPhone Duo's column of bars, the tabs one under another in a glass of their own at the side of the window the column runs along (`GlassEnvironment.barColumn`), under the items of the page's bars.
-- `sidebar`: A tab sidebar, which folds into a rail of icons and hides into its button alone, as its `GlassTabLayout` allows, as on an iPad.
+- `sidebar`: A tab sidebar, which folds into a rail of icons and hides to leave its button alone, as its `GlassTabLayout` allows.
 
 A page that wants to know reads `GlassTabScaffold.maybeLayoutOf`. For a policy of your own that is
 constant or compares by value, extend `GlassTabLayoutPolicy` and override
