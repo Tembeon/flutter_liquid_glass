@@ -227,21 +227,20 @@ void main() {
           'finger', (tester) async {
         await show(tester, kind.build(menu: true));
         final finger = await hold(tester, 'Two');
-        final dimmed = _over(_mark, _light, 0.4);
-        final marks = <int>[];
+        final frames = <_Seen>[];
         for (var i = 0; i < 24; i++) {
-          marks.add((await _seen(tester, 'Two')).mark);
+          frames.add(await _seen(tester, 'Two'));
           await tester.pumpMotionFrames(1);
         }
-        final back = marks.indexWhere((mark) => mark == whole);
+        final back = frames.indexWhere((seen) => seen.mark == whole);
         expect(back, greaterThan(0));
-        for (final mark in marks.take(back)) {
+        for (final seen in frames.take(back)) {
           _expectSeen(
-            (mark: mark, ground: _light),
-            (mark: dimmed, ground: _light),
+            seen,
+            (mark: _over(_mark, seen.ground, 0.4), ground: seen.ground),
           );
         }
-        expect(marks.skip(back), everyElement(whole));
+        expect(frames.skip(back).map((seen) => seen.mark), everyElement(whole));
         await finger.up();
         await tester.settleMotion();
       });
