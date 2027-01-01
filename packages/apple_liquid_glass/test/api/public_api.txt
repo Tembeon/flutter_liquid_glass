@@ -6016,6 +6016,7 @@ class GlassTabScaffold extends StatefulWidget
     GlassTabBarAction? action,
     Widget? sidebarHeader,
     Widget? sidebarTopBackground,
+    Widget? sidebarToggleIcon,
     Widget? sidebarFooter,
     Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder,
     GlassTabSidebarStyle? sidebarStyle,
@@ -6047,6 +6048,7 @@ class GlassTabScaffold extends StatefulWidget
   final Widget? sidebarHeader
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
   final GlassTabSidebarStyle? sidebarStyle
+  final Widget? sidebarToggleIcon
   final Widget? sidebarTopBackground
   final FocusNode? tabBarFocusNode
   final String? tabBarSemanticLabel
@@ -6069,6 +6071,7 @@ class GlassTabSidebar extends StatefulWidget
     Widget? topBackground,
     GlassTabBarAction? action,
     void Function()? onToggle,
+    Widget? toggleIcon,
     String? toggleSemanticLabel,
     FocusNode? toggleFocusNode,
     double railWidth = ...,
@@ -6112,6 +6115,7 @@ class GlassTabSidebar extends StatefulWidget
     EdgeInsetsGeometry? padding,
   })
   final FocusNode? toggleFocusNode
+  final Widget? toggleIcon
   final String? toggleSemanticLabel
   final Widget? topBackground
   overrides: createState, debugFillProperties
