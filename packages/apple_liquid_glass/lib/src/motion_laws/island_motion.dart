@@ -62,10 +62,9 @@ final class const GlassIslandAppearance({
   /// 27.2 simulator).
   final double reach = 16,
 
-  /// Whether an island that grows out of a neighbour, or shrinks into one,
-  /// fades as it does: what lies on the glass, as it comes out, and the glass
-  /// with it, as it goes. NEAR: iOS 27.2 keeps the glass dense on its way back
-  /// too (islands passport, timing).
+  /// Whether what lies on an island that grows out of a neighbour, or shrinks
+  /// into one, fades as it does. The glass itself stays as dense as the
+  /// neighbour's both ways (islands passport, timing), where that shows whole.
   final bool fadesMatches = true,
 
   /// The blur over a materializing body and its content as it starts, in
@@ -399,6 +398,10 @@ final class const GlassIslandMomentum({
   /// that fades with its content, 0 for that of a body that runs together with
   /// the neighbour it grows out of, whose content alone fades.
   final double denseFrom = 1,
+
+  /// The tint of the neighbour a body shrinks into, which its glass takes as
+  /// [presence] goes, or null for that of no tint.
+  final Color? neighbourTint,
 }) {
   /// Creates a momentum.
   this;
@@ -411,6 +414,7 @@ final class const GlassIslandMomentum({
           presenceVelocity: presenceVelocity * opacity,
           velocity: velocity,
           denseFrom: math.max(presence, denseFrom),
+          neighbourTint: neighbourTint,
         );
 
   @override
@@ -419,17 +423,23 @@ final class const GlassIslandMomentum({
       other.presence == presence &&
       other.presenceVelocity == presenceVelocity &&
       other.velocity == velocity &&
-      other.denseFrom == denseFrom;
+      other.denseFrom == denseFrom &&
+      other.neighbourTint == neighbourTint;
 
   @override
-  int get hashCode =>
-      Object.hash(presence, presenceVelocity, velocity, denseFrom);
+  int get hashCode => Object.hash(
+    presence,
+    presenceVelocity,
+    velocity,
+    denseFrom,
+    neighbourTint,
+  );
 
   @override
   String toString() =>
       'GlassIslandMomentum(presence: $presence, '
       'presenceVelocity: $presenceVelocity, velocity: $velocity, '
-      'denseFrom: $denseFrom)';
+      'denseFrom: $denseFrom, neighbourTint: $neighbourTint)';
 }
 
 // How much of its glass a body shows that is [presence] of the way in and dense
@@ -439,6 +449,10 @@ double _glassOf(double presence, double denseFrom) =>
 
 double _onGlassOf(double presence, double denseFrom) =>
     math.max(presence, denseFrom);
+
+// How fast that is, as [presence] goes at [velocity].
+double _glassVelocityOf(double presence, double velocity, double denseFrom) =>
+    denseFrom <= 0 || presence >= denseFrom ? 0 : velocity / denseFrom;
 
 // From where on the glass of a body that turns to leave at [presence] fades:
 // that of one that shows whole does from there, whatever it turned around on
@@ -870,6 +884,10 @@ final class GlassIslandMotion({
   // ([GlassIslandMomentum.denseFrom]).
   double _denseFrom = 1;
 
+  // The tint of the neighbour it turned around in on its way there
+  // ([GlassIslandMomentum.neighbourTint]).
+  Color? _neighbourTint;
+
   // Whether a materializing body draws apart, until it first comes fully
   // in: a spring that overshoots dips under full presence once more, and
   // the body stays fused through it.
@@ -1062,7 +1080,12 @@ final class GlassIslandMotion({
       shape: _drawnShape,
       rect: _placed,
       opacity: _glassOf(p, _denseFrom),
-      tint: appearingTint(tint, p, materializing: appearance != null),
+      tint: appearingTint(
+        tint,
+        p,
+        materializing: appearance != null,
+        from: _neighbourTint,
+      ),
       scaleX: appearance?.materializeScale(extent.width, p) ?? 1,
       scaleY: appearance?.materializeScale(extent.height, p) ?? 1,
       apart: _apart,
@@ -1074,15 +1097,16 @@ final class GlassIslandMotion({
   /// its alpha where the body materializes, by presence where it grows out
   /// of a neighbour, each under the body's own opacity (islands passport,
   /// materialize, tint: a = p^2 in, (1 - p)^2 out, p on a match insert, iOS
-  /// 27.2 simulator).
+  /// 27.2 simulator). It mixes [from] the tint of the neighbour, where that
+  /// has one the body took on its way into it.
   static Color? appearingTint(
     Color? tint,
     double presence, {
     required bool materializing,
+    Color? from,
   }) {
-    if (tint == null) return null;
     final p = presence.clamp(0.0, 1.0);
-    return tint.withValues(alpha: tint.a * (materializing ? p * p : p));
+    return Color.lerp(from, tint, materializing ? p * p : p);
   }
 
   /// The island's glass has [tint], resolved for its context, as of [t]: on
@@ -1362,6 +1386,7 @@ final class GlassIslandMotion({
     _materializing = appearance;
     _matching = null;
     _denseFrom = 1;
+    _neighbourTint = null;
     _apart = true;
     _appear(t, animation, delay: delay);
   }
@@ -1386,6 +1411,7 @@ final class GlassIslandMotion({
     _materializing = null;
     _matching = appearance;
     _denseFrom = whole ? 0 : 1;
+    _neighbourTint = null;
     _apart = false;
     _appear(t, animation, delay: delay);
   }
@@ -1423,6 +1449,7 @@ final class GlassIslandMotion({
       presenceVelocity: _presence.velocityAt(t),
       velocity: velocity,
       denseFrom: _denseFrom,
+      neighbourTint: _neighbourTint,
     );
   }
 
@@ -1440,6 +1467,7 @@ final class GlassIslandMotion({
     _materializing = null;
     _matching = appearance;
     _denseFrom = momentum.denseFrom;
+    _neighbourTint = momentum.neighbourTint;
     _holdUntil = t;
     _presence.setPresentation(
       t,
@@ -1460,6 +1488,7 @@ extension GlassIslandMomentumInternal on GlassIslandMomentum {
     presenceVelocity: presenceVelocity,
     velocity: velocity,
     denseFrom: denseFrom,
+    neighbourTint: neighbourTint,
   );
 }
 
@@ -1509,6 +1538,15 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
 
   /// Whether the body is still on its way out of a neighbour ([fadeIn]).
   bool get comesOut => followed(_matching != null && !_presence.settledAt(now));
+
+  /// Where the leaving body comes to rest in its box
+  /// ([GlassIslandLeaveMotionInternal.goesInto]).
+  Rect? get goesInto => followed(_leaving.goesInto);
+
+  /// Tells the leaving body what it shrinks [into]
+  /// ([GlassIslandLeaveMotionInternal.showGlass]).
+  void showLeavingGlass(double t, {required GlassTaker? into}) =>
+      _leaving.showGlass(t, into: into);
 
   /// The neighbour the body grows out of from [t] on stands [by] from where
   /// [growFrom] took it to, in the box.
@@ -1692,9 +1730,11 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
     return GlassHandOver(
       momentum: GlassIslandMomentum(
         presence: _glassOf(presence, _denseFrom),
-        presenceVelocity: presence >= _denseFrom
-            ? 0
-            : _presence.velocityAt(t) / _denseFrom,
+        presenceVelocity: _glassVelocityOf(
+          presence,
+          _presence.velocityAt(t),
+          _denseFrom,
+        ),
         velocity: velocity,
       ),
       shape: _drawnShape,
@@ -1704,6 +1744,7 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
               tint,
               presence,
               materializing: false,
+              from: _neighbourTint,
             )
           : tint,
       partner: _partner,
@@ -1764,12 +1805,13 @@ extension GlassIslandMotionInternal on GlassIslandMotion {
 /// The glass of an island that left with no island taking its identity:
 /// its container shrinks it into a neighbour, or materializes it out, then
 /// keeps it unseen.
-final class GlassIslandLeaveMotion({super.clock}) extends Motion {
+final class GlassIslandLeaveMotion({super.clock}) extends Motion with _GoingIn {
   /// Creates the motion, unseen.
   this;
 
   late final MotionRect _rect = own(MotionRect(Rect.zero));
 
+  @override
   late final MotionValue<double> _presence = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
@@ -1790,9 +1832,6 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   // Where the body was as it turned to leave, and how present.
   Rect _from = Rect.zero;
   double _full = 1;
-  // From how present the body is on its glass shows in full
-  // ([GlassIslandMomentum.denseFrom]).
-  double _denseFrom = 1;
 
   /// Whether a leaving body draws now.
   bool get isActive => followed(_active);
@@ -1829,10 +1868,10 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
       // The tint it left with, which may be one that was still mixing.
       tint: p >= 1
           ? _tint
-          : _tint?.withValues(
-              alpha:
-                  _tint!.a *
-                  p.clamp(0.0, 1.0) *
+          : Color.lerp(
+              _neighbourTint,
+              _tint,
+              p.clamp(0.0, 1.0) *
                   (appearance == null ? 1 : left.clamp(0.0, 1.0)),
             ),
       scaleX: appearance?.materializeScale(rect.width, left) ?? 1,
@@ -1894,7 +1933,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// size of [from] when null.
   ///
   /// The glass fades with the content on it, that of one that came out of a
-  /// neighbour dense ([GlassIslandMotion.fadeIn]) from here on.
+  /// neighbour dense ([GlassIslandMotion.fadeIn]) from here on, until its
+  /// container finds it goes into glass that shows.
   void leave(
     double t, {
     required Rect from,
@@ -1910,10 +1950,12 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     _shape = shape;
     _tint = tint;
     _faded = false;
+    _leftAt = t;
     _denseFrom = _leftFrom(
       momentum?.presence ?? 1,
       momentum?.denseFrom ?? 1,
     );
+    _neighbourTint = momentum?.neighbourTint;
     if (_press case final last?) disown(last);
     _press = null;
     _resting = resting ?? from.size;
@@ -1965,7 +2007,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
 
   /// How the body shrinks into a neighbour at [t], as its island coming
   /// back picks it up, or null where it materializes out or draws nothing:
-  /// a materialize does not turn back (islands passport, interruption).
+  /// a materialize does not turn back (islands passport, interruption). Glass
+  /// that has gone in the neighbour ([hideAtRest]) is not dense any more.
   GlassIslandMomentum? momentumAt(double t) =>
       !_active || _materializing != null
       ? null
@@ -1973,7 +2016,8 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
           presence: _presence.valueAt(t),
           presenceVelocity: _presence.velocityAt(t),
           velocity: _rect.velocityAt(t),
-          denseFrom: _denseFrom,
+          denseFrom: _faded ? 1 : _denseFrom,
+          neighbourTint: _neighbourTint,
         );
 
   /// Where the body is drawn at [t], before any scale.
@@ -1982,10 +2026,14 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   /// Hides the body once it rests, as of [t]. From the frame its presence,
   /// headed for nothing, has reached it, the body draws unseen: a presence
   /// that springs past nothing comes back for a few thousandths, a ghost
-  /// the glass around it would still fuse with.
+  /// the glass around it would still fuse with. Glass that is dense all the way
+  /// goes once it lies in the neighbour's.
   void hideAtRest(double t) {
     if (!_active) return;
-    if (!_faded && _presence.target <= 0 && _presence.valueAt(t) <= 0) {
+    if (!_faded &&
+        _presence.target <= 0 &&
+        _presence.valueAt(t) <= 0 &&
+        (_denseFrom > 0 || _lies)) {
       _faded = true;
       changed();
     }
@@ -2012,6 +2060,19 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
   /// The body that has just turned to leave at [t] goes home on its way from
   /// how [press] lifted its island.
   void letGoFrom(double t, GlassPressMotion press) => _letGoFrom(t, press);
+
+  /// Where the body comes to rest in the neighbour it shrinks into as its
+  /// content fades, or null where it does neither.
+  Rect? get goesInto => followed(
+    _active && _matching != null && _presence.target <= 0 ? _rect.target : null,
+  );
+
+  /// Tells the body, as it turns to leave at [t] and after, what glass it
+  /// shrinks [into]: its own is as dense until that covers it, and takes its
+  /// tint on the way, or fades with its content from the moment there is none
+  /// to go into.
+  void showGlass(double t, {required GlassTaker? into}) =>
+      _showGlass(t, into: into);
 
   /// Heads at [t] for a place inside the bounds [body] comes to rest at, on the
   /// animation that takes it there, where it does not head for one: at its
@@ -2045,6 +2106,41 @@ extension GlassIslandLeaveMotionInternal on GlassIslandLeaveMotion {
         (inside.bottomRight - to.bottomRight).distance;
     if (animation == null || away < 0.5) return;
     _rect.retarget(t, inside, animation: animation);
+  }
+}
+
+/// The glass that shows whole where a body that leaves comes to rest: its tint,
+/// and whether it covers that body by now.
+@internal
+typedef GlassTaker = ({Color? tint, bool covers});
+
+// A body that leaves into the glass of a neighbour.
+base mixin _GoingIn on Motion {
+  MotionValue<double> get _presence;
+
+  // From how present the body is on its glass shows in full
+  // ([GlassIslandMomentum.denseFrom]), and the tint it takes as it goes
+  // ([GlassIslandMomentum.neighbourTint]).
+  double _denseFrom = 1;
+  Color? _neighbourTint;
+  // Whether the neighbour's glass is over it by now.
+  bool _lies = false;
+  // When it turned to leave.
+  double _leftAt = double.negativeInfinity;
+
+  void _showGlass(double t, {required GlassTaker? into}) {
+    final dense = _denseFrom <= 0;
+    if (into == null) {
+      if (!dense) return;
+      _denseFrom = _leftFrom(_presence.valueAt(t), 0);
+    } else {
+      if (!dense && t != _leftAt) return;
+      if (dense && into == (tint: _neighbourTint, covers: _lies)) return;
+      _denseFrom = 0;
+      _neighbourTint = into.tint;
+      _lies = into.covers;
+    }
+    changed();
   }
 }
 
@@ -3301,7 +3397,7 @@ final class _BodyRect({
 /// their partner ([GlassPartnerMotion]), and the press of a touch on an
 /// interactive member.
 @internal
-final class GlassUnionMotion({super.clock}) extends Motion {
+final class GlassUnionMotion({super.clock}) extends Motion with _GoingIn {
   /// Creates the motion, its bounds not placed yet.
   this;
 
@@ -3312,6 +3408,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     ),
   );
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
+  @override
   late final MotionValue<double> _presence = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),
   );
@@ -3325,9 +3422,6 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   bool _leaving = false;
   // Whether it leaves into a neighbour.
   bool _shrinks = false;
-  // From how present the body is on its glass shows in full
-  // ([GlassIslandMomentum.denseFrom]).
-  double _denseFrom = 1;
   // Whether a body that leaves has gone, though its springs still settle.
   bool _gone = false;
 
@@ -3350,7 +3444,12 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   // a thousandth would show once more.
   double _glassAt(double t) {
     final p = _presence.valueAt(t);
-    if (_leaving && _presence.target <= 0 && p <= 0) _gone = true;
+    if (_leaving &&
+        _presence.target <= 0 &&
+        p <= 0 &&
+        (_denseFrom > 0 || _lies)) {
+      _gone = true;
+    }
     return _gone ? 0 : _glassOf(p, _denseFrom);
   }
 
@@ -3362,9 +3461,13 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     return GlassHandOver(
       momentum: GlassIslandMomentum(
         presence: glass,
-        presenceVelocity: _gone || presence >= _denseFrom
+        presenceVelocity: _gone
             ? 0
-            : _presence.velocityAt(t) / _denseFrom,
+            : _glassVelocityOf(
+                presence,
+                _presence.velocityAt(t),
+                _denseFrom,
+              ),
         velocity: _bounds.velocityAt(t),
       ),
       shape: _outline.turningAt(t) ?? shape,
@@ -3374,6 +3477,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
               tint,
               presence,
               materializing: false,
+              from: _neighbourTint,
             )
           : tint,
       partner: _partner,
@@ -3414,6 +3518,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     _materializing = glass.materializes;
     _apart = glass.materializes != null;
     _denseFrom = 1;
+    _neighbourTint = null;
     _presence
       ..setPresentation(
         t,
@@ -3508,6 +3613,19 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     }
   }
 
+  /// Where the body comes to rest in the neighbour it shrinks into as its
+  /// content fades, or null where it does neither.
+  Rect? get goesInto => followed(
+    _leaving && _shrinks && !_apart && _presence.target <= 0
+        ? _bounds.target
+        : null,
+  );
+
+  /// Tells the body that leaves what it shrinks [into]
+  /// ([GlassIslandLeaveMotionInternal.showGlass]).
+  void showLeavingGlass(double t, {required GlassTaker? into}) =>
+      _showGlass(t, into: into);
+
   /// Tells the body that grows out of a neighbour from [t] on ([appear])
   /// whether its glass is [whole] from there, or fades in with its content
   /// ([GlassIslandMotion.fadeIn]).
@@ -3551,6 +3669,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
     _leaving = false;
     _gone = false;
     _denseFrom = 1;
+    _neighbourTint = null;
     switch (plan) {
       case GlassIslandStays() || GlassIslandCut():
         _bounds.snap(t, bounds);
@@ -3611,6 +3730,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   }) {
     _leaving = true;
     _shrinks = plan is GlassIslandMatches;
+    _leftAt = t;
     _animation = animation;
     _denseFrom = _leftFrom(_presence.valueAt(t), _denseFrom);
     switch (plan) {
@@ -3661,6 +3781,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   }) {
     if (!_leaving) return;
     _leaving = false;
+    if (_gone) _denseFrom = 1;
     _gone = false;
     if (animation == null) {
       _materializing = null;
@@ -3740,8 +3861,10 @@ final class GlassUnionMotion({super.clock}) extends Motion {
             rect: rect,
             restingSize: rect.size,
             opacity: glass,
-            tint: tint?.withValues(
-              alpha: tint.a * p.clamp(0, 1) * (appearance == null ? 1 : glass),
+            tint: Color.lerp(
+              _neighbourTint,
+              tint,
+              p.clamp(0.0, 1.0) * (appearance == null ? 1 : glass),
             ),
             scaleX: appearance?.materializeScale(rect.width, glass) ?? 1,
             scaleY: appearance?.materializeScale(rect.height, glass) ?? 1,

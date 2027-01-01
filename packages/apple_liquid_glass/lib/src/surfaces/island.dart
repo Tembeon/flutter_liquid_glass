@@ -21,6 +21,7 @@ import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
         GlassIslandMotionInternal,
         GlassIslandRide,
         GlassMemberLeavesMotion,
+        GlassTaker,
         GlassUnionMotion,
         liesApart;
 import 'package:apple_liquid_glass/src/motion_laws/island_pulse_blur.dart';
@@ -2624,6 +2625,94 @@ class _GlassContainerState()
     }
   }
 
+  // Glass that shrinks into a neighbour stays as dense as that until it lies in
+  // it, while only its content fades (islands passport, timing), where the two
+  // run together and the neighbour shows whole. It fades with its content from
+  // the frame the neighbour goes, fades itself or comes to rest elsewhere: it
+  // would stand alone. NEAR: it takes the neighbour's tint on the way, or it
+  // would be gone in a frame in glass of another color; what iOS does there,
+  // and where the neighbour is of the other kind, goes or moves, is not
+  // captured.
+  void _resolveGoingIn(_RenderIslandHost host) {
+    final now = _clock.now;
+    for (final slot in _slots) {
+      if (!slot.hasGlass) continue;
+      if (slot.motion.goesInto case final end?) {
+        slot.motion.showGlass(
+          now,
+          into: _takerOf(slot.glass, slot.motion.rectAt(now), end, host),
+        );
+      }
+    }
+    for (final island in _liveLeaving) {
+      final end = island._motion.goesInto;
+      final box = end == null ? null : island._rectIn(host);
+      if (box == null) continue;
+      Rect inHost(Rect rect) => island._part.bodyIn(rect.shift(box.topLeft));
+      island._motion.showLeavingGlass(
+        now,
+        into: _takerOf(
+          island.widget.glass,
+          inHost(island._motion.frame.rect ?? Offset.zero & box.size),
+          inHost(end!),
+          host,
+        ),
+      );
+    }
+    for (final union in _unions.values) {
+      final end = union.motion.goesInto;
+      final bounds = end == null ? null : union.motion.boundsAt(now);
+      if (bounds == null) continue;
+      union.motion.showLeavingGlass(
+        now,
+        into: _takerOf(union.glass, bounds, end!, host),
+      );
+    }
+  }
+
+  // The body [glass] drawn at [body] goes into, one that shows whole, is of the
+  // same kind and rests over [end], where that comes to rest as it leaves, both
+  // in the coordinates of [host]; or null where there is none.
+  GlassTaker? _takerOf(
+    Glass glass,
+    Rect body,
+    Rect end,
+    _RenderIslandHost host,
+  ) {
+    bool takes(Glass other, GlassFrame frame, Rect? rest) =>
+        other.isClear == glass.isClear &&
+        frame.opacity >= 1 &&
+        rest != null &&
+        rest.expandToInclude(end) == rest;
+    GlassTaker taker(Object other, Color? tint) {
+      final shown = _shownRect(other)?.inflate(_still);
+      final drawn = MatrixUtils.transformRect(host.getTransformTo(null), body);
+      return (
+        tint: tint,
+        covers: shown != null && shown.expandToInclude(drawn) == shown,
+      );
+    }
+
+    for (final island in _islands) {
+      if (island._unionSlot != null ||
+          (island._participant.membership?.hidden ?? false)) {
+        continue;
+      }
+      final frame = island._motion.frame;
+      if (takes(island.widget.glass, frame, island._restRectIn(host))) {
+        return taker(island, frame.tint ?? island._tint);
+      }
+    }
+    for (final union in _unions.values) {
+      final frame = union.frame.value;
+      if (!union.leaving &&
+          takes(union.glass, frame, union.motion.restBounds)) {
+        return taker(union, frame.tint);
+      }
+    }
+    return null;
+  }
+
   // Whether whole glass shows all over [body], that of none that comes out of
   // its own neighbour in this frame.
   bool _liesInGlass(Object body) {
@@ -2849,6 +2938,7 @@ class _GlassContainerState()
     _resolveShapes(asks.reshapes);
     _resolveUnions(host);
     _resolveComingOut();
+    _resolveGoingIn(host);
     _react(host, asks);
     _carryContents(host, asks.handed);
     _settle();
@@ -3113,6 +3203,9 @@ class _GlassContainerState()
           animation: change.animation,
           delay: change.wait,
         );
+        if (slot.motion.frameAt(now, slot.shape).opacity <= 0) {
+          _frame.comingOut.add(slot);
+        }
       }
       if (shape != slot.shape) {
         final change = _changeOfUnion(slot);
@@ -3975,6 +4068,8 @@ class _GlassContainerState()
       ).drawnRect.shift(box.topLeft);
       glass = island._motion.handOverAt(now);
     }
+    // Glass that had gone in a neighbour has none to give as it comes back.
+    if (glass != null && glass.momentum.presence <= 0) return;
     _slotOf(island)
       ..begin(now, into: island)
       ..motion.leave(
@@ -4149,6 +4244,9 @@ class _GlassContainerState()
         delay: change.wait,
       );
       if (regrows) _frame.regrown.add(island);
+      if (regrows && island._motion.frame.opacity <= 0) {
+        _frame.comingOut.add(island);
+      }
       if (regrows && change.byContainer) _rematch(island, change);
     }
   }
@@ -5291,7 +5389,8 @@ class _RenderLeavingContent(
     final content = _content.value;
     if (content == null) return;
     final body = _body?.value;
-    final opacity = body?.drawnOpacity ?? 1;
+    final frame = _frame.value;
+    final opacity = (body?.drawnOpacity ?? 1) * frame.drawnOpacity;
     if (opacity <= 0) return;
     // A glass body centers its child on itself, wherever it stands.
     final box = switch (body?.rect) {
@@ -5306,7 +5405,7 @@ class _RenderLeavingContent(
       context.canvas,
       box,
       content.image,
-      _frame.value,
+      frame,
       opacity: opacity,
     );
   }
@@ -6221,6 +6320,7 @@ class _GlassIslandState() extends State<GlassIsland> {
             appearance: appearance,
             delay: change.wait,
           );
+          if (_motion.frame.opacity <= 0) container._frame.comingOut.add(this);
           return SourceGeometry(
             rect: part.boxOf(rect),
             borderRadius: rest.borderRadius,
