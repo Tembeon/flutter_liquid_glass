@@ -8,6 +8,10 @@ enum _Edit() {
   // What its buttons call, which their inputs take with no build.
   callbacks,
 
+  // What its items show: capsules that take another width for it go there as
+  // they do for items that come and go.
+  content,
+
   // How its items are drawn.
   drawing,
 
@@ -210,7 +214,7 @@ _Edit _editOfItems(
       return _Edit.items;
     }
     if (_BarRuns._identicalAll(was, now)) continue;
-    final edited = _drawnAlike(was, now) ? _Edit.callbacks : _Edit.drawing;
+    final edited = _drawnAlike(was, now) ? _Edit.callbacks : _Edit.content;
     if (edited.index > edit.index) edit = edited;
   }
   return edit;

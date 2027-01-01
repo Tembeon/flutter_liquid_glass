@@ -1309,6 +1309,8 @@ final class GlassBarHost {
       if (shown) bar.rememberButtons(link);
       if (edit == _Edit.glass && shown) {
         bar.restyle();
+      } else if (edit == _Edit.content && shown) {
+        bar.redraw();
       } else if (edit != _Edit.none) {
         bar.rebuild();
       }

@@ -3483,12 +3483,14 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// Moves the bounds to [bounds] at [t]: on [animation] when given, after
   /// [delay] seconds; without it at once, unless they still move on the
-  /// animation of a change, which then turns toward [bounds].
+  /// animation of a change, which then turns toward [bounds] where nothing
+  /// [cuts] it.
   void follow(
     double t,
     Rect bounds, {
     RectAnimation? animation,
     double delay = 0,
+    bool cuts = false,
   }) {
     if (!_placed) {
       _placed = true;
@@ -3501,7 +3503,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
       return;
     }
     if (_isPlace(_bounds.target, bounds)) return;
-    if (_bounds.settledAt(t)) {
+    if (cuts || _bounds.settledAt(t)) {
       _bounds.snap(t, bounds);
     } else {
       _bounds.retarget(t, bounds, animation: _animation);
