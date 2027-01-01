@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion_laws/row_scroll_motion.dart';
 import 'package:flutter/foundation.dart';
 
 /// How the far edge of a page's top bar rises as the content scrolls, before
@@ -14,9 +15,17 @@ final class const TopBarCollapse({
 
   /// How far that part is away, up to [row]; null where it is 0.
   final ValueListenable<double>? rowAway,
+
+  /// The edge effect under that part as it comes back; null where [rowAway] is.
+  final ValueListenable<RowEdge>? rowEdge,
 }) {
   /// Describes a bar that scrolls [extent] of itself away.
-  this : assert(row <= extent, 'The row is a part of the extent.');
+  this
+    : assert(row <= extent, 'The row is a part of the extent.'),
+      assert(
+        (rowAway == null) == (rowEdge == null),
+        'A row that comes back has an edge.',
+      );
 
   /// What goes, and comes, at the start of the content alone.
   double get atStart => extent - row;
@@ -25,17 +34,14 @@ final class const TopBarCollapse({
   double riseAt(double scrolled) =>
       clampDouble(scrolled, 0, atStart + (rowAway?.value ?? 0));
 
-  /// How much of the bar's row shows, 0 to 1.
-  double get rowShown =>
-      row <= 0 ? 1 : clampDouble(1 - (rowAway?.value ?? 0) / row, 0, 1);
-
   @override
   bool operator ==(Object other) =>
       other is TopBarCollapse &&
       other.extent == extent &&
       other.row == row &&
-      identical(other.rowAway, rowAway);
+      identical(other.rowAway, rowAway) &&
+      identical(other.rowEdge, rowEdge);
 
   @override
-  int get hashCode => Object.hash(extent, row, rowAway);
+  int get hashCode => Object.hash(extent, row, rowAway, rowEdge);
 }
