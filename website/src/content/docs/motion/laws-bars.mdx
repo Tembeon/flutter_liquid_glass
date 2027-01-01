@@ -52,23 +52,23 @@ as it lifts, or once it has moved 4 points. What starts it all is a `GlassTabBar
 sends on a spring of 0.3 seconds. `TabCircleMotion` brings in a circle beside a bar. You say how far `away` it
 starts, half its width on iOS, and read `shown` and `slide`.
 
-## Turn one shape into another
+## Slide a side in
 
 <Demo
   id="laws/sidebar"
   code="closed"
-  alt="A glass bar of four tools becomes a tall panel with their names: it narrows first and grows down a moment later. A tap turns it back in the other order. The plot shows the two axes start one after the other."
+  alt="A tall glass panel with the names of four tools slides in from the left, and the photo on the page moves over to the middle of what is left. Sent away and called back before it is gone, it turns around where it is. The plot shows a curve that leaves fast, slows down and stops with no overshoot."
 />
 
-`TabSidebarMotion` runs the two axes of a rect apart, which is how an iPad turns its bar into a sidebar.
-`across` starts at once on a spring of 0.2 seconds, `down` follows 0.105 seconds later on 0.4. On the way back the
-height goes first, and the width 0.13 seconds after it. `morph` starts either way, and both run from 0 for the bar
-to 1 for the sidebar. Two axes that start apart read as one body that pours into its new place;
-started together they would only scale.
+`TabSidebarMotion` is how the sidebar of a `GlassTabScaffold` comes and goes. `show` sends the side in or out, and
+its `reveal` runs from 0, where it stands whole past the edge of the window, to 1, where it stands whole inside it.
+Nothing else about the side changes on the way.
 
-`room` is how far the content has gone out of the sidebar's way, from 0 to 1. `morph` sends it along where the
-sidebar is to stand `beside` the content, on a spring of 0.338 seconds with no overshoot, and it sets off with the
-width of the glass: at once as the sidebar comes, 0.13 seconds late as it goes.
+`room` is how far the content has gone out of the side's way, from 0 to 1. `show` sends it along where the side is
+to stand `beside` the content. Both run on one spring of 0.338 seconds with no overshoot: the content stays at the
+side's edge in every frame, and a side that stands at the edge of the window never swings off it. Send it back
+halfway and both turn around at the speed they have. `jump` puts both in their places at once, for a window that
+was laid out anew.
 
 Its `side` is the width of the sidebar, which `fold` changes as the sidebar becomes a rail. That spring is the
 library's own.
@@ -220,6 +220,9 @@ The timing is a `GlassContainerVariant`:
 | `GlassContainerVariant.standard` | 0.5 s, damping 0.7 | 0.1 to 0.3 s, longer the farther it goes |
 | `GlassContainerVariant.toolbar` | 0.416 s, damping 0.75 | 0.083 to 0.249 s |
 | `GlassContainerVariant.search` | 0.25 s, damping 0.9 | 0.1 to 0.3 s |
+
+An island that stays and only moves or takes another size slides without overshoot in the `standard` variant, at the
+same 0.5 s (`moveSpring`); in the other two it moves on the one spring of the table.
 
 Only an island that grows out of a neighbor waits. Where the same change moves or resizes the neighbor too, or the
 island's place touches the neighbor, it sets off at once. The neighbor reacts: it swells by about a fifth, 16 points at

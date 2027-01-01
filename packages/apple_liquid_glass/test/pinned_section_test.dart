@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'motion/fixtures/work_meter.dart';
+import 'support/scroll_cache.dart';
 import 'support/windows.dart';
 
 const _header = 30.0;
@@ -381,4 +382,60 @@ void main() {
       expect(tester.takeException(), isNull, reason: 'at $scrolled');
     }
   });
+
+  for (final (name, spring) in const [
+    ('smooth', Spring.smooth),
+    ('snappy', Spring.snappy),
+    ('bouncy', Spring.bouncy),
+  ]) {
+    for (final cache in [0.0, 250.0]) {
+      testWidgets('the last section loses all its rows on a $name spring, and '
+          'the scroll comes to rest at the end, cache $cache', (tester) async {
+        for (final rows in [1, 2, 4, 9]) {
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          var left = rows;
+          late StateSetter set;
+          Widget section(String day, int rows) => GlassPinnedSection(
+            header: Text(day),
+            slivers: [
+              SliverMotionList<String>(
+                ids: [for (var i = 0; i < rows; i++) '$day $i'],
+                itemBuilder: (_, id) => SizedBox(height: _row, child: Text(id)),
+              ),
+            ],
+          );
+          await tester.pumpWidget(
+            GlassTestApp(
+              key: UniqueKey(),
+              home: StatefulBuilder(
+                builder: (context, setState) {
+                  set = setState;
+                  return CustomScrollView(
+                    controller: controller,
+                    scrollCacheExtent: scrollCache(cache),
+                    slivers: [section('Today', 30), section('Monday', left)],
+                  );
+                },
+              ),
+            ),
+          );
+          final position = controller.position;
+          controller.jumpTo(position.maxScrollExtent);
+          await tester.settleMotion();
+
+          withSpring(spring, () => set(() => left = 0));
+          for (var i = 0; i < 250; i++) {
+            await tester.pump(const Duration(milliseconds: 16));
+            expect(tester.takeException(), isNull, reason: '$rows in frame $i');
+          }
+          expect(
+            position.pixels,
+            closeTo(position.maxScrollExtent, 0.01),
+            reason: '$rows rows',
+          );
+        }
+      });
+    }
+  }
 }

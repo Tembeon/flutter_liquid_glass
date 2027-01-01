@@ -1263,7 +1263,6 @@ void main() {
             ('c2', Glass.clear()),
           ]),
         );
-        await tester.pump();
         // UIKit draws a container's clear and regular glass as two groups:
         // the two clear capsules fuse with each other, not with the
         // regular one.

@@ -36,6 +36,17 @@ final class CaretHold({
   // Whether the press that ended shows the edit menu once it settles.
   bool _menuDue = false;
 
+  /// Whether the field of a press that gave it the focus shows its keyboard
+  /// once that ends.
+  bool get isKeyboardDue => _keyboardDue;
+  bool _keyboardDue = false;
+
+  // Flutter shows the keyboard for every change of the selection but one that
+  // the keyboard makes.
+  SelectionChangedCause get _cause => _keyboardDue
+      ? SelectionChangedCause.keyboard
+      : SelectionChangedCause.longPress;
+
   /// Whether a finger moves the caret.
   bool get isHeld => _stand is _CaretHeld || _stand is _CaretLent;
 
@@ -89,14 +100,18 @@ final class CaretHold({
     final caret = rect;
     final grab =
         caret != null && CaretPress._distance(caret, local) < CaretPress.near;
-    if (!state.widget.focusNode.hasFocus) {
+    final focus = state.widget.focusNode;
+    final enters = !focus.hasFocus;
+    if (enters) {
+      // One that is up for another field stays.
+      _keyboardDue = View.of(state.context).viewInsets.bottom == 0;
       state.requestKeyboard();
       render.hasFocus = true;
     }
     _menuDue = false;
     final closes = grab && menu.isUp;
     state.hideToolbar();
-    _stand = _CaretHeld(
+    final held = _stand = _CaretHeld(
       CaretDrag(
         start: local,
         offset: grab ? local - caret.center : Offset.zero,
@@ -108,10 +123,10 @@ final class CaretHold({
     );
     onMoved();
     if (!grab || long) MotionHaptic.selection.play(state.context);
-    render.selectPositionAt(
-      from: start,
-      cause: SelectionChangedCause.longPress,
-    );
+    render.selectPositionAt(from: start, cause: _cause);
+    // What asks for the focus asks for the keyboard with it.
+    if (enters && _keyboardDue) focus.consumeKeyboardToken();
+    held.caret = _caretRect;
     final selection = state.textEditingValue.selection;
     state.updateFloatingCursor(
       RawFloatingCursorPoint(
@@ -164,10 +179,8 @@ final class CaretHold({
     final local = held.at = render.globalToLocal(held.finger = finger);
     final aligned = drag.align(local, bottom: render.size.height);
     final point = render.localToGlobal(aligned);
-    render.selectPositionAt(
-      from: point,
-      cause: SelectionChangedCause.longPress,
-    );
+    render.selectPositionAt(from: point, cause: _cause);
+    held.caret = _caretRect;
     state.updateFloatingCursor(
       RawFloatingCursorPoint(
         state: FloatingCursorDragState.Update,
@@ -181,9 +194,10 @@ final class CaretHold({
   ///
   /// A finger that lifted shows the edit menu once the press settles
   /// ([settle]), but for one that closed it and left the caret where it was, as
-  /// a tap on the caret does.
+  /// a tap on the caret does. The keyboard of a field that the press gave the
+  /// focus comes now, so that it moves no page under the finger.
   void release([Offset? finger]) {
-    if (finger != null) _align(finger);
+    if (finger != null && !_leftByText(finger)) _align(finger);
     switch (_stand) {
       case _CaretHeld(:final closes):
         _stand = const _CaretReturns();
@@ -196,6 +210,25 @@ final class CaretHold({
         return;
     }
     _letGo();
+    if (!_keyboardDue) return;
+    _keyboardDue = false;
+    text()?.requestKeyboard();
+  }
+
+  // Whether [finger] rests where it was while its caret went to another place
+  // in the field's box, with a text laid out anew: the caret keeps its index.
+  bool _leftByText(Offset finger) => switch (_stand) {
+    _CaretHeld(finger: final last, :final caret) =>
+      finger == last && caret != _caretRect,
+    _ => false,
+  };
+
+  // Where the text has its caret, whether it has the focus or not.
+  Rect? get _caretRect {
+    final selection = text()?.textEditingValue.selection;
+    return selection == null || !selection.isValid
+        ? null
+        : render?.getLocalRectForCaret(selection.extent);
   }
 
   /// Hears that the text or the selection changed: after a press that ended,
@@ -225,7 +258,7 @@ final class CaretHold({
   /// the keyboard's space bar that moves its caret: nothing moves it any more,
   /// and with the caret gone too there is none to come back.
   void drop() {
-    _menuDue = false;
+    _menuDue = _keyboardDue = false;
     final held = isHeld;
     _stand = const _CaretStands();
     _ground();
@@ -304,6 +337,9 @@ final class _CaretHeld(
   // Where that was in the text then.
   late Offset at = origin;
 
+  // Where the caret was in the text then.
+  Rect? caret;
+
   // The top of the line the caret was taken on.
   double? line;
 }
@@ -332,18 +368,21 @@ final class const _CaretReturns() extends _CaretStand;
 /// while the floating cursor moves, and comes back once the floating cursor has
 /// glided onto it after the release; the edit menu shows [menuDelay] after the
 /// release, unless the text was edited since or a still press by the caret
-/// closed it. The field's `onTap` does not hear a press, and a touch on a
-/// ranged selection is not one.
+/// closed it. A field without the focus takes it, and its keyboard comes up as
+/// the finger lifts: nothing moves the page under the finger. Where an app
+/// does, the caret keeps its place in the text, also as the finger lifts
+/// without another move. The field's `onTap` does not hear a press, and a touch
+/// on a ranged selection is not one.
 ///
-/// Measured on the iOS 27.2 simulator (text field and text loupe passports).
+/// Measured on the iOS 27.2 simulator (text field and text loupe passports);
+/// the keyboard, and a field that moves under the finger, on iOS 27.3.
 /// Not measured: the menu a still press closes, as a tap on the caret does.
 /// NEAR: iOS plays its haptic twice, 7 to 31 ms apart, which the throttle of
 /// [MotionHaptic.selection] keeps to one here; iOS fades the real caret out
 /// over 0.15 seconds, here it hides at once; Flutter's floating cursor
 /// stands a point taller than the caret and glides onto it in 0.125 seconds
 /// where iOS takes about 0.23; iOS shows the menu on one branch of its
-/// release whose condition is not measured, here always; what a field that
-/// moves under the finger does on iOS is not measured. Not ported: the
+/// release whose condition is not measured, here always. Not ported: the
 /// floating cursor's ease behind a grabbed caret, the tip projection and the
 /// scroll of the text under a finger at its edge.
 @internal

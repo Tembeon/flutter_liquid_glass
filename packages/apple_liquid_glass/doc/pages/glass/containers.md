@@ -276,11 +276,15 @@ A plain `setState` runs the container's own `variant`, a [spring](motion/springs
 | `toolbar` | 0.416 s, 0.75 | what a bar does |
 | `search` | 0.25 s, 0.9 | a field that opens under a finger |
 
+Islands come, go, join and split on that spring. One that only moves slides without overshoot in a `standard`
+container, as on iOS; `GlassContainerVariant.moveSpring` sets that for a variant of your own.
+
 To set the pace of one change, say how it is made:
 
 - `withGlassContainerAnimation` runs the container's animation and takes everything else in the
   change along, so a `MotionLayout` around the islands moves in step with them. What it takes along
-  moves on the `standard` spring unless the change names a variant, so name the one your container has.
+  moves as an island of the `standard` variant does unless the change names a variant, so name the one
+  your container has.
 - `withSpring` moves the islands on your spring, without the swell and the stagger.
 - `withoutAnimation` cuts.
 
@@ -445,7 +449,7 @@ Parameters of `GlassIsland`:
 - `child`: `Widget`, required. The content drawn over the glass.
 - `id`: `Object?`. The identity the island morphs by, equal by `==`, or null for none.
 - `namespace`: `MotionNamespace?`. The space of `id`, or null for the container's.
-- `union`: `Object?`. The union the island joins, equal by `==` in `namespace`, or null for none: the islands of one union in a container draw one glass body over their bounding box (`GlassIslandLaw.unionRect`), however far apart, in the shape, corner curve and glass of the union's first island, and each draws only its content. The first island is the earliest to join; a clear and a regular island are never one union.
+- `union`: `Object?`. The union the island joins, equal by `==` in its container, or null for none: the islands of one union draw one glass body over their bounding box (`GlassIslandLaw.unionRect`), however far apart, in the shape, corner curve and glass of the union's first island, and each draws only its content. The first island is the earliest to join; a clear and a regular island are never one union.
 - `shape`: `LiquidShape`, by default `LiquidShape.capsule`. The outline of the glass.
 - `glass`: `Glass`, by default `const Glass.regular()`. The glass it is made of.
 - `transition`: `GlassIslandTransition`, by default `GlassIslandTransition.matched`. How the island comes and goes when no island hands it its identity.
@@ -461,4 +465,4 @@ Parameters of `GlassIsland`:
 - GlassGroup: Surfaces that belong together, for renderers and the parts of controls, such as a tab bar and its action button: apps group their glass with `GlassContainer`, which builds on it and also morphs its islands into each other by id.
 - GlassIsland: A glass body with an identity: in a `GlassContainer` it fuses with its neighbours, and when it comes, goes or takes the identity from another island its glass morphs instead of cutting.
 - GlassIslandController: Drives one island's glass from outside: a press any region of the app's own feeds, where the body the island draws stands and moves, and how a press carries what lies on it.
-- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change move on its variant's spring, an island that grows out of a neighbour stays in it for the stagger first, and the neighbour swells and is pushed.
+- withGlassContainerAnimation: Runs `changes` on the glass containers' own animation, as `change` asks: the islands of every container they change come and go on its variant's spring, an island that grows out of a neighbour stays in it for the stagger first, and the neighbour swells and is pushed.

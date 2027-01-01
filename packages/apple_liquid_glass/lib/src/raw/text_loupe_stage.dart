@@ -12,8 +12,9 @@ import 'package:flutter/widgets.dart';
 /// text's long press and handle drags and for the field's own press of the
 /// caret, and lowers it as the gesture ends.
 ///
-/// The gesture tells of the finger alone. What moves the field under it or lays
-/// its text out anew, the loupe goes along with frame by frame.
+/// The gesture tells of the finger alone. Where something else moves the field
+/// under it or lays its text out anew, the loupe stays on the screen until the
+/// finger moves or lifts, as UIKit's does ([TextLoupeMotion]).
 @internal
 final class TextLoupeStage(
   /// The field's state.
@@ -59,8 +60,6 @@ final class TextLoupeStage(
   MotionSelection<bool>? _shown;
   final _portal = OverlayPortalController();
   Offset _origin = Offset.zero;
-  // The point of the text the loupe stands over, and where that is.
-  ({Offset inText, Offset at}) _over = (inText: Offset.zero, at: Offset.zero);
   _RaisedLoupe? _raised;
 
   /// Whether a gesture holds a loupe up.
@@ -93,7 +92,6 @@ final class TextLoupeStage(
     )..take(text, place);
     _shown ??= _hearShown();
     _origin = place.origin;
-    _stand(place.caret.center, place.fromText);
     _motion.open(
       _motion.clock.now,
       caret: place.caret,
@@ -125,7 +123,6 @@ final class TextLoupeStage(
       onMoved();
     }
     raised.move(text, place);
-    _stand(place.caret.center, place.fromText);
     _motion.move(_motion.clock.now, caret: place.caret, point: place.point);
     if (raised.drag case final drag?) {
       drag.align(place.point);
@@ -136,35 +133,17 @@ final class TextLoupeStage(
     }
   }
 
-  // Keeps the loupe over its text in this frame, once all is laid out: along
-  // with a field that the keyboard, a scroll or a sheet moves under the finger,
-  // and over the caret where the text around it changed.
-  //
-  // NEAR: UIKit's loupe over a field that moves is not measured.
-  void _follow() {
+  // Lowers the loupe of a field that a list scrolled out of view under the
+  // finger: the list keeps the field, but its caret has no place to go back to.
+  void _watchText() {
     final text = this.text();
     final root = _root;
     if (text == null || root == null) return;
-    final fromText = transformBetween(text, root);
-    final (:inText, at: last) = _over;
-    final at = MatrixUtils.transformPoint(fromText, inText);
-    // A list keeps a field under a finger that it scrolls out of view.
-    if (!at.isFinite) return lower();
-    final now = _motion.clock.now;
-    final by = at - last;
-    _over = (inText: inText, at: at);
-    _motion.carry(now, by);
-    if (_raised?.follow(text, by, fromText) case (final caret, final point)?) {
-      _stand(caret.center, fromText);
-      _motion.move(now, caret: caret, point: point);
-    }
-  }
-
-  // Knows that the loupe stands over [at] of a text that [fromText] places.
-  void _stand(Offset at, Matrix4 fromText) {
-    final toText = Matrix4.tryInvert(fromText);
-    if (toText == null) return;
-    _over = (inText: MatrixUtils.transformPoint(toText, at), at: at);
+    final corner = MatrixUtils.transformPoint(
+      transformBetween(text, root),
+      Offset.zero,
+    );
+    if (!corner.isFinite) lower();
   }
 
   /// Lowers the loupe, whether its gesture has ended or not.
@@ -176,7 +155,15 @@ final class TextLoupeStage(
     if (!identical(raised, _raised)) return;
     raised.info.removeListener(_move);
     _raised = null;
-    if (_field.mounted) _motion.close(_motion.clock.now);
+    if (!_field.mounted) return;
+    final text = this.text();
+    final root = _root;
+    _motion.close(
+      _motion.clock.now,
+      caret: text == null || root == null
+          ? null
+          : raised.movedCaret(text, transformBetween(text, root)),
+    );
   }
 
   // Runs too where the loupe is told to close: one closed as it opens never
@@ -226,8 +213,8 @@ final class TextLoupeStage(
     );
     return IgnorePointer(
       child: ExcludeSemantics(
-        child: _FollowsText(
-          _follow,
+        child: _WatchesText(
+          _watchText,
           // A layer of its own keeps the app's ground under the overlay as it
           // was painted, but one off the view's corner would move a backdrop's
           // magnification ([_placeOf]).
@@ -256,30 +243,30 @@ final class TextLoupeStage(
   }
 }
 
-// Calls [_follow] in every frame, once all is laid out.
-class const _FollowsText(
-  final VoidCallback _follow, {
+// Calls [_watch] in every frame, once all is laid out.
+class const _WatchesText(
+  final VoidCallback _watch, {
   required Widget super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderFollowsText(_follow);
+      _RenderWatchesText(_watch);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderFollowsText renderObject,
-  ) => renderObject.follow = _follow;
+    _RenderWatchesText renderObject,
+  ) => renderObject.watch = _watch;
 }
 
-class _RenderFollowsText(var VoidCallback follow)
+class _RenderWatchesText(var VoidCallback watch)
     extends RenderProxyBox
     with MotionResolveHost {
   @override
   bool get resolvesEveryFrame => true;
 
   @override
-  void resolve() => follow();
+  void resolve() => watch();
 }
 
 // Where a gesture has the caret and the finger, in the coordinates of the root
@@ -305,10 +292,8 @@ final class _RaisedLoupe(
   // The place in the text under the finger, where the caret is there and not
   // at an end of the selection that a handle holds.
   TextPosition? _under;
-  // Where the finger is, and the caret in the text; null once the finger moved
-  // it, until the next frame.
-  Offset _point = Offset.zero;
-  Rect? _caret;
+  // Where the gesture last told that the caret is.
+  Offset _told = Offset.zero;
 
   void take(RenderEditable text, _Place place) {
     _hear(text, place);
@@ -318,7 +303,6 @@ final class _RaisedLoupe(
               .distance;
       _base = off(selection.base) < off(selection.extent);
     }
-    _caret = _caretIn(text);
   }
 
   void move(RenderEditable text, _Place place) {
@@ -329,37 +313,23 @@ final class _RaisedLoupe(
       TargetPlatform.iOS || TargetPlatform.macOS => false,
       _ => _base,
     };
-    // Flutter tells of the finger before it changes the selection.
-    _caret = null;
   }
 
   void _hear(RenderEditable text, _Place place) {
-    _point = place.point;
+    _told = place.caret.center;
     final under = text.getPositionForPoint(place.finger);
     final rect = _rectOf(text, under, place.fromText);
-    _under = (rect.center - place.caret.center).distance < 0.5 ? under : null;
+    _under = (rect.center - _told).distance < 0.5 ? under : null;
   }
 
-  // The caret and the finger's point for the loupe where the text changed under
-  // it since it was last told, [by] being how far the text went; or null.
-  (Rect, Offset)? follow(RenderEditable text, Offset by, Matrix4 fromText) {
-    _point += by;
-    final last = _caret;
-    final caret = _caret = _caretIn(text);
-    if (caret == null || caret == last) return null;
-    final rect = MatrixUtils.transformRect(fromText, caret);
-    if (last != null) {
-      final was = MatrixUtils.transformRect(fromText, last);
-      _point += Offset(rect.center.dx - was.center.dx, 0);
-    }
-    return (rect, _point);
-  }
-
-  Rect? _caretIn(RenderEditable text) {
+  // The caret where [to] places it now, if the text took it elsewhere since the
+  // gesture last told of it; or null.
+  Rect? movedCaret(RenderEditable text, Matrix4 to) {
     final selection = text.selection;
     final at = _under ?? (_base ? selection?.base : selection?.extent);
     if (at == null || at.offset > text.plainText.length) return null;
-    return text.getLocalRectForCaret(at);
+    final now = _rectOf(text, at, to);
+    return now.isFinite && (now.center - _told).distance > 0.5 ? now : null;
   }
 
   static Rect _rectOf(RenderEditable text, TextPosition at, Matrix4 to) =>

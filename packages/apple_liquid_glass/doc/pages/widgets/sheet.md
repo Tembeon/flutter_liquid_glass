@@ -158,7 +158,7 @@ The whole demo: [`sheet/detents.dart`](https://github.com/Tembeon/flutter_liquid
 Values of `GlassSheetDetent`:
 
 - `fitted`: `GlassSheetDetent`. A detent as tall as the sheet's content (SwiftUI `presentationSizing(.fitted)`), up to the maximum.
-- `medium`: `GlassSheetDetent`. UIKit's medium detent: 0.56 of the maximum in a container taller than 568 points, else 0.63.
+- `medium`: `GlassSheetDetent`. UIKit's medium detent: 0.56 of the maximum in a container taller than 568 points, else 0.63. A sheet has none on iPhone Duo's cover display in landscape.
 - `large`: `GlassSheetDetent`. UIKit's large detent: the whole maximum.
 
 Or make one: `GlassSheetDetent.height` takes points and `GlassSheetDetent.fraction` a share of the
@@ -612,7 +612,8 @@ the edges of any other phone. On the large display it is 653 points wide, in the
 stays visible beside it. A corner of the sheet that stands in a corner of the display follows its
 curve. On that display the sheet's own bars keep their buttons in rows. Half open, the sheet stands to
 the left of the fold. With the large display held upright the fold runs across the middle, and a sheet at
-the medium detent stands whole below it.
+the medium detent stands whole below it. With the small display held sideways there is no medium detent: the
+sheet is at a smaller one or at its full height.
 
 On the small display the sheet lies over [the bar column](guide/environment#the-iphone-duos-bar-column)
 of the page and has one of its own in the same place: the buttons of its bars and its tabs stand there,

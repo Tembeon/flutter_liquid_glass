@@ -114,6 +114,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   /// read of it does not see what was painted after that one. Null for a
   /// backdrop of its own.
   ///
+  /// A read inside a fractional opacity takes a backdrop of its own: Impeller
+  /// draws equal filters that share one at full opacity.
+  ///
   /// Where the frame's composer is installed, its plan decides which reads
   /// share a backdrop, and this key goes unused.
   BackdropKey? get backdropKey => _backdropKey;
@@ -121,6 +124,16 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   set backdropKey(BackdropKey? value) {
     if (value == _backdropKey) return;
     _backdropKey = value;
+    if (_standIn == null) markNeedsAddToScene();
+  }
+
+  // Whether the read lies inside a fractional opacity.
+  bool _fades = false;
+
+  void _placeFade() {
+    final fades = _backdropKey != null && fadedInPass(this);
+    if (fades == _fades) return;
+    _fades = fades;
     if (_standIn == null) markNeedsAddToScene();
   }
 
@@ -330,6 +343,7 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
       if (_band != null && _resolve()) markNeedsAddToScene();
     }
     _placeShift();
+    _placeFade();
     _placeShaderRect(walk);
     _placeMatrix(walk);
     _placePassCorner();
@@ -424,7 +438,10 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
 
   void _addReads(ui.SceneBuilder builder, SceneStandIn? standIn) {
     builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
-    final planned = standIn == null ? _backdropKey : _plannedKey;
+    final planned = switch (standIn) {
+      null => _fades ? null : _backdropKey,
+      _ => _plannedKey,
+    };
     final reads = _bandReadsNow;
     final key = reads.isEmpty
         ? planned
@@ -667,6 +684,7 @@ extension ComposedBackdropFilterLayer on LiquidGlassBackdropFilterLayer {
   /// the plan may have moved: [shaderRect], where a matrix counts from, and
   /// the pixel it adds to its pass.
   void placeRead() {
+    _placeFade();
     _placeShaderRect();
     _placeMatrix();
     _placePassCorner();

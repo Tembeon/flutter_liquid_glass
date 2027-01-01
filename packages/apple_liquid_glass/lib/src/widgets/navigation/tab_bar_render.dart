@@ -307,11 +307,10 @@ class _RenderTabItem(
   // glyph's, under the title or beside it.
   Offset _toCircle(RenderBox badge, double morph) {
     if (!_circleBadge || morph == 0) return Offset.zero;
-    final glyph = _at(_glyph) & _glyph.size;
+    final center = (_at(_glyph) & _glyph.size).center.dx;
+    final end = _metrics.minimizedSize / 2 + _metrics.circleBadgeOverhang;
     final circle = Offset(
-      _rtl
-          ? glyph.left + _metrics.circleBadgeInset - badge.size.width
-          : glyph.right - _metrics.circleBadgeInset,
+      _rtl ? center - end : center + end - badge.size.width,
       _metrics.glyphCenter -
           _metrics.minimizedSize / 2 +
           _metrics.circleBadgeDrop,

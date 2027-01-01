@@ -723,20 +723,23 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
           _level,
           (context) => SizedBox(
             height: 112,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: widget.levels.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 10),
-              itemBuilder: (context, index) {
-                final level = widget.levels[index];
-                return _LevelCard(
-                  title: level.title,
-                  selected: level == _level,
-                  onPressed: () => setState(() => _level = level),
-                  preview: _Preview(level),
-                );
-              },
+            child: ScrollConfiguration(
+              behavior: draggedByMouse(context),
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: widget.levels.length,
+                separatorBuilder: (context, index) => const SizedBox(width: 10),
+                itemBuilder: (context, index) {
+                  final level = widget.levels[index];
+                  return _LevelCard(
+                    title: level.title,
+                    selected: level == _level,
+                    onPressed: () => setState(() => _level = level),
+                    preview: _Preview(level),
+                  );
+                },
+              ),
             ),
           ),
         ),

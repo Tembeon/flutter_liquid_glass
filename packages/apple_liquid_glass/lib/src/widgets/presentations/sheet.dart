@@ -403,7 +403,9 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// middle and 653 points wide on the inner one, 8 points under the window's
 /// top or at the safe area's. A corner of it that stands in one of the
 /// display's is concentric with that one. In portrait on the inner display one
-/// at the medium detent stands whole below the crease, folded or flat. [sizing]
+/// at the medium detent stands whole below the crease, folded or flat. In
+/// landscape on the cover display the medium detent is inactive, and the sheet
+/// is as wide as the window leaves it. [sizing]
 /// changes nothing but the width class its content reads, compact in a form
 /// sheet, and the dimming covers the whole window. A phone is a Duo by what its
 /// system reports of the window, which a [GlassPlatformScope] reads.

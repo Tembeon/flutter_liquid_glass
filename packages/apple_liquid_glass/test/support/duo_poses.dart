@@ -47,6 +47,17 @@ const DuoPose duoCoverCameraLeft = (
   cluster: null,
 );
 
+/// The cover display in landscape with its camera on the right, at the bottom.
+const DuoPose duoCoverCameraRight = (
+  window: GlassTestWindow(
+    'Duo cover landscape, camera on the right',
+    size: Size(678, 466),
+    padding: EdgeInsets.only(right: 84, bottom: 34),
+  ),
+  column: _right,
+  cluster: Rect.fromLTWH(594, 384, 84, 82),
+);
+
 /// The inner display, unfolded flat.
 const DuoPose duoInner = (
   window: GlassTestWindows.duoInner,

@@ -190,6 +190,10 @@ context. Give the item a `MotionSource` as its `zoomSource`, and the popover the
 
 An anchor that leaves the page while the popover is up keeps its last place.
 
+A row that scrolls out of a lazy list hasn't left: the list keeps it while the popover is up, as it keeps one whose
+text field has the focus, and the popover goes off the screen with the row and comes back with it. A list with
+`addAutomaticKeepAlives: false` lets the row go, and the popover stays where it was last.
+
 ## Keep the page in use
 
 By default the page waits: a tap beside the popover closes it and does nothing else. With `modal: false`
@@ -361,21 +365,15 @@ final style = GlassPopoverStyle(
 );
 ```
 
-The cards of a [list](widgets/list) are solid in a popover, as on a page. Put a
-[`GlassMaterialScope`](glass/content#fill-a-cell-without-covering-the-glass) around the content and they let the glass
-through. The sheet of a phone does that by itself, so add it only for the popover:
+The content stands on that glass. A page in a popover has no background of its own, and the cards of a
+[list](widgets/list) let the glass through, as in a sheet. To keep them solid, as on a page, put a
+[`GlassMaterialScope.opaque`](glass/content#put-glass-on-a-solid-card) around the content:
 
 ```dart
-final opens = const GlassPopoverAdaptation().adaptsTo(GlassEnvironment.of(button));
 showGlassPopover<void>(
   context: button,
   anchor: GlassAnchor.context(button),
-  builder: (context) => opens == GlassPopoverAdaptsTo.popover
-      ? const GlassMaterialScope(
-          glass: AlwaysStoppedAnimation(1),
-          child: Bookmarks(),
-        )
-      : const Bookmarks(),
+  builder: (context) => const GlassMaterialScope.opaque(child: Bookmarks()),
 );
 ```
 

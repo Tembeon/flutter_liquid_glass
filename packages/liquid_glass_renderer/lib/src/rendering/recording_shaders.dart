@@ -27,16 +27,23 @@ final class RecordingShaders {
   /// ([GlassShaderPrograms.load]).
   bool ready() {
     if (GlassShaderPrograms.load(_program) != null) return true;
-    if (!_waiting) {
+    if (!_waiting && !_disposed) {
       _waiting = true;
-      GlassShaderPrograms.precacheShader(_program).then((_) {
-        _waiting = false;
-        if (!_disposed && GlassShaderPrograms.cached(_program) != null) {
-          _onLoaded?.call();
-        }
-      });
+      GlassShaderPrograms.landed.addListener(_onLanded);
     }
     return false;
+  }
+
+  void _onLanded() {
+    if (GlassShaderPrograms.cached(_program) == null) return;
+    _stopWaiting();
+    _onLoaded?.call();
+  }
+
+  void _stopWaiting() {
+    if (!_waiting) return;
+    _waiting = false;
+    GlassShaderPrograms.landed.removeListener(_onLanded);
   }
 
   /// Starts a recording.
@@ -57,6 +64,7 @@ final class RecordingShaders {
   /// Releases the shaders it made.
   void dispose() {
     _disposed = true;
+    _stopWaiting();
     for (final shader in _shaders) {
       shader.dispose();
     }

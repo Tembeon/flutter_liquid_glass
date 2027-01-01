@@ -31,15 +31,16 @@ part of 'list.dart';
 /// [subtitle] below it; a [detail] in the secondary color sits at the trailing
 /// edge when the title and the detail fit side by side on one line each, and 4
 /// points under the text, from its start, when they do not and at the
-/// accessibility text sizes, as UIKit's value cell stacks them; a subtitle too
-/// long for a line there wraps beside the detail where that leaves it half of
-/// the row, and else has the detail under it (NEAR: not captured); a [leading]
+/// accessibility text sizes, as UIKit's value cell stacks them. A subtitle
+/// counts as the title does: one too long for a line beside the detail has the
+/// detail under it, and [GlassListAccessory.label] is the text that stays at
+/// the trailing edge whatever the others say. A [leading]
 /// symbol takes a 24 point slot where the text would start and moves the text
 /// and the separator 40 points further in; a leading image wider than the
 /// slot widens it and moves the text and separator along. A custom
-/// accessory (`GlassListAccessory.custom`) and the chevron end 20 points from
-/// the card's edge, a 19 x 17.33 checkmark 22.5 and a 25.67 info button
-/// 19.17, centered in the row as UIKit centers an accessory view. The
+/// accessory (`GlassListAccessory.custom`), a label and the chevron end 20
+/// points from the card's edge, a 19 x 17.33 checkmark 22.5 and a 25.67 info
+/// button 19.17, centered in the row as UIKit centers an accessory view. The
 /// accessories take their room first and the text the rest, as UIKit's
 /// content view ends where the first accessory begins; where they would
 /// leave the text less than half the row, the text keeps its longest word,
@@ -89,9 +90,9 @@ part of 'list.dart';
 /// recheck") and the stacked detail at the third accessibility text size (its
 /// leading edge not measured; lists passport, "Traits"). Measured: the touch
 /// delay and the fade of the press (lists passport, "Not reproduced / open").
-/// The width at which a detail leaves the side of the text is UIKit's
-/// documented rule (`prefersSideBySideTextAndSecondaryText`), not measured. Not
-/// measured either: the place of a leading image wider than 24 points, the
+/// Measured on the iOS 27.3 simulator: when a detail leaves the side of a title
+/// and a subtitle (`prefersSideBySideTextAndSecondaryText`), and where it then
+/// stands. Not measured: the place of a leading image wider than 24 points, the
 /// room the text keeps beside accessories that want the whole row, the
 /// disabled accessories, and the focus ring and hover response, which are
 /// approximations of the platform.
@@ -114,7 +115,9 @@ class const GlassListRow({
   final Widget? subtitle,
 
   /// The value in the secondary color: at the trailing edge, or under the
-  /// text when the two do not fit side by side.
+  /// text when the two do not fit side by side, each text on one line.
+  ///
+  /// [GlassListAccessory.label] stays at the trailing edge.
   final Widget? detail,
 
   /// The symbol or image before the text, usually an [Icon]; 22 points in the
@@ -475,7 +478,7 @@ class _GlassListRowState() extends State<GlassListRow> {
             _AccessoryKind.checkmark => glyphs.checkmark.width,
             _AccessoryKind.detail => _Metrics.infoSize,
             _AccessoryKind.outlineDisclosure => _Metrics.outlineSize,
-            _AccessoryKind.custom => 0,
+            _AccessoryKind.label || _AccessoryKind.custom => 0,
             _ => glyphs.chevron.width,
           };
     }
@@ -561,9 +564,13 @@ class _GlassListRowState() extends State<GlassListRow> {
       button == null ||
           !shown
               .skip(shown.indexOf(button))
-              .any((a) => a._kind == _AccessoryKind.custom),
-      'A GlassListAccessory of your own stands before the info button or '
-      'the outline chevron: put it earlier in accessories.',
+              .any(
+                (a) =>
+                    a._kind == _AccessoryKind.label ||
+                    a._kind == _AccessoryKind.custom,
+              ),
+      'A GlassListAccessory of your own or a label stands before the info '
+      'button or the outline chevron: put it earlier in accessories.',
     );
     final outline = button?._kind == _AccessoryKind.outlineDisclosure;
     final check = shown.any((a) => a._kind == _AccessoryKind.checkmark);
@@ -980,6 +987,11 @@ class _GlassListRowState() extends State<GlassListRow> {
         text,
         for (final accessory in shown)
           switch (accessory._kind) {
+            _AccessoryKind.label => label(
+              accessory.child!,
+              _Metrics.body,
+              look.detailTextStyle,
+            ),
             _AccessoryKind.custom => GlassSolidBackdrop(
               color: card,
               child: accessory.child!,

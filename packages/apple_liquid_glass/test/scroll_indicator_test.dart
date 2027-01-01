@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion.dart' show InputRegion;
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart'
     show RenderGlassScrollIndicator;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -318,6 +322,332 @@ void main() {
     await tester.pumpWidget(_app(const SizedBox()));
     expect(tester.takeException(), isNull);
     await grab.up(timeStamp: now());
+  });
+
+  group('a mouse', () {
+    Future<TestGesture> mouseAt(WidgetTester tester, Offset at) async {
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: at);
+      await tester.pump();
+      return mouse;
+    }
+
+    Future<void> drag(WidgetTester tester, TestGesture mouse, double by) async {
+      for (var i = 0; i < 5; i++) {
+        await mouse.moveBy(Offset(0, by / 5));
+        await tester.pump(glassPumpStep);
+      }
+    }
+
+    testWidgets('at the edge of the content shows the indicator, wide, and '
+        'hides it as it goes', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(_app(_page()));
+      final motion = _indicator(tester).motion;
+      final mouse = await mouseAt(tester, const Offset(200, 400));
+      await _wait(tester, 1);
+      expect(motion.opacity, 0);
+      await mouse.moveTo(const Offset(396, 400));
+      await _wait(tester, 3);
+      expect(motion.opacity, 1);
+      expect(motion.thickness, closeTo(8, 0.05));
+      await mouse.moveTo(const Offset(380, 400));
+      await _wait(tester, 0.6);
+      expect(motion.opacity, 0);
+      expect(motion.thickness, closeTo(3, 0.05));
+    });
+
+    testWidgets('at the edge keeps the indicator past the end of a scroll, and '
+        'leaves one under way its own', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(_app(_page()));
+      final motion = _indicator(tester).motion;
+      final mouse = await mouseAt(tester, const Offset(396, 400));
+      final finger = await _scroll(tester, 200);
+      await _wait(tester, 0.5);
+      await finger.up();
+      await _wait(tester, 3);
+      expect(motion.opacity, 1);
+      final again = await _scroll(tester, 200);
+      await mouse.moveTo(const Offset(200, 100));
+      await _wait(tester, 2);
+      expect(motion.opacity, 1);
+      await again.up();
+      await _wait(tester, 3);
+      expect(motion.opacity, 0);
+    });
+
+    testWidgets('shows no indicator where the content fits', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(_app(_page(count: 4)));
+      await mouseAt(tester, const Offset(396, 400));
+      await _wait(tester, 1);
+      expect(_indicator(tester).motion.opacity, 0);
+    });
+
+    testWidgets('drags the indicator at once, point for point and to the end, '
+        'and leaves the content where it lets go', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(_page(controller: controller)));
+      final indicator = _indicator(tester);
+      final thumb = indicator.thumb!;
+      final mouse = await mouseAt(tester, thumb.center);
+      await mouse.down(thumb.center);
+      await drag(tester, mouse, 50);
+      expect(indicator.thumb!.top - thumb.top, closeTo(50, 0.01));
+      final dragged = controller.offset;
+      expect(dragged, closeTo(50 * indicator.scrubRatio, 1 / 6));
+      await mouse.up();
+      await _wait(tester, 1);
+      expect(controller.offset, dragged);
+
+      // It stays with the mouse where that leaves the scroll view, and waits
+      // for it at the end of the content.
+      await mouse.down(indicator.thumb!.center);
+      await drag(tester, mouse, 2000);
+      final end = controller.position.maxScrollExtent;
+      expect(controller.offset, end);
+      await _wait(tester, 3);
+      expect(indicator.motion.opacity, 1);
+      await drag(tester, mouse, -1000);
+      expect(controller.offset, end);
+      await drag(tester, mouse, -2000);
+      expect(controller.offset, 0);
+      await mouse.up();
+      await mouse.moveTo(const Offset(200, 400));
+      await _wait(tester, 2);
+      expect(controller.offset, 0);
+      expect(indicator.motion.opacity, 0);
+    });
+
+    for (final drags in [false, true]) {
+      testWidgets('may see the page go as it '
+          '${drags ? 'drags' : 'points at'} the indicator', (tester) async {
+        iPhoneWithoutSafeArea.apply(tester);
+        await tester.pumpWidget(_app(_page()));
+        final thumb = _indicator(tester).thumb!;
+        final mouse = await mouseAt(tester, thumb.center);
+        if (drags) {
+          await mouse.down(thumb.center);
+          await drag(tester, mouse, 50);
+        }
+        await tester.pumpWidget(_app(const SizedBox()));
+        await _wait(tester, 2);
+        if (drags) await mouse.up();
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('leaves a section index over the edge to itself', (
+      tester,
+    ) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final picked = <int>[];
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            child: GlassSectionIndex(
+              titles: const ['A', 'B', 'C', 'D', 'E'],
+              onSelected: picked.add,
+              child: _rows(controller: controller),
+            ),
+          ),
+        ),
+      );
+      final strip = tester.getRect(find.byType(InputRegion).last);
+      final mouse = await mouseAt(tester, strip.center);
+      await _wait(tester, 1);
+      expect(_indicator(tester).motion.opacity, 0);
+      await mouse.down(strip.center);
+      await drag(tester, mouse, 40);
+      await mouse.up();
+      expect(picked, isNotEmpty);
+      expect(controller.offset, 0);
+    });
+
+    testWidgets('leaves content that scrolls for no drag', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            child: ListView(
+              physics: const NeverScrollableScrollPhysics(),
+              children: const [SizedBox(height: 6000)],
+            ),
+          ),
+        ),
+      );
+      await mouseAt(tester, const Offset(396, 400));
+      await _wait(tester, 1);
+      expect(_indicator(tester).motion.opacity, 0);
+    });
+
+    testWidgets('drags the indicator of a list in a sheet, and the sheet '
+        'stays', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(const GlassTestApp(home: SizedBox()));
+      unawaited(
+        showGlassSheet<void>(
+          context: tester.element(find.byType(SizedBox).last),
+          builder: (context) => GlassPageScaffold(
+            child: _rows(controller: controller),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final indicator = _indicator(tester);
+      final top = indicator.localToGlobal(Offset.zero);
+      final at = indicator.localToGlobal(indicator.thumb!.center);
+      final mouse = await mouseAt(tester, at);
+      await mouse.down(at);
+      await drag(tester, mouse, 60);
+      expect(controller.offset, closeTo(60 * indicator.scrubRatio, 1));
+      expect(indicator.localToGlobal(Offset.zero), top);
+      await drag(tester, mouse, -200);
+      expect(controller.offset, 0);
+      expect(indicator.localToGlobal(Offset.zero), top);
+      await mouse.up();
+      await tester.pumpAndSettle();
+      expect(indicator.localToGlobal(Offset.zero), top);
+    });
+
+    testWidgets('clicks the row beside the indicator, not the one under it', (
+      tester,
+    ) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final pressed = <int>[];
+      await tester.pumpWidget(
+        _app(
+          GlassPageScaffold(
+            child: ListView(
+              children: [
+                for (var i = 0; i < 120; i++)
+                  GlassListRow(
+                    title: Text('Row $i'),
+                    onPressed: () => pressed.add(i),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final thumb = _indicator(tester).thumb!;
+      final mouse = await mouseAt(tester, thumb.center);
+      await mouse.down(thumb.center);
+      await mouse.up();
+      await _wait(tester, 0.3);
+      expect(pressed, isEmpty);
+      for (final beside in [
+        thumb.centerLeft - const Offset(20, 0),
+        thumb.bottomCenter + const Offset(0, 60),
+      ]) {
+        await mouse.moveTo(beside);
+        await mouse.down(beside);
+        await mouse.up();
+        await _wait(tester, 0.3);
+        expect(pressed, hasLength(1), reason: '$beside');
+        pressed.clear();
+      }
+    });
+
+    testWidgets('drags the indicator of a text view and selects none of its '
+        'text', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      final text = TextEditingController(
+        text: [for (var i = 0; i < 200; i++) 'The quick brown fox $i']
+            .join(' '),
+      );
+      addTearDown(text.dispose);
+      await tester.pumpWidget(
+        _app(
+          Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (_) => Center(
+                  child: SizedBox(
+                    width: 200,
+                    height: 200,
+                    child: GlassTextView(controller: text),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      final indicator = _indicator(tester);
+      final mouse = await mouseAt(
+        tester,
+        tester.getRect(find.byType(GlassTextView)).centerRight -
+            const Offset(5, 0),
+      );
+      final at = indicator.localToGlobal(indicator.thumb!.center);
+      await mouse.moveTo(at);
+      final before = text.selection;
+      await mouse.down(at);
+      await drag(tester, mouse, 40);
+      await mouse.up();
+      await _wait(tester, 0.3);
+      expect(indicator.position!.pixels, greaterThan(100));
+      expect(text.selection, before);
+    });
+
+    for (final (axis, direction) in [
+      (Axis.horizontal, TextDirection.ltr),
+      (Axis.horizontal, TextDirection.rtl),
+      (Axis.vertical, TextDirection.rtl),
+    ]) {
+      testWidgets('drags a ${axis.name} indicator ${direction.name}', (
+        tester,
+      ) async {
+        final controller = ScrollController(initialScrollOffset: 1000);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(
+            Directionality(
+              textDirection: direction,
+              child: GlassScrollIndicator(
+                controller: controller,
+                axis: axis,
+                child: ListView(
+                  scrollDirection: axis,
+                  controller: controller,
+                  children: [
+                    for (var i = 0; i < 40; i++)
+                      const SizedBox.square(dimension: 100),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        final indicator = _indicator(tester);
+        final box = tester.getRect(find.byType(GlassScrollIndicator));
+        final mouse = await mouseAt(tester, switch (axis) {
+          Axis.horizontal => box.bottomCenter - const Offset(0, 5),
+          Axis.vertical => box.centerLeft + const Offset(5, 0),
+        });
+        final thumb = indicator.thumb!;
+        await mouse.moveTo(thumb.center);
+        await mouse.down(thumb.center);
+        const by = Offset(30, 30);
+        await mouse.moveBy(by);
+        await tester.pump();
+        final moved = indicator.thumb!.topLeft - thumb.topLeft;
+        expect(
+          axis == Axis.horizontal ? moved.dx : moved.dy,
+          closeTo(30, 0.01),
+        );
+        await mouse.up();
+      });
+    }
   });
 
   testWidgets("a new trigger value flashes the indicator, as SwiftUI's "

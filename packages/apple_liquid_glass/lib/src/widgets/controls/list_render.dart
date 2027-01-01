@@ -284,9 +284,6 @@ class _RenderTitles({required super.textDirection, super.spacing})
   @override
   double free = 0;
 
-  double get titleWidth =>
-      firstChild?.getMaxIntrinsicWidth(double.infinity) ?? 0;
-
   @override
   void performLayout() {
     super.performLayout();
@@ -297,13 +294,14 @@ class _RenderTitles({required super.textDirection, super.spacing})
   }
 }
 
-/// A row's text and its detail: side by side when each fits beside the
-/// other on one line, the detail at the trailing edge, and the detail under
-/// the text otherwise, or always while [stacked].
+/// A row's text and its detail: side by side when the title, the subtitle and
+/// the detail each fit there on one line, the detail at the trailing edge, and
+/// the detail under the text otherwise, or always while [stacked].
 ///
-/// A subtitle that fits on no line there wraps beside the detail, so the rows
-/// of a list look alike whatever theirs say, where that leaves it half of the
-/// row. NEAR: a row of iOS with all three is not captured.
+/// Measured on the iOS 27.3 simulator with a title, a subtitle and a value in a
+/// row of 330 points: a subtitle never wraps beside the value, which goes under
+/// it instead. 10 points between the two are enough to stand side by side and
+/// 6 are not, so the least gap is taken for the accessories' 8.
 class const _ValueRow._({
   required final bool stacked,
   required super.children,
@@ -371,12 +369,7 @@ class _RenderValueRow({
         _Metrics.gap -
         _detail.getMaxIntrinsicWidth(double.infinity) +
         _fitTolerance;
-    if (_text.getMaxIntrinsicWidth(double.infinity) <= room) return false;
-    return switch (_text) {
-      final _RenderTitles titles =>
-        titles.titleWidth > room || room < width / 2,
-      _ => true,
-    };
+    return _text.getMaxIntrinsicWidth(double.infinity) > room;
   }
 
   double _widthOf(BoxConstraints constraints) => constraints.hasBoundedWidth
@@ -1096,7 +1089,8 @@ class _RenderCardRow()
     extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _CardRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _CardRowParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _CardRowParentData>,
+        HeldCard {
   final List<_RenderRowStack> _stacks = [];
 
   RenderBox get _row => lastChild!;
@@ -1157,15 +1151,20 @@ class _RenderCardRow()
   void paint(PaintingContext context, Offset offset) {
     if (!_cuts) {
       layer = null;
-      return defaultPaint(context, offset);
+      return _paintPiece(context, offset);
     }
     layer = context.pushClipRect(
       needsCompositing,
       offset,
       Offset.zero & size,
-      defaultPaint,
+      _paintPiece,
       oldLayer: layer as ClipRectLayer?,
     );
+  }
+
+  void _paintPiece(PaintingContext context, Offset offset) {
+    if (holes.isEmpty) return defaultPaint(context, offset);
+    context.paintChild(_row, offset);
   }
 
   @override
@@ -1715,7 +1714,8 @@ class _RenderSliverCardFill(
 ) extends RenderSliver
     with
         SlottedContainerRenderObjectMixin<_CardSlot, RenderObject>,
-        RenderMotionFollowMixin {
+        RenderMotionFollowMixin,
+        HeldCard {
   this {
     _hear();
   }
@@ -1743,6 +1743,7 @@ class _RenderSliverCardFill(
   RenderSliver? get _rows => childForSlot(_CardSlot.rows) as RenderSliver?;
 
   final _clip = LayerHandle<ClipRSuperellipseLayer>();
+  final _holed = LayerHandle<ClipPathLayer>();
 
   @override
   void performLayout() {
@@ -1790,7 +1791,7 @@ class _RenderSliverCardFill(
     if (_fill case final fill? when _parted?.value ?? true) {
       if (_corners == BorderRadius.zero) {
         _clip.layer = null;
-        context.paintChild(fill, offset);
+        _paintFill(context, offset, fill);
       } else {
         final card = _card;
         _clip.layer = context.pushClipRSuperellipse(
@@ -1804,12 +1805,37 @@ class _RenderSliverCardFill(
             bottomLeft: _corners.bottomLeft,
             bottomRight: _corners.bottomRight,
           ),
-          (context, offset) => context.paintChild(fill, offset),
+          (context, offset) => _paintFill(context, offset, fill),
           oldLayer: _clip.layer,
         );
       }
     }
     context.paintChild(rows, offset);
+  }
+
+  void _paintFill(PaintingContext context, Offset offset, RenderBox fill) {
+    final holes = this.holes;
+    if (holes.isEmpty) {
+      _holed.layer = null;
+      return context.paintChild(fill, offset);
+    }
+    final shown = Offset.zero & fill.size;
+    final path = Path()..addRect(shown);
+    _holed.layer = context.pushClipPath(
+      fill.needsCompositing,
+      offset,
+      shown,
+      holes.fold(
+        path,
+        (left, hole) => Path.combine(
+          PathOperation.difference,
+          left,
+          Path()..addRect(hole),
+        ),
+      ),
+      (context, offset) => context.paintChild(fill, offset),
+      oldLayer: _holed.layer,
+    );
   }
 
   @override
@@ -1842,6 +1868,7 @@ class _RenderSliverCardFill(
   @override
   void dispose() {
     _clip.layer = null;
+    _holed.layer = null;
     super.dispose();
   }
 }

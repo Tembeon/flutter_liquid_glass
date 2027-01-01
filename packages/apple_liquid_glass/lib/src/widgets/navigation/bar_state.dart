@@ -480,6 +480,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         _heldItems.any((held) => _capsuleOf(held)?.id == capsule);
   }
 
+  // The unions a presentation draws in the bar's place, with the items of each.
+  Map<_CapsuleUnion, Set<Object>> _heldUnions = const {};
+
+  /// Has the islands draw nothing of those of [unions], each with its items,
+  /// that a presentation has taken over ([inHeldCapsule]), nor of one it took
+  /// over that a change has emptied since: the presentation draws on for that
+  /// one too, so its glass goes nowhere.
+  void hideHeldUnions(Map<_CapsuleUnion, Set<Object>> unions) {
+    _heldUnions = {
+      for (final MapEntry(key: union, value: items) in _heldUnions.entries)
+        if (!unions.containsKey(union) && items.any(_heldItems.contains))
+          union: items,
+      for (final MapEntry(key: union, value: items) in unions.entries)
+        if (items.any(inHeldCapsule)) union: items,
+    };
+    islands.hiddenUnions = {..._heldUnions.keys};
+  }
+
   /// How much of [item] the bar draws itself: none while a presentation holds
   /// its capsule, and a part of it while it goes over to a menu whose capsule
   /// it came into, or comes back from one.
@@ -1359,7 +1377,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       _slid = slides;
       final page = stand.page;
       if (resized || !stand.seen) {
-        _go(_Change(page, host._now, null));
+        _go(
+          _Change(
+            page,
+            host._now,
+            null,
+            fromEmpty: !stand.seen && !identical(page, _stands),
+          ),
+        );
       } else if (!listEquals(_layoutFor(page), islandLayout)) {
         final change = waiting
             .where(
@@ -1846,9 +1871,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     final toolbar = spec?.toolbar;
     if (toolbar != null) _replaceToolbar(layout, before);
-    if (fromEmpty && spec != null) {
+    if (fromEmpty) {
       // What the bar shows comes in anew: the glass of a page that one which
-      // is not a glass page covers stood under that.
+      // is not a glass page covers stood under that, and one that slides out
+      // of the window takes its glass along.
       _leaveAtOnce(gone: before);
       // After the frame: a flag reset, the glass that stood under the page left
       // in the frame's build.
