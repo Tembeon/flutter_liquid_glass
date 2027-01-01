@@ -5658,6 +5658,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     required String semanticLabel,
     required void Function()? onPressed,
     bool atSidebarStart = ...,
+    MotionSource? zoomSource,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
@@ -5667,6 +5668,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     required void Function()? onPressed,
     Color? tint,
     bool atSidebarStart = ...,
+    MotionSource? zoomSource,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
   })
@@ -5678,6 +5680,7 @@ final class GlassTabBarAction extends GlassTabBarTrailing
   final String semanticLabel
   final WidgetStatesController? statesController
   final Color? tint
+  final MotionSource? zoomSource
 final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
   const GlassTabBarCustomTrailing(
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
@@ -6015,6 +6018,7 @@ class GlassTabScaffold extends StatefulWidget
     GlassTabBarAction? action,
     Widget? sidebarHeader,
     Widget? sidebarTopBackground,
+    Widget? sidebarToggleIcon,
     Widget? sidebarFooter,
     Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder,
     GlassTabSidebarStyle? sidebarStyle,
@@ -6046,6 +6050,7 @@ class GlassTabScaffold extends StatefulWidget
   final Widget? sidebarHeader
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
   final GlassTabSidebarStyle? sidebarStyle
+  final Widget? sidebarToggleIcon
   final Widget? sidebarTopBackground
   final FocusNode? tabBarFocusNode
   final String? tabBarSemanticLabel
@@ -6068,6 +6073,7 @@ class GlassTabSidebar extends StatefulWidget
     Widget? topBackground,
     GlassTabBarAction? action,
     void Function()? onToggle,
+    Widget? toggleIcon,
     String? toggleSemanticLabel,
     FocusNode? toggleFocusNode,
     double railWidth = ...,
@@ -6111,6 +6117,7 @@ class GlassTabSidebar extends StatefulWidget
     EdgeInsetsGeometry? padding,
   })
   final FocusNode? toggleFocusNode
+  final Widget? toggleIcon
   final String? toggleSemanticLabel
   final Widget? topBackground
   overrides: createState, debugFillProperties
@@ -11025,8 +11032,12 @@ final class ContextHoldMotion extends Motion
   static double growthAfter(double held)
   double growthAt(double t)
   bool get isHeld
+  bool get isLifted
   static const double openAfter
   double release(double t)
+  double get shadow
+  static double shadowAfter(double held)
+  double shadowAt(double t)
   overrides: holds
 final class DatePickerCalendarMotion extends Motion
   DatePickerCalendarMotion({MotionClock? clock})
@@ -11659,7 +11670,9 @@ final class ListRowPlanner extends LayoutPlanner
   const ListRowPlanner({
     GlassListRowAnimation rowAnimation = ...,
     int? Function(Object)? levelOf,
+    bool Function()? isSeeThrough,
   })
+  final bool Function()? isSeeThrough
   final int? Function(Object)? levelOf
   final GlassListRowAnimation rowAnimation
   overrides: ==, appears, hashCode, plan, toString
@@ -12744,6 +12757,7 @@ final class SwipeActionsMotion extends Motion
   int leadingCount
   bool leadingDestructive
   bool leadingFullSwipe
+  double leadingInset
   void moveTo(double t, double value, {double velocity = ...})
   double get offset
   void open(double t, {GlassSwipeSide side = ...})
@@ -12762,6 +12776,7 @@ final class SwipeActionsMotion extends Motion
   int trailingCount
   bool trailingDestructive
   bool trailingFullSwipe
+  double trailingInset
   double wholeWidth(int index, {required GlassSwipeSide side})
 final class SwipeButtonPlacement
   const SwipeButtonPlacement({

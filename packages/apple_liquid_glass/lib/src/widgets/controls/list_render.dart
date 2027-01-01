@@ -9,6 +9,9 @@ class const _RowSeparator({
   required final ValueListenable<double>? edit,
   required final double? indent,
   required final double endIndent,
+
+  // How far in from the row's edges its insets begin.
+  required final EdgeInsets sides,
   required final ValueListenable<double>? leadingWidth,
   required final SwipeLine? line,
 
@@ -26,6 +29,7 @@ class const _RowSeparator({
         edit: edit,
         indent: indent,
         endIndent: endIndent,
+        sides: sides,
         leadingWidth: leadingWidth,
         line: line,
         lift: lift,
@@ -43,7 +47,8 @@ class const _RowSeparator({
       ..editTextStart = editTextStart
       ..edit = edit
       ..indent = indent
-      ..endIndent = endIndent;
+      ..endIndent = endIndent
+      ..sides = sides;
     renderObject.leadingWidth = leadingWidth;
     renderObject.line = line;
     renderObject.lift = lift;
@@ -59,6 +64,7 @@ class _RenderRowSeparator({
   required var ValueListenable<double>? _edit,
   required var double? _indent,
   required var double _endIndent,
+  required var EdgeInsets _sides,
   required var ValueListenable<double>? _leadingWidth,
   required var SwipeLine? _line,
   required var ValueListenable<double>? _lift,
@@ -113,6 +119,13 @@ class _RenderRowSeparator({
   set endIndent(double value) {
     if (value == _endIndent) return;
     _endIndent = value;
+    markNeedsPaint();
+  }
+
+  EdgeInsets get sides => _sides;
+  set sides(EdgeInsets value) {
+    if (value == _sides) return;
+    _sides = value;
     markNeedsPaint();
   }
 
@@ -180,8 +193,8 @@ class _RenderRowSeparator({
       final width => content + width.value,
     };
     final start = _indent ?? math.max(text, _Metrics.separatorStart);
-    final left = ltr ? start : end;
-    final right = size.width - (ltr ? end : start);
+    final left = _sides.left + (ltr ? start : end);
+    final right = size.width - _sides.right - (ltr ? end : start);
     final line = Paint();
     final lies = 1 - (_lift?.value ?? 0).clamp(0.0, 1.0);
     line.color = color.withValues(alpha: color.a * lies);

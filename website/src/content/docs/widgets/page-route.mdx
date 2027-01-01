@@ -195,8 +195,8 @@ control as the child, such as a `GlassButton`, brings its corners along. Clip ar
 inside would show its own rounded corners there.
 
 The growing page is soon taller than the stretched child, which stays at its top. Give the source of a card
-the card's color as `backgroundColor`, and it fills the rest until the page has faded in there. Without one
-the page below shows through there for a moment, which suits a photo or glass.
+the card's color as `backgroundColor`, and it fills the rest until the page has faded in there, and as the page
+fades out on its way back. Without one the page below shows through there for a moment, which suits a photo or glass.
 
 ```dart {3}
 GlassZoomSource(
@@ -215,8 +215,9 @@ The source hides while its page shows over it. It still takes its space and its 
 source, as a detail beside a list, leaves it alone.
 
 On its way back the page goes along with its thumbnail when the list scrolls or places its cards anew. If the
-thumbnail goes meanwhile, the page lands where it was. Tap the thumbnail again before the page is back and a new page
-grows out of it: the one on its way back is gone in that frame.
+thumbnail goes meanwhile, the page lands where it was. If it was gone before, the page shrinks to the middle of the
+screen and fades out. Tap the thumbnail again before the page is back and a new page grows out of it: the one on its
+way back is gone in that frame.
 
 Another thumbnail may show the source by the time the page goes back, as where a photo viewer turned to the next
 photo. The page then goes back into that one. Its picture fades in over the page, and the first one does not show

@@ -229,8 +229,8 @@ abstract final class ZoomFrame() {
   /// One that goes back by itself turns them as they are drawn, on the spring
   /// of its frame.
   ///
-  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are
-  /// about 10 points rounder here, and out of a card up to 2.
+  /// Measured on iOS. NEAR: half way out of a circle of 44 points they are up
+  /// to 10 points rounder here, and out of a card up to 2.
   static double radius(
     double from,
     double to,
@@ -374,8 +374,10 @@ abstract final class ZoomFrame() {
   /// With [lined] under 1 it is on its way there from where a look lies on a
   /// page with no such thing: from side to side at its top.
   ///
-  /// NEAR: iOS lets the app name the rectangle; what it does with one of other
-  /// proportions than the source was not measured.
+  /// On iOS the app names the rectangle, and the look lies as wide as that is
+  /// from its top: on one of the look's proportions both are the same. Here
+  /// [target] is a thing on the page instead, which a card seldom shows from
+  /// its top.
   static Rect partUnder(
     Size look, {
     required Size page,
@@ -392,13 +394,20 @@ abstract final class ZoomFrame() {
   /// ([partUnder]) fills it from side to side at the source, in the page's
   /// coordinates: the rest of the page comes in around it with [reach].
   ///
-  /// The container's sides go on springs of their own: what it is taller by
-  /// than the page has come in, it shows above and below the part in the
-  /// proportions the page has there. A part that is larger than the page, as
-  /// the middle of a photo that fills the page from edge to edge, ends where
-  /// the page goes on or the other way around: the container shows no more
-  /// than one of them fills, and by as much of the look as is drawn, [look],
-  /// from 0 to 1.
+  /// The look that lies over the part goes evenly, from as wide as the
+  /// container to the part's share of the page's width, and as evenly from the
+  /// container's top to where the part is on the page. The page goes with it,
+  /// whatever the container's proportions are: what that is taller by than the
+  /// page has come in, it shows below.
+  ///
+  /// A part that is larger than the page, as the middle of a photo that two
+  /// fingers enlarged, ends where the page goes on or the other way around: on
+  /// the way the container shows it from its middle, and no more than one of
+  /// them fills, by as much of the look as is drawn, [look], from 0 to 1.
+  ///
+  /// Measured on iOS. NEAR: a page that would end above the container's bottom
+  /// is drawn lower, and one whose part is larger than the page or goes past
+  /// its edges; neither is captured.
   static Rect shownAround(
     Rect part, {
     required Size page,
@@ -407,24 +416,55 @@ abstract final class ZoomFrame() {
     required double look,
   }) {
     final whole = Offset.zero & page;
-    final even = Rect.lerp(part, whole, reach)!;
+    final come =
+        reach * part.width / lerpDouble(page.width, part.width, reach)!;
+    final even = Rect.lerp(part, whole, come)!;
     final shape = frame.width / frame.height;
     double filled(Rect rect) => math.min(rect.width, rect.height * shape);
-    final alone = filled(whole);
-    final both = math.max(alone, filled(part));
-    final width = math.min(even.width, lerpDouble(alone, both, look)!);
-    final height = width / shape;
     double before(double start, double rest) =>
         rest == 0 ? 0.5 : (start / rest).clamp(0.0, 1.0);
+
+    final over = math.max(part.width / page.width, part.height / page.height);
+    final middled =
+        ((over - 1) / _larger).clamp(0.0, 1.0) *
+        ((1 - come) / _middled).clamp(0.0, 1.0) *
+        before(part.top, page.height - part.height);
+    double topOf(double height) => even.top + (even.height - height) * middled;
+
+    final alone = filled(whole);
+    final both = math.max(alone, filled(part));
+    final covers = math.min(even.width, lerpDouble(alone, both, look)!);
+    // The look covers what is wider than the page once it has come there from
+    // above and below too, as it has not where a finger cut the container.
+    final top = topOf(covers / shape);
+    final bare = math.max(
+      part.top - top,
+      top + covers / shape - part.bottom,
+    );
+    final width = lerpDouble(
+      math.min(even.width, alone),
+      covers,
+      (1 - bare / _bare).clamp(0.0, 1.0),
+    )!;
+    final height = width / shape;
+    final lowest = math.max(page.height, even.bottom) - height;
+    final shown = topOf(height);
     return Rect.fromLTWH(
       even.left +
           (even.width - width) * before(part.left, page.width - part.width),
-      even.top +
-          (even.height - height) * before(part.top, page.height - part.height),
+      math.max(math.min(shown, lowest), math.min(shown, 0)),
       width,
       height,
     );
   }
+
+  // How much larger than the page a part is that [shownAround] shows from its
+  // middle, the share of the way on which that gets there, and the points of
+  // the page by which its look may miss an end of the container that it alone
+  // fills from side to side.
+  static const double _larger = 0.02;
+  static const double _middled = 1 / 3;
+  static const double _bare = 8;
 }
 
 /// What a zoom fades in over what it leaves, or out from over what it goes to,

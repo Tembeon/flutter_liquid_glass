@@ -356,12 +356,15 @@ The whole demo: [`list/layouts.dart`](https://github.com/Tembeon/flutter_liquid_
 Values of `GlassListLayout`:
 
 - `insetGrouped`: Rows on a card `GlassListSection.margin` in from the list's sides, with 26 point corners, their text 20 points into it (UIKit `.insetGrouped`).
-- `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
-- `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
+- `grouped`: Rows on a card as wide as the list, square, with a separator across its whole width at its top and bottom and the text 16 points in from the safe area's side; headers, footers and the space between sections are the inset grouped ones (UIKit `.grouped`).
+- `plain`: Rows as wide as the list on the page's own color, systemBackground, the text 16 points in from the safe area's side: a header stands 22 points below the rows above it and 28 tall, a footer 28 tall, and a section without either runs straight on from the one above; the last row keeps its separator unless a footer follows (UIKit `.plain`).
 - `sidebar`: Rows on the page itself, with no card and no separators, as in the sidebar beside an app's content: 44 points tall and `GlassListSection.margin` in from the list's sides, with the text 16 points into the row, or 54 after a symbol. A selected row stands on a gray capsule, `GlassColors.quaternarySystemFill`, and keeps the colors of its text; one under a finger has no fill, and its content dims to 0.4 of its opacity. A header is as tall as a row and medium, and 10 points follow a section (UIKit `.sidebar`, SwiftUI `.listStyle(.sidebar)`).
 
 A plain list stands on `GlassColors.systemBackground`, which is the default of `GlassPageScaffold`.
 Its headers stand closer to their rows, and sections without a header or footer run on as one list.
+
+In both full width layouts the rows run to the edges of the screen, on a phone held sideways too, and a
+`GlassListRow` keeps what it holds beside the notch. Put a `SafeArea` inside a row of your own.
 
 A sidebar list is for the column beside an app's content, such as the `primary` of a
 [split view](widgets/split-view). It has no cards: each row is 44 points tall on the color of the page,
@@ -476,11 +479,15 @@ The whole demo: [`list/animate.dart`](https://github.com/Tembeon/flutter_liquid_
 An id is any object that stays equal for the same row and that no other row has: a database key, or
 the string itself. A change outside `withSpring` jumps to the new rows.
 
+What comes or goes above the view leaves the rows you see where they are, under a finger and in a fling
+too: the scroll offset takes the change. That holds for whole sections as well, where each has a `key` of
+its own. At the top of the page the new rows show.
+
 `rowAnimation` picks how a row comes and goes:
 
 Values of `GlassListRowAnimation`:
 
-- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`.
+- `automatic`: `GlassListRowAnimation`. `bottom` for a deleted row and `top` for an inserted one, as UIKit's `.automatic`; `fade` for both where a row would show through the one it goes under, on the glass of a sheet.
 - `fade`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.fade)`. The row fades out, or in, where it stands.
 - `right`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.right)`. The row slides off to the right edge, or in from it, and fades.
 - `left`: `GlassListRowAnimation`, by default `GlassListRowAnimation._(ListRowAnimationKind.left)`. The row slides off to the left edge, or in from it, and fades.
@@ -857,7 +864,7 @@ Fields of `GlassListRowBodyDetails`:
 - `states`: `Set<WidgetState>`. The row's states now.
 - `statesListenable`: `ValueListenable<Set<WidgetState>>`. The row's states, to repaint on without a rebuild.
 - `highlight`: `ValueListenable<double>`. How far the row's highlight shows, 0 to 1, a press's or a selection's, moving on its own clock.
-- `pressed`: `ValueListenable<double>`. How far a press alone shows, 0 to 1: 0 on a selected row, and as it fades out after.
+- `pressed`: `ValueListenable<double>`. How far a press alone shows, 0 to 1: `highlight` without what the row shows as the selected one, which shows no press.
 - `highlights`: `bool`. Whether a press highlights the row: it presses, it is selected, or it selects in editing. A row that does not highlight shows `content` as it is.
 - `onCard`: `bool`. Whether the row stands on a section's card.
 - `style`: `GlassListStyle`. The row's style, resolved over its section's, the theme's and the defaults.

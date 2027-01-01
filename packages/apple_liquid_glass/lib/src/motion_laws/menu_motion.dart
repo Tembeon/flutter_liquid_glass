@@ -97,9 +97,8 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// closes, as iOS draws a bar item's and a button's menu
 /// ([MenuReducedMotion.tap]); a context menu keeps its open morph and fades
 /// and slides toward its preview as it closes
-/// ([MenuReducedMotion.context]), leaving the held view in place
-/// ([hidesSource]). The preference is taken from [traits] as the menu
-/// opens and kept until it has gone; a host that opens the menu before its
+/// ([MenuReducedMotion.context]). The preference is taken from [traits] as the
+/// menu opens and kept until it has gone; a host that opens the menu before its
 /// presentation holds it sets [traits] from its own place first. A context
 /// menu closed before its open morph has run in full closes by the same
 /// morph, so it never jumps to the faded frame.
@@ -109,12 +108,15 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// Measured on the iOS 27.2 and 27.3 simulators (context-menu passport,
 /// "Reduce Motion and large Dynamic Type, button menu"). NEAR: the dim of a
 /// context menu rises without its overshoot on iOS, its spring unmeasured, and
-/// keeps the dim's; a menu opened again on its way out, or closed on its way
-/// in, turns from as present as it is. Measured on the iOS 27.3 simulator: the
-/// open menu stands still under a finger and keeps its glow. Not measured under
-/// Reduce Motion and kept as without it: the context menu's preview and the
-/// submenu cards, which stand still under a finger as the menu does. A hold's
-/// menu lands on a bar capsule's edges as a tap's does, unmeasured.
+/// keeps the dim's; its preview goes to its place and back without an overshoot
+/// on iOS, its spring unmeasured, and keeps the menu's; a menu opened again on
+/// its way out, or closed on its way in, turns from as present as it is.
+/// Measured on the iOS 27.3 simulator: the open menu stands still under a
+/// finger and keeps its glow, and the view a context menu holds does not show
+/// while its preview is lifted. Not measured under Reduce Motion and kept as
+/// without it: the submenu cards, which stand still under a finger as the menu
+/// does. A hold's menu lands on a bar capsule's edges as a tap's does,
+/// unmeasured.
 ///
 /// See also:
 ///
@@ -463,15 +465,10 @@ final class MenuMotion._({
   /// its parts to settle.
   bool get fadesInPlace => followed(_fading);
 
-  /// A menu hides its source while it shows, and draws it; a context menu
-  /// under Reduce Motion leaves the held view in place under its preview,
-  /// as iOS 27.2 does, and one at a point holds nothing.
+  /// A menu hides its source while it shows, and draws it, a context menu the
+  /// preview of the held view; one at a point holds nothing.
   @override
-  bool get hidesSource => followed(
-    !(_reduced && _attachment != null) &&
-        !_source.shape.isEmpty &&
-        !_sourceShows,
-  );
+  bool get hidesSource => followed(!_source.shape.isEmpty && !_sourceShows);
 
   /// The source of a menu that goes with its page comes back there as the menu
   /// fades ([leaveWithPage]).

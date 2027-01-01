@@ -467,6 +467,26 @@ GlassTabScaffold(
 )
 ```
 
+What the action opens can grow out of its button. Give the action a `MotionSource` as its `zoomSource`
+and pass the same one to `showGlassSheet` or `GlassPageRoute`. The sheet and the circle are one body of
+glass on the way, and where the action is a row of the sidebar, the sheet grows out of the row:
+
+```dart
+GlassTabScaffold(
+  action: GlassTabBarAction.prominent(
+    icon: const Icon(CupertinoIcons.paperplane_fill),
+    semanticLabel: 'Send',
+    zoomSource: source,
+    onPressed: () => showGlassSheet<void>(
+      context: context,
+      source: source,
+      builder: (context) => const Composer(),
+    ),
+  ),
+  tabs: tabs,
+)
+```
+
 On a bar of your own, the same place takes a circle you draw yourself:
 
 ```dart
@@ -915,6 +935,7 @@ Parameters of `GlassTabBarAction`:
 - `semanticLabel`: `String`, required. What accessibility reads for the circle.
 - `onPressed`: `VoidCallback?`, required. Called when the circle is pressed; null disables it.
 - `atSidebarStart`: `bool`, by default `false`. Whether a tab sidebar stands the action's row first, above the tabs, as a compose row stands; false stands it after the tabs.
+- `zoomSource`: `MotionSource?`. The source a sheet or a `GlassPageRoute` grows out of and goes back into: the circle, or the sidebar's row where that shows; null for none.
 - `statesController`: `WidgetStatesController?`. Where the circle, or the sidebar's row, writes its states, or null for its own.
 - `focusNode`: `FocusNode?`. The focus node of the circle, or of the sidebar's row, or null for its own.
 

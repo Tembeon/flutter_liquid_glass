@@ -66,6 +66,17 @@ class const _Page(final String name, {final bool hidesTabBar = false})
   }
 }
 
+class const _OwnIcon({super.key}) extends StatefulWidget {
+  @override
+  State<_OwnIcon> createState() => _OwnIconState();
+}
+
+class _OwnIconState() extends State<_OwnIcon> {
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox.square(dimension: IconTheme.of(context).size);
+}
+
 Future<void> _pump(
   WidgetTester tester,
   GlassTabController controller,
@@ -81,6 +92,7 @@ Future<void> _pump(
   GlassTestWindow? pose,
   GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
   Widget? sidebarTopBackground,
+  Widget? sidebarToggleIcon,
   WidgetBuilder? one,
   GlassThemeData theme = const GlassThemeData(),
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
@@ -124,6 +136,7 @@ Future<void> _pump(
                 bottomAccessory: accessory,
                 action: action,
                 sidebarTopBackground: sidebarTopBackground,
+                sidebarToggleIcon: sidebarToggleIcon,
                 tabs: [
                   GlassTab(
                     id: 'one',
@@ -264,6 +277,45 @@ void main() {
       IconTheme.of(tester.element(find.byType(GlassSidebarGlyph).first)).color,
       red,
     );
+  });
+
+  testWidgets("an app's icon stands in the sidebar button, hidden side and "
+      'shown, and takes its color on both', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    const red = Color(0xFFFF0000);
+    const green = Color(0xFF00FF00);
+    final icon = find.byKey(const ValueKey('own'));
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+      sidebarToggleIcon: const _OwnIcon(key: ValueKey('own')),
+      theme: const GlassThemeData(
+        primaryColor: green,
+        styles: [
+          GlassTabBarStyle(foregroundColor: WidgetStatePropertyAll(red)),
+        ],
+      ),
+    );
+    expect(find.byType(GlassSidebarGlyph), findsNothing);
+    final state = tester.state(icon);
+    IconThemeData look() => IconTheme.of(tester.element(icon));
+    expect(
+      tester.getCenter(icon),
+      tester.getCenter(scaffoldSidebarButton),
+    );
+    expect((look().color, look().size), (red, 21));
+    await tester.tap(scaffoldSidebarButton);
+    await tester.settleMotion();
+    expect(controller.showsSidebar, isTrue);
+    expect(
+      tester.getCenter(icon),
+      tester.getCenter(scaffoldSidebarButton),
+    );
+    expect((look().color, look().size), (green, 21));
+    expect(tester.state(icon), same(state));
   });
 
   testWidgets('the sidebar button shows the sidebar over the content, which '

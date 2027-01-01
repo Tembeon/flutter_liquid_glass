@@ -30,6 +30,7 @@ class _ZoomState() extends State<_Zoom> {
       look: m.lookOpacity,
       lookOnTop: m.isLookOnTop,
       background: _backgroundOf(host.source),
+      ground: m.groundOpacity,
       content: at.content,
       lookAt: at.look,
       dimming: m.dimming,
@@ -306,6 +307,7 @@ typedef _ZoomPose = ({
   double look,
   bool lookOnTop,
   Color? background,
+  double ground,
   ZoomPlacement content,
   ZoomPlacement lookAt,
   double dimming,
@@ -513,7 +515,8 @@ class _RenderZoom({
     final container = this.container;
     final pose = _pose.value;
     if (container == null || pose.rests) return container;
-    final filled = pose.fade >= 1 || pose.background?.a == 1 && pose.look >= 1;
+    final filled =
+        pose.fade >= 1 || pose.background?.a == 1 && pose.ground >= 1;
     if (!filled && (pose.lookOnTop || pose.look < 1)) return null;
     if (filled) return container;
     final look = _lookIn(pose).intersect(pose.rect);
@@ -707,9 +710,9 @@ class _RenderZoom({
     _ZoomPose pose,
   ) {
     final color = pose.background;
-    if (color == null || pose.look <= 0) return;
+    if (color == null || pose.ground <= 0) return;
     final paint = Paint();
-    paint.color = color.withValues(alpha: color.a * pose.look);
+    paint.color = color.withValues(alpha: color.a * pose.ground);
     context.canvas.drawRect(pose.rect.shift(offset), paint);
   }
 

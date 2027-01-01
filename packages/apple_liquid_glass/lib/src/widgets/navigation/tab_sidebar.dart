@@ -165,6 +165,11 @@ class const GlassTabSidebar({
   /// the sidebar or folds it into the rail; null leaves the button out.
   final VoidCallback? onToggle,
 
+  /// The icon of the sidebar's button, or null for the system's sidebar symbol.
+  ///
+  /// It gets the button's color and size from the [IconTheme] around it.
+  final Widget? toggleIcon,
+
   /// What accessibility reads for the sidebar's button; null reads Show
   /// Sidebar on the rail and Hide Sidebar elsewhere.
   final String? toggleSemanticLabel,
@@ -468,9 +473,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _presses = <_RowId, List<Interaction>>{};
   final _menus = <_RowId, _SideMenu>{};
   final _slots = <Object, GlobalKey>{};
-  // The rows that come and go under the headers.
+  // The rows that come and go under the headers. They stand on the glass of the
+  // sidebar, with no ground of their own.
   late final _groups = LayoutMotion(
-    planner: ListRowPlanner(levelOf: _levelOf),
+    planner: ListRowPlanner(levelOf: _levelOf, isSeeThrough: () => true),
     clock: MotionClockScope.of(context),
   );
   // The action row's states where the action brings no controller.
@@ -849,28 +855,30 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         : stop(
             #action,
             first ? -1 : leads.alone.length - 0.5,
-            RawGlassButton(
-              onPressed: action.onPressed,
-              semanticLabel: action.semanticLabel,
-              statesController: actionStates,
-              focusNode: action.focusNode,
-              builder: (context, details) => details.label,
-              child: rowBuilder(
-                context,
-                GlassTabSidebarRowDetails(
-                  destination: GlassTabDestination(
-                    icon: action.icon,
-                    label: Text(action.semanticLabel),
-                    enabled: action.onPressed != null,
+            action.asSource(
+              RawGlassButton(
+                onPressed: action.onPressed,
+                semanticLabel: action.semanticLabel,
+                statesController: actionStates,
+                focusNode: action.focusNode,
+                builder: (context, details) => details.label,
+                child: rowBuilder(
+                  context,
+                  GlassTabSidebarRowDetails(
+                    destination: GlassTabDestination(
+                      icon: action.icon,
+                      label: Text(action.semanticLabel),
+                      enabled: action.onPressed != null,
+                    ),
+                    index: null,
+                    action: action,
+                    isSelected: false,
+                    quietSelection: widget.quietSelection,
+                    statesListenable: actionStates!,
+                    open: open,
+                    openWidth: openWidth,
+                    style: look,
                   ),
-                  index: null,
-                  action: action,
-                  isSelected: false,
-                  quietSelection: widget.quietSelection,
-                  statesListenable: actionStates!,
-                  open: open,
-                  openWidth: openWidth,
-                  style: look,
                 ),
               ),
             ),
@@ -1033,7 +1041,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                           : strings.hideSidebarLabel),
                   focusNode: widget.toggleFocusNode,
                   color: tint,
-                  child: const GlassSidebarGlyph(),
+                  child: widget.toggleIcon ?? const GlassSidebarGlyph(),
                 ),
               ),
             ),
