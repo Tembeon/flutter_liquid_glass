@@ -252,6 +252,47 @@ void main() {
     });
   }
 
+  testWidgets('a sheet that has grown under a finger on its list goes as far '
+      'as the finger does', (tester) async {
+    Future<List<double>> path(_Content content) async {
+      await tester.pumpWidget(const SizedBox());
+      await present(tester, content);
+      final rest = sheetRect(tester);
+      final finger = await tester.startGesture(const Offset(200, 700));
+      await tester.pumpMotionFrames(30);
+      expect(sheetRect(tester).width, greaterThan(rest.width));
+      var at = const Duration(milliseconds: 500);
+      final tops = <double>[];
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(
+          const Offset(0, -10),
+          timeStamp: at += glassPumpStep,
+        );
+        await tester.pump(glassPumpStep);
+        tops.add(sheetRect(tester).top);
+      }
+      await finger.up(timeStamp: at += glassPumpStep);
+      await tester.settleMotion();
+      return tops;
+    }
+
+    final alone = await path((_, _) => const SizedBox.expand());
+    final its = await path(
+      (context, _) => ListView(
+        controller: GlassSheet.scrollControllerOf(context),
+        children: rows,
+      ),
+    );
+    expect(alone.first - alone.last, greaterThan(150));
+    for (final (i, top) in its.indexed.skip(2)) {
+      expect(
+        top,
+        moreOrLessEquals(alone[i], epsilon: 0.1),
+        reason: 'the sheet in frame $i',
+      );
+    }
+  });
+
   testWidgets('a finger down on a list further along scrolls it to its top, '
       'and then takes the sheet', (tester) async {
     final scroll = await present(tester, own);
