@@ -579,7 +579,11 @@ final class _SheetZoom(
     t,
     _source!.laidOutSize,
     look: lookOf?.call(),
-    drawn: phase != _ZoomPhase.none && _look.valueAt(t) > 0,
+    drawn: switch (phase) {
+      _ZoomPhase.none => false,
+      _ZoomPhase.closing => _look.valueAt(t) > 0,
+      _ => _look.valueAt(t) > 0 || _reach.valueAt(t) < 1,
+    },
     back: phase != _ZoomPhase.closing
         ? null
         : _liquid
