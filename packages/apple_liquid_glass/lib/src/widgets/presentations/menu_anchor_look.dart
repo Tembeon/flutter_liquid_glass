@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -64,6 +63,50 @@ GlassFrame menuFrame(
   final present = morphs
       ? opacity * (1 - motion.buttonLookOpacity.clamp(0.0, 1.0) * (1 - stays))
       : opacity;
+  return _bodyFrame(
+    motion,
+    tint: tint,
+    tintAmount: tintAmount,
+    opacity: present,
+  );
+}
+
+/// The glass of a menu's source where [motion]'s menu is no glass of it: at the
+/// source's frame while the menu fades in place ([MenuMotion.fadesInPlace]), in
+/// the menu's body where that draws a background of its own
+/// (a style's `backgroundBuilder`). It is tinted [sourceTint] and as
+/// present as the source's look in a place that shows as [sourceGlass].
+@internal
+GlassFrame menuSourceFrame(
+  MenuMotion motion, {
+  Color? sourceTint,
+  double sourceGlass = 1,
+}) {
+  if (motion.fadesInPlace) {
+    final blob = motion.buttonBlob;
+    return GlassFrame(
+      shape: LiquidRoundedRectangle(radius: blob.radius),
+      rect: blob.rect,
+      tint: sourceTint,
+      opacity: motion.buttonLookOpacity * sourceGlass,
+    );
+  }
+  return _bodyFrame(
+    motion,
+    tint: sourceTint,
+    opacity:
+        motion.glassOpacity *
+        motion.buttonLookOpacity.clamp(0.0, 1.0) *
+        sourceGlass,
+  );
+}
+
+GlassFrame _bodyFrame(
+  MenuMotion motion, {
+  required double opacity,
+  Color? tint,
+  double tintAmount = 1,
+}) {
   final MenuBody(:shape, :outline) = motion.rootBody;
   final glow = motion.rootGlow?.shift(
     -(outline?.bounds.topLeft ?? shape.outerRect.topLeft),
@@ -74,7 +117,7 @@ GlassFrame menuFrame(
       tint: tint,
       tintAmount: tintAmount,
       glow: glow,
-      opacity: present,
+      opacity: opacity,
     );
   }
   return GlassFrame(
@@ -83,55 +126,40 @@ GlassFrame menuFrame(
     tint: tint,
     tintAmount: tintAmount,
     glow: glow,
-    opacity: present,
+    opacity: opacity,
   );
 }
 
-/// The source's own glass while [motion]'s menu fades in place
-/// ([MenuMotion.fadesInPlace]): at the source's frame, tinted
-/// [sourceTint], as present as the source's look in a place that shows as
-/// [sourceGlass].
+/// What a menu's body lies on, over the body's whole box: [builder]'s widget,
+/// given frames of [frameOf] that are read again on every step [live]
+/// publishes and on every rebuild.
 @internal
-GlassFrame menuSourceFrame(
-  MenuMotion motion, {
-  Color? sourceTint,
-  double sourceGlass = 1,
-}) {
-  final blob = motion.buttonBlob;
-  return GlassFrame(
-    shape: LiquidRoundedRectangle(radius: blob.radius),
-    rect: blob.rect,
-    tint: sourceTint,
-    opacity: motion.buttonLookOpacity * sourceGlass,
-  );
-}
-
-/// A menu's glass over its whole box, whose frame is [frameOf], read again
-/// on every step [live] publishes and on every rebuild.
-@internal
-class const MenuLiveGlass({
-  /// The steps that frame the glass again.
+class const MenuBackground({
+  /// The steps that frame the background again.
   required final MotionSelection<Object?> live,
 
-  /// The glass's frame now.
+  /// The background's frame now.
   required final GlassFrame Function() frameOf,
 
-  /// The glass's own tint, which a frame's takes the place of, or null for
-  /// none.
-  final Color? tint,
+  /// Builds the background that follows the frames it is given.
+  required final Widget Function(
+    BuildContext context,
+    ValueListenable<GlassFrame> frame,
+  )
+  builder,
   super.key,
 }) extends StatelessWidget {
-  /// Creates glass framed by [frameOf] as [live] steps.
+  /// Creates a background framed by [frameOf] as [live] steps.
   this;
 
   @override
-  Widget build(BuildContext context) => GlassSurface.live(
-    role: GlassRole.panel,
-    glass: Glass.regular(tint: tint),
-    frame: MotionSelection(() {
-      live.value;
-      return frameOf();
-    }, clock: live.clock),
-    child: const SizedBox.expand(),
+  Widget build(BuildContext context) => IgnorePointer(
+    child: builder(
+      context,
+      MotionSelection(() {
+        live.value;
+        return frameOf();
+      }, clock: live.clock),
+    ),
   );
 }

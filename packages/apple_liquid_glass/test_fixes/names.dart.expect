@@ -14,6 +14,12 @@ List<Widget> menus(List<GlassMenuEntry> entries, Widget child) => [
     onChanged: null,
     menuOrder: GlassMenuOrder.fixed,
   ),
+  GlassPopUpButton<int>(
+    value: 0,
+    menuChildren: entries,
+    onChanged: null,
+    style: GlassPopUpButtonStyle(builder: (context, details) => details.label),
+  ),
 ];
 
 GlassMenuOrder orderOf(GlassMenuAnchor anchor) => anchor.menuOrder;

@@ -23,7 +23,10 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       metrics: self.metrics ?? other.metrics,
       rowBuilder: self.rowBuilder ?? other.rowBuilder,
       headerBuilder: self.headerBuilder ?? other.headerBuilder,
+      submenuHeaderBuilder:
+          self.submenuHeaderBuilder ?? other.submenuHeaderBuilder,
       highlightBuilder: self.highlightBuilder ?? other.highlightBuilder,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
       motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
@@ -42,7 +45,9 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     GlassMenuMetrics? metrics,
     GlassMenuRowBuilder? rowBuilder,
     GlassMenuHeaderBuilder? headerBuilder,
+    GlassMenuSubmenuHeaderBuilder? submenuHeaderBuilder,
     GlassMenuHighlightBuilder? highlightBuilder,
+    GlassMenuBackgroundBuilder? backgroundBuilder,
     GlassMenuMotionStyle? motion,
   }) {
     final self = _self;
@@ -60,7 +65,9 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       metrics: metrics ?? self.metrics,
       rowBuilder: rowBuilder ?? self.rowBuilder,
       headerBuilder: headerBuilder ?? self.headerBuilder,
+      submenuHeaderBuilder: submenuHeaderBuilder ?? self.submenuHeaderBuilder,
       highlightBuilder: highlightBuilder ?? self.highlightBuilder,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
       motion: motion ?? self.motion,
     );
   }
@@ -118,9 +125,15 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       ),
       rowBuilder: t < 0.5 ? self.rowBuilder : other.rowBuilder,
       headerBuilder: t < 0.5 ? self.headerBuilder : other.headerBuilder,
+      submenuHeaderBuilder: t < 0.5
+          ? self.submenuHeaderBuilder
+          : other.submenuHeaderBuilder,
       highlightBuilder: t < 0.5
           ? self.highlightBuilder
           : other.highlightBuilder,
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
       motion: GlassMenuMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
@@ -142,7 +155,9 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         other.metrics == self.metrics &&
         other.rowBuilder == self.rowBuilder &&
         other.headerBuilder == self.headerBuilder &&
+        other.submenuHeaderBuilder == self.submenuHeaderBuilder &&
         other.highlightBuilder == self.highlightBuilder &&
+        other.backgroundBuilder == self.backgroundBuilder &&
         other.motion == self.motion;
   }
 
@@ -162,7 +177,9 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       self.metrics,
       self.rowBuilder,
       self.headerBuilder,
+      self.submenuHeaderBuilder,
       self.highlightBuilder,
+      self.backgroundBuilder,
       self.motion,
     );
   }
@@ -254,9 +271,21 @@ base mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       ),
     );
     properties.add(
+      ObjectFlagProperty<GlassMenuSubmenuHeaderBuilder>.has(
+        'submenuHeaderBuilder',
+        self.submenuHeaderBuilder,
+      ),
+    );
+    properties.add(
       ObjectFlagProperty<GlassMenuHighlightBuilder>.has(
         'highlightBuilder',
         self.highlightBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassMenuBackgroundBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
     properties.add(

@@ -1812,6 +1812,14 @@ const Map<String, String> nonInteractive = {
   'GlassMenuSectionHeader':
       "a part of a menu's look, drawn from its details inside the row's "
       'semantics and zone; it takes no input',
+  'GlassMenuSubmenuHeader':
+      "a part of a menu's look, drawn from its details over the zone that goes "
+      'back; it takes no input',
+  'GlassMenuBackground':
+      "a part of a menu's look, glass drawn from its details under the rows; "
+      'it takes no input',
+  'GlassPopUpButtonChevrons':
+      "the mark in a pop-up button's label; it draws and takes no input",
   'GlassMenuHighlight':
       "a part of a menu's look, painted from its details; it takes no "
       "input",

@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu/menu_stage.dart';
+
 /// Where the thing that can be lifted stands to the menu its hold opens.
 enum _Nested() {
   /// An item of a list, with the menu in it.
@@ -94,57 +96,129 @@ void main() {
 
   for (final nested in [_Nested.menuInItem, _Nested.sourceInMenu]) {
     // The hold takes the touch at 0.42 s and opens the menu at 0.78 s.
-    for (final (frames, opens) in [(28, false), (40, false), (80, true)]) {
+    // A finger that goes to the open menu is the menu's.
+    for (final (frames, opens, way) in [
+      (28, false, 1.0),
+      (40, false, 1.0),
+      (80, true, -1.0),
+    ]) {
       testWidgets('a finger that goes on after ${frames * 16} ms takes the '
           'thing out of its menu, ${nested.name}', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
         await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));
         final state = tester.state<_RowsState>(find.byType(_Rows));
         final probe = GlassContinuityProbe(tester);
         await probe.pump(3);
         final row = tester.getSize(
           find.ancestor(
-            of: find.text('row 3'),
+            of: find.text('row 6'),
             matching: find.byType(SizedBox),
           ),
         );
-        final at = tester.getCenter(find.text('row 3'));
+        final at = tester.getCenter(find.text('row 6'));
         final finger = await tester.startGesture(at);
         await probe.pump(frames);
         expect(held(tester), isNull);
         expect(find.text('Copy'), opens ? findsOneWidget : findsNothing);
         for (var i = 0; i < 20; i++) {
-          await finger.moveBy(const Offset(0, 10));
+          await finger.moveBy(Offset(0, way * 10));
           await tester.pump(glassPumpStep);
           probe.sample(driven: 10);
         }
-        expect(held(tester)?.lead.value, 'row 3');
+        expect(held(tester)?.lead.value, 'row 6');
         expect(scrolled(tester), 0);
         await probe.pump(40);
         expect(find.text('Copy'), findsNothing);
         final session = held(tester)!;
         final now = session.lead.motion.frame.valueAt(session.clock.now);
-        expect(now.contains(at + const Offset(0, 200)), isTrue);
+        expect(now.contains(at + Offset(0, way * 200)), isTrue);
         expect(now.width, moreOrLessEquals(row.width, epsilon: 0.5));
         await finger.up();
         await probe.pump(60);
         await tester.settleMotion();
         expect(probe.takeJumps(), isEmpty);
         if (nested == _Nested.menuInItem) {
-          expect(state.items.indexOf('row 3'), greaterThan(4));
+          expect((state.items.indexOf('row 6') - 6) * way, greaterThan(1));
         }
         expect(state.chosen, isEmpty);
         expect(state.opened, opens ? 1 : 0);
 
         // Held still, it opens as ever.
         final still = await tester.startGesture(
-          tester.getCenter(find.text('row 3')),
+          tester.getCenter(find.text('row 6')),
         );
         await tester.pumpMotionFrames(80);
         await still.up();
         await tester.settleMotion();
         await tester.tap(find.text('Copy'));
         await tester.settleMotion();
-        expect(state.chosen, ['Copy row 3']);
+        expect(state.chosen, ['Copy row 6']);
+      });
+    }
+
+    for (final (name, by) in [
+      ('on', const Offset(0, 6)),
+      ('back', const Offset(0, -6)),
+      ('aside', const Offset(6, 0)),
+    ]) {
+      testWidgets('a finger that goes $name before the menu opens takes the '
+          'thing along after 20 points, and until then the menu opens, '
+          '${nested.name}', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        for (final (steps, drags) in [(3, false), (4, true)]) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));
+          final finger = await tester.startGesture(
+            tester.getCenter(find.text('row 6')),
+          );
+          await tester.pumpMotionFrames(28);
+          for (var i = 0; i < steps; i++) {
+            await finger.moveBy(by);
+            await tester.pump(glassPumpStep);
+          }
+          expect(held(tester) != null, drags);
+          await tester.pumpMotionFrames(40);
+          expect(find.text('Copy'), drags ? findsNothing : findsOneWidget);
+          await finger.up();
+          await tester.settleMotion();
+        }
+      });
+    }
+
+    for (final row in ['row 1', 'row 11']) {
+      testWidgets('a finger that goes on to the open menu chooses there and '
+          'takes nothing along, $row, ${nested.name}', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        for (final name in ['Copy', 'Share']) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));
+          final state = tester.state<_RowsState>(find.byType(_Rows));
+          final from = tester.getCenter(find.text(row)) + const Offset(40, 0);
+          final finger = await tester.startGesture(from);
+          await tester.pumpMotionFrames(80);
+          final to = tester.getCenter(find.text(name));
+          expect(to.dy < from.dy, row == 'row 11', reason: 'the menu side');
+          for (var i = 1; i <= 30; i++) {
+            await finger.moveTo(Offset.lerp(from, to, i / 30)!);
+            await tester.pump(glassPumpStep);
+            expect(held(tester), isNull, reason: 'step $i');
+          }
+          // Over the menu it goes as it likes, and a little way out of it.
+          final menu = menuPanels(tester).firstOrNull!.rect!;
+          for (final at in [menu.centerLeft, menu.centerRight]) {
+            final out = (at - menu.center) * (1 + 10 / (menu.width / 2));
+            await finger.moveTo(Offset(menu.center.dx, to.dy) + out);
+            await tester.pumpMotionFrames(10);
+            expect(held(tester), isNull);
+          }
+          await finger.moveTo(to);
+          await tester.pumpMotionFrames(2);
+          await finger.up();
+          await tester.settleMotion();
+          expect(state.chosen, ['$name $row']);
+          expect(state.items.indexOf(row), int.parse(row.substring(4)));
+          expect(find.text('Copy'), findsNothing);
+        }
       });
     }
 

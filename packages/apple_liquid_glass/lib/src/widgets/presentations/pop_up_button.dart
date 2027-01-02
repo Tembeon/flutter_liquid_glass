@@ -1,13 +1,16 @@
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
-import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+part 'package:apple_liquid_glass/src/widgets/presentations/pop_up_button.style.g.dart';
 
 /// Builds the button of a [GlassPopUpButton] from [details]: its label and
 /// what opens the menu.
@@ -20,15 +23,24 @@ typedef GlassPopUpButtonBuilder = Widget Function(
 ///
 /// See also:
 ///
-///  * [GlassPopUpButtonBuilder], which gets them.
+///  * [GlassPopUpButtonStyle.builder], which gets them.
 ///  * [GlassPopUpButton], which fills them in.
 @immutable
 final class const GlassPopUpButtonDetails({
   /// Opens the menu, or null while the button is disabled.
   required final VoidCallback? onPressed,
 
-  /// The chosen value's title with the pop-up chevrons.
+  /// The chosen value's title with the pop-up chevrons after it, in the text
+  /// style of the button around it.
   required final Widget label,
+
+  /// The chosen value's title by itself, for a label of the app's own, which
+  /// may keep the chevrons ([GlassPopUpButtonChevrons]); empty while no option
+  /// of the menu has the value.
+  required final String title,
+
+  /// The look the button draws with: its own style over the theme's.
+  required final GlassPopUpButtonStyle style,
 
   /// The pop-up's [GlassPopUpButton.statesController], for the button to
   /// take.
@@ -38,6 +50,49 @@ final class const GlassPopUpButtonDetails({
   final FocusNode? focusNode,
 }) {
   /// Describes a button showing [label] that [onPressed] opens.
+  this;
+}
+
+/// The look of a [GlassPopUpButton]; a null field leaves it to the theme's
+/// style, then the default.
+///
+/// ```dart
+/// GlassPopUpButtonStyle(
+///   builder: (context, details) => GlassButton.gray(
+///     onPressed: details.onPressed,
+///     statesController: details.statesController,
+///     focusNode: details.focusNode,
+///     child: details.label,
+///   ),
+/// )
+/// ```
+///
+/// See also:
+///
+///  * [GlassPopUpButton], which wears it.
+///  * [GlassMenuStyle], the look of every menu, which [menuStyle] goes over.
+@immutable
+final class const GlassPopUpButtonStyle({
+  /// The look of the default button, over the theme's [GlassButtonStyle].
+  ///
+  /// A button of [builder]'s takes a style of its own.
+  final GlassButtonStyle? buttonStyle,
+
+  /// The look of the menu the button opens, over the theme's [GlassMenuStyle].
+  final GlassMenuStyle? menuStyle,
+
+  /// Builds the button in place of a [GlassButton] around
+  /// [GlassPopUpButtonDetails.label], which it may keep: one of iOS's other
+  /// buttons, such as [GlassButton.gray], or a control of the app's own.
+  ///
+  /// It runs as the pop-up button builds. What it returns opens the menu with
+  /// [GlassPopUpButtonDetails.onPressed]; the menu grows out of it. A label of
+  /// its own keeps [GlassPopUpButtonChevrons] beside the title.
+  ///
+  /// Null leaves it to the theme's builder, then the default.
+  final GlassPopUpButtonBuilder? builder,
+}) extends GlassStyle<GlassPopUpButtonStyle> with _$GlassPopUpButtonStyle {
+  /// Creates a style.
   this;
 }
 
@@ -59,11 +114,13 @@ final class const GlassPopUpButtonDetails({
 ///     ),
 ///   ],
 ///   onChanged: (value) => setState(() => sort = value),
-///   builder: (context, details) => GlassButton.gray(
-///     onPressed: details.onPressed,
-///     statesController: details.statesController,
-///     focusNode: details.focusNode,
-///     child: details.label,
+///   style: GlassPopUpButtonStyle(
+///     builder: (context, details) => GlassButton.gray(
+///       onPressed: details.onPressed,
+///       statesController: details.statesController,
+///       focusNode: details.focusNode,
+///       child: details.label,
+///     ),
 ///   ),
 /// )
 /// ```
@@ -80,9 +137,9 @@ final class const GlassPopUpButtonDetails({
 /// cache does, so a group whose `load` is a closure made in every build needs
 /// an `id` for the label to outlast the next build. A tap opens a
 /// [GlassMenuAnchor] menu with the option of [value] checked, and an option
-/// chosen calls [onChanged]. [builder] gives the button, a glass [GlassButton]
-/// by default; the sample above builds UIKit's gray one. A null [onChanged]
-/// disables it.
+/// chosen calls [onChanged]. The button is a glass [GlassButton], or what
+/// [GlassPopUpButtonStyle.builder] gives: the sample above builds UIKit's gray
+/// one. A null [onChanged] disables it.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the chevrons' box, ink and
 /// place, on gray and glass pop-up buttons (button passport, "Pop-up
@@ -108,11 +165,8 @@ class const GlassPopUpButton<T>({
   /// the button.
   required final ValueChanged<T>? onChanged,
 
-  /// Builds the button around its label, or null for a [GlassButton].
-  final GlassPopUpButtonBuilder? builder,
-
-  /// The look of the menu this button opens, over the theme's [GlassMenuStyle].
-  final GlassMenuStyle? style,
+  /// The look of the button and of its menu, over the theme's.
+  final GlassPopUpButtonStyle? style,
 
   /// The order of the menu's entries when opening upward or downward.
   final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
@@ -130,12 +184,14 @@ class const GlassPopUpButton<T>({
   /// own `semanticLabel`, or `GlassLocalizations.menuLabel` where it has none.
   final String? semanticLabel,
 
-  /// The states of the button, which [builder] is given to hand to its
-  /// control; the default [GlassButton] takes it. The app's to dispose.
+  /// The states of the button, which [GlassPopUpButtonStyle.builder] is given
+  /// to hand to its control; the default [GlassButton] takes it. The app's to
+  /// dispose.
   final WidgetStatesController? statesController,
 
-  /// The focus node of the button, which [builder] is given to hand to its
-  /// control; the default [GlassButton] takes it. The app's to dispose.
+  /// The focus node of the button, which [GlassPopUpButtonStyle.builder] is
+  /// given to hand to its control; the default [GlassButton] takes it. The
+  /// app's to dispose.
   final FocusNode? focusNode,
   super.key,
 }) extends StatefulWidget {
@@ -152,9 +208,12 @@ class const GlassPopUpButton<T>({
       ..add(DiagnosticsProperty<T>('value', value))
       ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
       ..add(ObjectFlagProperty<ValueChanged<T>>.has('onChanged', onChanged))
-      ..add(ObjectFlagProperty<GlassPopUpButtonBuilder>.has('builder', builder))
       ..add(
-        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+        DiagnosticsProperty<GlassPopUpButtonStyle>(
+          'style',
+          style,
+          defaultValue: null,
+        ),
       )
       ..add(
         EnumProperty<GlassMenuOrder>(
@@ -302,6 +361,9 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
     final enabled = widget.onChanged != null;
     final title = _titleIn(_entries);
     if (kDebugMode && title == null) _debugTellNoTitle();
+    final look =
+        GlassTheme.givenStyle(context, widget.style) ??
+        const GlassPopUpButtonStyle();
     final label = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -311,21 +373,13 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
             textWidthBasis: TextWidthBasis.longestLine,
           ),
         ),
-        const SizedBox(width: _PopUpChevrons.gap),
-        const _PopUpChevrons(),
+        const SizedBox(width: _chevronGap),
+        const GlassPopUpButtonChevrons(),
       ],
     );
-    final build =
-        widget.builder ??
-        (context, details) => GlassButton(
-          onPressed: details.onPressed,
-          statesController: details.statesController,
-          focusNode: details.focusNode,
-          child: details.label,
-        );
     return GlassMenuAnchor(
       controller: widget.controller,
-      style: widget.style,
+      style: look.menuStyle,
       menuOrder: widget.menuOrder,
       semanticLabel: widget.semanticLabel,
       onOpen: widget.onOpen,
@@ -336,41 +390,63 @@ class _GlassPopUpButtonState<T>() extends State<GlassPopUpButton<T>> {
         onChanged: enabled ? _report : null,
       ),
       menuChildren: _entries,
-      builder: (context, controller, _) => build(
-        context,
-        GlassPopUpButtonDetails(
+      builder: (context, controller, _) {
+        final details = GlassPopUpButtonDetails(
           onPressed: enabled ? controller.open : null,
           label: label,
+          title: title ?? '',
+          style: look,
           statesController: widget.statesController,
           focusNode: widget.focusNode,
-        ),
-      ),
+        );
+        return look.builder?.call(context, details) ??
+            GlassButton(
+              onPressed: details.onPressed,
+              style: look.buttonStyle,
+              statesController: details.statesController,
+              focusNode: details.focusNode,
+              child: label,
+            );
+      },
     );
   }
 }
 
-/// UIKit's `chevron.up.chevron.down` of a pop-up button: beside text of 17
-/// points two chevrons 8.67 wide and 5 tall in a 12.33 by 14.67 box, 1.67 in
-/// from its leading side, the upper from 1 point down, the lower from 8.67
-/// (screenshot of the iOS 27.2 simulator at 3x).
-class const _PopUpChevrons() extends StatelessWidget {
-  static const double gap = 4;
-  static const Size size = Size(12.33, 14.67);
+// Between the title of a pop-up button and its chevrons.
+const double _chevronGap = 4;
 
-  // The box beside text of each size, as `sizeBeside` says.
+/// The chevrons of a pop-up button, a part a [GlassPopUpButtonStyle.builder]
+/// may keep beside a label of its own: one points up and one down, in the
+/// color of the text beside them and as large with it.
+///
+/// UIKit: `chevron.up.chevron.down`. Beside text of 17 points two chevrons
+/// 8.67 wide and 5 tall in a 12.33 by 14.67 box, 1.67 in from its leading side,
+/// the upper from 1 point down, the lower from 8.67 (screenshot of the iOS 27.2
+/// simulator at 3x). The pop-up button sets them 4 points after its title.
+///
+/// See also:
+///
+///  * [GlassPopUpButtonDetails.label], the title with them.
+class const GlassPopUpButtonChevrons({super.key}) extends StatelessWidget {
+  /// Creates the chevrons beside the ambient text.
+  this;
+
+  static const Size _size = Size(12.33, 14.67);
+
+  // The box beside text of each size, as `_sizeBeside` says.
   static const List<(double, Size)> _boxes = [
-    (17, size),
+    (17, _size),
     (23, Size(16.67, 20.67)),
     (28, Size(19.67, 25)),
     (53, Size(38, 47)),
   ];
 
-  /// The box beside text drawn [text] points tall.
-  ///
-  /// Measured on the iOS 27.3 simulator at the default text size, the largest
-  /// standard one and the first and the fifth accessibility ones. NEAR: on a
-  /// line between two of them, and in proportion to the text past the ends.
-  static Size sizeBeside(double text) {
+  // The box beside text drawn [text] points tall.
+  //
+  // Measured on the iOS 27.3 simulator at the default text size, the largest
+  // standard one and the first and the fifth accessibility ones. NEAR: on a
+  // line between two of them, and in proportion to the text past the ends.
+  static Size _sizeBeside(double text) {
     final (least, smallest) = _boxes.first;
     if (text <= least) return smallest * (text / least);
     for (var i = 1; i < _boxes.length; i++) {
@@ -387,7 +463,7 @@ class const _PopUpChevrons() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
-      size: sizeBeside(
+      size: _sizeBeside(
         GlassTextScale.of(context).scaler.scale(
           DefaultTextStyle.of(context).style.fontSize ??
               GlassTextRole.body.size,
@@ -403,7 +479,7 @@ class _ChevronsPainter(final Color color) extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const box = _PopUpChevrons.size;
+    const box = GlassPopUpButtonChevrons._size;
     const half = _stroke / 2;
     const left = 1.67 + half;
     const right = 1.67 + 8.67 - half;

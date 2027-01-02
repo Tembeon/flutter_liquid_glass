@@ -208,12 +208,13 @@ where it rested, and hasn't carried the thing anywhere, selects the word. A fiel
 caret, so a row with a text field is lifted beside it.
 
 A thing can have a [context menu](/widgets/context-menu/) as well. Its hold opens the menu, and a finger that
-goes on from there takes the thing out of the preview while the menu closes. Because of that such a finger can't slide
-onto a command; it lifts and taps one. A mouse drags with its button and opens the menu with the other one.
+goes on to the menu slides onto a command. One that goes anywhere else takes the thing out of the preview while the
+menu closes. A mouse drags with its button and opens the menu with the other one.
 
 A control of your own that has the finger already hands it over with `MotionDragSource.lift`: a grip that lifts at
 the touch, say. One that does something else for a hold, as a menu does, calls `MotionDragSource.leaveHold` as the
-finger lands, and the thing isn't lifted from under it.
+finger lands, and the thing isn't lifted from under it. If the finger has gone on by the time it gets the thing, say where
+it `landed`, and the thing comes back under it.
 
 ## What the hand holds
 

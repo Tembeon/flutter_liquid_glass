@@ -438,8 +438,9 @@ final class MenuMotion._({
   /// that holds the menu open, or one that landed on the open preview.
   ///
   /// The preview follows it across and away from the menu on a rubber band
-  /// ([MenuTuning.previewBand]), never toward the menu, and springs back when
-  /// the finger lifts. A closing menu takes the pull down with its [progress].
+  /// ([MenuTuning.previewBand]), never toward the menu, stays as it is while
+  /// the finger is over the menu, and springs back when the finger lifts. A
+  /// closing menu takes the pull down with its [progress].
   Offset get previewPull => _pull.valueAt(now) * progress.clamp(0.0, 1.0);
 
   /// Whether [position] is on the open preview of a context menu, where a
@@ -1322,8 +1323,7 @@ final class MenuMotion._({
   ///
   /// The finger then slides onto a row and chooses it on release, and a release
   /// before it left the source keeps the menu open. Under a context menu it
-  /// pulls the preview wherever it goes ([previewPull]) and leaves the menu
-  /// still.
+  /// pulls the preview ([previewPull]) and leaves the menu still.
   void holdOpen(double t, Offset position) {
     _take(t);
     if (_phase == _Phase.opening) return;
@@ -1382,10 +1382,10 @@ final class MenuMotion._({
       pointer.leftButton = true;
     }
     if (_phase != _Phase.opening) return;
-    if (pointer.pullTo(position) case final travel?) {
+    if (pointer.pullsFrom(position) case final from? when !_onMenu(position)) {
       _pull.retarget(
         t,
-        MenuTuning.previewPull(travel, side: _side),
+        MenuTuning.previewPull(position - from, side: _side),
         spring: MenuTuning.previewFollowSpring,
       );
     }
@@ -2026,9 +2026,32 @@ extension MenuMotionInternal on MenuMotion {
   /// [close].
   static double get outsideMoveClose => MenuTuning.outsideMoveClose;
 
-  /// How far, in points, a finger on a context menu's preview travels before
-  /// it pulls the preview and no longer taps it, 10.
-  static double get previewPullSlop => MenuTuning.previewPullSlop;
+  /// Whether a finger on a context menu's preview that moved by [travel] pulls
+  /// the preview and no longer taps it.
+  static bool pullsPreview(Offset travel) => MenuTuning.pullsPreview(travel);
+
+  /// How far, in points, a finger goes that held what can be dragged, before
+  /// its context menu opens, to take it along, 20.
+  static double get dragBeforeOpen => MenuTuning.dragBeforeOpen;
+
+  /// Whether the finger that pulls a context menu's preview takes what the menu
+  /// holds along by [position], where that can be dragged: it is off the way to
+  /// the menu ([MenuTuning.offMenuWay]) by [MenuTuning.tearOffDistance].
+  bool takesAlong(Offset position) => followed(switch (_pointer) {
+    final pointer? => switch (pointer.pullsFrom(position)) {
+      final from? =>
+        MenuTuning.offMenuWay(
+              position,
+              landed: pointer.landed,
+              from: from,
+              menu: menuRect,
+              side: _side,
+            ) >
+            MenuTuning.tearOffDistance,
+      null => false,
+    },
+    null => false,
+  });
 
   /// Whether the finger that held the menu open has not left the source,
   /// or a context menu's preview, since: until it does, it chooses

@@ -1,7 +1,7 @@
 ---
 title: Pop-up button
 words: DropdownButton, DropdownMenu, dropdown, combo box, select
-names: GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails
+names: GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonChevrons, GlassPopUpButtonDetails, GlassPopUpButtonStyle
 ---
 
 # Pop-up button
@@ -61,8 +61,8 @@ two to four short options people switch between often, a
 
 ## Put it in a list row
 
-In settings a pop-up button stands at the end of a row and looks like text. Return a plain button from
-`builder`, and share a `GlassMenuController` with the row so the whole row opens the menu.
+In settings a pop-up button stands at the end of a row and looks like text. Return a plain button from its
+style's `builder`, and share a `GlassMenuController` with the row so the whole row opens the menu.
 
 *Recording: A list section titled Alarm. A tap on the Sound row opens a menu out of its value, and First light replaces Harbor. Then the menu brings Harbor back.*
 
@@ -81,11 +81,13 @@ GlassListRow(
           for (final sound in const ['Harbor', 'First light', 'Rain'])
             GlassPopUpItem(value: sound, title: sound),
         ],
-        builder: (context, details) => GlassButton.plain(
-          onPressed: details.onPressed,
-          statesController: details.statesController,
-          focusNode: details.focusNode,
-          child: details.label,
+        style: GlassPopUpButtonStyle(
+          builder: (context, details) => GlassButton.plain(
+            onPressed: details.onPressed,
+            statesController: details.statesController,
+            focusNode: details.focusNode,
+            child: details.label,
+          ),
         ),
       ),
     ),
@@ -138,8 +140,10 @@ value is one of them. Put the current option outside the deferred group.
 
 ## Change the button
 
-`builder` returns the button. It gets the finished label with its chevrons, and what a button needs to
-open the menu:
+The look of both is in `style`, a `GlassPopUpButtonStyle`, or in the theme for every pop-up button of the app:
+`buttonStyle` colors and sizes the glass button, `menuStyle` is the [menu](widgets/menu#make-it-yours)'s look
+over that of the other menus, and `builder` returns another button. It gets the finished label with its
+chevrons, and what a button needs to open the menu:
 
 *Recording: Four pop-up buttons that read Normal: glass, gray, tinted, and plain text.*
 
@@ -159,20 +163,42 @@ The whole demo: [`pop_up_button/buttons.dart`](https://github.com/Tembeon/flutte
 Fields of `GlassPopUpButtonDetails`:
 
 - `onPressed`: `VoidCallback?`. Opens the menu, or null while the button is disabled.
-- `label`: `Widget`. The chosen value's title with the pop-up chevrons.
+- `label`: `Widget`. The chosen value's title with the pop-up chevrons after it, in the text style of the button around it.
+- `title`: `String`. The chosen value's title by itself, for a label of the app's own, which may keep the chevrons (`GlassPopUpButtonChevrons`); empty while no option of the menu has the value.
+- `style`: `GlassPopUpButtonStyle`. The look the button draws with: its own style over the theme's.
 - `statesController`: `WidgetStatesController?`. The pop-up's `GlassPopUpButton.statesController`, for the button to take.
 - `focusNode`: `FocusNode?`. The pop-up's `GlassPopUpButton.focusNode`, for the button to take.
 
 Pass all of them on. Without `statesController` and `focusNode` the button still works, but the ones
 you gave the pop-up button hear nothing.
 
-A button of yours may ignore `label` and draw its own content. `style` is the menu's
-`GlassMenuStyle`, the same as on a [menu](widgets/menu#make-it-yours).
+A button of yours may leave `label` out and draw `title` its own way. `GlassPopUpButtonChevrons` are the
+chevrons alone, in the color and size of the text beside them:
+
+```dart
+GlassPopUpButtonStyle(
+  builder: (context, details) => GlassButton.tinted(
+    onPressed: details.onPressed,
+    statesController: details.statesController,
+    focusNode: details.focusNode,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [Text(details.title), const GlassPopUpButtonChevrons()],
+    ),
+  ),
+)
+```
+
+Fields of `GlassPopUpButtonStyle`:
+
+- `buttonStyle`: `GlassButtonStyle?`. The look of the default button, over the theme's `GlassButtonStyle`.
+- `menuStyle`: `GlassMenuStyle?`. The look of the menu the button opens, over the theme's `GlassMenuStyle`.
+- `builder`: `GlassPopUpButtonBuilder?`. Builds the button in place of a `GlassButton` around `GlassPopUpButtonDetails.label`, which it may keep: one of iOS's other buttons, such as `GlassButton.gray`, or a control of the app's own.
 
 ## Accessibility
 
 - **Screen reader.** The button reads the chosen title. A title alone rarely says what is being chosen.
-  Where no text beside the button does, set the label of the button itself in `builder`, such as
+  Where no text beside the button does, set the label of the button itself in the `builder`, such as
   "Watering, every week". The open menu takes that name too, or its own from `semanticLabel`, and is called
   "Menu" with neither.
 - **Keys.** Space and Enter open the menu, and the keys inside are those of a
@@ -198,15 +224,14 @@ Parameters of `GlassPopUpButton`:
 - `value`: `T`, required. The chosen value; the option that holds it shows on the button.
 - `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries, among them `GlassPopUpItem`s of `T`.
 - `onChanged`: `ValueChanged<T>?`, required. Called with the value of an option chosen from the menu; null disables the button.
-- `builder`: `GlassPopUpButtonBuilder?`. Builds the button around its label, or null for a `GlassButton`.
-- `style`: `GlassMenuStyle?`. The look of the menu this button opens, over the theme's `GlassMenuStyle`.
+- `style`: `GlassPopUpButtonStyle?`. The look of the button and of its menu, over the theme's.
 - `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. The order of the menu's entries when opening upward or downward.
 - `controller`: `GlassMenuController?`. Opens and closes the button's menu from code, or null.
 - `onOpen`: `VoidCallback?`. Called when the menu starts to show.
 - `onClose`: `VoidCallback?`. Called when the menu has gone.
 - `semanticLabel`: `String?`. What the menu is called for screen readers; null takes the button's own `semanticLabel`, or `GlassLocalizations.menuLabel` where it has none.
-- `statesController`: `WidgetStatesController?`. The states of the button, which `builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
-- `focusNode`: `FocusNode?`. The focus node of the button, which `builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
+- `statesController`: `WidgetStatesController?`. The states of the button, which `GlassPopUpButtonStyle.builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
+- `focusNode`: `FocusNode?`. The focus node of the button, which `GlassPopUpButtonStyle.builder` is given to hand to its control; the default `GlassButton` takes it. The app's to dispose.
 
 ### GlassPopUpItem
 
@@ -220,4 +245,6 @@ Parameters of `GlassPopUpItem`:
 
 - GlassPopUpButton: A button that shows its chosen value and opens a menu of the others.
 - GlassPopUpButtonBuilder: Builds the button of a `GlassPopUpButton` from `details`: its label and what opens the menu.
+- GlassPopUpButtonChevrons: The chevrons of a pop-up button, a part a `GlassPopUpButtonStyle.builder` may keep beside a label of its own: one points up and one down, in the color of the text beside them and as large with it.
 - GlassPopUpButtonDetails: What a `GlassPopUpButtonBuilder` builds the button from.
+- GlassPopUpButtonStyle: The look of a `GlassPopUpButton`; a null field leaves it to the theme's style, then the default.

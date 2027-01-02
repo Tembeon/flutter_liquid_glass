@@ -75,7 +75,7 @@ bool _packageCuts(
       // "The label also returns at once" (`GlassButton`), and so does the fill
       // of an alert's button, "at pressedFillOpacity of itself while pressed".
       what == 'opacity' &&
-          (of('GlassButtonFill') || of('_PopUpChevrons')) &&
+          (of('GlassButtonFill') || of('GlassPopUpButtonChevrons')) &&
           (math.min(jump.from, jump.to) / math.max(jump.from, jump.to) - 0.75)
                   .abs() <
               0.01 ||
@@ -98,7 +98,7 @@ bool _packageCuts(
       reduced && of('_Accessory') ||
       // A menu's glass hands one body to another as it opens and closes
       // (`MenuMotion`), which the `menu` tests hold to what was measured.
-      of('MenuLiveGlass') ||
+      of('MenuBackground') ||
       // "UISegmentedControl disables its sliding selection: each segment shows
       // its own, so the selection appears on the new segment" under Reduce
       // Motion (`LensTuning.travelSpring`).
@@ -162,7 +162,7 @@ bool _packageCuts(
       // beside it, which are held.
       menu &&
           item.startsWith('stroke') &&
-          of('_KeptReading') &&
+          (of('_KeptReading') || of('_MenuCardHeader')) &&
           const {'appears', 'vanishes'}.contains(what) ||
       // What the button shows fades ahead of the glass, from the first frame of
       // the menu on (`MenuTuning.fadeLead`).
@@ -180,7 +180,7 @@ bool _packageCuts(
       // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
       // last of seven by 42 points, one of a sixteenth of that by 5, and a long
       // frame has it go on for as long.
-      (of('_MenuElement') || of('_KeptReading')) &&
+      (of('_MenuElement') || of('_KeptReading') || of('_MenuCardHeader')) &&
           fades &&
           const {'left', 'top', 'right', 'bottom'}.contains(what) &&
           jump.size < 50 * math.max(1, time) ||

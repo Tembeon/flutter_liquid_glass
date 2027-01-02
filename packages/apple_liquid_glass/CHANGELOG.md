@@ -510,6 +510,11 @@ Windows and Linux, and in flat glass on the web.
   they are.
 - A `GlassTabBarAccessoryDetails` you make yourself, such as in a test of an
   `accessoryBuilder`, needs a `place` and the bar's `metrics`.
+- `GlassPopUpButton.builder` is a field of its style now:
+  `style: GlassPopUpButtonStyle(builder: ...)`. `dart fix` moves it where the
+  button has no `style`. A `GlassMenuStyle` given as `style` goes into
+  `GlassPopUpButtonStyle(menuStyle: ...)`, and `GlassPopUpButtonDetails` built by
+  hand takes a `title` and a `style`.
 
 ### New
 
@@ -691,6 +696,16 @@ Windows and Linux, and in flat glass on the web.
   where the child lies from the panel, so a bubble's tail stays on it.
   `GlassTooltipPanel` is the stock panel, which a `GlassTooltipStyle.builder` may
   put something around.
+- **A menu on a background of your own:** `GlassMenuStyle.backgroundBuilder`
+  draws what a menu and its submenus' cards lie on in place of glass, such as
+  paper, and `submenuHeaderBuilder` the title over a submenu's rows. Both get
+  the motion as listenables, and the stock parts to keep:
+  `GlassMenuBackground`, `GlassMenuSubmenuHeader`. A menu out of a glass button
+  fades that button's glass out as your background comes in.
+- **A look for every pop-up button:** `GlassPopUpButtonStyle` holds the look of
+  the button, of its menu and the `builder`, on one button or on the theme. A
+  label of your own gets the title by itself (`GlassPopUpButtonDetails.title`)
+  and keeps the chevrons (`GlassPopUpButtonChevrons`).
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,
@@ -824,7 +839,8 @@ Windows and Linux, and in flat glass on the web.
   `GlassDragLook` is how it looks under a
   `GlassScope`. `MotionEdgeScroll` scrolls a view for a drag of your own.
   A thing with a `GlassContextMenu` is lifted by the hold that opens its menu, as
-  on iOS: the finger goes on, and takes it out of the preview.
+  on iOS: a finger that goes on to the menu slides onto its rows, and one that
+  goes anywhere else takes the thing out of the preview.
   `GlassListSection` and `GlassSliverListSection` take a `GlassListDrag`: their
   rows go from section to section, and each card stays whole around the gap.
   A `MotionSpringLoading` around controls lets a tab, a segment, a back button or

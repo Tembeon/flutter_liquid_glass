@@ -117,16 +117,24 @@ class const MotionDragSource<T extends Object>({
   /// An item of a `SliverMotionDragList` or a `MotionDragLayout` is such a
   /// thing too. It sets out from where it lies, or, where the control shows
   /// itself elsewhere, from there: [drawn] is where the box of [context] is
-  /// seen, in global coordinates. Returns whether the finger has it.
+  /// seen, in global coordinates. A finger that has gone on since it [landed]
+  /// tells where that was: the thing is looked for there, and comes under the
+  /// finger as it lay under it then. Returns whether the finger has it.
   static bool lift(
     BuildContext context, {
     required int pointer,
     required Offset at,
+    Offset? landed,
     Rect? drawn,
   }) {
-    final home = DragHomeState.around(context, at);
+    final home = DragHomeState.around(context, landed ?? at);
     if (home == null) return false;
-    return home.pickUp(pointer, at, drawn: _drawnWith(context, home, drawn));
+    return home.pickUp(
+      pointer,
+      at,
+      landed: landed,
+      drawn: _drawnWith(context, home, drawn),
+    );
   }
 
   // Where [home] would be seen if it moved with the box of [context], which

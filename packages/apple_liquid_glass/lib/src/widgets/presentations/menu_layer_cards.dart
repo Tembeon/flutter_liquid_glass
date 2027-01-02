@@ -5,12 +5,15 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scroll.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_header.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_submenu_header.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -274,16 +277,15 @@ class MenuLayerCards(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          IgnorePointer(
-            child: MenuLiveGlass(
-              live: _layer.frames,
-              tint: style.backgroundColor,
-              frameOf: () => GlassFrame(
-                shape: LiquidRoundedRectangle(radius: radius()),
-                glow: glow(),
-                opacity: card().platterOpacity * _motion.cardMaterialOpacity,
-              ),
+          MenuBackground(
+            live: _layer.frames,
+            frameOf: () => GlassFrame(
+              shape: LiquidRoundedRectangle(radius: radius()),
+              glow: glow(),
+              opacity: card().platterOpacity * _motion.cardMaterialOpacity,
             ),
+            builder: (context, frame) =>
+                style.background(context, frame, isSubmenu: true),
           ),
           MotionTransition(
             blur: blur,
@@ -327,22 +329,17 @@ class MenuLayerCards(
                               child: Stack(
                                 clipBehavior: Clip.none,
                                 children: [
-                                  MenuCardHeader(
-                                    frames: _layer.frames,
+                                  _MenuCardHeader(
                                     header: header,
                                     row: _menuCardRow(shown()) ?? header,
-                                    columns: () =>
-                                        _menuCardHeaderAt(shown(), header!),
-                                    values: () {
-                                      final now = card();
-                                      return (
-                                        bold: now.shownHeaderBold,
-                                        turn: now.shownChevronTurn,
-                                        separator: now.shownPlatterOpacity,
+                                    frame: MotionSelection(() {
+                                      _layer.frames.value;
+                                      return _menuCardHeaderAt(
+                                        shown(),
+                                        header!,
                                       );
-                                    },
+                                    }, clock: _layer.frames.clock),
                                     style: style,
-                                    width: layout.width,
                                     content: _layer.content,
                                   ),
                                 ],
@@ -429,15 +426,46 @@ MenuPlaced? _menuCardRow(({MenuCard card, MenuCard parent}) shown) {
   return element < 0 ? null : elements[element];
 }
 
-/// The columns of the [header] of a card now: they move from those of the row
-/// it grew out of, scaled by the parent's scale, to its own.
-MenuHeaderColumns _menuCardHeaderAt(
+/// The header of a submenu's card in its place: [style]'s builder, or the
+/// default one.
+class const _MenuCardHeader({
+  required final MenuPlaced header,
+  required final MenuPlaced row,
+  required final MotionSelection<GlassMenuSubmenuHeaderFrame> frame,
+  required final GlassMenuStyle style,
+  required final MenuContent content,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final details = GlassMenuSubmenuHeaderDetails(
+      entry: header.entry! as GlassSubmenu,
+      element: header,
+      row: row,
+      frame: frame,
+      metrics: content.metrics,
+      textDirection: content.rtl ? TextDirection.rtl : TextDirection.ltr,
+      style: style,
+    );
+    return Positioned.fromRect(
+      rect: header.rect,
+      // The header is the back target, described by its zone.
+      child: ExcludeSemantics(
+        child:
+            style.submenuHeaderBuilder?.call(context, details) ??
+            GlassMenuSubmenuHeader(details: details),
+      ),
+    );
+  }
+}
+
+/// The [header] of a card now: its columns move from those of the row it grew
+/// out of, scaled by the parent's scale, to its own.
+GlassMenuSubmenuHeaderFrame _menuCardHeaderAt(
   ({MenuCard card, MenuCard parent}) shown,
   MenuPlaced header,
 ) {
   final (:card, :parent) = shown;
   final row = _menuCardRow(shown);
-  if (row == null) return (image: header.imageCenter, title: header.titleStart);
   final ratio = parent.scale / card.scale;
   final center = card.layout.width / 2;
   final q = card.progress.clamp(0.0, 1.0);
@@ -446,11 +474,14 @@ MenuHeaderColumns _menuCardHeaderAt(
     return from + (source - from) * q;
   }
 
-  final image = row.imageCenter;
-  return (
-    image: image == null || header.imageCenter == null
+  final image = row?.imageCenter;
+  return GlassMenuSubmenuHeaderFrame(
+    titleStart: row == null ? header.titleStart : column(row.titleStart),
+    imageCenter: image == null || header.imageCenter == null
         ? header.imageCenter
         : column(image),
-    title: column(row.titleStart),
+    boldness: card.shownHeaderBold,
+    chevronTurn: card.shownChevronTurn,
+    separatorOpacity: card.shownPlatterOpacity,
   );
 }

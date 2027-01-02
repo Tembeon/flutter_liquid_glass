@@ -442,6 +442,7 @@ final class DragSession._({
     DragHomeState home, {
     int? pointer,
     Offset? at,
+    Offset? landed,
     Rect? drawn,
     bool toOnePlace = false,
   }) {
@@ -522,7 +523,7 @@ final class DragSession._({
     );
     places.held = session;
     session._isSilent = toOnePlace;
-    session._begin(at);
+    session._begin(at, landed: landed);
     return session;
   }
 
@@ -613,7 +614,7 @@ final class DragSession._({
   bool answeredBy(DropSite site) =>
       _answers[site] ??= askApp(() => site.answers(this), otherwise: false);
 
-  void _begin(Offset? at) {
+  void _begin(Offset? at, {Offset? landed}) {
     final t = clock.now;
     final rect = lead.motion.frame.valueAt(t);
     _liftedAt = rect.center;
@@ -622,8 +623,9 @@ final class DragSession._({
         TextDirection.rtl;
     _finger = at ?? rect.center;
     // Drawn at another size it takes its own in the hand, about the finger.
-    final held = rect.width == 0 ? 1.0 : lead.size.width / rect.width;
-    _grab = (rect.center - _finger) * held;
+    final taken = landed == null ? rect : lead.home!.box!.global;
+    final held = taken.width == 0 ? 1.0 : lead.size.width / taken.width;
+    _grab = (taken.center - (landed ?? _finger)) * held;
     final to = (_finger + _grab - lead.size.center(Offset.zero)) & lead.size;
     for (final (i, item) in carried.indexed) {
       item.under = i < pile ? _showing * i.toDouble() : _showing * (pile - 1.0);

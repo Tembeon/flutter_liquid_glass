@@ -1030,11 +1030,38 @@ final List<_Subject<_Style>> _subjects = [
         'rowBuilder': (c, n) => GlassMenuStyle(rowBuilder: (_, _) => _box(c)),
         'headerBuilder': (c, n) =>
             GlassMenuStyle(headerBuilder: (_, _) => _box(c)),
+        'backgroundBuilder': (c, n) =>
+            GlassMenuStyle(backgroundBuilder: (_, _) => _box(c)),
       },
       _At.highlighted: {
         'highlightColor': (c, n) => GlassMenuStyle(highlightColor: c),
         'highlightBuilder': (c, n) =>
             GlassMenuStyle(highlightBuilder: (_, _) => _box(c)),
+      },
+    },
+  ),
+  _Subject<GlassPopUpButtonStyle>(
+    (probe, style, {required enabled}) => GlassPopUpButton<int>(
+      value: 1,
+      style: style,
+      menuChildren: const [
+        GlassPopUpItem(value: 1, title: 'First'),
+        GlassPopUpItem(value: 2, title: 'Second'),
+      ],
+      onChanged: enabled ? (_) {} : null,
+    ),
+    kind: Kind.opener,
+    {
+      _At.rest: {
+        'buttonStyle': (c, n) => GlassPopUpButtonStyle(
+          buttonStyle: GlassButtonStyle(backgroundColor: _all(c)),
+        ),
+        'builder': (c, n) => GlassPopUpButtonStyle(builder: (_, _) => _box(c)),
+      },
+      _At.open: {
+        'menuStyle': (c, n) => GlassPopUpButtonStyle(
+          menuStyle: GlassMenuStyle(textStyle: TextStyle(color: c)),
+        ),
       },
     },
   ),
@@ -1365,7 +1392,8 @@ void main() {
 /// them.
 const _heldElsewhere = {
   // menu/motion_style_widget_test.dart, presentations/dimming_test.dart
-  'GlassMenuStyle': {'motion', 'dimmingColor'},
+  // and menu/own_background_widget_test.dart
+  'GlassMenuStyle': {'motion', 'dimmingColor', 'submenuHeaderBuilder'},
   // page_transition_test.dart
   'GlassPageStyle': {'motion'},
   // presentations/motion_style_test.dart
