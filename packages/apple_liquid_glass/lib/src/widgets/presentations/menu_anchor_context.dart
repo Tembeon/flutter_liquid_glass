@@ -19,14 +19,15 @@ part of 'menu_anchor.dart';
 /// beside it, on one spring of response 0.284 s. The finger then slides onto a
 /// row and chooses it on release; let go on the preview, it leaves the menu
 /// open. While the finger moves, the menu stands still and unlit, and the
-/// preview follows it a few points, across and away from the menu; a new finger
-/// on the open preview pulls it the same way. A tap outside, Escape and Back
-/// close the menu, which shrinks back toward the preview's center and clears on
-/// the way, its glass gone before it is there. [previewBuilder] draws the open
-/// preview in place of a copy of [child], at a size of its own, fading in as it
-/// lifts. [accessoryBuilder] puts a view of the app's own above it, such as a
-/// row of reactions: the menu then always stands below, and the whole column
-/// moves up to fit.
+/// preview follows it a few points, across and away from the menu, and stays
+/// where it is while the finger is over the menu; a new finger on the open
+/// preview pulls it the same way. A tap outside, Escape and Back close the
+/// menu, which shrinks back toward the preview's center and clears on the way,
+/// its glass gone before it is there. [previewBuilder] draws the open preview
+/// in place of a copy of [child], at a size of its own, fading in as it lifts.
+/// [accessoryBuilder] puts a view of the app's own above it, such as a row of
+/// reactions: the menu then always stands below, and the whole column moves up
+/// to fit.
 ///
 /// A page that an item opens from a [GlassZoomSource] in [child] grows out of
 /// [child] in its place, while the lifted copy or the preview of a
@@ -44,9 +45,11 @@ part of 'menu_anchor.dart';
 ///
 /// Around or inside a thing that can be picked up (`MotionDragSource`, an item
 /// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
-/// too: from 0.42 s on, a finger that goes 10 points on takes the thing along,
-/// out of the preview where the menu is open, which closes. It then chooses no
-/// row by sliding there; a tap does.
+/// too: from 0.42 s on, a finger that goes 20 points on takes the thing along,
+/// and no menu opens. Once the menu is open, a finger that goes to the menu
+/// slides onto its rows as over any other view, and one that goes about 40
+/// points any other way takes the thing out of the preview, and the menu
+/// closes.
 ///
 /// An open menu closes when the window's size or safe area changes, its
 /// preview landing on [child] where it stands then, and lays itself out again
@@ -98,12 +101,15 @@ part of 'menu_anchor.dart';
 /// the finger (context menu passport, "The morph under the finger"); the
 /// close under Reduce Motion (context menu passport, "Reduce Motion and large
 /// Dynamic Type, button menu"). Measured on the iOS 27.3 simulator: the ground
-/// and the shadow of a held row, and that [child] does not show while its
-/// preview is lifted, under Reduce Motion too. NEAR: under Reduce Motion the
-/// dim and the preview keep their overshoot, where iOS's go without it on
-/// springs not measured, and the preview follows the finger as without it, not
-/// measured; the preview's way back is not measured and rides the menu's close;
-/// where the accessory stands and how it comes and goes are not measured.
+/// and the shadow of a held row, that [child] does not show while its preview
+/// is lifted, under Reduce Motion too, and that the preview and the menu stand
+/// still under a finger over the menu. NEAR: under Reduce Motion the dim and
+/// the preview keep their overshoot, where iOS's go without it on springs not
+/// measured, and the preview follows the finger as without it, not measured;
+/// where a finger near the way to the menu takes a thing along is fitted within
+/// 2 points, and to menus below their preview alone; the preview's way back is
+/// not measured and rides the menu's close; where the accessory stands and how
+/// it comes and goes are not measured.
 ///
 /// See also:
 ///
@@ -450,10 +456,10 @@ class _ContextMenuState()
   final _previewSource = MotionSource(debugLabel: 'GlassContextMenu.preview');
   final _idleSource = MotionSource();
 
-  // Where the finger lay as the hold armed or the menu opened under it, for a
-  // held view that a finger which goes on from there drags away; null for any
-  // other touch.
-  Offset? _liftsFrom;
+  // Whether the hold has lifted a thing that can be dragged, which the finger
+  // that landed there may still take along.
+  bool _lifts = false;
+  Offset _landed = Offset.zero;
 
   // Whether a finger has dragged the held view away, whose touch the hold keeps
   // from a scroll view to its end.
@@ -838,21 +844,22 @@ class _ContextMenuState()
   }
 
   void _armed(double t) {
-    if (MotionDragSource.lifts(context, at: _finger)) _liftsFrom = _finger;
+    _lifts = MotionDragSource.lifts(context, at: _finger);
   }
 
   // As on iOS the hold lifts what can be dragged, whether its menu shows by
-  // then or not, and a finger that goes on takes it along.
+  // then or not, and a finger that goes on takes it along. One that goes to the
+  // open menu is the menu's.
   @override
   bool _takesHeld(int pointer, double t, Offset global) {
-    final from = _liftsFrom;
-    if (from == null ||
-        (global - from).distance < MenuMotionInternal.previewPullSlop) {
-      return false;
-    }
-    _liftsFrom = null;
+    if (!_lifts) return false;
     final motion = _motion;
     final opened = motion != null && motion.isOpen;
+    final takes = opened
+        ? motion.takesAlong(_local(global))
+        : (global - _landed).distance >= MenuMotionInternal.dragBeforeOpen;
+    if (!takes) return false;
+    _lifts = false;
     final box = (opened ? _overlayBox : context.findRenderObject())!;
     final size = (context.findRenderObject()! as RenderBox).size;
     final drawn = MatrixUtils.transformRect(
@@ -869,6 +876,7 @@ class _ContextMenuState()
       context,
       pointer: pointer,
       at: global,
+      landed: _landed,
       drawn: drawn,
     )) {
       return false;
@@ -940,7 +948,8 @@ class _ContextMenuState()
     _pageGoes = _portal.watchPage();
     _held = pointer;
     _finger = global;
-    _liftsFrom = null;
+    _landed = global;
+    _lifts = false;
     _draggedAway = false;
     MotionDragSource.leaveHold(context, pointer: pointer, at: global);
     _holding

@@ -998,8 +998,8 @@ extension GlassTester on WidgetTester {
     for (var i = 0; i < 40 && !_byMouse; i++) {
       await pump(glassPumpStep);
     }
-    // Past the 10 points that take a thing out of its context menu.
-    const nudge = Offset(0, 12);
+    // Past the 20 points that take a thing along before its context menu opens.
+    const nudge = Offset(0, 24);
     await gesture.moveBy(nudge);
     await pump(glassPumpStep);
     // What is lifted goes with the finger, or a copy of it does.

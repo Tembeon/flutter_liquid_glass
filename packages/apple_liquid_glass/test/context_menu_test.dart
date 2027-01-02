@@ -656,6 +656,56 @@ void main() {
     expect(log, isEmpty);
   });
 
+  for (final (where, y) in [('below', -0.5), ('above', 0.8)]) {
+    testWidgets('the lifted view stays where it is while the finger that holds '
+        'is over the menu $where it, and follows it past its side', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final log = <String>[];
+      await tester.pumpWidget(_app(log: log, alignment: Alignment(0, y)));
+      Rect view() => tester.getRect(find.byKey(_held).last);
+      final held = tester.getCenter(find.byKey(_held));
+      final gesture = await tester.startGesture(held);
+      await tester.pumpMotionFrames(120);
+      final home = view();
+      final menu = menuPanels(tester).firstOrNull!.rect!;
+      expect(menu.center.dy > home.center.dy, where == 'below');
+      Future<void> go(Offset from, Offset to) async {
+        for (var i = 1; i <= 20; i++) {
+          await gesture.moveTo(Offset.lerp(from, to, i / 20)!);
+          await tester.pump(glassPumpStep);
+        }
+      }
+
+      Future<void> across(Rect stays) async {
+        for (var i = -9; i <= 9; i++) {
+          await gesture.moveTo(Alignment(i / 10, i / 20).withinRect(menu));
+          await tester.pumpMotionFrames(3);
+          expect(view(), rectMoreOrLessEquals(stays, epsilon: 0.1));
+        }
+      }
+
+      await go(held, menu.center);
+      await across(home);
+
+      // Past the side it pulls again, and back over the menu it leaves the view
+      // where that is by then.
+      final beside = menu.centerRight + const Offset(40, 0);
+      await go(menu.center, beside);
+      await tester.pumpMotionFrames(40);
+      final pulled = view();
+      expect(pulled.left - home.left, inInclusiveRange(4, 12));
+      await gesture.moveTo(menu.centerRight - const Offset(10, 0));
+      await tester.pumpMotionFrames(3);
+      await across(pulled);
+
+      await gesture.up();
+      await tester.settleMotion();
+      expect(log, hasLength(1));
+    });
+  }
+
   testWidgets('a new finger drags the open preview without closing the menu '
       'and chooses the row it slides onto; a tap there closes it', (
     tester,

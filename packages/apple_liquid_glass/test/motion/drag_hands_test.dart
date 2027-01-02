@@ -1255,6 +1255,33 @@ void main() {
     await finger.cancel();
     await tester.pumpAndSettle(dragFrame);
     expectDragRest(tester);
+
+    // A finger that has gone off it since has it as it lay under the finger,
+    // wherever it shows meanwhile.
+    final gone = await tester.startGesture(const Offset(30, 55), pointer: 10);
+    const at = Offset(330, 400);
+    lifted = MotionDragSource.lift(
+      inner,
+      pointer: 10,
+      at: at,
+      landed: const Offset(30, 55),
+      drawn: drawn,
+    );
+    expect(lifted, isTrue);
+    final held = dragPlaces(tester).held!.lead.motion;
+    expect(
+      held.frame.valueAt(held.now),
+      const Rect.fromLTWH(260, 100, 400, 200),
+      reason: 'it sets out from where it shows',
+    );
+    await tester.pumpAndSettle(dragFrame);
+    expect(
+      held.frame.valueAt(held.now),
+      const Rect.fromLTWH(0, 0, 200, 100).shift(at - const Offset(30, 55)),
+    );
+    await gone.cancel();
+    await tester.pumpAndSettle(dragFrame);
+    expectDragRest(tester);
   });
 }
 

@@ -755,23 +755,18 @@ class const MenuTuning({
   /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
   static const double contextGap = 16;
 
-  /// How far, in points, a finger on a context menu's preview moves before it
-  /// pulls the preview.
+  /// How far, in points along either axis, a finger on a context menu's preview
+  /// moves before it pulls the preview.
   ///
-  /// Fitted to the iOS 27.2 simulator (context-menu passport, "The morph under
-  /// the finger").
+  /// Measured on the iOS 27.3 simulator.
   static const double previewPullSlop = 10;
 
-  /// The band a context menu's preview follows a finger on, along each axis.
+  /// The band a context menu's preview follows a finger on, whichever way that
+  /// goes.
   ///
-  /// Fitted to the iOS 27.2 simulator (context-menu passport, "The morph under
-  /// the finger").
-  static const previewBand = RubberBand(
-    0,
-    0,
-    dimension: 16.5,
-    coefficient: 0.183,
-  );
+  /// Fitted to the iOS 27.3 simulator: fingers at rest up to 340 points from
+  /// where they landed, 0.04 points off.
+  static const previewBand = RubberBand(0, 0, dimension: 15, coefficient: 0.2);
 
   /// The spring a context menu's preview follows a finger on.
   ///
@@ -785,13 +780,97 @@ class const MenuTuning({
   /// the finger").
   static const previewReturnSpring = Spring.response(0.575, dampingRatio: 0.8);
 
+  /// Whether a finger on a context menu's preview that moved by [travel] pulls
+  /// it.
+  static bool pullsPreview(Offset travel) =>
+      math.max(travel.dx.abs(), travel.dy.abs()) > previewPullSlop;
+
   /// Where a finger that has dragged by [travel] pulls a context menu's
-  /// preview, for a menu below it when [side] is 1 and above it when -1:
-  /// across and away from the menu, never toward it.
-  static Offset previewPull(Offset travel, {required double side}) => Offset(
-    previewBand.overshoot(travel.dx),
-    side * previewBand.overshoot(math.min(0, side * travel.dy)),
-  );
+  /// preview, for a menu below it when [side] is 1 and above it when -1: along
+  /// the way of the finger on [previewBand], less what of it is toward the
+  /// menu.
+  static Offset previewPull(Offset travel, {required double side}) {
+    if (travel == Offset.zero) return Offset.zero;
+    final length = travel.distance;
+    final pull = travel * (previewBand.overshoot(length) / length);
+    return Offset(pull.dx, side * math.min(0, side * pull.dy));
+  }
+
+  /// How far, in points, a finger goes that held what can be dragged, before
+  /// its context menu opens, to take it along instead.
+  ///
+  /// Measured on the iOS 27.3 simulator, between 19 and 23, whichever way the
+  /// finger goes.
+  static const double dragBeforeOpen = 20;
+
+  /// How far, in points, a finger on a context menu's preview goes off the way
+  /// to the menu ([offMenuWay]) to take along what the menu holds.
+  ///
+  /// NEAR: fitted with that way.
+  static const double tearOffDistance = 25;
+
+  /// How far, in points, [position] is off the way to a context menu's [menu],
+  /// which stands below the preview when [side] is 1 and above it when -1, for
+  /// a finger that [landed] on the preview and pulls it [from] there on.
+  ///
+  /// The way opens from [from] toward the menu's near edge, 0.3 as wide there
+  /// as the menu is, and takes in the menu, less 10 points of it on both sides
+  /// and 40 points more past its far edge.
+  ///
+  /// NEAR: fitted to the iOS 27.3 simulator, within 2 points of where a drag
+  /// began for 17 fingers that came from the preview and for 4 that had been on
+  /// the menu. All those menus stood below; one above is taken as their mirror
+  /// image.
+  static double offMenuWay(
+    Offset position, {
+    required Offset landed,
+    required Offset from,
+    required Rect menu,
+    required double side,
+  }) {
+    final edge = side > 0 ? menu.top : menu.bottom;
+    final left = Offset(from.dx + 0.3 * (menu.left - from.dx), edge);
+    final right = Offset(from.dx + 0.3 * (menu.right - from.dx), edge);
+    final body = Rect.fromLTRB(
+      menu.left + 10,
+      side > 0 ? menu.top : menu.top - 40,
+      menu.right - 10,
+      side > 0 ? menu.bottom + 40 : menu.bottom,
+    );
+    final turns = [
+      _cross(from, left, position),
+      _cross(left, right, position),
+      _cross(right, from, position),
+    ];
+    if (turns.every((turn) => turn >= 0) || turns.every((turn) => turn <= 0)) {
+      return 0;
+    }
+    return [
+      (position -
+              Offset(
+                position.dx.clamp(body.left, body.right),
+                position.dy.clamp(body.top, body.bottom),
+              ))
+          .distance,
+      _distanceTo(position, landed, from),
+      _distanceTo(position, from, left),
+      _distanceTo(position, from, right),
+    ].reduce(math.min);
+  }
+
+  static double _cross(Offset start, Offset end, Offset point) {
+    final line = end - start;
+    final way = point - start;
+    return line.dx * way.dy - line.dy * way.dx;
+  }
+
+  static double _distanceTo(Offset point, Offset start, Offset end) {
+    final line = end - start;
+    final way = point - start;
+    if (line == Offset.zero) return way.distance;
+    final along = (way.dx * line.dx + way.dy * line.dy) / line.distanceSquared;
+    return (way - line * along.clamp(0.0, 1.0)).distance;
+  }
 
   /// The spring that opens the menu: [measuredOpenSpring], unless an app's
   /// style set one ([copyWith]).
