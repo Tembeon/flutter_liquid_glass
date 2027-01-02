@@ -162,7 +162,7 @@ bool _packageCuts(
       // beside it, which are held.
       menu &&
           item.startsWith('stroke') &&
-          of('_KeptReading') &&
+          (of('_KeptReading') || of('_MenuCardHeader')) &&
           const {'appears', 'vanishes'}.contains(what) ||
       // What the button shows fades ahead of the glass, from the first frame of
       // the menu on (`MenuTuning.fadeLead`).
