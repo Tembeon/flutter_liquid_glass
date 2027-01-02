@@ -1753,9 +1753,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// The look the islands were last built in.
   GlassBarLook? islandsLook;
 
-  /// Builds the islands again where the shown page has an app draw its capsules
-  /// in another way: a build of the view alone leaves them as they are, and what
-  /// only draws them moves none.
+  /// Builds the islands again where the shown page has an app draw its
+  /// capsules in another way: a build of the view alone leaves them as they
+  /// are, and what only draws them moves none.
   void drawCapsulesAnew() {
     final was = islandsLook;
     final now = look;

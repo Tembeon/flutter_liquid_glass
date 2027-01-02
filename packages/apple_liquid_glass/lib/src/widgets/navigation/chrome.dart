@@ -92,8 +92,9 @@ enum GlassBarScrollEdge() {
   floatingBare,
 
   /// A bar that draws a background of its own over the content, such as a
-  /// navigation bar with a `GlassNavigationBarStyle.backgroundBuilder`: no edge
-  /// under it, and a hard one behind the section headers pinned at its far side.
+  /// navigation bar with a `GlassNavigationBarStyle.backgroundBuilder`: no
+  /// edge under it, and a hard one behind the section headers pinned at its
+  /// far side.
   filled,
 
   /// Any other bar: a soft edge under it.

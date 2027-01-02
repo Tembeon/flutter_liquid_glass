@@ -51,7 +51,7 @@ class const BackedBar({
       children: [
         if (color != null || builder != null)
           Positioned.fill(
-            key: const ValueKey('background'),
+            key: const ValueKey(_Layer.background),
             child: _Reach(
               edge: edge,
               reach: reach,
@@ -66,10 +66,15 @@ class const BackedBar({
               ),
             ),
           ),
-        KeyedSubtree(key: const ValueKey('bar'), child: child),
+        KeyedSubtree(key: const ValueKey(_Layer.bar), child: child),
       ],
     );
   }
+}
+
+enum _Layer() {
+  background,
+  bar,
 }
 
 class const _Background({

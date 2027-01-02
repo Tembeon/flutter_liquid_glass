@@ -686,6 +686,9 @@ final class _LeaveSlot(
 }) {
   this : motion = owner.take(GlassIslandLeaveMotion());
 
+  // What draws the body in the place of its glass, or null for the glass.
+  GlassIslandBody? body;
+
   final GlassIslandLeaveMotion motion;
   late final MotionSelection<GlassFrame> frame = motion.select(
     (motion) => motion.frame,
@@ -2869,13 +2872,21 @@ class _GlassContainerState()
 
   // The slot [island] leaves in, made as it first leaves: built in this frame's
   // resolve phase. A body that still leaves in it goes its way in one of no
-  // island.
-  _LeaveSlot _slotOf(_GlassIslandState island) {
+  // island. [body] draws what leaves in the place of its glass.
+  _LeaveSlot _slotOf(_GlassIslandState island, {GlassIslandBody? body}) {
     if (island._slot case final slot? when slot.motion.isActive) {
       slot.retired = true;
       island._slot = null;
     }
-    return island._slot ??= _newSlot(island.widget.glass, island.widget.role);
+    final slot = island._slot ??= _newSlot(
+      island.widget.glass,
+      island.widget.role,
+    );
+    if (slot.body != body) {
+      slot.body = body;
+      _overDirty = true;
+    }
+    return slot;
   }
 
   _LeaveSlot _newSlot(Glass glass, GlassRole role, {bool hasGlass = true}) {
@@ -4105,7 +4116,7 @@ class _GlassContainerState()
     }
     // Glass that had gone in a neighbour has none to give as it comes back.
     if (glass != null && glass.momentum.presence <= 0) return;
-    _slotOf(island)
+    _slotOf(island, body: from?.$1.body)
       ..begin(now, into: island)
       ..motion.leave(
         now,
@@ -4486,7 +4497,12 @@ class _GlassContainerState()
     fit: StackFit.expand,
     children: [
       for (final slot in _slots)
-        if (slot.hasGlass)
+        if (slot.body case final body?)
+          Builder(
+            key: ObjectKey(slot),
+            builder: (context) => body.build(context, slot.frame),
+          )
+        else if (slot.hasGlass)
           GlassSurface.live(
             key: ObjectKey(slot),
             frame: slot.frame,

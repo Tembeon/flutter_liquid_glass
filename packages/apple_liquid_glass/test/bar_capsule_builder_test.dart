@@ -163,8 +163,7 @@ Future<void> _heldToGlass(
   expect(glass.length, greaterThan(atLeast));
   expect(glass.expand((frame) => frame).toSet().length, greaterThan(atLeast));
   for (var i = 0; i < glass.length; i++) {
-    if (i > 88 && i < 97) debugPrint('$i glass ${glass[i]}\n   plates ${plates[i]}');
-    //expect(plates[i], glass[i], reason: 'frame $i');
+    expect(plates[i], glass[i], reason: 'frame $i');
   }
 }
 
@@ -404,7 +403,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump();
+      await tester.settleMotion();
     }
 
     List<String> names() => [
@@ -412,7 +411,6 @@ void main() {
         plate.name,
     ];
     await wear(_plate);
-    await tester.settleMotion();
     final glass = _bodies(tester, drawn: true);
     expect(names(), everyElement('plate'));
     expect(names(), hasLength(4));
@@ -449,7 +447,7 @@ void main() {
       Iterable<Rect> inMenu() sync* {
         final inBar = find
             .descendant(
-              of: find.byType(GlassBarView),
+              of: find.byType(GlassContainer),
               matching: find.byType(_Plate),
             )
             .evaluate()
@@ -460,18 +458,20 @@ void main() {
           final frame = (element.widget as _Plate).details.frame.value;
           yield MatrixUtils.transformRect(
             box.getTransformTo(null),
-            frame.rect ?? Offset.zero & box.size,
+            GlassBody.of(frame, box.size).edgeInBox.getBounds(),
           );
         }
       }
 
       final capsule = tester.getRect(find.byType(GlassMenuAnchor));
       await tester.tap(find.bySemanticsLabel('More'));
-      await tester.pump();
-      await tester.pump(glassPumpStep);
-      final [first, ...] = inMenu().toList();
+      for (var i = 0; i < 20 && inMenu().isEmpty; i++) {
+        expect(_bodies(tester, drawn: true), hasLength(1), reason: '$i');
+        await tester.pump(glassPumpStep);
+      }
+      final first = inMenu().single;
       expect(first.center.dx, moreOrLessEquals(capsule.center.dx, epsilon: 8));
-      expect(first.width, lessThan(capsule.width * 1.5));
+      expect(first.width, moreOrLessEquals(44, epsilon: 4));
       await tester.settleMotion();
       expect(find.text('One'), findsOneWidget);
       await tester.tapAt(const Offset(60, 700));
