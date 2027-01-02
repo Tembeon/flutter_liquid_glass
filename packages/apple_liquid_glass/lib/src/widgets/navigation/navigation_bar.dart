@@ -15,6 +15,7 @@ import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
@@ -400,6 +401,7 @@ class const GlassNavigationBar({
   static GlassNavigationBarStyle styleFrom({
     Brightness? brightness,
     Color? backgroundColor,
+    GlassBarBackgroundBuilder? backgroundBuilder,
     Color? foregroundColor,
     Color? disabledForegroundColor,
     Color? prominentColor,
@@ -415,6 +417,7 @@ class const GlassNavigationBar({
   }) => GlassNavigationBarStyle(
     brightness: brightness,
     backgroundColor: backgroundColor,
+    backgroundBuilder: backgroundBuilder,
     foregroundColor: foregroundColor,
     titleTextStyle: titleTextStyle,
     largeTitleTextStyle: largeTitleTextStyle,
@@ -578,8 +581,17 @@ class const GlassNavigationBar({
           ? 0
           : StackedSearchMetrics.of(context).addedHeight);
 
+  /// [GlassBarScrollEdge.navigation], or [GlassBarScrollEdge.filled] where
+  /// [style] draws the bar's background
+  /// ([GlassNavigationBarStyle.backgroundBuilder]); a [GlassPageScaffold] reads
+  /// the theme's style too.
   @override
-  GlassBarScrollEdge get scrollEdge => GlassBarScrollEdge.navigation;
+  GlassBarScrollEdge get scrollEdge => _scrollEdgeIn(style);
+
+  static GlassBarScrollEdge _scrollEdgeIn(GlassNavigationBarStyle? style) =>
+      style?.backgroundBuilder == null
+      ? GlassBarScrollEdge.navigation
+      : GlassBarScrollEdge.filled;
 
   /// The large title and the search field the bar scrolls away first: its
   /// [searchField], or the one a container gives the pages under it, such as
@@ -689,6 +701,15 @@ class const GlassNavigationBar({
         ),
       );
   }
+}
+
+/// What a page asks its navigation bar with the theme at hand.
+@internal
+extension GlassNavigationBarInternal on GlassNavigationBar {
+  /// [GlassNavigationBar.scrollEdge] with the theme's style at [context] under
+  /// the bar's own.
+  GlassBarScrollEdge scrollEdgeAt(BuildContext context) =>
+      GlassNavigationBar._scrollEdgeIn(GlassTheme.givenStyle(context, style));
 }
 
 class _GlassNavigationBarState() extends State<GlassNavigationBar> {
@@ -913,15 +934,49 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     _passed = scroll == null ? 0 : math.max(0, _offsetIn(scroll) - _fieldFold);
   }
 
+  // Where the bar's background lies, and how far above the row it starts; null
+  // without one.
+  late final _reach = MotionSignal<BarReach>((
+    outer: 0,
+    inner: 0,
+  ), clock: _clock);
+  double? _reachAbove;
+
+  // The background ends where the bar does: under the large title and the
+  // search field, as the content has them away and down on a pull, and where a
+  // search lifts them to.
+  void _tellReach() {
+    final above = _reachAbove;
+    if (above == null) return;
+    final travel = _rowHeight + _largeHeight;
+    final under = _largeHeight + _fieldFold;
+    final rest =
+        _rowHeight +
+        (under == 0 ? 0.0 : math.max<double>(0, under - _offset.value));
+    final lifted = -_fieldLift.value / travel;
+    final searching = _searching?.value ?? 0;
+    final foot = rest + (_fieldFold - rest) * lifted - travel * searching;
+    final away = _rowScrolledAway;
+    final reach = (
+      outer: -above - away,
+      inner: math.max<double>(0, foot) - away,
+    );
+    if (reach != _reach.value) _reach.write(_clock.now, reach);
+  }
+
+  // How far the content has the row away, which stays over scrolled content
+  // while its search is active, as measured on the iOS 27.3 simulator.
+  double get _rowScrolledAway =>
+      _scrolledAway * (1 - _rowSearched.value.clamp(0.0, 1.0));
+
   // The bar's row and the page stand as high as the toolbar's search has
   // them.
   void _rise() {
     final f = _searching?.value ?? 0;
     final travel = _rowHeight + _largeHeight;
     final searched = _rowSearched.value;
-    // The row of an active search stays over the scrolled content, as measured
-    // on the iOS 27.3 simulator.
-    final away = _scrolledAway * (1 - searched.clamp(0.0, 1.0));
+    final away = _rowScrolledAway;
+    _tellReach();
     _scaleTitle();
     final shown = (1 - away / _rowHeight).clamp(0.0, 1.0);
     _rowShown.value = shown;
@@ -1071,6 +1126,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final scrolledBy = _scrolledBy = next?.select(_scrollIn);
     scrolledBy?.addRenderListener(_moved);
     _offset.write(_clock.now, scrolledBy?.value.by ?? 0);
+    _tellReach();
     if (_besideColumn) _placeRow();
     _laidOut = false;
     _scrolled();
@@ -1118,6 +1174,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final t = _clock.now;
     // A finger that only comes down moves nothing, and a write repaints.
     if (by != _offset.value) _offset.write(t, by);
+    _tellReach();
     if (!_besideColumn) return;
     final idle = phase == MotionScrollPhase.idle;
     final ends = _scrollEnds;
@@ -1587,126 +1644,119 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       ),
     );
     final lift = PageLift.maybeOf(context);
-    final filled = background == null
+    // In a page, the row stands under the status bar.
+    _reachAbove = background == null && look.backgroundBuilder == null
         ? null
-        : GlassDynamicColor.resolve(background, context);
-    Widget fill(Widget child, {double above = 0}) => CustomPaint(
-      painter: filled == null ? null : _Fill(filled, above: above),
-      child: child,
-    );
-    return Column(
+        : lift == null
+        ? 0
+        : rowTop;
+    _tellReach();
+    final column = Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         MotionTransition(
           opacity: _rowShown,
           translateY: _rowRise,
-          // In a page, the row stands under the status bar.
-          child: fill(row, above: lift == null ? 0 : rowTop),
+          child: row,
         ),
         if (largeTitle != null || field != null)
           MotionTransition(
             translateY: lift == null ? null : _largeRise,
-            child: fill(
-              Padding(
-                padding: EdgeInsets.only(
-                  left: below.left - margin,
-                  right: below.right - margin,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (largeTitle != null)
-                      SizedBox(
-                        height: _largeHeight,
-                        child: RowActionsText(
-                          // Around what takes no touch, and so no action
-                          // either.
-                          child: _ScrollAway(
-                            shift: _awayAfter(
-                              field == null ? 0 : _stackedSearch.addedHeight,
+            child: Padding(
+              padding: EdgeInsets.only(
+                left: below.left - margin,
+                right: below.right - margin,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (largeTitle != null)
+                    SizedBox(
+                      height: _largeHeight,
+                      child: RowActionsText(
+                        // Around what takes no touch, and so no action
+                        // either.
+                        child: _ScrollAway(
+                          shift: _awayAfter(
+                            field == null ? 0 : _stackedSearch.addedHeight,
+                          ),
+                          opacity: _largeShown,
+                          child: Padding(
+                            padding: EdgeInsetsDirectional.only(
+                              start: margin,
+                              end: margin,
+                              top: _Metrics.largeTitleTop,
                             ),
-                            opacity: _largeShown,
-                            child: Padding(
-                              padding: EdgeInsetsDirectional.only(
-                                start: margin,
-                                end: margin,
-                                top: _Metrics.largeTitleTop,
-                              ),
-                              child: Stack(
-                                children: [
-                                  // The largest sizes' line runs past the
-                                  // area by its descent.
-                                  OverflowBox(
-                                    alignment: AlignmentDirectional.topStart,
-                                    maxHeight: double.infinity,
-                                    child: largeScale.apply(
-                                      DefaultTextStyle(
-                                        style: largeScale.resolve(
-                                          _Metrics.largeTitle
-                                              .merge(look.largeTitleTextStyle)
-                                              .copyWith(color: color),
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        child: Semantics(
-                                          header: true,
-                                          child: largeTitle,
-                                        ),
+                            child: Stack(
+                              children: [
+                                // The largest sizes' line runs past the
+                                // area by its descent.
+                                OverflowBox(
+                                  alignment: AlignmentDirectional.topStart,
+                                  maxHeight: double.infinity,
+                                  child: largeScale.apply(
+                                    DefaultTextStyle(
+                                      style: largeScale.resolve(
+                                        _Metrics.largeTitle
+                                            .merge(look.largeTitleTextStyle)
+                                            .copyWith(color: color),
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      child: Semantics(
+                                        header: true,
+                                        child: largeTitle,
                                       ),
                                     ),
                                   ),
-                                  if (widget.largeSubtitle case final line?)
-                                    PositionedDirectional(
-                                      top: _Metrics.largeSubtitleTopAt(
-                                        GlassTextScale.of(context),
-                                      ),
-                                      start: 0,
-                                      end: 0,
-                                      child: _largeSubtitle(line, context),
+                                ),
+                                if (widget.largeSubtitle case final line?)
+                                  PositionedDirectional(
+                                    top: _Metrics.largeSubtitleTopAt(
+                                      GlassTextScale.of(context),
                                     ),
-                                ],
-                              ),
+                                    start: 0,
+                                    end: 0,
+                                    child: _largeSubtitle(line, context),
+                                  ),
+                              ],
                             ),
                           ),
                         ),
                       ),
-                    if (field != null)
-                      StackedSearch(
-                        field: field,
-                        fieldKey: _searchField,
-                        metrics: _stackedSearch,
-                        active: _searchActive,
-                        turn: _turnSearch,
-                        supplied: widget.searchField == null,
-                        offset: _offset,
-                        travel: _rowHeight + _largeHeight,
-                        lift: _fieldLift,
-                        fade: _fade,
-                      ),
-                  ],
-                ),
+                    ),
+                  if (field != null)
+                    StackedSearch(
+                      field: field,
+                      fieldKey: _searchField,
+                      metrics: _stackedSearch,
+                      active: _searchActive,
+                      turn: _turnSearch,
+                      supplied: widget.searchField == null,
+                      offset: _offset,
+                      travel: _rowHeight + _largeHeight,
+                      lift: _fieldLift,
+                      fade: _fade,
+                    ),
+                ],
               ),
             ),
           ),
       ],
     );
+    return BackedBar(
+      edge: AxisDirection.up,
+      color: background == null
+          ? null
+          : GlassDynamicColor.resolve(background, context),
+      builder: look.backgroundBuilder,
+      reach: _reach,
+      shown: _rowShown,
+      child: column,
+    );
   }
-}
-
-// The bar's background: [color] over its box and [above] it.
-class const _Fill(final Color color, {required final double above})
-    extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawRect(
-    Rect.fromLTRB(0, -above, size.width, size.height),
-    Paint()..color = color,
-  );
-
-  @override
-  bool shouldRepaint(_Fill oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.above != above;
 }
 
 abstract final class _Metrics() {

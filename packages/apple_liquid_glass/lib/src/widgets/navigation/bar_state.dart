@@ -2582,6 +2582,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
   }
 
+  // A page whose search stands open under another keeps what it was told last.
+  void _tellSearchRise() {
+    final page = host._shown;
+    if (page == null) return;
+    final rise = switch (page._search) {
+      null || _PageSearch(stand: _SearchAtRest()) => 0.0,
+      _PageSearch(slot: _SearchSlotState(:final widget)) => math.max<double>(
+        0,
+        -(_capsuleOf(widget.id)?.rect.top ?? 0),
+      ),
+      _ => page._searchRise.value,
+    };
+    if (rise == page._searchRise.value) return;
+    void tell() => page._searchRise.write(motion.clock.now, rise);
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      return runInResolve(tell);
+    }
+    tell();
+  }
+
   void publish() {
     _loseLifts();
     final held = _heldItemsNow();
@@ -2629,6 +2650,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     items?.moved();
     frames.notify();
+    if (kind == GlassBarKind.toolbar) _tellSearchRise();
     if (letGo) {
       _leaveAtOnce();
       _islandsCut();

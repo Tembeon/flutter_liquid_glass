@@ -91,6 +91,11 @@ enum GlassBarScrollEdge() {
   /// edge under it, as the content would run through what has no glass.
   floatingBare,
 
+  /// A bar that draws a background of its own over the content, such as a
+  /// navigation bar with a `GlassNavigationBarStyle.backgroundBuilder`: no edge
+  /// under it, and a hard one behind the section headers pinned at its far side.
+  filled,
+
   /// Any other bar: a soft edge under it.
   plain,
 }
@@ -101,7 +106,9 @@ extension GlassBarScrollEdgeInternal on GlassBarScrollEdge {
   /// Whether the bar floats over the content, at the page's bottom edge.
   bool get floats => switch (this) {
     GlassBarScrollEdge.floating || GlassBarScrollEdge.floatingBare => true,
-    GlassBarScrollEdge.navigation || GlassBarScrollEdge.plain => false,
+    GlassBarScrollEdge.navigation ||
+    GlassBarScrollEdge.filled ||
+    GlassBarScrollEdge.plain => false,
   };
 }
 
@@ -178,6 +185,7 @@ final class const ChromeEdges({
       GlassBarScrollEdge.navigation ||
       GlassBarScrollEdge.floatingBare => GlassBarScrollEdge.navigation,
       GlassBarScrollEdge.floating ||
+      GlassBarScrollEdge.filled ||
       GlassBarScrollEdge.plain ||
       null => GlassBarScrollEdge.plain,
     };

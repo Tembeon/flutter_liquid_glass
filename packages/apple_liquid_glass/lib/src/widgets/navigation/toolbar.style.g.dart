@@ -11,6 +11,8 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     if (other == null) return self;
     return GlassToolbarStyle(
       brightness: self.brightness ?? other.brightness,
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       metrics: self.metrics ?? other.metrics,
       glass: self.glass ?? other.glass,
@@ -21,6 +23,8 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
   /// A copy of this style with the given fields replaced.
   GlassToolbarStyle copyWith({
     Brightness? brightness,
+    Color? backgroundColor,
+    GlassBarBackgroundBuilder? backgroundBuilder,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
@@ -29,6 +33,8 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     return GlassToolbarStyle(
       brightness: brightness ?? self.brightness,
+      backgroundColor: backgroundColor ?? self.backgroundColor,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
       itemStyle: itemStyle ?? self.itemStyle,
       metrics: metrics ?? self.metrics,
       glass: glass ?? self.glass,
@@ -42,6 +48,14 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     if (other == null || self == other) return self;
     return GlassToolbarStyle(
       brightness: t < 0.5 ? self.brightness : other.brightness,
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
+        t,
+      ),
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
       itemStyle: GlassBarItemStyle.lerp(self.itemStyle, other.itemStyle, t),
       metrics: GlassStyle.lerpNullable(GlassBarMetrics.lerp)(
         self.metrics,
@@ -59,6 +73,8 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     return other is GlassToolbarStyle &&
         other.brightness == self.brightness &&
+        other.backgroundColor == self.backgroundColor &&
+        other.backgroundBuilder == self.backgroundBuilder &&
         other.itemStyle == self.itemStyle &&
         other.metrics == self.metrics &&
         other.glass == self.glass &&
@@ -70,6 +86,8 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     return Object.hash(
       self.brightness,
+      self.backgroundColor,
+      self.backgroundBuilder,
       self.itemStyle,
       self.metrics,
       self.glass,
@@ -86,6 +104,19 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
         'brightness',
         self.brightness,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassBarBackgroundBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
     properties.add(

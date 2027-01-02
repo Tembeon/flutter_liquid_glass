@@ -12,6 +12,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     return GlassNavigationBarStyle(
       brightness: self.brightness ?? other.brightness,
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
       foregroundColor: self.foregroundColor ?? other.foregroundColor,
       titleTextStyle:
           other.titleTextStyle?.merge(self.titleTextStyle) ??
@@ -30,6 +31,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
   GlassNavigationBarStyle copyWith({
     Brightness? brightness,
     Color? backgroundColor,
+    GlassBarBackgroundBuilder? backgroundBuilder,
     Color? foregroundColor,
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
@@ -42,6 +44,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     return GlassNavigationBarStyle(
       brightness: brightness ?? self.brightness,
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
       foregroundColor: foregroundColor ?? self.foregroundColor,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       largeTitleTextStyle: largeTitleTextStyle ?? self.largeTitleTextStyle,
@@ -63,6 +66,9 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         other.backgroundColor,
         t,
       ),
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
       foregroundColor: GlassDynamicColor.lerp(
         self.foregroundColor,
         other.foregroundColor,
@@ -96,6 +102,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     return other is GlassNavigationBarStyle &&
         other.brightness == self.brightness &&
         other.backgroundColor == self.backgroundColor &&
+        other.backgroundBuilder == self.backgroundBuilder &&
         other.foregroundColor == self.foregroundColor &&
         other.titleTextStyle == self.titleTextStyle &&
         other.largeTitleTextStyle == self.largeTitleTextStyle &&
@@ -111,6 +118,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     return Object.hash(
       self.brightness,
       self.backgroundColor,
+      self.backgroundBuilder,
       self.foregroundColor,
       self.titleTextStyle,
       self.largeTitleTextStyle,
@@ -137,6 +145,12 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         'backgroundColor',
         self.backgroundColor,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassBarBackgroundBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
     properties.add(

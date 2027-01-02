@@ -425,6 +425,11 @@ final class GlassPageBarLink._(
   /// The page's inline title in the bar's row.
   late final inlineTitle = GlassInlineTitle._(this);
 
+  /// How far the search field of the page's toolbar stands above the
+  /// toolbar's row, as the keyboard has it.
+  ValueListenable<double> get searchRise => _searchRise;
+  late final _searchRise = MotionSignal<double>(0, clock: host._clock);
+
   _Bar get _navigationBar => host._bars[GlassBarKind.navigation]!;
 
   // The column the page's bars give their items to, or null for none.

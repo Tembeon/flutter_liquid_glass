@@ -365,12 +365,13 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     super.dispose();
   }
 
-  static GlassBarScrollEdge? _scrollEdgeOf(
+  GlassBarScrollEdge? _scrollEdgeOf(
     PreferredSizeWidget? bar, [
     BarColumn? column,
   ]) => switch (bar) {
     null => null,
-    GlassToolbar() => bar.scrollEdgeBeside(column),
+    GlassNavigationBar() => bar.scrollEdgeAt(context),
+    GlassToolbar() => bar.scrollEdgeBeside(context, column),
     GlassScaffoldBar(:final scrollEdge) => scrollEdge,
     _ => GlassBarScrollEdge.plain,
   };
@@ -445,7 +446,9 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
         ? null
         : _shiftsOf(
             sheet,
-            extent: toolbarExtent,
+            extent: toolbar is GlassToolbar
+                ? toolbar.itemsExtentBeside(context, column)
+                : toolbarExtent,
             room: BarRoom.bottomOf(
               context,
               inset: GlassToolbar.bottomInsetOf(context),
