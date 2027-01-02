@@ -434,10 +434,13 @@ GlassSwitchTrack
 GlassTab
 GlassTabAccessoryPlacement
 GlassTabBar
+GlassTabBarAccessory
 GlassTabBarAccessoryBuilder
 GlassTabBarAccessoryDetails
 GlassTabBarAction
 GlassTabBarCustomTrailing
+GlassTabBarGroupBuilder
+GlassTabBarGroupDetails
 GlassTabBarItem
 GlassTabBarItemBuilder
 GlassTabBarItemDetails
@@ -789,6 +792,7 @@ RawGlassStepper
 RawGlassSwipeActions
 RawGlassSwipeGroup
 RawGlassSwitch
+RawGlassTabBar
 RawGlassTextField
 RawGlassTooltipClaim
 RawGlassTooltipScope

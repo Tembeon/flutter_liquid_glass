@@ -6,9 +6,11 @@
 /// `RawGlassSliverRefreshControl` with its `GlassRefreshController` and
 /// `RawGlassSectionIndex` with the `GlassSectionIndexTarget`s it jumps to, with
 /// the details each gives its builder, and those of the loupe a text field
-/// raises (`GlassTextLoupeDetails`); `RawGlassPopover`, the popover's layout
-/// and motion around the glass its builder draws, and the `GlassAnchor` it
-/// points at; `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
+/// raises (`GlassTextLoupeDetails`); `RawGlassTabBar`, the tabs of a
+/// `RawGlassSelector` that minimize into a circle, with a circle beside them
+/// and an accessory above; `RawGlassPopover`, the popover's layout and motion
+/// around the glass its builder draws, and the `GlassAnchor` it points at;
+/// `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
 /// detents, stack and placement around the background, drag handle and content
 /// its builders draw, with the `GlassSheet` its content reads, the
 /// `GlassSheetController` that moves it and the `GlassKeyboardGuide` it
@@ -184,6 +186,21 @@ export 'src/raw/switch.dart'
         GlassSwitchDetails,
         GlassSwitchMetrics,
         RawGlassSwitch;
+export 'src/raw/tab_bar.dart'
+    show
+        GlassTabBarMetrics,
+        GlassTabBarMinimizeBehavior,
+        MotionScroll,
+        RawGlassTabBar;
+export 'src/raw/tab_bar_values.dart'
+    show
+        GlassTabAccessoryPlacement,
+        GlassTabBarAccessoryBuilder,
+        GlassTabBarAccessoryDetails,
+        GlassTabBarGroupBuilder,
+        GlassTabBarGroupDetails,
+        GlassTabBarTrailingBuilder,
+        GlassTabBarTrailingDetails;
 export 'src/raw/text_field.dart'
     show GlassTextFieldBuilder, GlassTextFieldDetails, RawGlassTextField;
 export 'src/raw/text_loupe.dart'

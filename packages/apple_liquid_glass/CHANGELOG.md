@@ -505,6 +505,8 @@ Windows and Linux, and in flat glass on the web.
 - `SheetZoom` says the corners of a sheet that zooms as they are drawn, in
   `borderRadius`, and `sourceRadius` is gone: a sheet of your own takes them as
   they are.
+- A `GlassTabBarAccessoryDetails` you make yourself, such as in a test of an
+  `accessoryBuilder`, needs a `place` and the bar's `metrics`.
 
 ### New
 
@@ -670,6 +672,11 @@ Windows and Linux, and in flat glass on the web.
   `GlassTabBarItem` is the tab as the bar draws it, in a style of its own or with
   a `child` in place of its glyph and title. A `GlassContextMenu` around one is
   the menu of a held tab.
+- **A tab bar of your own:** `RawGlassTabBar` in `raw.dart` is the bar without its
+  look, and `GlassTabBar` is built on it: the tabs under their lens, the circle
+  it minimizes into, a circle beside it and an accessory above it, each drawn by
+  a builder. `GlassTabBarAccessory` is the stock strip of an accessory, and
+  `GlassSelectorDetails.minimized` says how far the bar is on its way.
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,

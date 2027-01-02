@@ -310,6 +310,7 @@ export 'src/widgets/navigation/tab_bar.dart'
         GlassContainerSlot,
         GlassTabAccessoryPlacement,
         GlassTabBar,
+        GlassTabBarAccessory,
         GlassTabBarAccessoryBuilder,
         GlassTabBarAccessoryDetails,
         GlassTabBarAction,

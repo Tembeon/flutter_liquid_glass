@@ -145,6 +145,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   'GlassSwipeActions.row': _swipe,
   'GlassSegmentedControl': _segmented,
   'RawGlassSelector': _segmented,
+  'RawGlassTabBar': _tabBar,
   'GlassTabBar': _tabBar,
   'GlassTabBarSearch': HeldBy(
     'test/motion_laws/search_tab_motion_test.dart',

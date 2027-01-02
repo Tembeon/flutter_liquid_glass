@@ -421,6 +421,11 @@ const faint = Color(0x4D000000);
 late bool on;
 const grey = Color(0xFFE9E9EA);
 
+# lib/src/raw/tab_bar.dart
+late int tab;
+late List<IconData> icons;
+void compose() {}
+
 # lib/src/raw/wheel.dart
 late int row;
 
@@ -565,6 +570,15 @@ late int tab;
 late Set<String> collapsed;
 late List<Photo> favorites;
 void setState(VoidCallback fn) {}
+
+# lib/src/widgets/navigation/tab_bar_accessory.dart
+late List<GlassTabDestination> tabs;
+late int tab;
+void open(int index) {}
+
+class MiniPlayer extends _AppPage {
+  const MiniPlayer();
+}
 
 # lib/src/widgets/navigation/tab_bar_action.dart
 late List<GlassTab> tabs;

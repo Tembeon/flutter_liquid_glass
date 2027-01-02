@@ -4500,11 +4500,13 @@ final class GlassSelectorDetails
     required int? selectedIndex,
     required Set<WidgetState> states,
     ValueNotifier<GlassLensContent?>? lensContent,
+    ValueListenable<double> minimized = ...,
   })
   final MotionSelection<GlassFrame> body
   Widget items({Widget? lens})
   final MotionSelection<GlassFrame> lens
   final ValueNotifier<GlassLensContent?>? lensContent
+  final ValueListenable<double> minimized
   final int? selectedIndex
   final Set<WidgetState> states
 class GlassSelectorLens extends StatelessWidget
@@ -5644,15 +5646,30 @@ class GlassTabBar extends StatelessWidget
   })
   final GlassTabBarTrailing? trailing
   overrides: build, debugFillProperties
+class GlassTabBarAccessory extends StatelessWidget
+  const GlassTabBarAccessory({
+    required GlassTabBarAccessoryDetails details,
+    Glass? glass,
+    EdgeInsetsGeometry? padding,
+    Key? key,
+  })
+  final GlassTabBarAccessoryDetails details
+  final Glass? glass
+  final EdgeInsetsGeometry? padding
+  overrides: build, debugFillProperties
 typedef GlassTabBarAccessoryBuilder = Widget Function(BuildContext, GlassTabBarAccessoryDetails)
 final class GlassTabBarAccessoryDetails
   const GlassTabBarAccessoryDetails({
     required ValueListenable<GlassFrame> frame,
+    required ValueListenable<Rect> place,
     required ValueListenable<GlassTabAccessoryPlacement> placement,
+    required GlassTabBarMetrics metrics,
     required Widget child,
   })
   final Widget child
   final ValueListenable<GlassFrame> frame
+  final GlassTabBarMetrics metrics
+  final ValueListenable<Rect> place
   final ValueListenable<GlassTabAccessoryPlacement> placement
 final class GlassTabBarAction extends GlassTabBarTrailing
   const GlassTabBarAction({
@@ -5886,7 +5903,9 @@ final class GlassTabBarTrailingDetails
   const GlassTabBarTrailingDetails({
     required ValueListenable<double> minimized,
     required GlassTabBarMetrics metrics,
+    bool Function() expand = ...,
   })
+  final bool Function() expand
   final GlassTabBarMetrics metrics
   final ValueListenable<double> minimized
 base class GlassTabController extends ChangeNotifier
@@ -13331,9 +13350,13 @@ final class GlassSelectorItemDetails
     required Set<WidgetState> states,
     ValueListenable<double> lensShare = ...,
     ValueListenable<double> opening = ...,
+    ValueListenable<double> minimized = ...,
+    bool isCopy = ...,
   })
   final int index
+  final bool isCopy
   final ValueListenable<double> lensShare
+  final ValueListenable<double> minimized
   final ValueListenable<double> opening
   final Set<WidgetState> states
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13395,6 +13418,21 @@ enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwitchBuilder = Widget Function(BuildContext, GlassSwitchDetails)
 class GlassSwitchDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassTabAccessoryPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabBarAccessoryBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarAccessoryDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabBarGroupBuilder = Widget Function(BuildContext, GlassTabBarGroupDetails)
+final class GlassTabBarGroupDetails
+  const GlassTabBarGroupDetails({
+    required Widget child,
+    required bool hasTrailing,
+  })
+  final Widget child
+  final bool hasTrailing
+class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabBarTrailingBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarTrailingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTextFieldBuilder = Widget Function(BuildContext, GlassTextFieldDetails)
 class GlassTextFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDetails)
@@ -13411,6 +13449,7 @@ class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
@@ -14003,6 +14042,58 @@ class RawGlassSwitch extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final bool value
+  overrides: createState, debugFillProperties
+class RawGlassTabBar extends StatefulWidget
+  const RawGlassTabBar({
+    required int itemCount,
+    required int? selectedIndex,
+    required void Function(int)? onChanged,
+    required Widget Function(BuildContext, GlassSelectorItemDetails) itemBuilder,
+    required Widget Function(BuildContext, GlassSelectorDetails) builder,
+    void Function(int)? onReselected,
+    Set<int> disabledItems = ...,
+    List<Object>? itemKeys,
+    GlassTabBarMetrics metrics = ...,
+    GlassTabBarMinimizeBehavior minimizeBehavior = ...,
+    ValueListenable<MotionScroll?>? scroll,
+    Listenable? statusBarTaps,
+    Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder,
+    Widget? accessory,
+    Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder,
+    Widget Function(BuildContext, GlassTabBarGroupDetails)? groupBuilder,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    String? semanticLabel,
+    List<String?>? itemLabels,
+    List<String?>? itemValues,
+    Widget? Function(BuildContext, int)? largeContentBuilder,
+    Key? key,
+  })
+  final Widget? accessory
+  final Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder
+  final bool autofocus
+  final Widget Function(BuildContext, GlassSelectorDetails) builder
+  final Set<int> disabledItems
+  final FocusNode? focusNode
+  final Widget Function(BuildContext, GlassTabBarGroupDetails)? groupBuilder
+  static double heightOf(GlassTabBarMetrics metrics, {required bool accessory})
+  final Widget Function(BuildContext, GlassSelectorItemDetails) itemBuilder
+  final int itemCount
+  final List<Object>? itemKeys
+  final List<String?>? itemLabels
+  final List<String?>? itemValues
+  final Widget? Function(BuildContext, int)? largeContentBuilder
+  final GlassTabBarMetrics metrics
+  final GlassTabBarMinimizeBehavior minimizeBehavior
+  final void Function(int)? onChanged
+  final void Function(int)? onReselected
+  final ValueListenable<MotionScroll?>? scroll
+  final int? selectedIndex
+  final String? semanticLabel
+  final WidgetStatesController? statesController
+  final Listenable? statusBarTaps
+  final Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder
   overrides: createState, debugFillProperties
 class RawGlassTextField extends StatefulWidget
   const RawGlassTextField({
@@ -14682,6 +14773,7 @@ class GlassSwitchTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTab (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabAccessoryPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTabBarAccessoryBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarAccessoryDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarAction (see package:apple_liquid_glass/apple_liquid_glass.dart)

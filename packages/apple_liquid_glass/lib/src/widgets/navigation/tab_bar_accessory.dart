@@ -1,18 +1,32 @@
 part of 'tab_bar.dart';
 
-class const _AccessoryScope({required super.notifier, required super.child})
-    extends InheritedNotifier<ValueNotifier<GlassTabAccessoryPlacement>>;
+// What stands on an accessory, at the text sizes a bar's items take. A node
+// where it stands, over the tabs: a plain text would else name the page around
+// the bar.
+class const _AccessoryContent({required final Widget child})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: GlassTextScale.of(
+      context,
+      max: glassBarTextSizes.max,
+    ).apply(child),
+  );
+}
 
-// The accessory's content, [child], at the text sizes a bar's items take. A
-// node where it stands, over the tabs: a plain text would else name the page
-// around the bar.
-Widget _accessoryContent(BuildContext context, Widget child) => Semantics(
-  container: true,
-  child: GlassTextScale.of(
-    context,
-    max: glassBarTextSizes.max,
-  ).apply(child),
-);
+// The look of the bar whose accessory stands in [child].
+class const _BarLook({
+  required final GlassTabBarStyle style,
+  required super.child,
+}) extends InheritedWidget {
+  static GlassTabBarStyle? of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_BarLook>()?.style ??
+      GlassTheme.styleOf<GlassTabBarStyle>(context);
+
+  @override
+  bool updateShouldNotify(_BarLook oldWidget) => style != oldWidget.style;
+}
 
 // The accessory's own glass, on the background of the bar's [style] where that
 // has one.
@@ -52,7 +66,7 @@ class const GlassTabSidebarAccessory({
         padding: EdgeInsets.symmetric(horizontal: padding),
         child: Center(
           widthFactor: 1,
-          child: _accessoryContent(context, child),
+          child: _AccessoryContent(child: child),
         ),
       ),
     ),
@@ -77,162 +91,83 @@ class _AccessoryLayout(final ValueListenable<Rect> rect)
       !identical(oldDelegate.rect, rect);
 }
 
-/// Where the bottom accessory stands in its box: `expanded` above the
-/// bar, `inline` beside the minimized circle and, beside a search tab,
-/// `searching` while the search is open.
-typedef _AccessoryPlaces = ({Rect expanded, Rect inline, Rect? searching});
+/// The bottom accessory as a [GlassTabBar] draws it: a glass capsule that goes
+/// between its places above the bar and beside the minimized circle, and the
+/// content on it, which stands in the place the glass heads for and is clipped
+/// to the glass on its way.
+///
+/// A [GlassTabBar.accessoryBuilder] keeps it where it wants the stock one, and
+/// puts something around it, or gives it a glass or a room of its own:
+///
+/// ```dart
+/// GlassTabBar(
+///   destinations: tabs,
+///   selectedIndex: tab,
+///   onDestinationSelected: open,
+///   bottomAccessory: const MiniPlayer(),
+///   accessoryBuilder: (context, details) => GlassTabBarAccessory(
+///     details: details,
+///     glass: const Glass.clear(),
+///     padding: EdgeInsets.zero,
+///   ),
+/// )
+/// ```
+///
+/// UIKit: the platter of a `UITabAccessory`. SwiftUI: what
+/// `tabViewBottomAccessory` stands its content on.
+///
+/// See also:
+///
+///  * [GlassTabBarAccessoryDetails], what an accessory is built from.
+///  * [GlassTabBarItem], a tab of the bar as it draws it.
+class const GlassTabBarAccessory({
+  /// What the bar's [GlassTabBar.accessoryBuilder] was given.
+  required final GlassTabBarAccessoryDetails details,
 
-/// The bottom accessory: its glass goes from above the bar to beside the
-/// circle with the bar's glass, and over the search morph to its place
-/// above the tab circle; its content stands in the place its glass heads
-/// for, switching as the transition starts, clipped to the moving glass.
-class const _Accessory({
-  required final _MinimizeFrames body,
-  required final _AccessoryPlaces places,
-  required final GlassTabBarStyle look,
-  required final Widget child,
+  /// The capsule's glass, or null for the bar's own, on its
+  /// [GlassTabBarStyle.backgroundColor].
+  final Glass? glass,
 
-  /// The search's morph, 0 at rest and 1 searching, and whether it is open,
-  /// beside a search tab.
-  final ({ValueListenable<double> morph, ValueListenable<bool> open})? search,
-  final GlassTabBarAccessoryBuilder? builder,
-}) extends StatefulWidget {
-  @override
-  State<_Accessory> createState() => _AccessoryState();
-}
-
-class _AccessoryState() extends State<_Accessory> {
-  late MotionSelection<GlassFrame> _frame = _frameNow();
-  late MotionSelection<Rect> _heading = _headingNow();
-  late MotionSelection<Offset> _carried = _carriedNow();
-  final _placement = ValueNotifier(GlassTabAccessoryPlacement.expanded);
-
-  @override
-  void initState() {
-    super.initState();
-    widget.body.minimized.addListener(_placed);
-    widget.search?.open.addListener(_placed);
-    _placed();
-  }
-
-  @override
-  void didUpdateWidget(_Accessory oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.body, widget.body)) {
-      oldWidget.body.minimized.removeListener(_placed);
-      widget.body.minimized.addListener(_placed);
-    }
-    if (!identical(oldWidget.search?.open, widget.search?.open)) {
-      oldWidget.search?.open.removeListener(_placed);
-      widget.search?.open.addListener(_placed);
-    }
-    if (!identical(oldWidget.body, widget.body) ||
-        oldWidget.places != widget.places ||
-        oldWidget.search != widget.search) {
-      _frame = _frameNow();
-      _heading = _headingNow();
-      _carried = _carriedNow();
-    }
-    _placed();
-  }
-
-  @override
-  void dispose() {
-    widget.body.minimized.removeListener(_placed);
-    widget.search?.open.removeListener(_placed);
-    _placement.dispose();
-    super.dispose();
-  }
-
-  MotionSelection<GlassFrame> _frameNow() {
-    final body = widget.body;
-    final (:expanded, :inline, :searching) = widget.places;
-    final search = widget.search;
-    double lerp(double a, double b, double t) => a + (b - a) * t;
-    return MotionSelection(clock: body.accessoryX.clock, () {
-      final x = body.accessoryX.value;
-      final y = body.accessoryY.value;
-      final rect = Rect.fromLTRB(
-        lerp(expanded.left, inline.left, x),
-        lerp(expanded.top, inline.top, y),
-        lerp(expanded.right, inline.right, x),
-        lerp(expanded.bottom, inline.bottom, y),
-      );
-      final shown = body.accessoryShown.value;
-      if (searching == null || search == null) {
-        return GlassFrame(rect: rect, opacity: shown);
-      }
-      return GlassFrame(
-        rect: Rect.lerp(rect, searching, search.morph.value),
-        opacity: shown,
-      );
-    });
-  }
-
-  MotionSelection<Rect> _headingNow() {
-    final (:expanded, :inline, :searching) = widget.places;
-    final open = widget.search?.open;
-    return MotionSelection(clock: _frame.clock, () {
-      if (searching != null && (open?.value ?? false)) return searching;
-      return widget.body.minimized.value ? inline : expanded;
-    });
-  }
-
-  MotionSelection<Offset> _carriedNow() => MotionSelection(
-    clock: _frame.clock,
-    () => _frame.value.rect!.center - _heading.value.center,
-  );
-
-  void _placed() {
-    final open = widget.search?.open.value ?? false;
-    _placement.value = widget.body.minimized.value && !open
-        ? GlassTabAccessoryPlacement.inline
-        : GlassTabAccessoryPlacement.expanded;
-  }
+  /// The room around the content, or null for the bar's
+  /// [GlassTabBarMetrics.accessoryPadding].
+  final EdgeInsetsGeometry? padding,
+  super.key,
+}) extends StatelessWidget {
+  /// Draws the accessory of [details].
+  this;
 
   @override
   Widget build(BuildContext context) {
-    final content = _accessoryContent(context, widget.child);
-    if (widget.builder case final builder?) {
-      return _AccessoryScope(
-        notifier: _placement,
-        child: builder(
-          context,
-          GlassTabBarAccessoryDetails(
-            frame: _frame,
-            placement: _placement,
-            child: content,
-          ),
-        ),
-      );
-    }
+    final GlassTabBarAccessoryDetails(:frame, :place, :metrics, :child) =
+        details;
+    final clock = MotionClockScope.of(context);
     return Stack(
       children: [
         Positioned.fill(
           child: GlassSurface.live(
             role: GlassRole.bar,
-            glass: _accessoryGlass(context, widget.look),
-            frame: _frame,
+            glass: glass ?? _accessoryGlass(context, _BarLook.of(context)),
+            frame: frame,
             child: const SizedBox.expand(),
           ),
         ),
         Positioned.fill(
           child: GlassClip.live(
-            frame: _frame,
+            frame: frame,
             child: CustomSingleChildLayout(
-              delegate: _AccessoryLayout(_heading),
+              delegate: _AccessoryLayout(place),
               child: MotionTransition(
-                offset: _carried,
-                opacity: widget.body.accessoryShown,
-                child: _AccessoryScope(
-                  notifier: _placement,
-                  child: Padding(
-                    padding: GlassTabBar.metricsOf(
-                      context,
-                      style: widget.look,
-                    ).accessoryPadding,
-                    child: content,
-                  ),
+                offset: MotionSelection(
+                  clock: clock,
+                  () => frame.value.rect!.center - place.value.center,
+                ),
+                opacity: MotionSelection(
+                  clock: clock,
+                  () => frame.value.opacity,
+                ),
+                child: Padding(
+                  padding: padding ?? metrics.accessoryPadding,
+                  child: child,
                 ),
               ),
             ),
@@ -240,5 +175,19 @@ class _AccessoryState() extends State<_Accessory> {
         ),
       ],
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Glass>('glass', glass, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<EdgeInsetsGeometry>(
+          'padding',
+          padding,
+          defaultValue: null,
+        ),
+      );
   }
 }

@@ -1,7 +1,7 @@
 ---
 title: Tab bar
 words: NavigationBar, BottomNavigationBar, CupertinoTabBar, bottom bar, NavigationDestination, BottomNavigationBarItem
-names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarItem, GlassTabBarItemBuilder, GlassTabBarItemDetails, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop
+names: GlassTabAccessoryPlacement, GlassTabBar, GlassTabBarAccessory, GlassTabBarAccessoryBuilder, GlassTabBarAccessoryDetails, GlassTabBarAction, GlassTabBarCustomTrailing, GlassTabBarGroupBuilder, GlassTabBarGroupDetails, GlassTabBarItem, GlassTabBarItemBuilder, GlassTabBarItemDetails, GlassTabBarMinimizeBehavior, GlassTabBarSearch, GlassTabBarStyle, GlassTabBarTrailing, GlassTabBarTrailingBuilder, GlassTabBarTrailingDetails, GlassTabDestination, GlassTabDrop, RawGlassTabBar
 ---
 
 # Tab bar
@@ -389,9 +389,14 @@ GlassTabBar(
 
 Fields of `GlassTabBarAccessoryDetails`:
 
-- `frame`: `ValueListenable<GlassFrame>`. The animated glass frame of the accessory (expanded above the bar or inline beside the minimized circle).
-- `placement`: `ValueListenable<GlassTabAccessoryPlacement>`. Whether the accessory is currently heading for expanded or inline.
-- `child`: `Widget`. The `GlassTabBar.bottomAccessory` widget.
+- `frame`: `ValueListenable<GlassFrame>`. The accessory's glass, in the box the builder fills: above the bar, beside the minimized circle, or on its way; its opacity is how much of an accessory the app sets or takes away shows.
+- `place`: `ValueListenable<Rect>`. The place the glass heads for, in the same box: what stands on it is laid out there at once, and `frame` goes there after it.
+- `placement`: `ValueListenable<GlassTabAccessoryPlacement>`. Whether the accessory heads for its place above the bar or the one beside the circle.
+- `metrics`: `GlassTabBarMetrics`. The metrics the tab bar lays out by.
+- `child`: `Widget`. What stands on the accessory, such as a mini player.
+
+The stock strip is a `GlassTabBarAccessory`. Return one from the builder to keep it and put something over it, such
+as the line of a song's progress.
 
 ## Open a search
 
@@ -514,6 +519,7 @@ Fields of `GlassTabBarTrailingDetails`:
 
 - `minimized`: `ValueListenable<double>`. How far the bar has minimized into its circle: 0 expanded, 1 minimized.
 - `metrics`: `GlassTabBarMetrics`. The metrics the tab bar lays out by.
+- `expand`: `bool Function()`. Expands a minimized bar, as a tap on its circle does, and tells whether it was minimized; does nothing in a bar that is not.
 
 What `trailing` takes, all of them a `GlassTabBarTrailing`:
 
@@ -803,8 +809,7 @@ style: GlassTabBarStyle(
 Raw:
 
 ```dart
-Widget build(BuildContext context) => RawGlassSelector(
-  layout: const TabBarSelectorLayout(),
+Widget build(BuildContext context) => RawGlassTabBar(
   itemCount: _tabs.length,
   itemLabels: [for (final (name, _) in _tabs) name],
   selectedIndex: _selected,
@@ -873,8 +878,88 @@ Fields of `GlassTabBarItemDetails`:
 - `isCopy`: `bool`. Whether this is the look that the lens shows, and the circle of a minimized bar, and not the one that stands in the bar.
 - `onPressed`: `VoidCallback?`. What a press of the circle of a `GlassTabDestination.prominent` tab does, or null where the tab is disabled; null, too, for every other tab, whose presses the bar answers itself.
 
-For a bar with a behavior of its own too, take `RawGlassSelector` with a `TabBarSelectorLayout`. It lays
-out, tracks the finger, moves the lens and reports the selection, and draws nothing.
+### A bar of your own
+
+*Recording: A notebook page on cream paper over a bar drawn in ink. The page scrolls and the bar fills with ink as it shrinks into a circle, a pencil in a circle of its own beside it. A tap opens it again and a finger carries the black blot from the sun to the book.*
+
+```dart
+bar: Builder(
+  builder: (context) => RawGlassTabBar(
+    itemCount: _tabs.length,
+    itemLabels: [for (final (name, _) in _tabs) name],
+    selectedIndex: _tab,
+    onChanged: (index) => setState(() => _tab = index),
+    metrics: _metrics,
+    minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+    scroll: GlassContentScroll.maybeFollowedOf(context),
+    statusBarTaps: GlassContentScroll.maybeStatusBarTapsOf(context),
+    itemBuilder: (context, item) => Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 30),
+      child: Icon(
+        _tabs[item.index].$2,
+        size: 26,
+        color: item.states.contains(WidgetState.selected) ? paper : ink,
+      ),
+    ),
+    builder: (context, details) => CustomPaint(
+      painter: _Strip(details),
+      child: details.items(
+        lens: CustomPaint(
+          painter: _Blot(details.lens),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    ),
+    trailingBuilder: (context, details) => RawGlassButton(
+      onPressed: () => setState(() => _added++),
+      semanticLabel: 'Write a note',
+      builder: (context, details) => DecoratedBox(
+        decoration: const ShapeDecoration(
+          color: ink,
+          shape: CircleBorder(),
+        ),
+        child: Center(child: details.label),
+      ),
+      child: const Icon(CupertinoIcons.pencil, size: 26, color: paper),
+    ),
+  ),
+),
+```
+
+The whole demo: [`tab_bar/notebook.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/notebook.dart).
+
+[`paper`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/_notes.dart#L4) and [`ink`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_bar/_notes.dart#L6) are in a file beside this one.
+
+`RawGlassTabBar` is the tab bar without its look. It does all that the page above tells: the lens under a
+finger, the keys and the semantics, the circle the bar minimizes into, the circle beside it and the
+accessory above. `GlassTabBar` is this core with iOS's glass on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+| What it asks for | What you get for it |
+| --- | --- |
+| `builder` | The `GlassSelectorDetails` of a `GlassTabBarStyle.builder`. `body` goes into the circle as the bar minimizes and `lens` fades by its `opacity` |
+| `itemBuilder` | `GlassSelectorItemDetails` for each tab, twice: as it stands in the bar, and with `isCopy` as the lens and the circle show it |
+| `trailingBuilder` | What stands in the circle at the end, or null for none |
+| `accessory` and `accessoryBuilder` | What stands above the bar, and what it stands on |
+| `groupBuilder` | Something around the tabs and the circle, such as a [`GlassContainer`](glass/containers) that lets the glass of both run together |
+
+What changes as the bar minimizes reads `minimized`, from 0 to 1, which both the bar's details and each item's have.
+The ink of the demo does. And the glyph goes to the middle of the circle by itself, if the metrics say where it
+starts: `glyphCenter` is how far down the middle of your glyph stands, 31 points for one at half the height of
+a 62 point bar.
+
+The bar lays itself out in the width it is given and reads no page. In a
+[`GlassFloatingTabBar.custom`](widgets/floating-tab-bar) it stands where the stock bar would.
+`GlassContentScroll.maybeFollowedOf` finds the scroll view that minimizes it and `maybeStatusBarTapsOf` the taps that
+open it. `RawGlassTabBar.heightOf` is the height with an accessory and without.
+
+Fields of `GlassTabBarGroupDetails`:
+
+- `child`: `Widget`. The tabs and the trailing, laid out.
+- `hasTrailing`: `bool`. Whether a trailing stands in `child`, one on its way out included.
+
+A control that only picks one of several things has no use for the rest: take
+[`RawGlassSelector`](widgets/segmented-control) with a `TabBarSelectorLayout`, the tabs alone.
 
 ### Another size
 
@@ -972,6 +1057,34 @@ Parameters of `GlassTabBar`:
 - `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Customizes the chrome and surface of `bottomAccessory`, or null for the default glass capsule.
 - `trailing`: `GlassTabBarTrailing?`. What stands at the trailing end, beside the bar on one glass group: a search tab (`GlassTabBarSearch`), an action (`GlassTabBarAction`) or a circle of the app's (`GlassTabBarCustomTrailing`); null for none.
 
+### RawGlassTabBar
+
+Parameters of `RawGlassTabBar`:
+
+- `itemCount`: `int`, required. The number of tabs.
+- `selectedIndex`: `int?`, required. The selected tab, clamped to the tabs, or null for none (`RawGlassSelector.selectedIndex`).
+- `onChanged`: `ValueChanged<int>?`, required. Called with the tab the user selects; with `onReselected` null too, the tabs are disabled.
+- `itemBuilder`: `GlassSelectorItemBuilder`, required. Builds each tab, as it stands in the bar and as the lens and the circle of a minimized bar show it (`GlassSelectorItemDetails.isCopy`).
+- `builder`: `GlassSelectorBuilder`, required. Builds the look of the bar: what the tabs stand on, and their lens.
+- `onReselected`: `ValueChanged<int>?`. Called with the selected tab when the user selects it again (`RawGlassSelector.onReselected`); a tap on the circle of a minimized bar expands it instead.
+- `disabledItems`: `Set<int>`, by default `const {}`. The tabs that cannot be selected.
+- `itemKeys`: `List<Object>?`. What identifies each tab across changes of the tabs, or null to identify them by position (`RawGlassSelector.itemKeys`).
+- `metrics`: `GlassTabBarMetrics`, by default `GlassTabBarMetrics.compact`. The numbers the bar lays itself out by; `GlassTabBar.metricsOf` has those of the window.
+- `minimizeBehavior`: `GlassTabBarMinimizeBehavior`, by default `GlassTabBarMinimizeBehavior.never`. When the bar minimizes as the content under it scrolls.
+- `scroll`: `ValueListenable<MotionScroll?>?`. The scroll view whose scrolling minimizes the bar, or null for none; `GlassContentScroll.maybeFollowedOf` finds the page's.
+- `statusBarTaps`: `Listenable?`. Notifies as the content is about to scroll to its top from afar, which expands the bar at once, or null for nothing that does; `GlassContentScroll.maybeStatusBarTapsOf` tells of the taps on the status bar.
+- `trailingBuilder`: `GlassTabBarTrailingBuilder?`. Builds what stands in a circle at the trailing end, or null for none.
+- `accessory`: `Widget?`. What stands on an accessory above the bar, or null for none; it takes an `accessoryBuilder`.
+- `accessoryBuilder`: `GlassTabBarAccessoryBuilder?`. Builds the `accessory`, and what it stands on.
+- `groupBuilder`: `GlassTabBarGroupBuilder?`. Builds something around the tabs and the trailing, such as a `GlassContainer`, in which the glass of both runs together as it comes close; null for nothing.
+- `statesController`: `WidgetStatesController?`. Where the tabs publish their states, or null for their own (`RawGlassSelector.statesController`).
+- `focusNode`: `FocusNode?`. The focus node of the tabs, or null for their own.
+- `autofocus`: `bool`, by default `false`. Whether the tabs take focus when the bar first appears.
+- `semanticLabel`: `String?`. What accessibility reads for the tabs as a whole.
+- `itemLabels`: `List<String?>?`. What accessibility reads for each tab, or null for none; the tabs' own semantics are not read.
+- `itemValues`: `List<String?>?`. What accessibility reads after each tab's label, such as a badge's count, or null for none.
+- `largeContentBuilder`: `NullableIndexedWidgetBuilder?`. Builds what shows in the middle of the window while a finger rests on a tab at an accessibility text size (`RawGlassSelector.largeContentBuilder`).
+
 ### GlassTabDestination
 
 Parameters of `GlassTabDestination`:
@@ -1013,10 +1126,13 @@ Parameters of `GlassTabBarAction`:
 
 - GlassTabAccessoryPlacement: Where a tab bar's bottom accessory stands.
 - GlassTabBar: An iOS 27 tab bar: two to five tabs on a floating glass bar, the selected one under a lens.
-- GlassTabBarAccessoryBuilder: Builds the surface/chrome of `GlassTabBar.bottomAccessory`.
-- GlassTabBarAccessoryDetails: Live frame and placement given to `GlassTabBar.accessoryBuilder`.
+- GlassTabBarAccessory: The bottom accessory as a `GlassTabBar` draws it: a glass capsule that goes between its places above the bar and beside the minimized circle, and the content on it, which stands in the place the glass heads for and is clipped to the glass on its way.
+- GlassTabBarAccessoryBuilder: Builds the accessory of a tab bar, which fills the box it is given: what the accessory stands on goes where `GlassTabBarAccessoryDetails.frame` says.
+- GlassTabBarAccessoryDetails: A tab bar's bottom accessory as it is built: where its glass is on its way between its two places, and where its content stands.
 - GlassTabBarAction: A glass circle at the trailing end of a `GlassTabBar` that runs an action, where a search tab's circle stands (`GlassTabBar.trailing`).
 - GlassTabBarCustomTrailing: A circle of the app's at the trailing end of a `GlassTabBar`, on the bar's glass group: it shrinks as the bar minimizes (62 to 48 points) and stands beside an inline accessory as an action's circle does.
+- GlassTabBarGroupBuilder: Builds something around the tabs of a tab bar and its trailing, such as a `GlassContainer` whose islands both are.
+- GlassTabBarGroupDetails: The tabs of a tab bar and its trailing, as one group.
 - GlassTabBarItem: A tab as a `GlassTabBar` draws it: its glyph over its title, or beside it in a wide bar, with its badge; for a `GlassTabDestination.prominent` tab, the glass circle that holds them, a button of its own.
 - GlassTabBarItemBuilder: Builds a tab of a `GlassTabBar` from `details` (`GlassTabBarStyle.itemBuilder`).
 - GlassTabBarItemDetails: A tab of a `GlassTabBar` as its `GlassTabBarStyle.itemBuilder` draws it.
@@ -1024,7 +1140,8 @@ Parameters of `GlassTabBarAction`:
 - GlassTabBarSearch: The search tab of a `GlassTabBar`: a glass circle at the trailing end that turns into a search field (`GlassTabBar.trailing`).
 - GlassTabBarStyle: The look of a `GlassTabBar`, like Flutter's `ButtonStyle`.
 - GlassTabBarTrailing: What stands at the trailing end of a `GlassTabBar`, beside the bar on one glass group (`GlassTabBar.trailing`).
-- GlassTabBarTrailingBuilder: Builds the circle of a `GlassTabBarCustomTrailing`.
-- GlassTabBarTrailingDetails: Live geometry and motion state given to a `GlassTabBarCustomTrailing`.
+- GlassTabBarTrailingBuilder: Builds what stands at the trailing end of a tab bar, in the circle the bar lays out there.
+- GlassTabBarTrailingDetails: What stands at the trailing end of a tab bar, as it is built: how far the bar has minimized, and what expands it again.
 - GlassTabDestination: One tab of a `GlassTabBar`, or a row of a `GlassTabSidebar`.
 - GlassTabDrop: Takes the things of a drag that are dropped on a tab (`GlassTabDestination.drop`), such as a photo on the tab of an album.
+- RawGlassTabBar: A tab bar with the behavior of iOS 27's and no look of its own: the tabs under their lens, the circle it minimizes into, a circle beside it and an accessory above it. The builders decide how each of them looks.

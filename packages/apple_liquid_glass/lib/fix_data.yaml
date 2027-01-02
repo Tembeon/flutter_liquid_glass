@@ -375,7 +375,8 @@ transforms:
   - title: 'Rename to GlassTabBarMetrics'
     date: 2026-12-02
     element:
-      uris: ['motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+      uris:
+        ['motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       enum: 'TabBarMetrics'
     changes:
       - kind: 'rename'

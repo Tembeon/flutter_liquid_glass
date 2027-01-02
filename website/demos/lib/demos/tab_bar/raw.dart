@@ -23,8 +23,7 @@ class _InkBarState() extends State<InkBar> {
 
   @override
   // #docregion look
-  Widget build(BuildContext context) => RawGlassSelector(
-    layout: const TabBarSelectorLayout(),
+  Widget build(BuildContext context) => RawGlassTabBar(
     itemCount: _tabs.length,
     itemLabels: [for (final (name, _) in _tabs) name],
     selectedIndex: _selected,

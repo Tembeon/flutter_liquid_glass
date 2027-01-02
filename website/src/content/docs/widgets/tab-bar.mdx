@@ -227,6 +227,9 @@ GlassTabBar(
 
 <Fields of="GlassTabBarAccessoryDetails" />
 
+The stock strip is a `GlassTabBarAccessory`. Return one from the builder to keep it and put something over it, such
+as the line of a song's progress.
+
 ## Open a search
 
 <Demo
@@ -496,8 +499,41 @@ the item is the whole circle, glass and press included. A circle you build yours
 
 <Fields of="GlassTabBarItemDetails" />
 
-For a bar with a behavior of its own too, take `RawGlassSelector` with a `TabBarSelectorLayout`. It lays
-out, tracks the finger, moves the lens and reports the selection, and draws nothing.
+### A bar of your own
+
+<Demo
+  id="tab_bar/notebook"
+  region="look"
+  alt="A notebook page on cream paper over a bar drawn in ink. The page scrolls and the bar fills with ink as it shrinks into a circle, a pencil in a circle of its own beside it. A tap opens it again and a finger carries the black blot from the sun to the book."
+/>
+
+`RawGlassTabBar` is the tab bar without its look. It does all that the page above tells: the lens under a
+finger, the keys and the semantics, the circle the bar minimizes into, the circle beside it and the
+accessory above. `GlassTabBar` is this core with iOS's glass on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+| What it asks for | What you get for it |
+| --- | --- |
+| `builder` | The `GlassSelectorDetails` of a `GlassTabBarStyle.builder`. `body` goes into the circle as the bar minimizes and `lens` fades by its `opacity` |
+| `itemBuilder` | `GlassSelectorItemDetails` for each tab, twice: as it stands in the bar, and with `isCopy` as the lens and the circle show it |
+| `trailingBuilder` | What stands in the circle at the end, or null for none |
+| `accessory` and `accessoryBuilder` | What stands above the bar, and what it stands on |
+| `groupBuilder` | Something around the tabs and the circle, such as a [`GlassContainer`](/glass/containers/) that lets the glass of both run together |
+
+What changes as the bar minimizes reads `minimized`, from 0 to 1, which both the bar's details and each item's have.
+The ink of the demo does. And the glyph goes to the middle of the circle by itself, if the metrics say where it
+starts: `glyphCenter` is how far down the middle of your glyph stands, 31 points for one at half the height of
+a 62 point bar.
+
+The bar lays itself out in the width it is given and reads no page. In a
+[`GlassFloatingTabBar.custom`](/widgets/floating-tab-bar/) it stands where the stock bar would.
+`GlassContentScroll.maybeFollowedOf` finds the scroll view that minimizes it and `maybeStatusBarTapsOf` the taps that
+open it. `RawGlassTabBar.heightOf` is the height with an accessory and without.
+
+<Fields of="GlassTabBarGroupDetails" />
+
+A control that only picks one of several things has no use for the rest: take
+[`RawGlassSelector`](/widgets/segmented-control/) with a `TabBarSelectorLayout`, the tabs alone.
 
 ### Another size
 
@@ -575,6 +611,10 @@ testWidgets('the search finds a place', (tester) async {
 ## Reference
 
 <Params of="GlassTabBar" />
+
+### RawGlassTabBar
+
+<Params of="RawGlassTabBar" />
 
 ### GlassTabDestination
 

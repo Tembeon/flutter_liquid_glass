@@ -171,206 +171,30 @@ class const _BesideIslands({required final Widget child})
   };
 }
 
-/// A tab bar and its circle, an action's or a prominent tab's, in one
-/// glass container, or the bar alone. A circle that comes or goes after the
-/// first build slides and fades as [TabCircleMotion] says while the bar
-/// takes or gives back its room, its tabs moving inside an animation as a
-/// change of tabs does; the bar keeps its state throughout. When [minimized]
-/// runs, the trailing circle shrinks to the minimized bar's circle size and
-/// inset without relayouting the bar.
-class const _CircleTabBar({
-  required final Widget? circle,
-  required final GlassTabBarMetrics metrics,
-  required final Widget bar,
-  final ValueListenable<double>? minimized,
+/// The tabs and the circle in one glass container, or the tabs alone where no
+/// page turns their islands into its own.
+class const _BarIslands({
+  required final bool hasCircle,
+  required final Widget child,
 }) extends StatefulWidget {
   @override
-  State<_CircleTabBar> createState() => _CircleTabBarState();
+  State<_BarIslands> createState() => _BarIslandsState();
 }
 
-class _CircleTabBarState() extends State<_CircleTabBar> {
-  final _bar = GlobalKey(debugLabel: 'GlassTabBar bar');
-  late final _motion = TabCircleMotion(
-    shown: widget.circle != null,
-    clock: MotionClockScope.of(context),
-  );
-  late final _shown = _motion.select((motion) => motion.shown);
-  late final _slide = _motion.select((motion) => motion.slide);
-  late final _gone = _motion.select((motion) => motion.isGone);
-  // The circle shown, or the one going.
-  late Widget? _circle = widget.circle;
-
+class _BarIslandsState() extends State<_BarIslands> {
   final _islands = GlassContainerController()..ownChanges();
 
   @override
-  void initState() {
-    super.initState();
-    _gone.addListener(_drop);
-  }
-
-  @override
-  void didUpdateWidget(_CircleTabBar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    final circle = widget.circle;
-    if (circle != null) _circle = circle;
-    if ((circle == null) == (oldWidget.circle == null)) return;
-    _motion.show(
-      _motion.clock.now,
-      shown: circle != null,
-      away: widget.metrics.circleSize / 2 * (context.isRightToLeft ? -1 : 1),
-    );
-  }
-
-  @override
-  void dispose() {
-    _gone.removeListener(_drop);
-    super.dispose();
-  }
-
-  void _drop() {
-    if (_gone.value && widget.circle == null && _circle != null) {
-      setState(() => _circle = null);
-    }
-  }
-
-  Widget _hosting(GlassContainerSlot? slot, Widget child) => GlassContainer(
-    controller: _islands,
-    slot: slot,
-    spacing: TabBarLayout.circleGap,
-    child: child,
-  );
-
-  @override
   Widget build(BuildContext context) {
-    final bar = KeyedSubtree(key: _bar, child: widget.bar);
-    final circle = _circle;
     final slot = TabBarPlace.maybeOf(context)?.own;
-    if (circle == null) {
-      final alone = Align(widthFactor: 1, heightFactor: 1, child: bar);
-      return slot == null ? alone : _hosting(slot, alone);
-    }
-    final rtl = context.isRightToLeft;
-    return _hosting(
-      slot,
-      Stack(
-        clipBehavior: Clip.none,
-        children: [
-          CustomSingleChildLayout(
-            delegate: _CircleBarSlotLayout(
-              rtl: rtl,
-              metrics: widget.metrics,
-              hosts: widget.circle != null,
-            ),
-            child: bar,
-          ),
-          Positioned.fill(
-            child: CustomSingleChildLayout(
-              delegate: _CircleSlotLayout(
-                rtl: rtl,
-                metrics: widget.metrics,
-                minimized: widget.minimized,
-              ),
-              child: Leaving(
-                leaving: widget.circle == null,
-                child: MotionTransition(
-                  opacity: _shown,
-                  translateX: _slide,
-                  child: circle,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+    if (!widget.hasCircle && slot == null) return widget.child;
+    return GlassContainer(
+      controller: _islands,
+      slot: slot,
+      spacing: TabBarLayout.circleGap,
+      child: widget.child,
     );
   }
-}
-
-/// Lays the tab bar at the leading side of its group, leaving room for a
-/// trailing circle when [hosts] is true, and centered when its circle is
-/// going. Never relayouts on minimize frames.
-class _CircleBarSlotLayout({
-  required final bool rtl,
-  required final GlassTabBarMetrics metrics,
-  required final bool hosts,
-}) extends SingleChildLayoutDelegate {
-  Rect _groupIn(Size size) =>
-      tabBarGroupGeometry(size: size, metrics: metrics).group;
-
-  @override
-  Size getSize(BoxConstraints constraints) => constraints.constrain(
-    Size(
-      constraints.hasBoundedWidth ? constraints.maxWidth : metrics.unboundWidth,
-      metrics.height,
-    ),
-  );
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) {
-    final size = getSize(constraints);
-    final width = _groupIn(size).width;
-    final room = hosts
-        ? math.max<double>(
-            0,
-            width - metrics.circleSize - TabBarLayout.circleGap,
-          )
-        : size.width;
-    return BoxConstraints.loose(Size(room, size.height));
-  }
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) {
-    final group = _groupIn(size);
-    final barTop = (size.height - childSize.height) / 2;
-    final barStart = !hosts
-        ? (size.width - childSize.width) / 2
-        : rtl
-        ? group.right - childSize.width
-        : group.left;
-    return Offset(barStart, barTop);
-  }
-
-  @override
-  bool shouldRelayout(_CircleBarSlotLayout oldDelegate) =>
-      rtl != oldDelegate.rtl ||
-      metrics != oldDelegate.metrics ||
-      hosts != oldDelegate.hosts;
-}
-
-/// Lays the trailing circle at the trailing end of the bar group, shrinking
-/// to the minimized bar's circle size and inset as [minimized] runs.
-class _CircleSlotLayout({
-  required final bool rtl,
-  required final GlassTabBarMetrics metrics,
-  required final ValueListenable<double>? minimized,
-}) extends SingleChildLayoutDelegate {
-  this : super(relayout: minimized?.inFrame);
-
-  Rect _rectIn(Size size) {
-    final g = tabBarGroupGeometry(
-      size: size,
-      metrics: metrics,
-      hasTrailing: true,
-      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-    );
-    final t = minimized?.value ?? 0;
-    if (t == 0) return g.trailingCircle;
-    return Rect.lerp(g.trailingCircle, g.minimizedTrailingCircle, t)!;
-  }
-
-  @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.tight(_rectIn(constraints.biggest).size);
-
-  @override
-  Offset getPositionForChild(Size size, Size childSize) =>
-      _rectIn(size).topLeft;
-
-  @override
-  bool shouldRelayout(_CircleSlotLayout oldDelegate) =>
-      rtl != oldDelegate.rtl ||
-      metrics != oldDelegate.metrics ||
-      !identical(minimized, oldDelegate.minimized);
 }
 
 /// An action's glass circle: a glass button with the action's glyph.

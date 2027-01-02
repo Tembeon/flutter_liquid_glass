@@ -121,7 +121,7 @@ export const topics = [
           { slug: 'widgets/navigation-bar', title: 'Navigation bar', api: ['apple:widgets/navigation/navigation_bar.dart', 'apple:widgets/navigation/navigation_bar_style.dart', 'apple:widgets/navigation/bar.dart', 'apple:foundation/bar_metrics.dart'] },
           { slug: 'widgets/toolbar', foot: true, title: 'Toolbar', api: ['apple:widgets/navigation/toolbar.dart'] },
           { slug: 'widgets/bar-items', title: 'Bar items', api: ['apple:widgets/navigation/bar_entry.dart'] },
-          { slug: 'widgets/tab-bar', foot: true, title: 'Tab bar', api: ['apple:widgets/navigation/tab_bar.dart', 'apple:foundation/tab_bar_minimize_behavior.dart'] },
+          { slug: 'widgets/tab-bar', foot: true, title: 'Tab bar', api: ['apple:widgets/navigation/tab_bar.dart', 'apple:foundation/tab_bar_minimize_behavior.dart', 'apple:raw/tab_bar.dart', 'apple:raw/tab_bar_values.dart'] },
           { slug: 'widgets/tab-scaffold', title: 'Tabs and sidebar', api: ['apple:widgets/navigation/tab_scaffold.dart', 'apple:widgets/navigation/tab_scaffold_keys.dart', 'apple:widgets/navigation/tab_scaffold_stack.dart', 'apple:widgets/navigation/tab_sidebar.dart', 'apple:widgets/navigation/tab_sidebar_row.dart', 'apple:widgets/navigation/tab_layout.dart'], names: ['GlassTabGroup'] },
           { slug: 'widgets/floating-tab-bar', foot: true, title: 'Floating tab bar', api: ['apple:widgets/navigation/floating_tab_bar.dart'] },
           { slug: 'widgets/safe-area-bar', foot: true, title: 'Bars of your own', api: ['apple:widgets/navigation/chrome_safe_area_bar.dart', 'apple:widgets/navigation/chrome_keyboard_bar.dart'] },
