@@ -438,9 +438,9 @@ final class MenuMotion._({
   /// that holds the menu open, or one that landed on the open preview.
   ///
   /// The preview follows it across and away from the menu on a rubber band
-  /// ([MenuTuning.previewBand]), never toward the menu, stays as it is while the
-  /// finger is over the menu, and springs back when the finger lifts. A closing
-  /// menu takes the pull down with its [progress].
+  /// ([MenuTuning.previewBand]), never toward the menu, stays as it is while
+  /// the finger is over the menu, and springs back when the finger lifts. A
+  /// closing menu takes the pull down with its [progress].
   Offset get previewPull => _pull.valueAt(now) * progress.clamp(0.0, 1.0);
 
   /// Whether [position] is on the open preview of a context menu, where a

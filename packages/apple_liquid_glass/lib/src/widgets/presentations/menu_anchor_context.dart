@@ -23,8 +23,8 @@ part of 'menu_anchor.dart';
 /// where it is while the finger is over the menu; a new finger on the open
 /// preview pulls it the same way. A tap outside, Escape and Back close the
 /// menu, which shrinks back toward the preview's center and clears on the way,
-/// its glass gone before it is there. [previewBuilder] draws the open preview in
-/// place of a copy of [child], at a size of its own, fading in as it lifts.
+/// its glass gone before it is there. [previewBuilder] draws the open preview
+/// in place of a copy of [child], at a size of its own, fading in as it lifts.
 /// [accessoryBuilder] puts a view of the app's own above it, such as a row of
 /// reactions: the menu then always stands below, and the whole column moves up
 /// to fit.
@@ -100,10 +100,10 @@ part of 'menu_anchor.dart';
 /// the finger (context menu passport, "The morph under the finger"); the
 /// close under Reduce Motion (context menu passport, "Reduce Motion and large
 /// Dynamic Type, button menu"). Measured on the iOS 27.3 simulator: the ground
-/// and the shadow of a held row, that [child] does not show while its preview is
-/// lifted, under Reduce Motion too, and that the preview and the menu stand
-/// still under a finger over the menu. NEAR: under Reduce Motion the dim and the
-/// preview keep their overshoot, where iOS's go without it on springs not
+/// and the shadow of a held row, that [child] does not show while its preview
+/// is lifted, under Reduce Motion too, and that the preview and the menu stand
+/// still under a finger over the menu. NEAR: under Reduce Motion the dim and
+/// the preview keep their overshoot, where iOS's go without it on springs not
 /// measured, and the preview follows the finger as without it, not measured;
 /// neither is how far off the way to the menu a finger takes a thing along; the
 /// preview's way back is not measured and rides the menu's close; where the

@@ -787,7 +787,8 @@ class const MenuTuning({
 
   /// Where a finger that has dragged by [travel] pulls a context menu's
   /// preview, for a menu below it when [side] is 1 and above it when -1: along
-  /// the way of the finger on [previewBand], less what of it is toward the menu.
+  /// the way of the finger on [previewBand], less what of it is toward the
+  /// menu.
   static Offset previewPull(Offset travel, {required double side}) {
     if (travel == Offset.zero) return Offset.zero;
     final length = travel.distance;

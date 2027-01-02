@@ -502,8 +502,8 @@ void main() {
     });
   }
 
-  // Measured on the iOS 27.3 simulator: where the preview stands once the finger
-  // rests, which went down over the menu first, beside it and under it.
+  // Measured on the iOS 27.3 simulator: where the preview stands once the
+  // finger rests, which went down over the menu first, beside it and under it.
   for (final (finger, pulled) in [
     (const Offset(380, 480), 8.4),
     (const Offset(385, 385), 10.1),
