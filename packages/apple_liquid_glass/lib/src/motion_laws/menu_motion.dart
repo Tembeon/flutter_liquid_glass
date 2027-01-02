@@ -438,8 +438,9 @@ final class MenuMotion._({
   /// that holds the menu open, or one that landed on the open preview.
   ///
   /// The preview follows it across and away from the menu on a rubber band
-  /// ([MenuTuning.previewBand]), never toward the menu, and springs back when
-  /// the finger lifts. A closing menu takes the pull down with its [progress].
+  /// ([MenuTuning.previewBand]), never toward the menu, stays as it is while the
+  /// finger is over the menu, and springs back when the finger lifts. A closing
+  /// menu takes the pull down with its [progress].
   Offset get previewPull => _pull.valueAt(now) * progress.clamp(0.0, 1.0);
 
   /// Whether [position] is on the open preview of a context menu, where a
@@ -1322,8 +1323,7 @@ final class MenuMotion._({
   ///
   /// The finger then slides onto a row and chooses it on release, and a release
   /// before it left the source keeps the menu open. Under a context menu it
-  /// pulls the preview wherever it goes ([previewPull]) and leaves the menu
-  /// still.
+  /// pulls the preview ([previewPull]) and leaves the menu still.
   void holdOpen(double t, Offset position) {
     _take(t);
     if (_phase == _Phase.opening) return;
@@ -1382,7 +1382,7 @@ final class MenuMotion._({
       pointer.leftButton = true;
     }
     if (_phase != _Phase.opening) return;
-    if (pointer.pullTo(position) case final travel?) {
+    if (pointer.pullTo(position) case final travel? when !_onMenu(position)) {
       _pull.retarget(
         t,
         MenuTuning.previewPull(travel, side: _side),
@@ -2029,6 +2029,54 @@ extension MenuMotionInternal on MenuMotion {
   /// How far, in points, a finger on a context menu's preview travels before
   /// it pulls the preview and no longer taps it, 10.
   static double get previewPullSlop => MenuTuning.previewPullSlop;
+
+  /// How far, in points, [position] is off the way from [from] to the menu, the
+  /// menu itself included: nothing for a finger that goes straight to any part
+  /// of it.
+  ///
+  /// NEAR: where iOS 27 draws that way is not measured.
+  double offMenuWay(Offset from, Offset position) {
+    final menu = menuRect;
+    final by = position - from;
+    var (near, far) = (1.0, double.infinity);
+    for (final (at, step, low, high) in [
+      (from.dx, by.dx, menu.left, menu.right),
+      (from.dy, by.dy, menu.top, menu.bottom),
+    ]) {
+      if (step == 0) {
+        if (at < low || at > high) far = double.negativeInfinity;
+        continue;
+      }
+      final (a, b) = ((low - at) / step, (high - at) / step);
+      near = math.max(near, math.min(a, b));
+      far = math.min(far, math.max(a, b));
+    }
+    if (near <= far) return 0;
+    final corners = [
+      menu.topLeft,
+      menu.topRight,
+      menu.bottomRight,
+      menu.bottomLeft,
+    ];
+    return [
+      for (final (i, corner) in corners.indexed) ...[
+        _distanceTo(position, from, corner),
+        _distanceTo(position, corner, corners[(i + 1) % 4]),
+      ],
+    ].reduce(math.min);
+  }
+
+  static double _distanceTo(Offset point, Offset start, Offset end) {
+    final line = end - start;
+    final way = point - start;
+    final along = line == Offset.zero
+        ? 0.0
+        : ((way.dx * line.dx + way.dy * line.dy) / line.distanceSquared).clamp(
+            0.0,
+            1.0,
+          );
+    return (way - line * along).distance;
+  }
 
   /// Whether the finger that held the menu open has not left the source,
   /// or a context menu's preview, since: until it does, it chooses
