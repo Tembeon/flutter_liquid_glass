@@ -128,6 +128,10 @@ The finger can go on from there: slide onto a row and lift to choose it. Lift on
 everything stays open. Pull the open view and it follows a few points. A tap outside, a tap on the
 view, Escape or Back closes.
 
+Once the finger has been on the menu, the view stays where it is. Drag past the edge of the menu and the glass
+stretches after the finger, as a button's menu does. iOS 27 moves the view there instead, and the menu stands still.
+This package differs on purpose: by then the finger has hold of the menu.
+
 If the view can be [dragged](motion/drag-and-drop), as an item of a `SliverMotionDragList` can, a finger that
 goes anywhere but to the menu takes it along, and the menu closes.
 
@@ -388,8 +392,8 @@ sidebar the focused tab is that stop. In the open menu the keys are those of a [
 - **Screen reader.** Every enabled item with an `onPressed` is offered as a custom action on the view,
   without opening the menu. Items of a submenu read with its name, as in "Sort by, Name". Rows of a
   `GlassMenuDeferred` are not known until the menu opens, so they are left out.
-- **Reduce Motion.** The view doesn't grow under the finger. It still lifts as the menu opens, and the menu
-  closes by fading as it slides a little toward the view.
+- **Reduce Motion.** The view doesn't grow under the finger, and the menu doesn't stretch after it. The view still
+  lifts as the menu opens, and the menu closes by fading as it slides a little toward the view.
 - **Large text and right to left.** As in a [menu](widgets/menu#accessibility).
 
 `semanticLabel` names the menu for a screen reader.

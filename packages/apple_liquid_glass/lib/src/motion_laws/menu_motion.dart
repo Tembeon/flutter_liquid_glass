@@ -46,8 +46,9 @@ part 'package:apple_liquid_glass/src/motion_laws/menu_commands.dart';
 /// fills the shape from the top left corner and fades on the progress
 /// squared; its glass comes in last and goes first, on the progress cubed
 /// ([glassOpacity]), so a closing menu clears over the held view instead of
-/// shrinking onto it as a pale blob. The finger that holds it open neither
-/// stretches nor lights it: it pulls the preview a little ([previewPull]).
+/// shrinking onto it as a pale blob. The finger that holds it open pulls the
+/// preview a little ([previewPull]) until it comes onto the menu; from there on
+/// it stretches the menu, as one that landed there does, but never lights it.
 ///
 /// Fidelity of a context menu's morph.
 ///
@@ -438,9 +439,14 @@ final class MenuMotion._({
   /// that holds the menu open, or one that landed on the open preview.
   ///
   /// The preview follows it across and away from the menu on a rubber band
-  /// ([MenuTuning.previewBand]), never toward the menu, stays as it is while
-  /// the finger is over the menu, and springs back when the finger lifts. A
-  /// closing menu takes the pull down with its [progress].
+  /// ([MenuTuning.previewBand]), never toward the menu, and springs back when
+  /// the finger lifts. Once the finger has come onto the menu the preview stays
+  /// as it is for the rest of that touch, and the menu stretches after the
+  /// finger in its place. A closing menu takes the pull down with its
+  /// [progress].
+  ///
+  /// Not as on iOS 27, by choice: there the menu stands still, and past its
+  /// edge the preview follows the finger again.
   Offset get previewPull => _pull.valueAt(now) * progress.clamp(0.0, 1.0);
 
   /// Whether [position] is on the open preview of a context menu, where a
@@ -1323,7 +1329,7 @@ final class MenuMotion._({
   ///
   /// The finger then slides onto a row and chooses it on release, and a release
   /// before it left the source keeps the menu open. Under a context menu it
-  /// pulls the preview ([previewPull]) and leaves the menu still.
+  /// pulls the preview ([previewPull]) until it comes onto the menu.
   void holdOpen(double t, Offset position) {
     _take(t);
     if (_phase == _Phase.opening) return;
@@ -1363,7 +1369,7 @@ final class MenuMotion._({
   }
 
   // A finger on the held view of a context menu rests beside the list, not on
-  // it: it pulls the preview and leaves the menu alone.
+  // it: it pulls the preview and leaves the menu alone until it comes onto it.
   _Pointer _sourcePointer(Offset position) => _Pointer(
     fromButton: true,
     position: position,
@@ -1382,24 +1388,31 @@ final class MenuMotion._({
       pointer.leftButton = true;
     }
     if (_phase != _Phase.opening) return;
-    if (pointer.pullsFrom(position) case final from? when !_onMenu(position)) {
+    final comes =
+        pointer.pullsPreview && !pointer.cameOntoMenu && _onMenu(position);
+    if (comes) pointer.cameOntoMenu = true;
+    if (pointer.pullsFrom(position) case final from?
+        when !pointer.cameOntoMenu) {
       _pull.retarget(
         t,
         MenuTuning.previewPull(position - from, side: _side),
         spring: MenuTuning.previewFollowSpring,
       );
     }
-    if (!pointer.touchesTopList) return;
-    // A finger that held the menu open lights it once it moves (device:
-    // none under a still hold).
-    if (_touchGlow.isDown) {
-      _touchGlow.pointerMove(t, position);
-    } else {
-      _touchGlow.pointerDown(t, position);
+    if (pointer.touchesTopList) {
+      // A finger that held the menu open lights it once it moves (device:
+      // none under a still hold).
+      if (_touchGlow.isDown) {
+        _touchGlow.pointerMove(t, position);
+      } else {
+        _touchGlow.pointerDown(t, position);
+      }
+    } else if (!pointer.cameOntoMenu) {
+      return;
     }
     if (!_reduced) {
       final flex = pointer.flex ??= _topFlex;
-      if (!flex.isTouched) flex.down(t, previous);
+      if (!flex.isTouched) flex.down(t, comes ? position : previous);
       flex.move(t, position);
     }
     _frameMemo = null;

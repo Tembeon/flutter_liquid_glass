@@ -222,6 +222,47 @@ void main() {
       });
     }
 
+    testWidgets('a finger that was on the menu stretches it past its side, and '
+        'farther out takes the thing along with no jump, ${nested.name}', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));
+      final state = tester.state<_RowsState>(find.byType(_Rows));
+      final probe = GlassContinuityProbe(tester);
+      await probe.pump(3);
+      final from = tester.getCenter(find.text('row 6'));
+      final finger = await tester.startGesture(from);
+      await probe.pump(120);
+      final menu = menuPanels(tester).firstOrNull!.rect!;
+      Future<void> go(Offset from, Offset to) async {
+        for (var i = 1; i <= 20; i++) {
+          await finger.moveTo(Offset.lerp(from, to, i / 20)!);
+          await tester.pump(glassPumpStep);
+          probe.sample(driven: 10);
+        }
+      }
+
+      await go(from, menu.center);
+      final beside = menu.centerRight + const Offset(12, 0);
+      await go(menu.center, beside);
+      await probe.pump(40);
+      expect(held(tester), isNull);
+      expect(
+        menuPanels(tester).firstOrNull!.rect!.right,
+        greaterThan(menu.right + 0.5),
+      );
+      await go(beside, beside + const Offset(45, 0));
+      expect(held(tester)?.lead.value, 'row 6');
+      await probe.pump(60);
+      expect(find.text('Copy'), findsNothing);
+      await finger.up();
+      await probe.pump(60);
+      await tester.settleMotion();
+      expect(probe.takeJumps(), isEmpty);
+      expect(state.chosen, isEmpty);
+    });
+
     testWidgets('a mouse drags by its button and opens the menu by the other, '
         '${nested.name}', (tester) async {
       await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));

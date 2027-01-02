@@ -27,10 +27,12 @@ import 'package:flutter/widgets.dart';
 /// at most), fitted into the safe area, and the menu grows out of its center
 /// beside it, on one spring of response 0.284 s. The finger then slides onto a
 /// row and chooses it on release; let go on the preview, it leaves the menu
-/// open. While the finger moves, the menu stands still and unlit, and the
-/// preview follows it a few points, across and away from the menu, and stays
-/// where it is while the finger is over the menu; a new finger on the open
-/// preview pulls it the same way. A tap outside, Escape and Back close the
+/// open. On its way to the menu the finger takes the preview along by a few
+/// points, across and away from the menu. Once it has been on the menu, the
+/// preview stays where it is, and past the menu's edge the menu stretches after
+/// the finger, as a button's menu does; iOS 27 moves the preview there and
+/// leaves the menu still, and this package does not on purpose. A new finger on
+/// the open preview does the same. A tap outside, Escape and Back close the
 /// menu, which shrinks back toward the preview's center and clears on the way,
 /// its glass gone before it is there. [previewBuilder] draws the open preview
 /// in place of a copy of [child], at a size of its own, fading in as it lifts.
