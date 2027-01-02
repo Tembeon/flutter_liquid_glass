@@ -75,7 +75,7 @@ bool _packageCuts(
       // "The label also returns at once" (`GlassButton`), and so does the fill
       // of an alert's button, "at pressedFillOpacity of itself while pressed".
       what == 'opacity' &&
-          (of('GlassButtonFill') || of('_PopUpChevrons')) &&
+          (of('GlassButtonFill') || of('GlassPopUpButtonChevrons')) &&
           (math.min(jump.from, jump.to) / math.max(jump.from, jump.to) - 0.75)
                   .abs() <
               0.01 ||
@@ -180,7 +180,7 @@ bool _packageCuts(
       // (`MenuTuning.closeKickImpulse`): the frame it is struck in moves the
       // last of seven by 42 points, one of a sixteenth of that by 5, and a long
       // frame has it go on for as long.
-      (of('_MenuElement') || of('_KeptReading')) &&
+      (of('_MenuElement') || of('_KeptReading') || of('_MenuCardHeader')) &&
           fades &&
           const {'left', 'top', 'right', 'bottom'}.contains(what) &&
           jump.size < 50 * math.max(1, time) ||
