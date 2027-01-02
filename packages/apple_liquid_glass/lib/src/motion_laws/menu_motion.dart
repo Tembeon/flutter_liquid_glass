@@ -2037,19 +2037,21 @@ extension MenuMotionInternal on MenuMotion {
   /// Whether the finger that pulls a context menu's preview takes what the menu
   /// holds along by [position], where that can be dragged: it is off the way to
   /// the menu ([MenuTuning.offMenuWay]) by [MenuTuning.tearOffDistance].
-  bool takesAlong(Offset position) {
-    final pointer = _pointer;
-    final from = pointer?.pullsFrom(position);
-    return from != null &&
+  bool takesAlong(Offset position) => followed(switch (_pointer) {
+    final pointer? => switch (pointer.pullsFrom(position)) {
+      final from? =>
         MenuTuning.offMenuWay(
               position,
-              landed: pointer!.landed,
+              landed: pointer.landed,
               from: from,
               menu: menuRect,
               side: _side,
             ) >
-            MenuTuning.tearOffDistance;
-  }
+            MenuTuning.tearOffDistance,
+      null => false,
+    },
+    null => false,
+  });
 
   /// Whether the finger that held the menu open has not left the source,
   /// or a context menu's preview, since: until it does, it chooses
