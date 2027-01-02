@@ -5137,6 +5137,17 @@ final Map<String, Map<String, _Change>> _written = {
       style: on ? const GlassToastStyle() : null,
     ),
   },
+  'GlassToastBackground, child': {
+    'style': ({required on}) => GlassToastBackground(
+      details: const GlassToastDetails(
+        title: heldOther,
+        metrics: GlassToastMetrics(),
+        style: GlassToastStyle(),
+      ),
+      child: _child,
+      style: on ? const GlassToastStyle() : null,
+    ),
+  },
   'GlassToaster, child': {
     'alignment': ({required on}) => on
         ? GlassToaster(
@@ -6370,6 +6381,70 @@ final Map<String, Map<String, _Change>> _written = {
       accessoryBuilder: (_, details) => details.child,
       largeContentBuilder: on ? (_, _) => heldOther : null,
     ),
+  },
+  'RawGlassToaster, child': {
+    'alignment': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            alignment: Alignment.topLeft,
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
+    'maxShown': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            maxShown: 1,
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
+    'margin': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            margin: 1,
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
+    'gap': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            gap: 1,
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
+    'maxWidth': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            maxWidth: 1,
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
+    'minHeight': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            minHeight: 1,
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
+    'dismissDirection': ({required on}) => RawGlassToaster(
+      child: _child,
+      dismissDirection: on
+          ? AxisDirection.values.last
+          : AxisDirection.values.first,
+    ),
+    'planner': ({required on}) => on
+        ? RawGlassToaster(
+            child: _child,
+            planner: const LayoutPlanner.flip(),
+          )
+        : RawGlassToaster(
+            child: _child,
+          ),
   },
   'RawGlassTooltip, child': {
     'message': ({required on}) => RawGlassTooltip(

@@ -696,6 +696,12 @@ Windows and Linux, and in flat glass on the web.
   where the child lies from the panel, so a bubble's tail stays on it.
   `GlassTooltipPanel` is the stock panel, which a `GlassTooltipStyle.builder` may
   put something around.
+- **Toasts of your own:** `RawGlassToaster` in `raw.dart` is the toaster without
+  its look, and `GlassToaster` is built on it: toasts at any edge, in a layout
+  and a motion of your own, that a swipe sends the way you name.
+  `GlassToastStyle.builder` draws every `GlassToast` of a theme, and
+  `GlassToastBackground` and `GlassToastContent` are the two parts of the stock
+  one.
 - **A menu on a background of your own:** `GlassMenuStyle.backgroundBuilder`
   draws what a menu and its submenus' cards lie on in place of glass, such as
   paper, and `submenuHeaderBuilder` the title over a submenu's rows. Both get

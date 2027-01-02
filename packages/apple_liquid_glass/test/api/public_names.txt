@@ -507,6 +507,10 @@ GlassTintDimming
 GlassTitleItemWidth
 GlassToast
 GlassToastAction
+GlassToastBackground
+GlassToastBuilder
+GlassToastContent
+GlassToastDetails
 GlassToastEntry
 GlassToastMetrics
 GlassToastStyle
@@ -833,6 +837,8 @@ RawGlassSwitch
 RawGlassTabBar
 RawGlassTabSidebar
 RawGlassTextField
+RawGlassToastAction
+RawGlassToaster
 RawGlassTooltip
 RawGlassTooltipBuilder
 RawGlassTooltipClaim

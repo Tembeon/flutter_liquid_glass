@@ -715,19 +715,28 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
-  /// Swipes the toast [toast] finds up, as a finger sends a toast away, and
-  /// waits for it to leave.
+  /// Swipes the toast [toast] finds away, as a finger does, and waits for it to
+  /// leave: up, or the way the `RawGlassToaster` it is on sends its toasts
+  /// (`RawGlassToaster.dismissDirection`).
   Future<void> dismissGlassToast(Finder toast) async {
     final found = _oneOf(toast, 'toast');
     final from = _reached(found);
     final gesture = await _press(from);
-    await _slide(gesture, from, const Offset(0, -60));
+    final direction = element(
+      toast.first,
+    ).findAncestorWidgetOfExactType<RawGlassToaster>()?.dismissDirection;
+    await _slide(gesture, from, switch (direction) {
+      null || AxisDirection.up => const Offset(0, -60),
+      AxisDirection.down => const Offset(0, 60),
+      AxisDirection.left => const Offset(-60, 0),
+      AxisDirection.right => const Offset(60, 0),
+    });
     await gesture.up();
     await settleMotion();
     if (toast.evaluate().isNotEmpty) {
       throw FlutterError(
-        'A swipe up sent ${_nameOf(element(toast.first))} nowhere: the finder '
-        'finds no toast that showGlassToast shows.',
+        'A swipe sent ${_nameOf(element(toast.first))} nowhere: the finder '
+        'finds no toast that showGlassToast or RawGlassToaster.show shows.',
       );
     }
   }
