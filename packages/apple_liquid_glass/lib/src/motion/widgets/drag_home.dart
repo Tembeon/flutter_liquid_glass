@@ -318,13 +318,20 @@ class DragHomeState()
 
   /// Has the finger [pointer] at [at] pick it up, from where it is [drawn]
   /// now: false where it can't.
-  bool pickUp(int pointer, Offset at, {Offset? to, Rect? drawn}) {
+  bool pickUp(
+    int pointer,
+    Offset at, {
+    Offset? landed,
+    Offset? to,
+    Rect? drawn,
+  }) {
     if (!canPickUp) return false;
     keepTouch(context, pointer);
     final session = DragSession.lift(
       this,
       pointer: pointer,
       at: at,
+      landed: landed,
       drawn: drawn,
     );
     if (to != null) session?.moveTo(to);

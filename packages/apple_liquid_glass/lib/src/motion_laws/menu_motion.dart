@@ -1382,10 +1382,10 @@ final class MenuMotion._({
       pointer.leftButton = true;
     }
     if (_phase != _Phase.opening) return;
-    if (pointer.pullTo(position) case final travel? when !_onMenu(position)) {
+    if (pointer.pullsFrom(position) case final from? when !_onMenu(position)) {
       _pull.retarget(
         t,
-        MenuTuning.previewPull(travel, side: _side),
+        MenuTuning.previewPull(position - from, side: _side),
         spring: MenuTuning.previewFollowSpring,
       );
     }
@@ -2026,60 +2026,29 @@ extension MenuMotionInternal on MenuMotion {
   /// [close].
   static double get outsideMoveClose => MenuTuning.outsideMoveClose;
 
-  /// How far, in points, a finger on a context menu's preview travels before
-  /// it pulls the preview and no longer taps it, 10.
-  static double get previewPullSlop => MenuTuning.previewPullSlop;
-
   /// Whether a finger on a context menu's preview that moved by [travel] pulls
   /// the preview and no longer taps it.
   static bool pullsPreview(Offset travel) => MenuTuning.pullsPreview(travel);
 
-  /// How far, in points, [position] is off the way from [from] to the menu, the
-  /// menu itself included: nothing for a finger that goes straight to any part
-  /// of it.
-  ///
-  /// NEAR: where iOS 27 draws that way is not measured.
-  double offMenuWay(Offset from, Offset position) {
-    final menu = menuRect;
-    final by = position - from;
-    var (near, far) = (1.0, double.infinity);
-    for (final (at, step, low, high) in [
-      (from.dx, by.dx, menu.left, menu.right),
-      (from.dy, by.dy, menu.top, menu.bottom),
-    ]) {
-      if (step == 0) {
-        if (at < low || at > high) far = double.negativeInfinity;
-        continue;
-      }
-      final (a, b) = ((low - at) / step, (high - at) / step);
-      near = math.max(near, math.min(a, b));
-      far = math.min(far, math.max(a, b));
-    }
-    if (near <= far) return 0;
-    final corners = [
-      menu.topLeft,
-      menu.topRight,
-      menu.bottomRight,
-      menu.bottomLeft,
-    ];
-    return [
-      for (final (i, corner) in corners.indexed) ...[
-        _distanceTo(position, from, corner),
-        _distanceTo(position, corner, corners[(i + 1) % 4]),
-      ],
-    ].reduce(math.min);
-  }
+  /// How far, in points, a finger goes that held what can be dragged, before
+  /// its context menu opens, to take it along, 20.
+  static double get dragBeforeOpen => MenuTuning.dragBeforeOpen;
 
-  static double _distanceTo(Offset point, Offset start, Offset end) {
-    final line = end - start;
-    final way = point - start;
-    final along = line == Offset.zero
-        ? 0.0
-        : ((way.dx * line.dx + way.dy * line.dy) / line.distanceSquared).clamp(
-            0.0,
-            1.0,
-          );
-    return (way - line * along).distance;
+  /// Whether the finger that pulls a context menu's preview takes what the menu
+  /// holds along by [position], where that can be dragged: it is off the way to
+  /// the menu ([MenuTuning.offMenuWay]) by [MenuTuning.tearOffDistance].
+  bool takesAlong(Offset position) {
+    final pointer = _pointer;
+    final from = pointer?.pullsFrom(position);
+    return from != null &&
+        MenuTuning.offMenuWay(
+              position,
+              landed: pointer!.landed,
+              from: from,
+              menu: menuRect,
+              side: _side,
+            ) >
+            MenuTuning.tearOffDistance;
   }
 
   /// Whether the finger that held the menu open has not left the source,

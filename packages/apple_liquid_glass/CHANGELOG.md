@@ -815,7 +815,8 @@ Windows and Linux, and in flat glass on the web.
   `GlassDragLook` is how it looks under a
   `GlassScope`. `MotionEdgeScroll` scrolls a view for a drag of your own.
   A thing with a `GlassContextMenu` is lifted by the hold that opens its menu, as
-  on iOS: the finger goes on, and takes it out of the preview.
+  on iOS: a finger that goes on to the menu slides onto its rows, and one that
+  goes anywhere else takes the thing out of the preview.
   `GlassListSection` and `GlassSliverListSection` take a `GlassListDrag`: their
   rows go from section to section, and each card stays whole around the gap.
   A `MotionSpringLoading` around controls lets a tab, a segment, a back button or

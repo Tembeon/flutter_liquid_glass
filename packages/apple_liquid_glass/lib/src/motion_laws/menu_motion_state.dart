@@ -27,19 +27,20 @@ class _Pointer({
   /// The flex this finger stretches, once it does.
   MenuFlex? flex;
 
-  final Offset _landed = position;
+  /// Where this finger touched down, or was as the menu opened under it.
+  final Offset landed = position;
   Offset? _pullsFrom;
 
-  /// How far the finger at [position] has dragged the preview, counted from
-  /// where it had moved enough to; null until then, or for a finger that
-  /// pulls nothing.
-  Offset? pullTo(Offset position) {
-    if (!pullsPreview) return null;
-    if (_pullsFrom == null && MenuTuning.pullsPreview(position - _landed)) {
+  /// Where the finger, now at [position], had moved enough to pull the preview,
+  /// which the pull counts from; null until then, or for a finger that pulls
+  /// nothing.
+  Offset? pullsFrom(Offset position) {
+    if (pullsPreview &&
+        _pullsFrom == null &&
+        MenuTuning.pullsPreview(position - landed)) {
       _pullsFrom = position;
     }
-    final from = _pullsFrom;
-    return from == null ? null : position - from;
+    return _pullsFrom;
   }
 }
 

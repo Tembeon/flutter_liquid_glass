@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu/menu_stage.dart';
+
 /// Where the thing that can be lifted stands to the menu its hold opens.
 enum _Nested() {
   /// An item of a list, with the menu in it.
@@ -154,6 +156,35 @@ void main() {
       });
     }
 
+    for (final (name, by) in [
+      ('on', const Offset(0, 6)),
+      ('back', const Offset(0, -6)),
+      ('aside', const Offset(6, 0)),
+    ]) {
+      testWidgets('a finger that goes $name before the menu opens takes the '
+          'thing along after 20 points, and until then the menu opens, '
+          '${nested.name}', (tester) async {
+        GlassTestWindows.iPhone.apply(tester);
+        for (final (steps, drags) in [(3, false), (4, true)]) {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(GlassTestApp(home: _Rows(nested)));
+          final finger = await tester.startGesture(
+            tester.getCenter(find.text('row 6')),
+          );
+          await tester.pumpMotionFrames(28);
+          for (var i = 0; i < steps; i++) {
+            await finger.moveBy(by);
+            await tester.pump(glassPumpStep);
+          }
+          expect(held(tester) != null, drags);
+          await tester.pumpMotionFrames(40);
+          expect(find.text('Copy'), drags ? findsNothing : findsOneWidget);
+          await finger.up();
+          await tester.settleMotion();
+        }
+      });
+    }
+
     for (final row in ['row 1', 'row 11']) {
       testWidgets('a finger that goes on to the open menu chooses there and '
           'takes nothing along, $row, ${nested.name}', (tester) async {
@@ -172,10 +203,14 @@ void main() {
             await tester.pump(glassPumpStep);
             expect(held(tester), isNull, reason: 'step $i');
           }
-          // Over the menu it goes as it likes, and off it again.
-          await finger.moveTo(to + const Offset(0, 300));
-          await tester.pumpMotionFrames(10);
-          expect(held(tester), isNull);
+          // Over the menu it goes as it likes, and a little way out of it.
+          final menu = menuPanels(tester).firstOrNull!.rect!;
+          for (final at in [menu.centerLeft, menu.centerRight]) {
+            final out = (at - menu.center) * (1 + 10 / (menu.width / 2));
+            await finger.moveTo(Offset(menu.center.dx, to.dy) + out);
+            await tester.pumpMotionFrames(10);
+            expect(held(tester), isNull);
+          }
           await finger.moveTo(to);
           await tester.pumpMotionFrames(2);
           await finger.up();

@@ -648,8 +648,10 @@ void main() {
     await tester.pumpMotionFrames(80);
     expect(find.text('Copy'), findsOneWidget);
     final to = tester.getCenter(find.text('b0'));
-    await finger.moveBy(const Offset(0, 12));
-    await tester.pump(glassPumpStep);
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(0, -10));
+      await tester.pump(glassPumpStep);
+    }
     expect(held(tester)?.lead.value, 'a0');
     await finger.moveTo(to);
     await tester.pumpMotionFrames(40);
