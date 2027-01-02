@@ -26,8 +26,9 @@ Icons next to each other share one capsule of glass, and a text button has one o
 list changes, the capsules change with it: they split, merge and stretch, and an item that stays moves
 to its new place. You rebuild with the new list and the bar works out the rest.
 
-The bar has no background. Its page scrolls under it, and the page draws an edge effect there that keeps
-the title readable, and folds the large title as the content scrolls.
+The bar has no background unless you [give it one](#draw-the-capsules-and-the-background). Its page scrolls
+under it, and the page draws an edge effect there that keeps the title readable, and folds the large title
+as the content scrolls.
 
 ## Pick a title
 
@@ -248,6 +249,47 @@ styles. A bar's own style wins over it.
 
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
+
+### Draw the capsules and the background
+
+<Demo
+  id="navigation_bar/plates"
+  region="look"
+  alt="Seed packets under a bar on cream paper, whose buttons lie on paper plates with an ink edge and a hard shadow. As the list scrolls, an ink line grows under the bar. A tap on Beetroot pushes its page: the plates turn into the back button and a heart, and a finger swipes back while they lean toward the plates they were."
+/>
+
+`capsuleBuilder` draws what lies under the items that stand together, in place of the glass.
+`backgroundBuilder` draws what lies under the whole bar. Both are fields of the style, and the
+[toolbar's](/widgets/toolbar/#make-it-yours) has them too, so one theme redraws the bars of an app.
+
+The bar still does all it does with the glass. The capsules lean with a swipe back, merge, split and change
+their width from page to page, go into the menu of what has no room, open into a menu, a page or a sheet
+and come back from it. A search, the column of an iPhone Duo, the focus ring, right to left and Reduce
+Motion need nothing from you.
+
+The builder runs when a capsule comes or changes what it holds. What moves is `frame`, a listenable of the
+capsule's body: draw the path of `GlassBody.of(frame, size)`, from `foundation.dart`, as present as
+`GlassFrame.opacity` says, or cut a widget to it with `GlassClip.live`, from `surfaces.dart`. The box you
+draw in holds the whole bar, so nothing of yours may fill it.
+
+- The color of a prominent capsule is the `tint` of the frame, and that of the `glass` where the frame has
+  none. It mixes as a prominent capsule turns into a plain one, where `isProminent` changes at once.
+- `capsuleCornerRadius` of the [metrics](#sizes) gives the plates their corners, and with them the focus
+  ring, the light under a pointer and the menu that grows out of one. The stock bar has round ends.
+- Two pieces of glass run together where they come close. Two plates lie over each other there.
+
+To draw something over the glass instead of replacing it, build a `GlassBarCapsule` and put yours on top.
+Each capsule is then glass of its own, and stays apart from its neighbor.
+
+<Fields of="GlassBarCapsuleDetails" />
+
+The background is a box as wide as the page, from its edge to the far side of the bar. Under a large title
+it is as tall as the title makes it and gets lower as that scrolls away, and it slides with its page on a push
+and a swipe back. The page draws no edge effect under a bar with a builder: `scrolledUnder` goes from 0 to 1
+as the content comes under the bar, for a line or a shadow of yours. `backgroundColor` alone fills the same
+box with a color, and `GlassBarBackground` is that fill, as a part to keep.
+
+<Fields of="GlassBarBackgroundDetails" />
 
 ### Sizes
 

@@ -254,6 +254,8 @@ final _parts = {
   for (final name in [
     'GlassActivityIndicatorSpokes',
     'GlassAlertFields',
+    'GlassBarBackground',
+    'GlassBarCapsule',
     'GlassButtonFill',
     'GlassButtonLabel',
     'GlassDatePickerArrowChevron',

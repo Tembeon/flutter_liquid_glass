@@ -454,9 +454,9 @@ final class MenuSource {
     required this.body,
     required this.origin,
     required this.height,
+    required this.radius,
     required Size? laidOutSize,
-  }) : radius = null,
-       laidOutSize = laidOutSize ?? shape.size;
+  }) : laidOutSize = laidOutSize ?? shape.size;
 
   /// The shape that morphs.
   final Rect shape;
@@ -497,6 +497,9 @@ final class MenuCapsuleSource({
   required Rect item,
   required super.height,
 
+  /// The corner radius of [capsule], or null for a capsule's own.
+  super.radius,
+
   /// Whether the tapped item is the only one in the capsule.
   required final bool alone,
 
@@ -528,11 +531,16 @@ extension MenuSourceCarried on MenuSource {
     Rect rect(Rect r) =>
         Rect.fromPoints(point(r.topLeft), point(r.bottomRight));
     final laidOut = Size(laidOutSize.width * sx, laidOutSize.height * sy);
+    final radius = switch (this.radius) {
+      final radius? => radius * math.min(sx, sy),
+      null => null,
+    };
     return switch (this) {
       final MenuCapsuleSource capsule => MenuCapsuleSource(
         capsule: rect(shape),
         item: rect(body),
         height: height * sy,
+        radius: radius,
         alone: capsule.alone,
         axis: capsule.axis,
         laidOutSize: laidOut,
@@ -540,10 +548,7 @@ extension MenuSourceCarried on MenuSource {
       _ => MenuSource(
         rect(shape),
         height: height * sy,
-        radius: switch (radius) {
-          final radius? => radius * math.min(sx, sy),
-          null => null,
-        },
+        radius: radius,
         laidOutSize: laidOut,
       ),
     };
@@ -556,11 +561,19 @@ extension MenuSourceCarried on MenuSource {
     final shape = Rect.lerp(this.shape, to.shape, share)!;
     final height = lerpDouble(this.height, to.height, share)!;
     final laidOut = Size.lerp(laidOutSize, to.laidOutSize, share);
+    final radius = this.radius == null && to.radius == null
+        ? null
+        : lerpDouble(
+            this.radius ?? this.shape.shortestSide / 2,
+            to.radius ?? to.shape.shortestSide / 2,
+            share,
+          );
     return switch (to) {
       final MenuCapsuleSource capsule => MenuCapsuleSource(
         capsule: shape,
         item: Rect.lerp(body, to.body, share)!,
         height: height,
+        radius: radius,
         alone: capsule.alone,
         axis: capsule.axis,
         laidOutSize: laidOut,
@@ -568,13 +581,7 @@ extension MenuSourceCarried on MenuSource {
       _ => MenuSource(
         shape,
         height: height,
-        radius: radius == null && to.radius == null
-            ? null
-            : lerpDouble(
-                radius ?? this.shape.shortestSide / 2,
-                to.radius ?? to.shape.shortestSide / 2,
-                share,
-              ),
+        radius: radius,
         laidOutSize: laidOut,
       ),
     };

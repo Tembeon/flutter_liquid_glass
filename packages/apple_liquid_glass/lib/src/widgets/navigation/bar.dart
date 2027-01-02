@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/foundation/bar_metrics.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart'
     show GlassBarColumnRoom;
@@ -38,6 +39,7 @@ import 'package:apple_liquid_glass/src/raw/menu_semantics.dart'
     show MenuControlRead;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
+import 'package:apple_liquid_glass/src/surfaces/surface.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
@@ -46,6 +48,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart'
     show disabledProminentTint;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
@@ -147,16 +150,19 @@ typedef GlassBarLook = ({
   Color disabledTint,
   GlassBarMetrics metrics,
   Glass glass,
+  GlassBarCapsuleBuilder? capsuleBuilder,
 });
 
 /// The look at [context] of a bar whose items wear [itemStyle], whose
-/// capsules stand at [metrics] and are made of [glass] (regular by default).
+/// capsules stand at [metrics] and are made of [glass] (regular by default), or
+/// drawn by [capsuleBuilder].
 @internal
 GlassBarLook glassBarLookAt(
   BuildContext context,
   GlassBarItemStyle? itemStyle,
   GlassBarMetrics metrics, {
   Glass? glass,
+  GlassBarCapsuleBuilder? capsuleBuilder,
 }) => (
   traits: GlassTraits.of(context),
   theme: GlassTheme.maybeOf(context),
@@ -171,6 +177,7 @@ GlassBarLook glassBarLookAt(
     ),
     _ => glass ?? const Glass.regular(),
   },
+  capsuleBuilder: capsuleBuilder,
 );
 
 /// The space between the box of a bar of [kind] at [context] and its outer
@@ -223,6 +230,7 @@ GlassBarColumnPart? glassBarColumnPartAt(
       disabledTint: look.disabledTint,
       metrics: GlassToolbarInternal.columnMetricsOf(context),
       glass: look.glass,
+      capsuleBuilder: look.capsuleBuilder,
     ),
   ),
 };
@@ -416,6 +424,11 @@ final class GlassPageBarLink._(
 
   /// The page's inline title in the bar's row.
   late final inlineTitle = GlassInlineTitle._(this);
+
+  /// How far the search field of the page's toolbar stands above the
+  /// toolbar's row, as the keyboard has it.
+  ValueListenable<double> get searchRise => _searchRise;
+  late final _searchRise = MotionSignal<double>(0, clock: host._clock);
 
   _Bar get _navigationBar => host._bars[GlassBarKind.navigation]!;
 
@@ -1319,6 +1332,7 @@ final class GlassBarHost {
     required bool first,
   }) {
     final shown = identical(link, _shown);
+    if (shown) bar.drawCapsulesAnew();
     if (edit != _Edit.items && edit != _Edit.room) {
       if (edit == _Edit.callbacks && bar.handOver(link)) return;
       if (shown) bar.rememberButtons(link);

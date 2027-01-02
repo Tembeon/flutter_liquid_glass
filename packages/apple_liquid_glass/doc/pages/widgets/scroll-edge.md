@@ -93,6 +93,7 @@ there:
 | --- | --- |
 | A `GlassNavigationBar` | hard |
 | A `GlassNavigationBar` with a `GlassSafeAreaBar` under it | hard, over both |
+| A `GlassNavigationBar` with a [`backgroundBuilder`](widgets/navigation-bar#draw-the-capsules-and-the-background) | none, hard behind a pinned header |
 | A floating `GlassToolbar` or tab bar | none |
 | A `GlassToolbar` with an item on no glass (`sharesBackground: false`) | hard |
 | Any other bar, or a `GlassSafeAreaBar` with no navigation bar | soft |
@@ -250,6 +251,7 @@ Values of `GlassBarScrollEdge`:
 - `navigation`: A navigation bar: a hard edge under it.
 - `floating`: A bar floating over the content, as a toolbar or a tab bar: no edge, the content runs on under the bar's glass to the page's edge.
 - `floatingBare`: A bar floating over the content with something in it that stands on no glass, such as a toolbar's text (`GlassBarItem.sharesBackground`): a hard edge under it, as the content would run through what has no glass.
+- `filled`: A bar that draws a background of its own over the content, such as a navigation bar with a `GlassNavigationBarStyle.backgroundBuilder`: no edge under it, and a hard one behind the section headers pinned at its far side.
 - `plain`: Any other bar: a soft edge under it.
 
 A bar that only adds a row to a page that has a navigation bar already is easier to make with

@@ -253,6 +253,14 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassSearchController,
         GlassTitleItemWidth,
         KeyShortcut;
+export 'src/widgets/navigation/bar_parts.dart'
+    show
+        GlassBarBackground,
+        GlassBarBackgroundBuilder,
+        GlassBarBackgroundDetails,
+        GlassBarCapsule,
+        GlassBarCapsuleBuilder,
+        GlassBarCapsuleDetails;
 export 'src/widgets/navigation/chrome.dart'
     show
         GlassBarScrollEdge,

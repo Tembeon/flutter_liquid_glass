@@ -137,6 +137,12 @@ The `builder` of the `itemStyle`, or `itemBuilder` in `GlassToolbar.styleFrom`, 
 button and leaves the capsule, the touch and the morph to the bar. The captions in the third panel are
 one builder for all the items.
 
+A `capsuleBuilder` draws the capsules in place of their glass, and a `backgroundBuilder` what lies under the
+whole toolbar, both [as in a navigation bar](/widgets/navigation-bar/#draw-the-capsules-and-the-background).
+iOS's toolbar has no background. One with a `backgroundColor` or a builder reaches from the bottom of the page
+to 10 points above the capsules, or above the search field while that stands over the keyboard, and the
+scaffold makes room for those 10 points too.
+
 ### Sizes
 
 `metrics` takes a [`GlassBarMetrics`](/widgets/navigation-bar/#sizes). The stock set is

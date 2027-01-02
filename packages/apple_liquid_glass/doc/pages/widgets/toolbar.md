@@ -437,9 +437,12 @@ every capsule but the prominent ones, which keep their own.
 Fields of `GlassToolbarStyle`:
 
 - `brightness`: `Brightness?`. Whether the toolbar draws as it does in light or in dark, whatever its page does: its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
+- `backgroundColor`: `Color?`. A fill behind the toolbar, from the bottom of the page to 10 points above its capsules (UIKit `backgroundColor` of the toolbar's appearance); none by default, as iOS 27's toolbar floats over the content.
+- `backgroundBuilder`: `GlassBarBackgroundBuilder?`. Draws the background of the toolbar, over the content and under the capsules; null draws `backgroundColor`, a `GlassBarBackground`.
 - `itemStyle`: `GlassBarItemStyle?`. The look of the toolbar's items and of its search's close button.
 - `metrics`: `GlassBarMetrics?`. The geometry of the toolbar's capsules and buttons; null for iOS's, `GlassBarMetrics.toolbar`, or `GlassBarMetrics.compactToolbar` in a window compact in height (`GlassToolbar.metricsOf`).
 - `glass`: `Glass?`. The glass of the toolbar's capsules; regular by default. Its tint fills every capsule, as SwiftUI's `toolbarBackground` does; a prominent item's capsule keeps its own tint on the same glass.
+- `capsuleBuilder`: `GlassBarCapsuleBuilder?`. Draws the body of each capsule in the place of its glass; null draws `glass`, a `GlassBarCapsule`.
 
 `brightness` draws the whole toolbar, its menus and its search field in light or dark, whatever the
 page is. Use it over a photo or a map that doesn't follow the theme.
@@ -447,6 +450,12 @@ page is. Use it over a photo or a map that doesn't follow the theme.
 The `builder` of the `itemStyle`, or `itemBuilder` in `GlassToolbar.styleFrom`, draws the inside of each
 button and leaves the capsule, the touch and the morph to the bar. The captions in the third panel are
 one builder for all the items.
+
+A `capsuleBuilder` draws the capsules in place of their glass, and a `backgroundBuilder` what lies under the
+whole toolbar, both [as in a navigation bar](widgets/navigation-bar#draw-the-capsules-and-the-background).
+iOS's toolbar has no background. One with a `backgroundColor` or a builder reaches from the bottom of the page
+to 10 points above the capsules, or above the search field while that stands over the keyboard, and the
+scaffold makes room for those 10 points too.
 
 ### Sizes
 

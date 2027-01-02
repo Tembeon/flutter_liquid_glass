@@ -185,6 +185,16 @@ class const GlassMenuAnchor({
   /// drag.
   final MotionSource? heldSource,
 
+  /// Builds the glass of a glass control while the menu grows out of it and
+  /// closes into it; null draws the menu's own glass, which the control's turns
+  /// into.
+  ///
+  /// It is for a control whose body an app draws. In the first frame that body
+  /// stands where the control's does; on its way it takes the menu's shape, and
+  /// fades as the menu's background comes. A bar hands its menus what draws its
+  /// capsules.
+  final RawGlassMenuSourceGlassBuilder? sourceGlassBuilder,
+
   /// Whether the control scales under a finger; false when something around
   /// it already does, as a bar's capsule does.
   final bool scalesOnTouch = true,
@@ -253,6 +263,12 @@ class const GlassMenuAnchor({
         ),
       )
       ..add(
+        ObjectFlagProperty<RawGlassMenuSourceGlassBuilder>.has(
+          'sourceGlassBuilder',
+          sourceGlassBuilder,
+        ),
+      )
+      ..add(
         DiagnosticsProperty<bool>(
           'scalesOnTouch',
           scalesOnTouch,
@@ -289,8 +305,10 @@ class _GlassMenuAnchorState() extends State<GlassMenuAnchor> {
       backgroundBuilder: drawing.background,
       scrollbarBuilder: drawing.scrollbar,
       layerBuilder: MenuDrawing.layer,
-      sharesGlass: drawing.style.backgroundBuilder == null,
-      sourceGlassBuilder: MenuDrawing.sourceGlass,
+      sharesGlass:
+          drawing.style.backgroundBuilder == null &&
+          widget.sourceGlassBuilder == null,
+      sourceGlassBuilder: widget.sourceGlassBuilder ?? MenuDrawing.sourceGlass,
       controller: widget.controller,
       onOpen: widget.onOpen,
       onClose: widget.onClose,

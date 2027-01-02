@@ -1360,6 +1360,7 @@ Parameters of `GlassMenuAnchor`:
 - `sourceOf`: `MenuSource? Function(RenderBox overlay)?`. What the menu grows out of, in the coordinates of the overlay it is given, when that is not the control; null, or a call that returns null, grows it out of the control. It is read where the menu lays out, before it shows (`heldSource` carries it along after that).
 - `sourceLook`: `Widget?`. A picture of what `sourceOf` grows the menu out of, which the menu's glass carries as it grows out of it, such as the glyphs of a bar's capsule; null draws the control live.
 - `heldSource`: `MotionSource?`. What the open menu holds in place of the control, which then stays in view: whatever shows it hides it, as a bar hides the capsule of the item whose zone's source this is; null holds the control.
+- `sourceGlassBuilder`: `RawGlassMenuSourceGlassBuilder?`. Builds the glass of a glass control while the menu grows out of it and closes into it; null draws the menu's own glass, which the control's turns into.
 - `scalesOnTouch`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does, as a bar's capsule does.
 - `selection`: `GlassMenuSelection<Object?>?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
 

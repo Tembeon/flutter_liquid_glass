@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -32,7 +34,20 @@ final class const GlassNavigationBarStyle({
   /// appearance), which in a `GlassPageScaffold` reaches the top of the page,
   /// under the status bar; none by default, as iOS 27's bar shows the content
   /// under it through its edge effect.
+  ///
+  /// The large title and the search field stand on it until the content has
+  /// scrolled them away, and it ends at the row then.
   final Color? backgroundColor,
+
+  /// Draws the background of the bar, over the content and under the capsules
+  /// and the titles; null draws [backgroundColor], a [GlassBarBackground].
+  ///
+  /// The box it is given is the bar's, and in a `GlassPageScaffold` reaches the
+  /// top of the page, under the status bar. The page then draws no scroll edge
+  /// effect of its own under the bar ([GlassBarScrollEdge.filled]):
+  /// [GlassBarBackgroundDetails.scrolledUnder] tells the builder when the
+  /// content passes under it.
+  final GlassBarBackgroundBuilder? backgroundBuilder,
 
   /// The color of the titles; the label of [GlassTheme.colorsOf] by default.
   final Color? foregroundColor,
@@ -72,6 +87,19 @@ final class const GlassNavigationBarStyle({
   /// every capsule; a prominent item's capsule keeps its own tint on the same
   /// glass.
   final Glass? glass,
+
+  /// Draws the body of each capsule in the place of its glass; null draws
+  /// [glass], a [GlassBarCapsule].
+  ///
+  /// The bar moves the body as it moves its glass, and
+  /// [GlassBarMetrics.capsuleCornerRadius] of [metrics] gives its corners. An
+  /// item that stands on no glass ([GlassBarItem.sharesBackground]) gets none.
+  /// The pages of a navigator share one bar, and each page's capsules are drawn
+  /// as its own bar says.
+  ///
+  /// In iPhone Duo's column of bars the capsules stand at the theme's
+  /// `GlassToolbarStyle.metrics`, their corners among them.
+  final GlassBarCapsuleBuilder? capsuleBuilder,
 }) extends GlassStyle<GlassNavigationBarStyle> with _$GlassNavigationBarStyle {
   /// Creates a style.
   this;
