@@ -16,3 +16,8 @@ class _DialState extends State<Dial> {
 
 late bool isCollapsed;
 late Widget archiveButton;
+
+class ToolPreview extends _AppPage {
+  const ToolPreview(this.name);
+  final String name;
+}

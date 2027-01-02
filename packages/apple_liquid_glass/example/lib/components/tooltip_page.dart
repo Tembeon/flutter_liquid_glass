@@ -61,6 +61,8 @@ class _TooltipPageState() extends State<TooltipPage> {
           ? const PlantTag(
               details: GlassTooltipDetails(
                 message: 'Fern',
+                anchor: AlwaysStoppedAnimation(Rect.fromLTWH(28, -6, 0, 0)),
+                style: GlassTooltipStyle(),
                 metrics: GlassTooltipMetrics(),
               ),
             )

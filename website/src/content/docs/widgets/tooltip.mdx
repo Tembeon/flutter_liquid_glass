@@ -5,6 +5,7 @@ description: Names what a mouse rests on, with the keys that do the same, and na
 
 import Demo from '~/components/Demo.astro';
 import Levels from '~/components/Levels.astro';
+import Source from '~/components/Source.astro';
 import Params from '~/components/Params.astro';
 import Fields from '~/components/Fields.astro';
 import ApiIndex from '~/components/ApiIndex.astro';
@@ -94,10 +95,12 @@ name for screen readers, and your panel lets the mouse through as the glass one 
   stock="tooltip/basic"
   style="tooltip/style"
   parts="tooltip/parts"
+  raw="tooltip/raw"
   notes={{
     stock: 'A message and its keys on glass',
     style: 'Colors, text, sizes and the wait',
     parts: 'A yellow bubble with a real keycap',
+    raw: 'A paper ticket for each seat of a hall',
   }}
 />
 
@@ -105,15 +108,54 @@ The builder gets a `GlassTooltipDetails`:
 
 <Fields of="GlassTooltipDetails" />
 
-Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `cornerRadius`, `padding` and
-`shortcutGap` are yours to read or to ignore, and so are the colors and the text style. The panel
-stands below its child and above it where the room below runs out. The details don't say which, so
-an arrow that points up, as in the yellow bubble, needs a child with room below.
+The stock panel is `GlassTooltipPanel`. Keep it and put something around it, such as a picture of what
+the button does. It takes the colors and the text of the tooltip it stands in, so one builder in the
+theme serves tooltips of several looks:
+
+```dart
+GlassTooltipStyle(
+  builder: (context, details) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ToolPreview(details.message),
+      GlassTooltipPanel(details: details),
+    ],
+  ),
+)
+```
+
+Without it you draw the whole panel. Of the metrics, `gap`, `margin` and `maxWidth` still place it.
+`cornerRadius`, `padding` and `shortcutGap` are yours to read or to ignore, and so are the colors and
+the text style in `details.style`.
+
+The panel stands below its child, or above it where the room below runs out, and slides inward at a
+side edge of the window. `anchor` says where the child is in the panel's own box, so a tail points at
+it in all of these cases. The tooltip doesn't build the panel again while the child scrolls: a
+`CustomPainter` listens to `anchor` through `inFrame`, as the yellow bubble does.
+
+<Source path="website/demos/lib/demos/tooltip/parts.dart" region="tail" title="The tail of the bubble" />
+
+### A tooltip of your own
+
+<Demo
+  id="tooltip/raw"
+  region="look"
+  alt="The plan of a small hall, two rows of red seats and two of orange. A mouse rests on a seat and a cream paper ticket with punched sides points at it: Row A, seat 3, 24.00. At the last seat and at the first the ticket stays inside the window, and its point stays on the seat."
+/>
+
+`RawGlassTooltip` is the tooltip without its look. It waits, stands by its child or a region of it, and
+leaves when it should. `GlassTooltip` is this core with the glass panel on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+It takes the wait and the sizes as arguments, and there is no theme behind them: `gap` and `margin` are 0
+until you set them. `message` may be null for a child that says itself what its parts are; the hints
+then come from `configurationAt` alone. The panel gets the text style of the place where the child
+stands.
 
 ### Write another tooltip
 
-If you want a hint that behaves in a different way, you can still name controls the way this one
-does. A glass button makes a semantics node of its own, so a label on a widget around it lands on a
+If you want a hint that behaves in a different way, one that a tap opens say, you can still name
+controls the way this one does. A glass button makes a semantics node of its own, so a label on a widget around it lands on a
 node that nobody visits. `RawGlassTooltipScope` hands the message down, and the control under it puts it
 on its own node:
 
@@ -205,5 +247,9 @@ UIKit calls this `UIToolTipInteraction`, SwiftUI `help(_:)` and Flutter `Tooltip
 sizes and the place are the package's: nothing here is measured on iOS.
 
 <Params of="GlassTooltip" />
+
+### RawGlassTooltip
+
+<Params of="RawGlassTooltip" />
 
 <ApiIndex />

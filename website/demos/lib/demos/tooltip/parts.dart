@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/demos/tooltip/_mouse.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -11,7 +12,7 @@ class const SnapButton({super.key}) extends StatelessWidget {
     message: 'Snap to grid',
     shortcut: const Text('G'),
     style: GlassTooltipStyle(
-      metrics: const GlassTooltipMetrics(gap: 4),
+      metrics: const GlassTooltipMetrics(gap: 11),
       builder: (context, details) => KeycapHint(details: details),
     ),
     child: GlassButton(
@@ -31,9 +32,9 @@ class const KeycapHint({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _Bubble(Color(0xFFFFD84D)),
+    painter: _Bubble(const Color(0xFFFFD84D), tail: details.anchor),
     child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 15, 9, 9),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 9, 9),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
@@ -75,24 +76,27 @@ class const KeycapHint({
 }
 // #enddocregion look
 
-class const _Bubble(final Color color) extends CustomPainter {
+// #docregion tail
+// It listens to where the button is, and draws its tail toward it.
+class _Bubble(final Color color, {required final ValueListenable<Rect> tail})
+    extends CustomPainter {
+  this : super(repaint: tail.inFrame);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final middle = size.width / 2;
+    final button = tail.value.center;
+    final x = button.dx.clamp(18.0, size.width - 18);
+    final (foot, tip, half) = button.dy < 0
+        ? (1.0, -7.0, 8)
+        : (size.height - 1, size.height + 7, -8);
     final bubble = Path()
       ..addRRect(
-        RRect.fromLTRBR(
-          0,
-          7,
-          size.width,
-          size.height,
-          const Radius.circular(9),
-        ),
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(9)),
       )
       ..addPolygon([
-        Offset(middle - 8, 8),
-        Offset(middle, 0),
-        Offset(middle + 8, 8),
+        Offset(x - half, foot),
+        Offset(x, tip),
+        Offset(x + half, foot),
       ], true);
     canvas
       ..drawShadow(bubble, const Color(0xFF000000), 4, false)
@@ -100,8 +104,10 @@ class const _Bubble(final Color color) extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_Bubble oldDelegate) => color != oldDelegate.color;
+  bool shouldRepaint(_Bubble oldDelegate) =>
+      color != oldDelegate.color || tail != oldDelegate.tail;
 }
+// #enddocregion tail
 // #enddocregion
 
 const demo = Demo(

@@ -2088,6 +2088,9 @@ const Map<String, String> nonInteractive = {
   'RawGlassReorderHandle':
       'drags its row of a reordering RawGlassList, itself nothing outside '
       'one; list_reorder_test drives it',
+  'RawGlassTooltip':
+      "a mouse's hint around a child that keeps its input; raw_tooltip_test "
+      'and tooltip_test hold it',
   'RawGlassTooltipScope':
       "gives a tooltip's message to the raw controls under it",
   'GlassScrollEdgeBand': 'draws the scroll edge band of a renderer',
@@ -2108,6 +2111,9 @@ const Map<String, String> nonInteractive = {
   'GlassLargeContentViewer':
       'a card that shows large what a held child says; the child keeps its '
       'touch, its focus and its node',
+  'GlassTooltipPanel':
+      "a part of a tooltip's look, drawn from its details; no pointer comes "
+      'to it',
   'GlassTooltip':
       "a mouse's hint around a child that keeps its input; it takes no "
       'focus and no click',

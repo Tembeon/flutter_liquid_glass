@@ -1,7 +1,7 @@
 ---
 title: Tooltip
 words: hint, Tooltip, help tag
-names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipStyle, RawGlassTooltipClaim, RawGlassTooltipScope
+names: GlassTooltip, GlassTooltipBuilder, GlassTooltipConfiguration, GlassTooltipDetails, GlassTooltipMetrics, GlassTooltipPanel, GlassTooltipStyle, RawGlassTooltip, RawGlassTooltipBuilder, RawGlassTooltipClaim, RawGlassTooltipDetails, RawGlassTooltipScope
 ---
 
 # Tooltip
@@ -178,7 +178,7 @@ Parameters of `GlassTooltipStyle`:
 - `shortcutColor`: `Color?`. The shortcut; the secondary label of `GlassTheme.colorsOf` by default.
 - `waitDuration`: `Duration?`. How long a mouse is over the child, moving or still, before the hint shows, half a second by default.
 - `metrics`: `GlassTooltipMetrics?`. The geometry of the panel and of its place; null leaves it to the theme, then the defaults of `GlassTooltipMetrics`.
-- `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel, or null for the default.
+- `builder`: `GlassTooltipBuilder?`. Builds the panel in place of the default glass panel (`GlassTooltipPanel`), or null for the default.
 
 Fields of `GlassTooltipMetrics`:
 
@@ -275,9 +275,9 @@ class const KeycapHint({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _Bubble(Color(0xFFFFD84D)),
+    painter: _Bubble(const Color(0xFFFFD84D), tail: details.anchor),
     child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 15, 9, 9),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 9, 9),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
@@ -319,23 +319,158 @@ class const KeycapHint({
 }
 ```
 
+Raw:
+
+```dart
+static GlassTooltipConfiguration? _ticketAt(Offset position) {
+  final row = position.dy ~/ _step;
+  final seat = position.dx ~/ _step;
+  final place = _seatOf(row, seat);
+  if (!place.contains(position)) return null;
+  return GlassTooltipConfiguration(
+    'Row ${_rows[row]}, seat ${seat + 1}',
+    rect: place,
+    shortcut: Text(row < 2 ? '24.00' : '16.00'),
+  );
+}
+
+@override
+Widget build(BuildContext context) => RawGlassTooltip(
+  message: 'Plan of the hall',
+  configurationAt: _ticketAt,
+  waitDuration: const Duration(milliseconds: 200),
+  gap: 12,
+  margin: 16,
+  builder: (context, details) => Ticket(
+    seat: details.anchor,
+    title: details.message,
+    price: details.shortcut!,
+  ),
+  child: const CustomPaint(
+    size: Size(_seats * _step, 4 * _step),
+    painter: _Hall(),
+  ),
+);
+```
+
 The builder gets a `GlassTooltipDetails`:
 
 Fields of `GlassTooltipDetails`:
 
-- `message`: `String`. What the hint says: the message of the region the mouse rests on (`GlassTooltipConfiguration.message`), or the tooltip's own.
 - `metrics`: `GlassTooltipMetrics`. The tooltip's geometry: the tooltip places the panel by its `GlassTooltipMetrics.gap`, `GlassTooltipMetrics.margin` and `GlassTooltipMetrics.maxWidth`, and the panel draws by the rest.
-- `shortcut`: `Widget?`. What follows `message`, such as the keys of the command, or null for none (`GlassTooltip.shortcut`).
+- `style`: `GlassTooltipStyle`. The look the tooltip draws with: its own style over the theme's and the defaults.
 
-Of the metrics, `gap`, `margin` and `maxWidth` still place your panel. `cornerRadius`, `padding` and
-`shortcutGap` are yours to read or to ignore, and so are the colors and the text style. The panel
-stands below its child and above it where the room below runs out. The details don't say which, so
-an arrow that points up, as in the yellow bubble, needs a child with room below.
+The stock panel is `GlassTooltipPanel`. Keep it and put something around it, such as a picture of what
+the button does. It takes the colors and the text of the tooltip it stands in, so one builder in the
+theme serves tooltips of several looks:
+
+```dart
+GlassTooltipStyle(
+  builder: (context, details) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      ToolPreview(details.message),
+      GlassTooltipPanel(details: details),
+    ],
+  ),
+)
+```
+
+Without it you draw the whole panel. Of the metrics, `gap`, `margin` and `maxWidth` still place it.
+`cornerRadius`, `padding` and `shortcutGap` are yours to read or to ignore, and so are the colors and
+the text style in `details.style`.
+
+The panel stands below its child, or above it where the room below runs out, and slides inward at a
+side edge of the window. `anchor` says where the child is in the panel's own box, so a tail points at
+it in all of these cases. The tooltip doesn't build the panel again while the child scrolls: a
+`CustomPainter` listens to `anchor` through `inFrame`, as the yellow bubble does.
+
+[`tooltip/parts.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/parts.dart)
+
+```dart
+// It listens to where the button is, and draws its tail toward it.
+class _Bubble(final Color color, {required final ValueListenable<Rect> tail})
+    extends CustomPainter {
+  this : super(repaint: tail.inFrame);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final button = tail.value.center;
+    final x = button.dx.clamp(18.0, size.width - 18);
+    final (foot, tip, half) = button.dy < 0
+        ? (1.0, -7.0, 8)
+        : (size.height - 1, size.height + 7, -8);
+    final bubble = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(9)),
+      )
+      ..addPolygon([
+        Offset(x - half, foot),
+        Offset(x, tip),
+        Offset(x + half, foot),
+      ], true);
+    canvas
+      ..drawShadow(bubble, const Color(0xFF000000), 4, false)
+      ..drawPath(bubble, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Bubble oldDelegate) =>
+      color != oldDelegate.color || tail != oldDelegate.tail;
+}
+```
+
+### A tooltip of your own
+
+*Recording: The plan of a small hall, two rows of red seats and two of orange. A mouse rests on a seat and a cream paper ticket with punched sides points at it: Row A, seat 3, 24.00. At the last seat and at the first the ticket stays inside the window, and its point stays on the seat.*
+
+```dart
+static GlassTooltipConfiguration? _ticketAt(Offset position) {
+  final row = position.dy ~/ _step;
+  final seat = position.dx ~/ _step;
+  final place = _seatOf(row, seat);
+  if (!place.contains(position)) return null;
+  return GlassTooltipConfiguration(
+    'Row ${_rows[row]}, seat ${seat + 1}',
+    rect: place,
+    shortcut: Text(row < 2 ? '24.00' : '16.00'),
+  );
+}
+
+@override
+Widget build(BuildContext context) => RawGlassTooltip(
+  message: 'Plan of the hall',
+  configurationAt: _ticketAt,
+  waitDuration: const Duration(milliseconds: 200),
+  gap: 12,
+  margin: 16,
+  builder: (context, details) => Ticket(
+    seat: details.anchor,
+    title: details.message,
+    price: details.shortcut!,
+  ),
+  child: const CustomPaint(
+    size: Size(_seats * _step, 4 * _step),
+    painter: _Hall(),
+  ),
+);
+```
+
+The whole demo: [`tooltip/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/raw.dart).
+
+`RawGlassTooltip` is the tooltip without its look. It waits, stands by its child or a region of it, and
+leaves when it should. `GlassTooltip` is this core with the glass panel on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+It takes the wait and the sizes as arguments, and there is no theme behind them: `gap` and `margin` are 0
+until you set them. `message` may be null for a child that says itself what its parts are; the hints
+then come from `configurationAt` alone. The panel gets the text style of the place where the child
+stands.
 
 ### Write another tooltip
 
-If you want a hint that behaves in a different way, you can still name controls the way this one
-does. A glass button makes a semantics node of its own, so a label on a widget around it lands on a
+If you want a hint that behaves in a different way, one that a tap opens say, you can still name
+controls the way this one does. A glass button makes a semantics node of its own, so a label on a widget around it lands on a
 node that nobody visits. `RawGlassTooltipScope` hands the message down, and the control under it puts it
 on its own node:
 
@@ -435,11 +570,30 @@ Parameters of `GlassTooltip`:
 - `style`: `GlassTooltipStyle?`. The look, over the theme's and the tooltip's defaults.
 - `configurationAt`: `GlassTooltipConfiguration? Function(Offset position)?`. The hint for the region of `child` at a mouse's position, in `child`'s own box, or null for no hint there; with no function the hint says `message` for the whole of `child`.
 
+### RawGlassTooltip
+
+Parameters of `RawGlassTooltip`:
+
+- `builder`: `RawGlassTooltipBuilder`, required. Builds the panel: its look, and its size by what it holds.
+- `child`: `Widget`, required. What the hint is over.
+- `message`: `String?`. What the hint says, and what screen readers read as the tooltip of `child`; null for a child that says itself what its parts are, whose hints come from `configurationAt` alone.
+- `shortcut`: `Widget?`. What follows the message in the hint, such as the keys of the command, or null for none. It follows the message of every region `configurationAt` gives without a shortcut of its own.
+- `enabled`: `bool`, by default `true`. Whether a resting mouse shows the hint; screen readers read `message` either way.
+- `waitDuration`: `Duration`, by default `tooltipWait`. How long a mouse is over `child`, moving or still, before the hint shows.
+- `gap`: `double`, by default `0`. The space between `child`, or the region of it, and the panel.
+- `margin`: `double`, by default `0`. The least space between the panel and the edges of the safe area.
+- `maxWidth`: `double`, by default `double.infinity`. The widest the panel grows.
+- `configurationAt`: `GlassTooltipConfiguration? Function(Offset position)?`. The hint for the region of `child` at a mouse's position, in `child`'s own box, or null for no hint there; with no function the hint says `message` for the whole of `child`.
+
 - GlassTooltip: A hint that names `child` while a mouse is over it.
 - GlassTooltipBuilder: Builds the panel of a `GlassTooltip` from `GlassTooltipDetails`.
-- GlassTooltipConfiguration: What a `GlassTooltip` shows over one region of its child: a message and the rect the hint stands by.
-- GlassTooltipDetails: What a `GlassTooltip` gives the builder of its panel.
+- GlassTooltipConfiguration: What a tooltip shows over one region of its child: a message and the rect the hint stands by.
+- GlassTooltipDetails: What a `GlassTooltip` gives the builder of its panel: what the tooltip's core gives (`RawGlassTooltipDetails`) and its look.
 - GlassTooltipMetrics: The geometry of a `GlassTooltip`: its panel and where the panel stands.
+- GlassTooltipPanel: A glass tooltip's panel, the default look and a part a `GlassTooltipStyle.builder` may keep: the message and the shortcut in a row on a small panel of glass.
 - GlassTooltipStyle: The look of a `GlassTooltip`; a null field leaves it to the theme's style, then the default.
+- RawGlassTooltip: A hint over `child` with the behavior of a tooltip and no look of its own: `builder` draws the panel.
+- RawGlassTooltipBuilder: Builds the panel of a `RawGlassTooltip` from `RawGlassTooltipDetails`.
 - RawGlassTooltipClaim: Takes the message of the `RawGlassTooltipScope` around a control as its own, counted while it stands there.
+- RawGlassTooltipDetails: What a `RawGlassTooltip` gives the builder of its panel.
 - RawGlassTooltipScope: The message a tooltip names its child with, for a control under it that reads it as its own tooltip: a glass button's semantics node is its own, and a tooltip around it would name a node the screen reader passes by.

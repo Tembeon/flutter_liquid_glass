@@ -730,16 +730,18 @@ extension GlassTester on WidgetTester {
     }
   }
 
-  /// Rests a mouse on what [child] finds until the `GlassTooltip` at or
-  /// around it shows its hint, and waits; returns the mouse, still resting.
+  /// Rests a mouse on what [child] finds until the `GlassTooltip` or
+  /// `RawGlassTooltip` at or around it shows its hint, and waits; returns the
+  /// mouse, still resting.
   ///
   /// The mouse rests on [at], a point in the box of what [child] finds from
   /// its top left, as `GlassTooltip.configurationAt` reads a point in the
   /// tooltip's child, or on the box's center. A child that names several
   /// regions shows the hint of the region under [at].
   ///
-  /// It waits the tooltip's `GlassTooltipStyle.waitDuration`
-  /// (`GlassTooltip.waitDuration` by default) and a frame. Move the mouse
+  /// It waits the tooltip's `GlassTooltipStyle.waitDuration` or
+  /// `RawGlassTooltip.waitDuration` (`GlassTooltip.waitDuration` by default)
+  /// and a frame. Move the mouse
   /// (`TestGesture.moveTo`) to take the hint away. A test has one mouse, as
   /// flutter_test gives every mouse one device: a later call moves it, and
   /// the test's end removes it, so a test that adds a mouse of its own
@@ -748,7 +750,9 @@ extension GlassTester on WidgetTester {
     final tooltip = find
         .ancestor(
           of: child,
-          matching: find.byType(GlassTooltip),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is GlassTooltip || widget is RawGlassTooltip,
+          ),
           matchRoot: true,
         )
         .evaluate()
@@ -763,10 +767,17 @@ extension GlassTester on WidgetTester {
       _the(tooltip),
       at: box.localToGlobal(at ?? box.size.center(Offset.zero)),
     );
-    final style = (tooltip.widget as GlassTooltip).style;
-    final wait =
-        GlassTheme.givenStyle(tooltip, style)?.waitDuration ??
-        GlassTooltip.waitDuration;
+    final wait = widget<RawGlassTooltip>(
+      find
+          .descendant(
+            of: find.byElementPredicate(
+              (element) => identical(element, tooltip),
+            ),
+            matching: find.byType(RawGlassTooltip),
+            matchRoot: true,
+          )
+          .first,
+    ).waitDuration;
     // A mouse that rests there already, as after a click, enters anew.
     if (_mice[this] case final mouse?) {
       await mouse.moveTo(const Offset(-1, -1));
