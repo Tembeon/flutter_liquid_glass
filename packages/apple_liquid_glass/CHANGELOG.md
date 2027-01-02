@@ -628,6 +628,9 @@ Windows and Linux, and in flat glass on the web.
   for an app with more tabs than a bar has room for. In a shell of your own a
   `GlassTabBar` and a `GlassTabSidebar` take the same destinations, and a bar
   whose `selectedIndex` is null marks no tab.
+- `GlassTabs.of(context)` is every tab of the `GlassTabScaffold` around a
+  widget, with their groups, and the selected one. Its `select` does what a tap
+  on a tab's row does.
 - `GlassTabScaffold.sidebarToggleIcon` is an app's icon for the button that
   shows and hides the sidebar.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the

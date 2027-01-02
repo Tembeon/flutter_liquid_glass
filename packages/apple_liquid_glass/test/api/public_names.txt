@@ -461,6 +461,7 @@ GlassTabSidebarRowBuilder
 GlassTabSidebarRowDetails
 GlassTabSidebarStyle
 GlassTabStack
+GlassTabs
 GlassTextField
 GlassTextFieldBorderStyle
 GlassTextFieldBuilder

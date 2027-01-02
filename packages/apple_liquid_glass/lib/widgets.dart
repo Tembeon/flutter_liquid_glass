@@ -343,7 +343,8 @@ export 'src/widgets/navigation/tab_scaffold.dart'
         GlassTabSidebarRowBuilder,
         GlassTabSidebarRowDetails,
         GlassTabSidebarStyle,
-        GlassTabStack;
+        GlassTabStack,
+        GlassTabs;
 export 'src/widgets/navigation/toolbar.dart'
     show Glass, GlassBarMetrics, GlassToolbar, GlassToolbarStyle;
 export 'src/widgets/presentations/alert.dart'

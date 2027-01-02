@@ -1,7 +1,7 @@
 ---
 title: Tabs and sidebar
 words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar, TabView, CupertinoTabView, NavigationDestination
-names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabGroup, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack
+names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabGroup, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack, GlassTabs
 ---
 
 # Tabs and sidebar
@@ -118,6 +118,45 @@ void openTrip(String id) {
 `GlassTabController.push`, `GlassTabController.pop` and `GlassTabController.popToRoot` change one
 tab's pages, and `GlassTabController.pagesOf` lists them. The scaffold writes to the controller too.
 A tap on the bar or a back swipe reaches its listeners.
+
+### Find the tabs from a widget
+
+`GlassTabs.of` gives a widget in the scaffold all of its tabs, so you need not pass the list down. It works
+on a page of a tab, on a page pushed there, on the search page and in the sidebar. This is a list of the
+tabs in one [group](#group-the-rows):
+
+```dart
+class AlbumList extends StatelessWidget {
+  const AlbumList({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = GlassTabs.of(context);
+    return GlassListSection(
+      header: const Text('Albums'),
+      children: [
+        for (final tab in tabs.all)
+          if (tab.group?.id == 'albums')
+            GlassListRow(
+              leading: tab.icon,
+              title: tab.label,
+              onPressed: () => tabs.select(tab.id),
+            ),
+      ],
+    );
+  }
+}
+```
+
+- `GlassTabs.all` has every `GlassTab` in your order, those that only the sidebar shows too.
+- `GlassTabs.selected` is the tab whose page shows, null while the search page does. The widget builds
+  again when it changes.
+- `GlassTabs.select` does what a tap on the tab's row does: it closes the search, and the tab that is
+  selected already goes back to its first page.
+- `GlassTabs.controller` is the scaffold's `GlassTabController`, yours or its own.
+
+A sheet or an alert stands over the scaffold. Take the tabs before you show it and hand them in.
+`GlassTabs.maybeOf` gives null outside a scaffold.
 
 ### Keep the pages in your own state
 
@@ -413,7 +452,7 @@ GlassTabScaffold(
 ```
 
 The bar and iPhone Duo's column leave the tab out. A phone has no sidebar, so give the tab a way in on
-another page: a row of the library that sets `GlassTabController.selectedTab` to the album's id.
+another page, such as [the list of albums](#find-the-tabs-from-a-widget) at the top of the library.
 `GlassTabScaffold.maybeLayoutOf` tells that page whether the sidebar stands there already.
 
 While such a tab is selected, no tab of the bar is marked, and a tap on any of them leaves it. A window that
@@ -739,3 +778,4 @@ Parameters of `GlassTabSidebar`:
 - GlassTabSidebarRowDetails: A row of a `GlassTabSidebar` as its `GlassTabSidebar.rowBuilder` draws it.
 - GlassTabSidebarStyle: The look of a `GlassTabSidebar`'s panel and rows, like Flutter's `ButtonStyle`.
 - GlassTabStack: The stack of a tab of a `GlassTabScaffold` as a page on it sees it.
+- GlassTabs: The tabs of a `GlassTabScaffold` as a widget in it sees them.

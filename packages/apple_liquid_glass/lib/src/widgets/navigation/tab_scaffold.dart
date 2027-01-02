@@ -263,6 +263,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// See also:
 ///
 ///  * [GlassTabBar], the bar at the bottom.
+///  * [GlassTabs], the tabs as a widget in the scaffold sees them.
 ///  * [GlassFloatingTabBar], a floating bar over pages an app keeps.
 ///  * [GlassTabSidebar], the sidebar as a block of its own.
 ///  * [GlassSplitView], two columns without tabs.
@@ -1336,9 +1337,16 @@ class _GlassTabScaffoldState()
         ),
       ),
     );
-    return GlassSearchScope(
-      controller: widget.search?.controller,
-      child: scaffold,
+    return _GlassTabsScope(
+      tabs: GlassTabs._(
+        this,
+        List.unmodifiable(widget.tabs),
+        searching || selected < 0 ? null : widget.tabs[selected],
+      ),
+      child: GlassSearchScope(
+        controller: widget.search?.controller,
+        child: scaffold,
+      ),
     );
   }
 

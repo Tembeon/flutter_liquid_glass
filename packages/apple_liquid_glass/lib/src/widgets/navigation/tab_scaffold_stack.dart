@@ -417,6 +417,7 @@ base class GlassTabController({String? initialTab}) extends ChangeNotifier {
 /// See also:
 ///
 ///  * [GlassTabController], which reaches every stack from outside.
+///  * [GlassTabs], all tabs of the scaffold.
 ///  * [GlassPage], what it pushes.
 @immutable
 final class const GlassTabStack._(
@@ -495,6 +496,120 @@ final class const GlassTabStack._(
   @override
   String toString() =>
       'GlassTabStack(${describeIdentity(_scaffold)}, $tab, $depth)';
+}
+
+/// The tabs of a [GlassTabScaffold] as a widget in it sees them.
+///
+/// UIKit: `UIViewController.tabBarController`, with its `tabs` and its
+/// `selectedTab`. Flutter: `DefaultTabController.of`, which knows no more than
+/// how many tabs there are.
+///
+/// ```dart
+/// Widget albums(BuildContext context) {
+///   final tabs = GlassTabs.of(context);
+///   return GlassListSection(
+///     header: const Text('Albums'),
+///     children: [
+///       for (final tab in tabs.all)
+///         if (tab.group?.id == 'albums')
+///           GlassListRow(
+///             leading: tab.icon,
+///             title: tab.label,
+///             onPressed: () => tabs.select(tab.id),
+///           ),
+///     ],
+///   );
+/// }
+/// ```
+///
+/// A widget on a page of a tab finds them, on a page pushed on it and on the
+/// page of the search too, and so does one in the scaffold's bar or sidebar,
+/// such as its [GlassTabScaffold.sidebarHeader].
+///
+/// See also:
+///
+///  * [GlassTabStack], the pages of one tab.
+///  * [GlassTabController], which selects a tab from outside the scaffold.
+///  * [GlassSelectTabIntent], which selects one by a key.
+@immutable
+final class const GlassTabs._(
+  final _GlassTabScaffoldState _scaffold,
+
+  /// Every tab of the scaffold in the order of [GlassTabScaffold.tabs]: those
+  /// the sidebar alone shows ([GlassTabDestination.sidebarOnly]) too, each
+  /// with its [GlassTabDestination.group].
+  final List<GlassTab> all,
+
+  /// The tab whose page shows, or null while the search's page does and where
+  /// the scaffold has no tabs.
+  final GlassTab? selected,
+) {
+  /// The tabs of the closest [GlassTabScaffold] around [context], whose widget
+  /// builds again as they change or another is selected.
+  ///
+  /// It is an error to call this outside a [GlassTabScaffold].
+  static GlassTabs of(BuildContext context) {
+    final tabs = maybeOf(context);
+    if (tabs == null) {
+      throw debugNoneAbove(
+        context,
+        caller: 'GlassTabs.of',
+        needs: 'GlassTabScaffold',
+        hint:
+            'Give it the context of a widget in the scaffold, such as one on a '
+            'page of a tab. A sheet or an alert stands over the scaffold, not '
+            'in it: take the tabs before showing it.',
+      );
+    }
+    return tabs;
+  }
+
+  /// The tabs of the closest [GlassTabScaffold] around [context], or null
+  /// outside one.
+  static GlassTabs? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_GlassTabsScope>()?.tabs;
+
+  /// What selects the tabs and holds their pages and the sidebar's state, such
+  /// as its [GlassTabController.collapsedGroups]: the app's
+  /// [GlassTabScaffold.controller], or the scaffold's own.
+  ///
+  /// Listen to it for a change of what is not the selected tab.
+  GlassTabController get controller => _scaffold._controller;
+
+  /// Selects the tab [id] as a tap on its row in the sidebar does: it closes
+  /// the scaffold's search, and a tab selected already goes back to its root
+  /// page or calls its [GlassTab.onReselected].
+  ///
+  /// A tab that is disabled or gone stays as it is.
+  void select(String id) {
+    final index = _scaffold.widget.tabs.indexWhere((tab) => tab.id == id);
+    if (index < 0 || !_scaffold.widget.tabs[index].enabled) return;
+    _scaffold._selectListed(index);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassTabs &&
+      identical(other._scaffold, _scaffold) &&
+      identical(other.selected, selected) &&
+      listEquals(other.all, all);
+
+  @override
+  int get hashCode => Object.hash(_scaffold, selected, Object.hashAll(all));
+
+  @override
+  String toString() =>
+      'GlassTabs(${describeIdentity(_scaffold)}, '
+      '${[for (final tab in all) tab.id].join(', ')}; '
+      'selected: ${selected?.id})';
+}
+
+class const _GlassTabsScope({
+  required final GlassTabs tabs,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_GlassTabsScope oldWidget) => tabs != oldWidget.tabs;
 }
 
 class const _GlassTabStackScope({
