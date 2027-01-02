@@ -783,6 +783,8 @@ final List<_Subject<_Style>> _subjects = [
           ),
           'backgroundColor': (c, n) =>
               GlassNavigationBarStyle(backgroundColor: c),
+          'backgroundBuilder': (c, n) =>
+              GlassNavigationBarStyle(backgroundBuilder: (_, _) => _box(c)),
           'foregroundColor': (c, n) =>
               GlassNavigationBarStyle(foregroundColor: c),
           'largeTitleTextStyle': (c, n) =>
@@ -809,6 +811,8 @@ final List<_Subject<_Style>> _subjects = [
           ),
           'glass': (c, n) =>
               GlassNavigationBarStyle(glass: Glass.regular(tint: c)),
+          'capsuleBuilder': (c, n) =>
+              GlassNavigationBarStyle(capsuleBuilder: (_, _) => _box(c)),
         },
     },
   ),
@@ -856,6 +860,9 @@ final List<_Subject<_Style>> _subjects = [
           'brightness': (c, n) => GlassToolbarStyle(
             brightness: n < 25 ? Brightness.dark : Brightness.light,
           ),
+          'backgroundColor': (c, n) => GlassToolbarStyle(backgroundColor: c),
+          'backgroundBuilder': (c, n) =>
+              GlassToolbarStyle(backgroundBuilder: (_, _) => _box(c)),
           'itemStyle': (c, n) => GlassToolbarStyle(
             itemStyle: GlassBarItemStyle(foregroundColor: _all(c)),
           ),
@@ -866,6 +873,8 @@ final List<_Subject<_Style>> _subjects = [
             ),
           ),
           'glass': (c, n) => GlassToolbarStyle(glass: Glass.regular(tint: c)),
+          'capsuleBuilder': (c, n) =>
+              GlassToolbarStyle(capsuleBuilder: (_, _) => _box(c)),
         },
     },
   ),

@@ -195,12 +195,15 @@ extension GlassBarMetricsInternal on GlassBarMetrics {
     return math.min(capsuleCornerRadius ?? round, round);
   }
 
-  /// The corner radius of a button in its capsule, concentric with it.
-  double get buttonCornerRadius => math.max(
-    0,
-    cornerRadiusOf(Size.square(capsuleHeight)) -
-        (capsuleHeight - buttonHeight) / 2,
-  );
+  /// The corner radius of a button in its capsule, concentric with it, or
+  /// infinite for a button round by half its height.
+  double get buttonCornerRadius => capsuleCornerRadius == null
+      ? double.infinity
+      : math.max(
+          0,
+          cornerRadiusOf(Size.square(capsuleHeight)) -
+              (capsuleHeight - buttonHeight) / 2,
+        );
 
   /// The outline of a button in its capsule.
   LiquidShape get buttonShape => capsuleCornerRadius == null

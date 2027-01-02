@@ -510,7 +510,9 @@ class _RenderBarItems(
       ),
       height: body.height,
     ),
-    Radius.circular(bar.metricsOf(frame.id).buttonCornerRadius),
+    Radius.circular(
+      math.min(body.height / 2, bar.metricsOf(frame.id).buttonCornerRadius),
+    ),
   );
 
   // Whether the item is wider than its box is by now, or longer in a column.

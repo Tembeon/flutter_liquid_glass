@@ -80,9 +80,15 @@ GlassBackdropFill
 GlassBackdropFillDetails
 GlassBadge
 GlassBadgeStyle
+GlassBarBackground
+GlassBarBackgroundBuilder
+GlassBarBackgroundDetails
 GlassBarButton
 GlassBarButtonKind
 GlassBarButtonSpec
+GlassBarCapsule
+GlassBarCapsuleBuilder
+GlassBarCapsuleDetails
 GlassBarCapsuleLayout
 GlassBarCapsuleSpec
 GlassBarColumn
