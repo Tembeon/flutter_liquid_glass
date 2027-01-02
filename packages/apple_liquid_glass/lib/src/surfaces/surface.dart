@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/drawn_glass.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
     show GlassPressInternal, glassFrameAt;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
@@ -272,7 +273,7 @@ class GlassSurface extends StatefulWidget {
   }
 }
 
-class _GlassSurfaceState() extends State<GlassSurface> {
+class _GlassSurfaceState() extends State<GlassSurface> implements DrawnGlass {
   final _child = GlobalKey(debugLabel: 'GlassSurface.child');
   late final _press = GlassPressMotion(clock: MotionClockScope.of(context));
   late final _follow = [FollowInteraction(_press)];

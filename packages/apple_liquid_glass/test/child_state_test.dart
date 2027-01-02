@@ -721,6 +721,11 @@ const Map<String, String> _another = {
   'GlassScrollEdgeBand': "a part of a renderer's edge",
   'GlassScrollEdgeMasked': "a part of a renderer's edge",
   'GlassZoomSource.pullToOpen': 'given with openRoute',
+  'RawGlassContextMenu.accessoryAlignment': 'where the accessory stands',
+  'RawGlassContextMenu.accessoryBuilder': 'shown while the menu is open',
+  'RawGlassContextMenu.previewBuilder': 'shown while the menu is open',
+  'RawGlassMenuAnchor.child, sourceLook': 'given with sourceOf',
+  'RawGlassMenuAnchor.sourceLook, *': 'drawn while the menu opens',
 };
 
 const Map<String, String> _hosts = {
@@ -762,6 +767,19 @@ const Map<String, String> _given = {
       'metrics: GlassTabBarMetrics.compact)',
   'GlassTabSidebar.onToggle!': '() {}',
   'GlassZoomSource.openRoute': '_route',
+  'RawGlassContextMenu.backgroundBuilder!': '(_, _) => heldOther',
+  'RawGlassContextMenu.borderRadius':
+      'const BorderRadius.all(Radius.circular(8))',
+  'RawGlassContextMenu.heldBuilder': '(_, details) => details.child',
+  'RawGlassContextMenu.layout':
+      'const GlassMenuRowsLayout(metrics: GlassMenuMetrics(width: 200))',
+  'RawGlassContextMenu.previewSourceBuilder': '(_, details) => details.child',
+  'RawGlassContextMenu.rowBuilder!': '(_, _) => heldOther',
+  'RawGlassMenuAnchor.backgroundBuilder!': '(_, _) => heldOther',
+  'RawGlassMenuAnchor.child!': 'heldOther',
+  'RawGlassMenuAnchor.layout':
+      'const GlassMenuRowsLayout(metrics: GlassMenuMetrics(width: 200))',
+  'RawGlassMenuAnchor.rowBuilder!': '(_, _) => heldOther',
   'RawGlassTabBar.accessoryBuilder!': '(_, details) => details.child',
   'RawGlassTabBar.builder!': '(_, details) => details.items()',
   'RawGlassTabBar.itemBuilder!': '(_, _) => heldOther',

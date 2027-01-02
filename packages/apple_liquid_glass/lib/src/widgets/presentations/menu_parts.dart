@@ -1,9 +1,10 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/animation.dart'
-    show MotionSelection, RenderListening;
-import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/motion/animation.dart' show RenderListening;
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layout_delegate.dart'
+    show MenuRowText;
+import 'package:apple_liquid_glass/src/raw/menu_values.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -12,6 +13,15 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassMenuMetrics;
 export 'package:apple_liquid_glass/motion_laws.dart' show MenuPlaced;
+export 'package:apple_liquid_glass/raw.dart'
+    show
+        GlassMenuSubmenuHeaderFrame,
+        RawGlassMenuBackgroundDetails,
+        RawGlassMenuElementDetails,
+        RawGlassMenuHeaderDetails,
+        RawGlassMenuHighlightDetails,
+        RawGlassMenuRowDetails,
+        RawGlassMenuSubmenuHeaderDetails;
 
 /// Builds a row or a cell of a glass menu from [details]; it runs when the
 /// menu builds its rows, not as the menu moves or its highlight slides.
@@ -60,35 +70,12 @@ typedef GlassMenuHighlightBuilder = Widget Function(
 ///  * [GlassMenuRow], the default row, a part a builder may keep.
 @immutable
 final class const GlassMenuRowDetails({
-  /// The entry the row draws: a [GlassMenuItem] or a [GlassSubmenu].
-  ///
-  /// A `GlassPopUpItem` arrives as the [GlassMenuItem] it draws as: its
-  /// title, subtitle, glyph and whether it is enabled, checked where its
-  /// value is the selection's; choosing it reports its value, so its
-  /// [GlassMenuItem.onPressed] is null.
-  required final GlassMenuEntry entry,
-
-  /// The row as the menu laid it out: its kind (a row or a palette, small
-  /// or medium cell), its frame and the columns of its mark, glyph and
-  /// title from the leading edge.
-  required final MenuPlaced element,
-
-  /// Whether the row can be chosen.
-  required final bool enabled,
-
-  /// Whether the highlight shows on the row, as it moves under a finger,
-  /// the keyboard or the pointer.
-  ///
-  /// The menu does not build the row again as it changes, so what follows
-  /// it listens to it.
-  required final ValueListenable<bool> highlighted,
-
-  /// The layout of the menu's inside, grown with the text size.
-  required final GlassMenuMetrics metrics,
-
-  /// The direction the menu was laid out in; [element]'s columns run from
-  /// its leading edge.
-  required final TextDirection textDirection,
+  required super.entry,
+  required super.element,
+  required super.enabled,
+  required super.highlighted,
+  required super.metrics,
+  required super.textDirection,
 
   /// The look the menu draws with: its own style over the theme's and the
   /// defaults, every field set.
@@ -97,7 +84,7 @@ final class const GlassMenuRowDetails({
   /// a builder set on the theme that keeps the part keeps each menu's
   /// colors.
   required final GlassMenuStyle style,
-}) {
+}) extends RawGlassMenuRowDetails {
   /// Describes a row.
   this;
 }
@@ -113,18 +100,10 @@ final class const GlassMenuRowDetails({
 ///  * [GlassMenuSectionHeader], the default section header.
 @immutable
 final class const GlassMenuHeaderDetails({
-  /// The header's text.
-  required final String title,
-
-  /// The header as the menu laid it out ([MenuPlacedKind.header]): its
-  /// frame and the columns of its title from the leading edge.
-  required final MenuPlaced element,
-
-  /// The layout of the menu's inside, grown with the text size.
-  required final GlassMenuMetrics metrics,
-
-  /// The direction the menu was laid out in.
-  required final TextDirection textDirection,
+  required super.title,
+  required super.element,
+  required super.metrics,
+  required super.textDirection,
 
   /// The look the menu draws with: its own style over the theme's and the
   /// defaults, every field set.
@@ -132,64 +111,9 @@ final class const GlassMenuHeaderDetails({
   /// [GlassMenuSectionHeader] draws with it unless it is given a style of
   /// its own.
   required final GlassMenuStyle style,
-}) {
+}) extends RawGlassMenuHeaderDetails {
   /// Describes a header.
   this;
-}
-
-/// How far the header of a submenu's card is on its way from the row the card
-/// grew out of to a header, in one frame.
-///
-/// See also:
-///
-///  * [GlassMenuSubmenuHeaderDetails.frame], which publishes them.
-@immutable
-final class const GlassMenuSubmenuHeaderFrame({
-  /// Where the title starts now, from the header's leading edge: on its way
-  /// from the row's column to the header's own.
-  required final double titleStart,
-
-  /// Where the center of the glyph is now, from the header's leading edge, or
-  /// null for a submenu without one.
-  final double? imageCenter,
-
-  /// How much of the header's title shows in place of the row's, from 0 to 1:
-  /// the title turns bold.
-  final double boldness = 1,
-
-  /// How far the chevron has turned from pointing into the submenu to pointing
-  /// back out of it, from 0 to 1.
-  final double chevronTurn = 1,
-
-  /// How present the separator under the header is, from 0 to 1.
-  final double separatorOpacity = 1,
-}) {
-  /// A frame of an open card's header, unless it says otherwise.
-  this;
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassMenuSubmenuHeaderFrame &&
-      other.titleStart == titleStart &&
-      other.imageCenter == imageCenter &&
-      other.boldness == boldness &&
-      other.chevronTurn == chevronTurn &&
-      other.separatorOpacity == separatorOpacity;
-
-  @override
-  int get hashCode => Object.hash(
-    titleStart,
-    imageCenter,
-    boldness,
-    chevronTurn,
-    separatorOpacity,
-  );
-
-  @override
-  String toString() =>
-      'GlassMenuSubmenuHeaderFrame(title: $titleStart, image: $imageCenter, '
-      'boldness: $boldness, turn: $chevronTurn, '
-      'separator: $separatorOpacity)';
 }
 
 /// What a [GlassMenuSubmenuHeaderBuilder] builds the header of a submenu's card
@@ -207,27 +131,12 @@ final class const GlassMenuSubmenuHeaderFrame({
 ///  * `GlassMenuSubmenuHeader`, the default header, a part a builder may keep.
 @immutable
 final class const GlassMenuSubmenuHeaderDetails({
-  /// The submenu the card shows.
-  required final GlassSubmenu entry,
-
-  /// The header as the menu laid it out ([MenuPlacedKind.cardHeader]): its
-  /// frame and the columns of its glyph and title from the leading edge.
-  required final MenuPlaced element,
-
-  /// The row the card grew out of, as the menu laid it out.
-  required final MenuPlaced row,
-
-  /// The header's frames as the card opens and closes.
-  ///
-  /// The menu does not build the header again as they change, so what follows
-  /// them listens to them.
-  required final MotionSelection<GlassMenuSubmenuHeaderFrame> frame,
-
-  /// The layout of the menu's inside, grown with the text size.
-  required final GlassMenuMetrics metrics,
-
-  /// The direction the menu was laid out in.
-  required final TextDirection textDirection,
+  required super.entry,
+  required super.element,
+  required super.row,
+  required super.frame,
+  required super.metrics,
+  required super.textDirection,
 
   /// The look the menu draws with: its own style over the theme's and the
   /// defaults, every field set.
@@ -235,7 +144,7 @@ final class const GlassMenuSubmenuHeaderDetails({
   /// `GlassMenuSubmenuHeader` draws with it unless it is given a style of its
   /// own.
   required final GlassMenuStyle style,
-}) {
+}) extends RawGlassMenuSubmenuHeaderDetails {
   /// Describes a header.
   this;
 }
@@ -258,15 +167,8 @@ final class const GlassMenuSubmenuHeaderDetails({
 ///  * [GlassMenuBackground], the default background, a part a builder may keep.
 @immutable
 final class const GlassMenuBackgroundDetails({
-  /// The body of the menu in each frame: where it is, its outline, the glow
-  /// under a finger and how present it is.
-  ///
-  /// The menu does not build the background again as it changes, so what
-  /// follows it listens to it.
-  required final ValueListenable<GlassFrame> frame,
-
-  /// Whether the body is a submenu's card rather than the menu itself.
-  required final bool isSubmenu,
+  required super.frame,
+  required super.isSubmenu,
 
   /// The look the menu draws with: its own style over the theme's and the
   /// defaults.
@@ -274,7 +176,7 @@ final class const GlassMenuBackgroundDetails({
   /// [GlassMenuBackground] draws with it unless it is given a style of its
   /// own.
   required final GlassMenuStyle style,
-}) {
+}) extends RawGlassMenuBackgroundDetails {
   /// Describes a background.
   this;
 }
@@ -289,14 +191,7 @@ final class const GlassMenuBackgroundDetails({
 ///  * [GlassMenuHighlight], the default highlight.
 @immutable
 final class const GlassMenuHighlightDetails({
-  /// Where the highlight shows in the card's content, with its corners, or
-  /// null while it shows on no row: half the row's height round on a row,
-  /// 12 points on a cell. It slides from row to row on the menu's highlight
-  /// spring.
-  ///
-  /// The menu does not build the highlight again as it moves, so what
-  /// follows it listens to it.
-  required final ValueListenable<RRect?> rrect,
+  required super.rrect,
 
   /// The look the menu draws with: its own style over the theme's and the
   /// defaults, every field set.
@@ -304,7 +199,7 @@ final class const GlassMenuHighlightDetails({
   /// [GlassMenuHighlight] draws with it unless it is given a style of its
   /// own.
   required final GlassMenuStyle style,
-}) {
+}) extends RawGlassMenuHighlightDetails {
   /// Describes a highlight.
   this;
 }
@@ -458,7 +353,7 @@ class const GlassMenuRow({
               menuText(
                 context,
                 title,
-                MenuLook.titleRole,
+                MenuRowText.titleRole,
                 look.textStyle!,
                 color,
                 maxLines: element.maxLines,
@@ -468,8 +363,8 @@ class const GlassMenuRow({
                 menuText(
                   context,
                   subtitle,
-                  MenuLook.subtitleRole,
-                  GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
+                  MenuRowText.subtitleRole,
+                  GlassTheme.textStyleOf(context, MenuRowText.subtitleRole),
                   look.secondaryColor!,
                   maxLines: element.maxLines,
                 ),
@@ -481,7 +376,7 @@ class const GlassMenuRow({
         if (element.titleEnd < details.metrics.titleEnd)
           if (entry case GlassMenuItem(:final shortcut?))
             PositionedDirectional(
-              start: element.titleEnd + MenuLook.shortcutGap,
+              start: element.titleEnd + MenuRowText.trailingGap,
               end: element.rect.width - details.metrics.titleEnd,
               top: 0,
               bottom: 0,
@@ -490,7 +385,7 @@ class const GlassMenuRow({
                 child: menuText(
                   context,
                   shortcut.label,
-                  MenuLook.titleRole,
+                  MenuRowText.titleRole,
                   look.textStyle!,
                   details.enabled ? look.secondaryColor! : look.disabledColor!,
                 ),
@@ -565,8 +460,8 @@ class const GlassMenuRow({
           child: menuText(
             context,
             title,
-            MenuLook.titleRole,
-            GlassTheme.textStyleOf(context, MenuLook.titleRole),
+            MenuRowText.titleRole,
+            GlassTheme.textStyleOf(context, MenuRowText.titleRole),
             color,
             inRow: true,
           ),
@@ -744,8 +639,8 @@ class const GlassMenuSectionHeader({
           child: menuText(
             context,
             details.title,
-            MenuLook.subtitleRole,
-            GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
+            MenuRowText.subtitleRole,
+            GlassTheme.textStyleOf(context, MenuRowText.subtitleRole),
             look.secondaryColor!,
           ),
         ),

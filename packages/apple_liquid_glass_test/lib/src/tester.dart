@@ -530,7 +530,9 @@ extension GlassTester on WidgetTester {
       _oneOf(anchor, "menu's anchor");
       final menuAnchor = find.ancestor(
         of: anchor,
-        matching: find.byType(GlassMenuAnchor),
+        matching: find.byWidgetPredicate(
+          (widget) => widget is GlassMenuAnchor || widget is RawGlassMenuAnchor,
+        ),
         matchRoot: true,
       );
       final source = getRect(

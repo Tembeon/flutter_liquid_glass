@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart'
     show MenuMotionInternal;
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
+import 'package:apple_liquid_glass/src/raw/menu_content.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 

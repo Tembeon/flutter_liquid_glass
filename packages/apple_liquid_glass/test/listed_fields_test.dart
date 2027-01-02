@@ -33,14 +33,14 @@ const List<_Listing> _listings = [
   ),
   (
     of: 'GlassMenuSection',
-    declaredIn: '$_presentations/menu_entries.dart',
+    declaredIn: 'lib/src/raw/menu_entries.dart',
     by: '$_presentations/pop_up_button.dart',
     from: '            GlassMenuSection(\n',
     to: '          GlassSubmenu(',
   ),
   (
     of: 'GlassSubmenu',
-    declaredIn: '$_presentations/menu_entries.dart',
+    declaredIn: 'lib/src/raw/menu_entries.dart',
     by: '$_presentations/pop_up_button.dart',
     from: '            GlassSubmenu(\n',
     to: '          _ => entry',

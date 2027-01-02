@@ -56,12 +56,12 @@ void main() {
     ('is pressed', list, 48),
     ('is selected', () => selects(list()), 48),
     ('is dragged', () => list(drag: drag), 62),
-    ('has a menu', () => menus(list()), 72),
+    ('has a menu', () => menus(list()), 73),
     ('swipes', () => list(swipes: true), 71),
     (
       'does it all',
       () => menus(selects(list(drag: drag, swipes: true))),
-      109,
+      110,
     ),
   ]) {
     testWidgets('a row at rest that $what is $most elements', (tester) async {

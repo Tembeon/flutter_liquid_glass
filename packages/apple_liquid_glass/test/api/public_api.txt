@@ -2866,14 +2866,12 @@ class GlassMenuBackground extends StatelessWidget
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
 typedef GlassMenuBackgroundBuilder = Widget Function(BuildContext, GlassMenuBackgroundDetails)
-final class GlassMenuBackgroundDetails
+final class GlassMenuBackgroundDetails extends RawGlassMenuBackgroundDetails
   const GlassMenuBackgroundDetails({
     required ValueListenable<GlassFrame> frame,
     required bool isSubmenu,
     required GlassMenuStyle style,
   })
-  final ValueListenable<GlassFrame> frame
-  final bool isSubmenu
   final GlassMenuStyle style
 class GlassMenuCheckmark extends StatelessWidget
   const GlassMenuCheckmark({
@@ -2912,7 +2910,7 @@ enum GlassMenuElementSize
 sealed class GlassMenuEntry
   const GlassMenuEntry()
 typedef GlassMenuHeaderBuilder = Widget Function(BuildContext, GlassMenuHeaderDetails)
-final class GlassMenuHeaderDetails
+final class GlassMenuHeaderDetails extends RawGlassMenuHeaderDetails
   const GlassMenuHeaderDetails({
     required String title,
     required MenuPlaced element,
@@ -2920,11 +2918,7 @@ final class GlassMenuHeaderDetails
     required TextDirection textDirection,
     required GlassMenuStyle style,
   })
-  final MenuPlaced element
-  final GlassMenuMetrics metrics
   final GlassMenuStyle style
-  final TextDirection textDirection
-  final String title
 class GlassMenuHighlight extends StatelessWidget
   const GlassMenuHighlight({
     required GlassMenuHighlightDetails details,
@@ -2935,12 +2929,11 @@ class GlassMenuHighlight extends StatelessWidget
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
 typedef GlassMenuHighlightBuilder = Widget Function(BuildContext, GlassMenuHighlightDetails)
-final class GlassMenuHighlightDetails
+final class GlassMenuHighlightDetails extends RawGlassMenuHighlightDetails
   const GlassMenuHighlightDetails({
     required ValueListenable<RRect?> rrect,
     required GlassMenuStyle style,
   })
-  final ValueListenable<RRect?> rrect
   final GlassMenuStyle style
 base class GlassMenuItem extends GlassMenuEntry
   const GlassMenuItem({
@@ -3173,7 +3166,7 @@ class GlassMenuRow extends StatelessWidget
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
 typedef GlassMenuRowBuilder = Widget Function(BuildContext, GlassMenuRowDetails)
-final class GlassMenuRowDetails
+final class GlassMenuRowDetails extends RawGlassMenuRowDetails
   const GlassMenuRowDetails({
     required GlassMenuEntry entry,
     required MenuPlaced element,
@@ -3183,13 +3176,7 @@ final class GlassMenuRowDetails
     required TextDirection textDirection,
     required GlassMenuStyle style,
   })
-  final MenuPlaced element
-  final bool enabled
-  final GlassMenuEntry entry
-  final ValueListenable<bool> highlighted
-  final GlassMenuMetrics metrics
   final GlassMenuStyle style
-  final TextDirection textDirection
 final class GlassMenuSection extends GlassMenuEntry
   const GlassMenuSection({
     required List<GlassMenuEntry> children,
@@ -3283,7 +3270,7 @@ class GlassMenuSubmenuHeader extends StatelessWidget
   final GlassMenuStyle? style
   overrides: build, debugFillProperties
 typedef GlassMenuSubmenuHeaderBuilder = Widget Function(BuildContext, GlassMenuSubmenuHeaderDetails)
-final class GlassMenuSubmenuHeaderDetails
+final class GlassMenuSubmenuHeaderDetails extends RawGlassMenuSubmenuHeaderDetails
   const GlassMenuSubmenuHeaderDetails({
     required GlassSubmenu entry,
     required MenuPlaced element,
@@ -3293,13 +3280,7 @@ final class GlassMenuSubmenuHeaderDetails
     required TextDirection textDirection,
     required GlassMenuStyle style,
   })
-  final MenuPlaced element
-  final GlassSubmenu entry
-  final MotionSelection<GlassMenuSubmenuHeaderFrame> frame
-  final GlassMenuMetrics metrics
-  final MenuPlaced row
   final GlassMenuStyle style
-  final TextDirection textDirection
 final class GlassMenuSubmenuHeaderFrame
   const GlassMenuSubmenuHeaderFrame({
     required double titleStart,
@@ -8174,6 +8155,57 @@ final class Projection
     double? stepVelocity,
   })
   overrides: ==, hashCode, toString
+base class RawGlassMenuBackgroundDetails
+  const RawGlassMenuBackgroundDetails({
+    required ValueListenable<GlassFrame> frame,
+    required bool isSubmenu,
+  })
+  final ValueListenable<GlassFrame> frame
+  final bool isSubmenu
+base class RawGlassMenuElementDetails
+  const RawGlassMenuElementDetails({
+    required MenuPlaced element,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final MenuPlaced element
+  final GlassMenuMetrics metrics
+  final TextDirection textDirection
+base class RawGlassMenuHeaderDetails extends RawGlassMenuElementDetails
+  const RawGlassMenuHeaderDetails({
+    required String title,
+    required MenuPlaced element,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final String title
+base class RawGlassMenuHighlightDetails
+  const RawGlassMenuHighlightDetails({required ValueListenable<RRect?> rrect})
+  final ValueListenable<RRect?> rrect
+base class RawGlassMenuRowDetails extends RawGlassMenuElementDetails
+  const RawGlassMenuRowDetails({
+    required GlassMenuEntry entry,
+    required MenuPlaced element,
+    required bool enabled,
+    required ValueListenable<bool> highlighted,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final bool enabled
+  final GlassMenuEntry entry
+  final ValueListenable<bool> highlighted
+base class RawGlassMenuSubmenuHeaderDetails extends RawGlassMenuElementDetails
+  const RawGlassMenuSubmenuHeaderDetails({
+    required GlassSubmenu entry,
+    required MenuPlaced element,
+    required MenuPlaced row,
+    required MotionSelection<GlassMenuSubmenuHeaderFrame> frame,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final GlassSubmenu entry
+  final MotionSelection<GlassMenuSubmenuHeaderFrame> frame
+  final MenuPlaced row
 base class RawGlassSheetBackgroundDetails
   const RawGlassSheetBackgroundDetails({
     required ValueListenable<GlassFrame> frame,
@@ -13371,12 +13403,62 @@ final class GlassListRowDetails
   final ValueListenable<double> pressed
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>> statesListenable
+enum GlassMenuAccessoryAlignment (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassMenuAnchorChildBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+final class GlassMenuCard
+  const GlassMenuCard({
+    required List<MenuSpec> specs,
+    required double? Function(Object) heightOf,
+    TextDirection textDirection = ...,
+    bool isReversed = ...,
+    MenuRowSpec? header,
+    int? headerLines,
+    double? tallest,
+  })
+  final MenuRowSpec? header
+  final int? headerLines
+  final double? Function(Object) heightOf
+  final bool isReversed
+  final List<MenuSpec> specs
+  final double? tallest
+  final TextDirection textDirection
+class GlassMenuController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuDeferred (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuDivider (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassMenuElementSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassMenuItemState (see package:apple_liquid_glass/apple_liquid_glass.dart)
+abstract class GlassMenuLayoutDelegate
+  const GlassMenuLayoutDelegate()
+  RRect highlightOf(MenuTarget target, MenuPlaced? element)
+  abstract MenuLayout layOut(GlassMenuCard card)
+  abstract GlassMenuMetrics get metrics
+  GlassMenuLayoutDelegate? resolve(BuildContext context, double availableWidth)
+  abstract bool shouldRelayout(GlassMenuLayoutDelegate oldLayout)
+class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassMenuOrder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+final class GlassMenuRowsLayout extends GlassMenuLayoutDelegate
+  const GlassMenuRowsLayout({
+    GlassMenuMetrics metrics = ...,
+    TextStyle? titleStyle,
+    TextStyle? subtitleStyle,
+  })
+  final TextStyle? subtitleStyle
+  final TextStyle? titleStyle
+  overrides: ==, hashCode, layOut, metrics, resolve, shouldRelayout, toString
+class GlassMenuSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuSubmenuHeaderFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuWidget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPageControlBuilder = Widget Function(BuildContext, GlassPageControlDetails)
 class GlassPageControlDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlTimer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/motion_laws.dart)
+class GlassPopUpItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPopoverBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPopoverDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13517,6 +13599,7 @@ typedef GlassStepperBuilder = Widget Function(BuildContext, GlassStepperDetails)
 class GlassStepperDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassStepperHalf (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSubmenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwipeActionBuilder = Widget Function(BuildContext, GlassSwipeActionDetails)
 class GlassSwipeActionDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13588,7 +13671,21 @@ final class GlassWheelSelectionDetails
   })
   final ValueListenable<Set<WidgetState>> statesListenable
 class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MenuDividerSpec (see package:apple_liquid_glass/motion_laws.dart)
+class MenuLayout (see package:apple_liquid_glass/motion_laws.dart)
+class MenuLoadingSpec (see package:apple_liquid_glass/motion_laws.dart)
+class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MenuPlacedKind (see package:apple_liquid_glass/motion_laws.dart)
+class MenuRowSpec (see package:apple_liquid_glass/motion_laws.dart)
+class MenuSectionSpec (see package:apple_liquid_glass/motion_laws.dart)
+class MenuSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MenuSpec (see package:apple_liquid_glass/motion_laws.dart)
+enum MenuSpecSize (see package:apple_liquid_glass/motion_laws.dart)
+class MenuTarget (see package:apple_liquid_glass/motion_laws.dart)
+enum MenuTargetKind (see package:apple_liquid_glass/motion_laws.dart)
+class MenuWidgetSpec (see package:apple_liquid_glass/motion_laws.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13625,6 +13722,95 @@ class RawGlassButton extends StatefulWidget
   final LiquidShape shape
   final WidgetStatesController? statesController
   overrides: createState, debugFillProperties
+class RawGlassContextMenu extends StatefulWidget
+  const RawGlassContextMenu({
+    required List<GlassMenuEntry> menuChildren,
+    required Widget child,
+    required Widget Function(BuildContext, RawGlassMenuRowDetails) rowBuilder,
+    required Widget Function(BuildContext, RawGlassMenuBackgroundDetails) backgroundBuilder,
+    Widget Function(BuildContext, RawGlassMenuHeaderDetails)? headerBuilder,
+    Widget Function(BuildContext, RawGlassMenuSubmenuHeaderDetails)? submenuHeaderBuilder,
+    Widget Function(BuildContext, RawGlassMenuElementDetails)? separatorBuilder,
+    Widget Function(BuildContext, RawGlassMenuElementDetails)? loadingBuilder,
+    Widget Function(BuildContext, RawGlassMenuHighlightDetails)? highlightBuilder,
+    Widget Function(BuildContext, RawGlassMenuScrollbarDetails)? scrollbarBuilder,
+    GlassMenuLayoutDelegate layout = ...,
+    GlassMenuMotionStyle? motion,
+    TextStyle? textStyle,
+    Widget Function(BuildContext, Widget)? layerBuilder,
+    Color? dimmingColor,
+    Widget Function(BuildContext, RawGlassContextMenuHeldDetails)? heldBuilder,
+    Widget Function(BuildContext, RawGlassContextMenuSourceDetails)? previewSourceBuilder,
+    BorderRadiusGeometry borderRadius = ...,
+    Widget Function(BuildContext)? previewBuilder,
+    BorderRadius previewBorderRadius = ...,
+    Widget Function(BuildContext)? accessoryBuilder,
+    GlassMenuAccessoryAlignment accessoryAlignment = ...,
+    GlassMenuController? controller,
+    void Function()? onOpen,
+    void Function()? onClose,
+    bool enabled = ...,
+    String? semanticLabel,
+    GlassMenuOrder menuOrder = ...,
+    void Function(MotionSource)? onPreviewPressed,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    Key? key,
+  })
+  final GlassMenuAccessoryAlignment accessoryAlignment
+  final Widget Function(BuildContext)? accessoryBuilder
+  final Widget Function(BuildContext, RawGlassMenuBackgroundDetails) backgroundBuilder
+  final BorderRadiusGeometry borderRadius
+  final Widget child
+  final GlassMenuController? controller
+  final Color? dimmingColor
+  final bool enabled
+  final FocusNode? focusNode
+  final Widget Function(BuildContext, RawGlassMenuHeaderDetails)? headerBuilder
+  final Widget Function(BuildContext, RawGlassContextMenuHeldDetails)? heldBuilder
+  final Widget Function(BuildContext, RawGlassMenuHighlightDetails)? highlightBuilder
+  final Widget Function(BuildContext, Widget)? layerBuilder
+  final GlassMenuLayoutDelegate layout
+  final Widget Function(BuildContext, RawGlassMenuElementDetails)? loadingBuilder
+  final List<GlassMenuEntry> menuChildren
+  final GlassMenuOrder menuOrder
+  final GlassMenuMotionStyle? motion
+  final void Function()? onClose
+  final void Function()? onOpen
+  final void Function(MotionSource)? onPreviewPressed
+  final BorderRadius previewBorderRadius
+  final Widget Function(BuildContext)? previewBuilder
+  final Widget Function(BuildContext, RawGlassContextMenuSourceDetails)? previewSourceBuilder
+  final Widget Function(BuildContext, RawGlassMenuRowDetails) rowBuilder
+  final Widget Function(BuildContext, RawGlassMenuScrollbarDetails)? scrollbarBuilder
+  final String? semanticLabel
+  final Widget Function(BuildContext, RawGlassMenuElementDetails)? separatorBuilder
+  final WidgetStatesController? statesController
+  final Widget Function(BuildContext, RawGlassMenuSubmenuHeaderDetails)? submenuHeaderBuilder
+  final TextStyle? textStyle
+  overrides: createState, debugFillProperties
+typedef RawGlassContextMenuHeldBuilder = Widget Function(BuildContext, RawGlassContextMenuHeldDetails)
+final class RawGlassContextMenuHeldDetails
+  const RawGlassContextMenuHeldDetails({
+    required ValueListenable<Set<WidgetState>> states,
+    required BorderRadius borderRadius,
+    required Widget child,
+  })
+  final BorderRadius borderRadius
+  final Widget child
+  final ValueListenable<Set<WidgetState>> states
+typedef RawGlassContextMenuSourceBuilder = Widget Function(BuildContext, RawGlassContextMenuSourceDetails)
+final class RawGlassContextMenuSourceDetails
+  const RawGlassContextMenuSourceDetails({
+    required MotionSource source,
+    required BorderRadiusGeometry borderRadius,
+    required bool isPreview,
+    required Widget child,
+  })
+  final BorderRadiusGeometry borderRadius
+  final Widget child
+  final bool isPreview
+  final MotionSource source
 class RawGlassDatePicker extends StatefulWidget
   const RawGlassDatePicker({
     required DateTime value,
@@ -13728,6 +13914,93 @@ class RawGlassListRow extends StatefulWidget
   final void Function()? onPressed
   final WidgetStatesController? statesController
   overrides: createState, debugFillProperties
+class RawGlassMenuAnchor extends StatefulWidget
+  const RawGlassMenuAnchor({
+    required List<GlassMenuEntry> menuChildren,
+    required Widget Function(BuildContext, RawGlassMenuRowDetails) rowBuilder,
+    required Widget Function(BuildContext, RawGlassMenuBackgroundDetails) backgroundBuilder,
+    Widget Function(BuildContext, RawGlassMenuHeaderDetails)? headerBuilder,
+    Widget Function(BuildContext, RawGlassMenuSubmenuHeaderDetails)? submenuHeaderBuilder,
+    Widget Function(BuildContext, RawGlassMenuElementDetails)? separatorBuilder,
+    Widget Function(BuildContext, RawGlassMenuElementDetails)? loadingBuilder,
+    Widget Function(BuildContext, RawGlassMenuHighlightDetails)? highlightBuilder,
+    Widget Function(BuildContext, RawGlassMenuScrollbarDetails)? scrollbarBuilder,
+    GlassMenuLayoutDelegate layout = ...,
+    GlassMenuMotionStyle? motion,
+    TextStyle? textStyle,
+    Widget Function(BuildContext, Widget)? layerBuilder,
+    Widget Function(BuildContext, ValueListenable<GlassFrame>)? sourceGlassBuilder,
+    bool sharesGlass = ...,
+    Widget Function(BuildContext, GlassMenuController, Widget?)? builder,
+    Widget? child,
+    GlassMenuController? controller,
+    void Function()? onOpen,
+    void Function()? onClose,
+    bool enabled = ...,
+    String? semanticLabel,
+    GlassMenuOrder menuOrder = ...,
+    MenuSource? Function(RenderBox)? sourceOf,
+    Widget? sourceLook,
+    MotionSource? heldSource,
+    bool scalesOnTouch = ...,
+    GlassMenuSelection<Object?>? selection,
+    Key? key,
+  })
+  final Widget Function(BuildContext, RawGlassMenuBackgroundDetails) backgroundBuilder
+  final Widget Function(BuildContext, GlassMenuController, Widget?)? builder
+  final Widget? child
+  final GlassMenuController? controller
+  final bool enabled
+  final Widget Function(BuildContext, RawGlassMenuHeaderDetails)? headerBuilder
+  final MotionSource? heldSource
+  final Widget Function(BuildContext, RawGlassMenuHighlightDetails)? highlightBuilder
+  final Widget Function(BuildContext, Widget)? layerBuilder
+  final GlassMenuLayoutDelegate layout
+  final Widget Function(BuildContext, RawGlassMenuElementDetails)? loadingBuilder
+  final List<GlassMenuEntry> menuChildren
+  final GlassMenuOrder menuOrder
+  final GlassMenuMotionStyle? motion
+  final void Function()? onClose
+  final void Function()? onOpen
+  final Widget Function(BuildContext, RawGlassMenuRowDetails) rowBuilder
+  final bool scalesOnTouch
+  final Widget Function(BuildContext, RawGlassMenuScrollbarDetails)? scrollbarBuilder
+  final GlassMenuSelection<Object?>? selection
+  final String? semanticLabel
+  final Widget Function(BuildContext, RawGlassMenuElementDetails)? separatorBuilder
+  final bool sharesGlass
+  final Widget Function(BuildContext, ValueListenable<GlassFrame>)? sourceGlassBuilder
+  final Widget? sourceLook
+  final MenuSource? Function(RenderBox)? sourceOf
+  final Widget Function(BuildContext, RawGlassMenuSubmenuHeaderDetails)? submenuHeaderBuilder
+  final TextStyle? textStyle
+  overrides: createState, debugFillProperties
+typedef RawGlassMenuBackgroundBuilder = Widget Function(BuildContext, RawGlassMenuBackgroundDetails)
+class RawGlassMenuBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassMenuElementBuilder = Widget Function(BuildContext, RawGlassMenuElementDetails)
+class RawGlassMenuElementDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassMenuHeaderBuilder = Widget Function(BuildContext, RawGlassMenuHeaderDetails)
+class RawGlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassMenuHighlightBuilder = Widget Function(BuildContext, RawGlassMenuHighlightDetails)
+class RawGlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassMenuLayerBuilder = Widget Function(BuildContext, Widget)
+typedef RawGlassMenuRowBuilder = Widget Function(BuildContext, RawGlassMenuRowDetails)
+class RawGlassMenuRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassMenuScrollbarBuilder = Widget Function(BuildContext, RawGlassMenuScrollbarDetails)
+final class RawGlassMenuScrollbarDetails
+  const RawGlassMenuScrollbarDetails({
+    required ScrollController controller,
+    required bool scrolls,
+    required double cornerRadius,
+    required Widget child,
+  })
+  final Widget child
+  final ScrollController controller
+  final double cornerRadius
+  final bool scrolls
+typedef RawGlassMenuSourceGlassBuilder = Widget Function(BuildContext, ValueListenable<GlassFrame>)
+typedef RawGlassMenuSubmenuHeaderBuilder = Widget Function(BuildContext, RawGlassMenuSubmenuHeaderDetails)
+class RawGlassMenuSubmenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassPageControl extends StatefulWidget
   const RawGlassPageControl({
     required int count,
@@ -15050,6 +15323,12 @@ enum PresentationLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuElementDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuSubmenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassTooltipDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

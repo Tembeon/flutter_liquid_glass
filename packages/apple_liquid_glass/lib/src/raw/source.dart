@@ -202,14 +202,14 @@ Element? contentUnder(MotionSource source) =>
 Element? _stillIn(Element? element, bool Function(Widget widget) test) =>
     element != null && element.mounted && test(element.widget) ? element : null;
 
-/// The first element below [root] whose widget passes [test], depth first;
-/// read, never written.
+/// The first element below [root] that passes [test], depth first; read, never
+/// written.
 @internal
-Element? elementBelow(Element root, bool Function(Widget widget) test) {
+Element? elementBelow(Element root, bool Function(Element element) test) {
   Element? found;
   void visit(Element element) {
     if (found != null) return;
-    if (test(element.widget)) {
+    if (test(element)) {
       found = element;
       return;
     }

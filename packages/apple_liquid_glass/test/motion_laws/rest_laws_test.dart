@@ -32,8 +32,8 @@ import 'package:apple_liquid_glass/src/motion_laws/tab_minimize.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_sidebar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/touch_glow.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_content.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

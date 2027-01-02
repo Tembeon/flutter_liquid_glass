@@ -1,198 +1,117 @@
-part of 'menu_anchor.dart';
+part of 'menu.dart';
 
-/// Shows a menu beside a lifted preview of [child] when it is held, as an
-/// iOS 27 context menu does.
+/// The behaviour of a menu beside a lifted preview of [child], without a look:
+/// the hold, the lift, its motion, its input, keys and semantics, around the
+/// rows [rowBuilder] draws and the background [backgroundBuilder] draws, where
+/// [layout] puts them.
 ///
-/// UIKit: `UIContextMenuInteraction`. SwiftUI: `contextMenu`. Flutter:
-/// `CupertinoContextMenu`.
+/// It is to `GlassContextMenu`, which is built on it, what [RawGlassMenuAnchor]
+/// is to `GlassMenuAnchor`: the entries, the layout and the builders of the
+/// parts are the ones told of there.
 ///
-/// A finger resting on [child] grows it by UIKit's measured law (nothing for
-/// 0.184 s, then 32 points a second to 8 points, then 20 a second to 15 points
-/// along its longest side); a finger that moves drops it back, and so does one
-/// that lifts before 0.42 s. A row of a list that the menu is around goes in
-/// front of its list as it starts to grow, on its piece of the card, and casts
-/// a shadow, whole after 0.58 s; its corners round as the menu opens. From 0.42
-/// s on the hold takes the touch, so a control in [child] does not run on the
-/// release, which opens the menu. Held for 0.78 s, the page dims (20 percent
-/// light, 48 percent dark), the preview lifts to 1.15 times its size (26 points
-/// at most), fitted into the safe area, and the menu grows out of its center
-/// beside it, on one spring of response 0.284 s. The finger then slides onto a
-/// row and chooses it on release; let go on the preview, it leaves the menu
-/// open. While the finger moves, the menu stands still and unlit, and the
-/// preview follows it a few points, across and away from the menu, and stays
-/// where it is while the finger is over the menu; a new finger on the open
-/// preview pulls it the same way. A tap outside, Escape and Back close the
-/// menu, which shrinks back toward the preview's center and clears on the way,
-/// its glass gone before it is there. [previewBuilder] draws the open preview
-/// in place of a copy of [child], at a size of its own, fading in as it lifts.
-/// [accessoryBuilder] puts a view of the app's own above it, such as a row of
-/// reactions: the menu then always stands below, and the whole column moves up
-/// to fit.
+/// ```dart
+/// RawGlassContextMenu(
+///   menuChildren: [
+///     for (final person in people)
+///       PersonItem(person, onPressed: () => assign(person)),
+///   ],
+///   rowBuilder: (context, details) => PersonRow(
+///     (details.entry as PersonItem).person,
+///     highlighted: details.highlighted,
+///   ),
+///   backgroundBuilder: (context, details) => Paper(details.frame),
+///   child: const TaskCard(),
+/// )
+/// ```
 ///
-/// A page that an item opens from a [GlassZoomSource] in [child] grows out of
-/// [child] in its place, while the lifted copy or the preview of a
-/// [previewBuilder] goes back there (measured on the iOS 27.3 simulator, a page
-/// and a sheet). Out of a preview that holds a [GlassZoomSource] of the same
-/// source it grows from there.
-///
-/// What an item opens in a navigator below the overlay of the menu, as in a
-/// tab, meets the menu as it does on iOS 27.3 (measured on the simulator): a
-/// page that is pushed comes under the lifted copy and the menu, which fade out
-/// above it in about 0.13 s, and the dim goes evenly over the page and the
-/// bars. A sheet or an alert comes over all of it. NEAR: on the navigator of
-/// that overlay itself, as in an app with no other, a page comes over the menu
-/// too.
-///
-/// Around or inside a thing that can be picked up (`MotionDragSource`, an item
-/// of a `SliverMotionDragList` or a `MotionDragLayout`) the hold lifts that
-/// too: from 0.42 s on, a finger that goes 20 points on takes the thing along,
-/// and no menu opens. Once the menu is open, a finger that goes to the menu
-/// slides onto its rows as over any other view, and one that goes about 40
-/// points any other way takes the thing out of the preview, and the menu
-/// closes.
-///
-/// An open menu closes when the window's size or safe area changes, its
-/// preview landing on [child] where it stands then, and lays itself out again
-/// when the text size or Bold Text changes, or closes where that changes its
-/// width; a keyboard rising or falling leaves it open. Its dim follows a switch
-/// between light and dark while it shows.
-///
-/// Under Reduce Motion the held view keeps its size under the finger. The
-/// preview still lifts, the menu still grows out of it, and the menu closes at
-/// its size, fading and sliding over the 16 points to the preview on a
-/// critically damped spring of response 0.4 s.
-///
-/// A press of the secondary mouse button opens the menu alone at the
-/// pointer, at once, as UIKit's compact appearance does on iPadOS: no
-/// preview and no dim, [child] stays in place, and the menu grows out of
-/// the press and stands as beside a preview of no size there, 16 points
-/// below the pointer (above it where it does not fit), centered on it or,
-/// near the sides, with its edge on it. Not measured on iOS. With an
-/// [accessoryBuilder] it lifts the preview at once, as a key does, for the
-/// accessory to stand on.
-///
-/// The context menu key and Shift+F10 open the menu beside its preview from
-/// the keyboard focus: on [child], a Tab stop of its own, or on a control
-/// inside it (a row under the menu), which is then the one stop and keeps
-/// its own Space and Enter, ring and hover.
-///
-/// Around what a bar, a selector or a sidebar shows for an item (the
-/// `itemBuilder` of a `GlassTabBarStyle` and of a `RawGlassSelector`, the
-/// `rowBuilder` of a `GlassTabSidebar`) the menu is the item's: these keys on
-/// the focused item open it, screen readers find its actions there, and it is
-/// no Tab stop.
-///
-/// Screen readers find the menu's items as custom actions, as UIKit's
-/// `accessibilityCustomActions` give them: each enabled, shown
-/// [GlassMenuItem] with an action, through sections and enabled, shown
-/// submenus, runs it without opening the menu. An item in a submenu reads
-/// the submenu's title first ("Sort By, Name" in English,
-/// `GlassLocalizations.menuItemInSubmenuLabel`). What a [GlassMenuDeferred]
-/// loads is not offered: listing it would load it before the menu opens. The
-/// actions sit on the menu's node, which [child] merges into when it is not
-/// a node of its own, and a `GlassListRow` under the menu carries them, and
-/// the long press that opens the menu, on its own node.
-///
-/// Fidelity. Fitted to iOS 27 frames: the growth under the finger, the
-/// preview's lift and the spring of the preview and the menu (context menu
-/// passport, "Spec"). Measured on an iPhone 16 Pro: the hold and the dim
-/// (context menu passport, "Spec"). Fitted to iOS 27.2 simulator frames: the
-/// menu's shape, glass and rows on the way out and back, and the preview under
-/// the finger (context menu passport, "The morph under the finger"); the
-/// close under Reduce Motion (context menu passport, "Reduce Motion and large
-/// Dynamic Type, button menu"). Measured on the iOS 27.3 simulator: the ground
-/// and the shadow of a held row, that [child] does not show while its preview
-/// is lifted, under Reduce Motion too, and that the preview and the menu stand
-/// still under a finger over the menu. NEAR: under Reduce Motion the dim and
-/// the preview keep their overshoot, where iOS's go without it on springs not
-/// measured, and the preview follows the finger as without it, not measured;
-/// where a finger near the way to the menu takes a thing along is fitted within
-/// 2 points, and to menus below their preview alone; the preview's way back is
-/// not measured and rides the menu's close; where the accessory stands and how
-/// it comes and goes are not measured.
+/// [child] grows under the finger, and a copy of it, or what [previewBuilder]
+/// builds, is lifted beside the menu. A row of a list goes in front of its list
+/// on its piece of the card.
 ///
 /// See also:
 ///
-///  * [GlassMenuAnchor], a menu a control opens.
-///  * `GlassListContextMenu`, a context menu of a list row.
-///  * `CupertinoContextMenu`, Flutter's context menu.
-class const GlassContextMenu({
+///  * `GlassContextMenu`, the menu in iOS's look, which tells of the hold, the
+///    lift and the ways in and out.
+///  * [RawGlassMenuAnchor], the same for a menu that a control opens.
+class const RawGlassContextMenu({
   /// The menu's entries.
   required final List<GlassMenuEntry> menuChildren,
 
   /// What is held.
   required final Widget child,
 
-  /// The corners of [child], as `GlassZoomSource.borderRadius` gives a
-  /// source's: a page that [onPreviewPressed] opens grows out of them and goes
-  /// back into them, an app's own preview ([previewBuilder]) turns its corners
-  /// from them, and the ring of the keyboard focus and the hover's wash have
-  /// them.
-  ///
-  /// UIKit: the `visiblePath` of the preview's `UIPreviewParameters`. SwiftUI:
-  /// `contentShape(.contextMenuPreview, _:)`.
+  /// Builds a row or a cell: an item, one of the app's own or a submenu.
+  required final RawGlassMenuRowBuilder rowBuilder,
+
+  /// Builds what the menu and the cards of its submenus lie on.
+  required final RawGlassMenuBackgroundBuilder backgroundBuilder,
+
+  /// Builds the header of a section with a title; null leaves its place empty.
+  final RawGlassMenuHeaderBuilder? headerBuilder,
+
+  /// Builds the header of a submenu's card, which a tap on goes back; null
+  /// leaves its place empty.
+  final RawGlassMenuSubmenuHeaderBuilder? submenuHeaderBuilder,
+
+  /// Builds what stands between two groups of rows; null leaves it empty.
+  final RawGlassMenuElementBuilder? separatorBuilder,
+
+  /// Builds the row that stands for a [GlassMenuDeferred] that loads; null
+  /// leaves it empty.
+  final RawGlassMenuElementBuilder? loadingBuilder,
+
+  /// Builds what marks the row under a finger, the keys or the pointer, under
+  /// the rows; null marks none.
+  final RawGlassMenuHighlightBuilder? highlightBuilder,
+
+  /// Builds the scroll indicator of a card with no room for all of its rows,
+  /// around them; null shows none.
+  final RawGlassMenuScrollbarBuilder? scrollbarBuilder,
+
+  /// Where the entries stand and how large the menu is.
+  final GlassMenuLayoutDelegate layout = const GlassMenuRowsLayout(),
+
+  /// The springs the menu moves on in place of the measured ones.
+  final GlassMenuMotionStyle? motion,
+
+  /// What the texts of the rows and the headers inherit, grown with the text
+  /// size; null for the body of the theme in its label color.
+  final TextStyle? textStyle,
+
+  /// Wraps all that the menu shows on the overlay, the preview and the
+  /// accessory too, for what its parts inherit there; null adds nothing.
+  final RawGlassMenuLayerBuilder? layerBuilder,
+
+  /// What the page is dimmed with under the open menu, alpha included; null
+  /// dims nothing.
+  final Color? dimmingColor,
+
+  /// Builds the held view around [child], for what shows it hovered and with
+  /// the keyboard focus; null shows [child] alone.
+  final RawGlassContextMenuHeldBuilder? heldBuilder,
+
+  /// Builds what a page that [onPreviewPressed] opens grows out of, around the
+  /// preview and around the held view, such as a `GlassZoomSource`; null puts
+  /// the source on the box of each by itself ([MotionSourceBox]).
+  final RawGlassContextMenuSourceBuilder? previewSourceBuilder,
+
+  /// The corners of [child], as `GlassContextMenu.borderRadius` gives them.
   final BorderRadiusGeometry borderRadius = BorderRadius.zero,
 
   /// Builds the preview shown while the menu is open, or null for a copy
-  /// of [child] at 1.15 times its size.
-  ///
-  /// The preview keeps the size it takes by itself, the window's at most,
-  /// centered on [child] and fitted into the safe area, with corners of 32
-  /// points that shrink with the fit; the menu stands 16 points from it and
-  /// follows a change of its size at once. Along a side where it takes all the
-  /// room it is offered, as a page does, it has no size of its own and is laid
-  /// out as wide as the window, or 574 points tall for each 402 of the
-  /// window's width, and then fitted. Along a side where it takes none, as a
-  /// bare color or a picture still loading does, it stands at the lifted
-  /// [child]'s size.
-  ///
-  /// Measured on the iOS 27.2 simulator: a preview's own size, its corners and
-  /// the menu's distance, and 402 by 574 points fitted to 370 by 528 for a
-  /// preview without a size in a 402 point wide window. NEAR: that height in a
-  /// window of another width, at most the window's, is not measured, nor is how
-  /// the preview's corners and content turn from the held view's into its own.
+  /// of [child] at 1.15 times its size, as `GlassContextMenu.previewBuilder`.
   final WidgetBuilder? previewBuilder,
 
-  /// Builds a view shown above the open preview while the menu is, such as a
-  /// row of reactions to a message, or null for none.
+  /// The corners of [previewBuilder]'s preview at its own size, which shrink
+  /// with it as it is fitted.
   ///
-  /// It keeps the size it takes by itself, however the preview scales, 16
-  /// points from the preview with an edge on the preview's
-  /// ([accessoryAlignment]), moved in where that leaves the safe area less 16
-  /// points; it gets that width at most, and half of that height. It grows out
-  /// of the preview's corner and fades in as the menu opens, and goes the same
-  /// way; under Reduce Motion it only fades.
-  ///
-  /// With one the menu stands below the preview wherever the held view is: the
-  /// accessory, the preview and the menu move up together to fit. A press of
-  /// the secondary mouse button lifts the preview too, in place of a menu alone
-  /// at the pointer.
-  ///
-  /// Its controls take their own touches, and a touch on it neither pulls the
-  /// preview nor closes the menu: a control that is to close it does so with a
-  /// [GlassMenuController]. The finger that held the menu open chooses
-  /// nothing on it.
-  ///
-  /// ```dart
-  /// accessoryBuilder: (context) => GlassSurface(
-  ///   child: Row(
-  ///     mainAxisSize: MainAxisSize.min,
-  ///     children: [
-  ///       for (final emoji in reactions)
-  ///         GlassButton.plain(
-  ///           onPressed: () {
-  ///             react(emoji);
-  ///             menu.close();
-  ///           },
-  ///           child: Text(emoji),
-  ///         ),
-  ///     ],
-  ///   ),
-  /// ),
-  /// ```
-  ///
-  /// NEAR: the distance, the limits and the way in and out are this package's
-  /// own, not measured on iOS.
+  /// Measured on the iOS 27.2 simulator: 32 points.
+  final BorderRadius previewBorderRadius = const BorderRadius.all(
+    Radius.circular(32),
+  ),
+
+  /// Builds a view shown above the open preview while the menu is, or null for
+  /// none, as `GlassContextMenu.accessoryBuilder`.
   final WidgetBuilder? accessoryBuilder,
 
   /// Which edge of the open preview the accessory stands on.
@@ -215,41 +134,16 @@ class const GlassContextMenu({
   final String? semanticLabel,
 
   /// How the rows order in a menu that opens above the preview: in their
-  /// own order by default, as UIKit's context menus keep them.
+  /// own order by default.
   final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
-  /// The look of the menu's rows, over the theme's.
-  final GlassMenuStyle? style,
-
-  /// Called with the open preview as a source when a tap lands on it, as
-  /// UIKit calls `willPerformPreviewActionForMenuWith`; null leaves a tap
-  /// there closing the menu.
-  ///
-  /// A `GlassPageRoute` pushed with the source grows out of the preview as
-  /// UIKit commits a tapped preview into the page it opens (`.pop`): the menu
-  /// and its dim go at once, the preview fills the growing page and fades out
-  /// over its first 0.14 s, the page fades in and the screen behind gives way
-  /// to the page's background. Popped, the page zooms back into [child].
-  /// Pushing nothing closes the menu as usual (`.dismiss`).
-  ///
-  /// ```dart
-  /// onPreviewPressed: (MotionSource preview) => Navigator.of(context).push(
-  ///   GlassPageRoute(source: preview, builder: (_) => const PlantPage()),
-  /// ),
-  /// ```
-  ///
-  /// Not reproduced: UIKit draws the page twice, live in the growing preview
-  /// and whole behind the fading screen; here it draws once, in the preview,
-  /// over the page's background color. UIKit's "popped" haptic at the tap is
-  /// not played (its kind is not measured).
-  ///
-  /// Measured on the iOS 27.2 simulator: the preview's commit (context menu
-  /// passport, "Preview commit animation").
+  /// Called with the open preview as a source when a tap lands on it; null
+  /// leaves a tap there closing the menu, as `GlassContextMenu` tells.
   final ValueChanged<MotionSource>? onPreviewPressed,
 
   /// Receives the states of the held view's region: hovered, focused and
-  /// pressed as input sets them, and any an app sets itself, such as
-  /// selected, which input leaves; null for the menu's own.
+  /// pressed as input sets them, and any an app sets itself; null for the
+  /// menu's own.
   ///
   /// A given controller is the app's to dispose.
   final WidgetStatesController? statesController,
@@ -267,13 +161,29 @@ class const GlassContextMenu({
   this;
 
   @override
-  State<GlassContextMenu> createState() => _ContextMenuState();
+  State<RawGlassContextMenu> createState() => _ContextMenuState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
       ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(DiagnosticsProperty<GlassMenuLayoutDelegate>('layout', layout))
+      ..add(
+        DiagnosticsProperty<GlassMenuMotionStyle>(
+          'motion',
+          motion,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(ColorProperty('dimmingColor', dimmingColor, defaultValue: null))
       ..add(
         DiagnosticsProperty<BorderRadiusGeometry>(
           'borderRadius',
@@ -283,6 +193,13 @@ class const GlassContextMenu({
       )
       ..add(
         ObjectFlagProperty<WidgetBuilder>.has('previewBuilder', previewBuilder),
+      )
+      ..add(
+        DiagnosticsProperty<BorderRadius>(
+          'previewBorderRadius',
+          previewBorderRadius,
+          defaultValue: const BorderRadius.all(Radius.circular(32)),
+        ),
       )
       ..add(
         ObjectFlagProperty<WidgetBuilder>.has(
@@ -316,9 +233,6 @@ class const GlassContextMenu({
         ),
       )
       ..add(
-        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
-      )
-      ..add(
         ObjectFlagProperty<ValueChanged<MotionSource>>.has(
           'onPreviewPressed',
           onPreviewPressed,
@@ -341,29 +255,24 @@ class const GlassContextMenu({
   }
 }
 
-/// Package-internal members of [GlassContextMenu].
+/// How large a context menu shows its preview.
 @internal
-extension GlassContextMenuInternal on GlassContextMenu {
+abstract final class ContextPreview() {
   /// The scale of UIKit's open preview over a preview of natural [size]:
   /// 1.15 while that adds at most 26 points along its longest side, those
   /// points beyond (iPhone 16 Pro, iOS 27).
-  static double previewScale(Size size) {
+  static double scaleOf(Size size) {
     final longest = size.longestSide;
     if (longest <= 0) return 1;
     return 1 + math.min(0.15 * longest, 26) / longest;
   }
-
-  /// The corners of a preview of the app's own, at its own size.
-  ///
-  /// Measured on the iOS 27.2 simulator.
-  static const previewCorners = BorderRadius.all(Radius.circular(32));
 
   /// The size of a preview that takes all the room it gets, along the sides
   /// it does, in a [window]: as wide, and as tall as 402 by 574 is.
   ///
   /// Measured on the iOS 27.2 simulator in a 402 point wide window. NEAR: the
   /// height in a window of another width.
-  static Size previewFill(Size window) =>
+  static Size fillOf(Size window) =>
       Size(window.width, math.min(window.height, window.width * 574 / 402));
 }
 
@@ -380,8 +289,8 @@ class _HeldBuilds(MotionClock clock) {
 }
 
 class _ContextMenuState()
-    extends _MenuHost<GlassContextMenu>
-    with ControlFocus<GlassContextMenu> {
+    extends _MenuHost<RawGlassContextMenu>
+    with ControlFocus<RawGlassContextMenu> {
   // The child keeps its state as its preview comes to be pressed, or no longer
   // is, which adds a zoom source around it.
   final _child = GlobalKey(debugLabel: 'GlassContextMenu.child');
@@ -453,7 +362,9 @@ class _ContextMenuState()
 
   // The open preview as a page's source, and the anchor once the menu has
   // gone, so a page committed out of the preview zooms back into it.
-  final _previewSource = MotionSource(debugLabel: 'GlassContextMenu.preview');
+  final _previewSource = MotionSource(
+    debugLabel: 'GlassContextMenu.preview',
+  );
   final _idleSource = MotionSource();
 
   // Whether the hold has lifted a thing that can be dragged, which the finger
@@ -500,8 +411,15 @@ class _ContextMenuState()
   // menu shows.
   double _fullDim = 0;
 
+  @override
+  Color? _dimColor;
+
   void _readDim() {
-    final full = glassDimmingColorOf(context, _said.style.dimmingColor).a;
+    final color = widget.dimmingColor;
+    _dimColor = color == null
+        ? null
+        : GlassDynamicColor.resolve(color, context);
+    final full = _dimColor?.a ?? 0;
     if (full == _fullDim) return;
     _fullDim = full;
     // A command makes the motion's selections read again, the dim's too.
@@ -668,7 +586,7 @@ class _ContextMenuState()
   String? get _semanticLabel => widget.semanticLabel;
 
   @override
-  void didUpdateWidget(GlassContextMenu oldWidget) {
+  void didUpdateWidget(RawGlassContextMenu oldWidget) {
     super.didUpdateWidget(oldWidget);
     _controlled(oldWidget.controller);
     if (oldWidget.statesController != widget.statesController) _showStates();
@@ -711,8 +629,7 @@ class _ContextMenuState()
     );
   }
 
-  static Size _liftedSize(Size held) =>
-      held * GlassContextMenuInternal.previewScale(held);
+  static Size _liftedSize(Size held) => held * ContextPreview.scaleOf(held);
 
   MenuAttachment _attach(Rect held, Size bounds, EdgeInsets padding) =>
       MenuMotionInternal.attachmentTo(
@@ -765,12 +682,12 @@ class _ContextMenuState()
   ) {
     final attachment = _attach(source.shape, bounds, padding);
     final motion = MenuMotionInternal.create(
-      tuning: _said.style.tuning(context: true),
+      tuning: _said.motion.tuning(context: true),
       source: source,
       layout: _content.root,
       bounds: bounds,
       padding: padding,
-      metrics: _content.metrics,
+      metrics: _content.layout.metrics,
       attachment: attachment,
       onEvent: _raised.add,
       clock: MotionClockScope.of(context),
@@ -800,7 +717,7 @@ class _ContextMenuState()
       source: source,
       bounds: bounds,
       padding: padding,
-      metrics: _content.metrics,
+      metrics: _content.layout.metrics,
       attachment: _attach(source.shape, bounds, padding),
     );
     _placePreview(motion);
@@ -974,9 +891,14 @@ class _ContextMenuState()
   }
 
   @override
-  double Function(MenuMotion motion) get _dim =>
-      (motion) =>
-          _compactAt == null && _layerVisible.value ? _fullDim * motion.dim : 0;
+  double Function(MenuMotion motion)? get _dim => _dimColor == null
+      ? null
+      : (motion) => _compactAt == null && _layerVisible.value
+            ? _fullDim * motion.dim
+            : 0;
+
+  @override
+  RawGlassMenuLayerBuilder? get _layerBuilder => widget.layerBuilder;
 
   // The held view as it is drawn a second time, as the build of it that shows
   // is where it stands.
@@ -991,12 +913,29 @@ class _ContextMenuState()
   Widget _committable(Widget preview, BorderRadiusGeometry corners) =>
       widget.onPreviewPressed == null
       ? preview
-      : GlassZoomSource(
-          source: _previewSource,
-          borderRadius: corners,
+      : _zoomedFrom(
+          _previewSource,
+          corners: corners,
           isPreview: true,
           child: preview,
         );
+
+  Widget _zoomedFrom(
+    MotionSource source, {
+    required BorderRadiusGeometry corners,
+    required bool isPreview,
+    required Widget child,
+  }) =>
+      widget.previewSourceBuilder?.call(
+        context,
+        RawGlassContextMenuSourceDetails(
+          source: source,
+          borderRadius: corners,
+          isPreview: isPreview,
+          child: child,
+        ),
+      ) ??
+      MotionSourceBox(source: source, child: child);
 
   @override
   List<Widget> _backdrop(_MenuLayerState layer) {
@@ -1224,7 +1163,7 @@ class _ContextMenuState()
                   standsIn: true,
                   child: _committable(
                     Builder(builder: builder),
-                    GlassContextMenuInternal.previewCorners,
+                    widget.previewBorderRadius,
                   ),
                 ),
               ),
@@ -1243,8 +1182,7 @@ class _ContextMenuState()
     if (own == null || own.isEmpty) return from;
     return BorderRadius.lerp(
       held.isEmpty ? null : from * (_home.width / held.width),
-      GlassContextMenuInternal.previewCorners *
-          (_previewRect.width / own.width),
+      widget.previewBorderRadius * (_previewRect.width / own.width),
       math.max(0, _motion?.progress ?? 0),
     )!;
   }
@@ -1252,7 +1190,21 @@ class _ContextMenuState()
   @override
   Widget build(BuildContext context) {
     _corners = widget.borderRadius.resolve(Directionality.of(context));
-    _say(GlassMenuStyleInternal.resolve(context, widget.style));
+    _say(
+      parts: MenuParts(
+        row: widget.rowBuilder,
+        background: widget.backgroundBuilder,
+        header: widget.headerBuilder,
+        submenuHeader: widget.submenuHeaderBuilder,
+        separator: widget.separatorBuilder,
+        loading: widget.loadingBuilder,
+        highlight: widget.highlightBuilder,
+        scrollbar: widget.scrollbarBuilder,
+        textStyle: _textStyle(widget.textStyle),
+      ),
+      layout: widget.layout,
+      motion: widget.motion,
+    );
     _readDim();
     _ground = HeldGround.maybeOf(context);
     if (focusNode case final HeldStopNode own) {
@@ -1266,7 +1218,23 @@ class _ContextMenuState()
             selection: _selection,
           )
         : null;
-    final held = KeyedSubtree(key: _child, child: widget.child);
+    final child = KeyedSubtree(key: _child, child: widget.child);
+    final held = HeldStops(
+      stop: focusNode,
+      anchor: () => context.findRenderObject(),
+      child: RowActions(
+        actions: actions,
+        onLongPress: enabled ? _openFromCode : null,
+        child: widget.onPreviewPressed == null
+            ? child
+            : _zoomedFrom(
+                _showing ? _idleSource : _previewSource,
+                corners: widget.borderRadius,
+                isPreview: !_showing,
+                child: child,
+              ),
+      ),
+    );
     // The anchor is one node, named by what it shows, with the hold as its
     // long press; the menu is read after it.
     return _host(
@@ -1286,29 +1254,16 @@ class _ContextMenuState()
               key: _heldView,
               hold: _holdGrowth,
               ground: _ground,
-              child: GlassHighlightPaint(
-                statesListenable: _shownStates,
-                shape: LiquidShape.roundedSuperellipse(
-                  radius: _corners.topLeft.x,
-                ),
-                wash: true,
-                child: HeldStops(
-                  stop: focusNode,
-                  anchor: () => context.findRenderObject(),
-                  child: RowActions(
-                    actions: actions,
-                    onLongPress: enabled ? _openFromCode : null,
-                    child: widget.onPreviewPressed == null
-                        ? held
-                        : GlassZoomSource(
-                            source: _showing ? _idleSource : _previewSource,
-                            borderRadius: widget.borderRadius,
-                            isPreview: !_showing,
-                            child: held,
-                          ),
-                  ),
-                ),
-              ),
+              child:
+                  widget.heldBuilder?.call(
+                    context,
+                    RawGlassContextMenuHeldDetails(
+                      states: _shownStates,
+                      borderRadius: _corners,
+                      child: held,
+                    ),
+                  ) ??
+                  held,
             ),
           ),
         ),
@@ -1354,7 +1309,7 @@ class const _AccessoryPlace({
 }
 
 /// Lays the app's own preview out at the size it takes in [window]: at
-/// [GlassContextMenuInternal.previewFill] along a side where it takes all the
+/// [ContextPreview.fillOf] along a side where it takes all the
 /// room it is offered, however much, and at the [lifted] view's along one
 /// where it takes none, as a bare color or a picture still loading does.
 class const _PreviewBox({
@@ -1418,7 +1373,7 @@ class _RenderPreviewBox(var Size _window, var Size _lifted)
     }
 
     final fill = BoxConstraints.loose(
-      GlassContextMenuInternal.previewFill(_window),
+      ContextPreview.fillOf(_window),
     );
     final window = BoxConstraints.loose(_window);
     var room = fill;

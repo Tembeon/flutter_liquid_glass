@@ -1,12 +1,10 @@
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highlight.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass/src/raw/menu_content.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_highlight.dart';
+import 'package:apple_liquid_glass/src/raw/menu_semantics.dart';
+import 'package:apple_liquid_glass/src/raw/menu_values.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -66,18 +64,17 @@ class const MenuClip(
 
 /// The elements of one card, each at its frame in the card's content.
 ///
-/// The element widgets are made once per layout, style and content, so
-/// building the rows again with the same three rebuilds none of them. A
-/// row, a cell or a section header is [style]'s builder or its default
-/// part, inside the row's semantics; whether the card's [highlight] shows on
-/// a row reaches it as a listenable.
+/// The element widgets are made once per layout, parts and content, so
+/// building the rows again with the same three rebuilds none of them. An
+/// element is what [parts] builds, inside its semantics; whether the card's
+/// [highlight] shows on a row reaches it as a listenable.
 @internal
 class const MenuRows({
   /// The card's layout.
   required final MenuLayout layout,
 
-  /// The colors.
-  required final GlassMenuStyle style,
+  /// What draws them.
+  required final MenuParts parts,
 
   /// The targets of the submenu rows that cards grow out of.
   required final Set<int> hidden,
@@ -105,7 +102,7 @@ class _MenuRowsState() extends State<MenuRows> {
   void didUpdateWidget(MenuRows oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.layout, widget.layout) ||
-        !identical(oldWidget.style, widget.style) ||
+        oldWidget.parts != widget.parts ||
         !identical(oldWidget.content, widget.content) ||
         !identical(oldWidget.highlight, widget.highlight)) {
       _children = null;
@@ -139,8 +136,7 @@ class _MenuRowsState() extends State<MenuRows> {
     return _MenuElement(
       key: _keys[i],
       element: element,
-      style: widget.style,
-      width: layout.width,
+      parts: widget.parts,
       content: widget.content,
       highlighted: widget.highlight.litOf(element.target),
       hidden:
@@ -189,8 +185,7 @@ class _MenuRowsState() extends State<MenuRows> {
 
 class const _MenuElement({
   required final MenuPlaced element,
-  required final GlassMenuStyle style,
-  required final double width,
+  required final MenuParts parts,
   required final MenuContent content,
   required final ValueListenable<bool> highlighted,
   final bool hidden = false,
@@ -206,15 +201,6 @@ class const _MenuElement({
           excludeSemantics: true,
           child: child,
         );
-
-  Widget _at(double center, double extent, Widget child) =>
-      PositionedDirectional(
-        start: center - extent / 2,
-        width: extent,
-        top: 0,
-        bottom: 0,
-        child: Center(child: child),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -232,20 +218,28 @@ class const _MenuElement({
         MenuPlacedKind.small ||
         MenuPlacedKind.medium => _row(context),
         MenuPlacedKind.header => _header(context),
-        MenuPlacedKind.separator => ColoredBox(
-          color: style.separatorColor!,
+        MenuPlacedKind.separator => _element(context, parts.separator),
+        MenuPlacedKind.loading => _described(
+          _element(context, parts.loading),
         ),
-        MenuPlacedKind.loading => _loading(context),
         MenuPlacedKind.widget => _widget(),
         MenuPlacedKind.cardHeader => const SizedBox.shrink(),
       },
     );
   }
 
-  GlassMenuMetrics get _metrics => content.metrics;
+  GlassMenuMetrics get _metrics => content.layout.metrics;
 
-  TextDirection get _direction =>
-      content.rtl ? TextDirection.rtl : TextDirection.ltr;
+  Widget _element(BuildContext context, RawGlassMenuElementBuilder? builder) =>
+      builder?.call(
+        context,
+        RawGlassMenuElementDetails(
+          element: element,
+          metrics: _metrics,
+          textDirection: content.textDirection,
+        ),
+      ) ??
+      const SizedBox.shrink();
 
   // A row or a cell of an item or a submenu.
   Widget _row(BuildContext context) {
@@ -261,67 +255,33 @@ class const _MenuElement({
       default:
         return const SizedBox.shrink();
     }
-    final details = GlassMenuRowDetails(
-      entry: entry,
-      element: element,
-      enabled: enabled,
-      highlighted: highlighted,
-      metrics: _metrics,
-      textDirection: _direction,
-      style: style,
-    );
     return _described(
-      style.rowBuilder?.call(context, details) ??
-          GlassMenuRow(details: details),
-    );
-  }
-
-  Widget _header(BuildContext context) {
-    final details = GlassMenuHeaderDetails(
-      title: element.title ?? '',
-      element: element,
-      metrics: _metrics,
-      textDirection: _direction,
-      style: style,
-    );
-    return _described(
-      style.headerBuilder?.call(context, details) ??
-          GlassMenuSectionHeader(details: details),
-    );
-  }
-
-  Widget _loading(BuildContext context) {
-    final check = element.imageCenter ?? _metrics.imageCenter;
-    return _described(
-      Stack(
-        children: [
-          _at(
-            check,
-            MenuLook.imageSlot,
-            GlassActivityIndicator(
-              style: GlassActivityIndicatorStyle(color: style.disabledColor),
-            ),
-          ),
-          PositionedDirectional(
-            start: element.titleStart,
-            end: width - element.titleEnd,
-            top: 0,
-            bottom: 0,
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: menuText(
-                context,
-                element.title ?? '',
-                MenuLook.titleRole,
-                style.textStyle!,
-                style.disabledColor!,
-              ),
-            ),
-          ),
-        ],
+      parts.row(
+        context,
+        RawGlassMenuRowDetails(
+          entry: entry,
+          element: element,
+          enabled: enabled,
+          highlighted: highlighted,
+          metrics: _metrics,
+          textDirection: content.textDirection,
+        ),
       ),
     );
   }
+
+  Widget _header(BuildContext context) => _described(
+    parts.header?.call(
+          context,
+          RawGlassMenuHeaderDetails(
+            title: element.title ?? '',
+            element: element,
+            metrics: _metrics,
+            textDirection: content.textDirection,
+          ),
+        ) ??
+        const SizedBox.shrink(),
+  );
 
   Widget _widget() {
     final entry = element.entry;

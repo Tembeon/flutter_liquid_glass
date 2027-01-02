@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_scope.dart';
+import 'package:apple_liquid_glass/src/raw/menu_values.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -108,36 +108,40 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
     }
   }
 
-  /// The [content] of card [card] in a scroll view in [style], which takes no
-  /// scrolling while another card covers it.
-  Widget body(int card, Widget content, GlassMenuStyle style) {
+  /// The [content] of card [card] in a scroll view with what [builder] draws
+  /// around it, which takes no scrolling while another card covers it.
+  Widget body(
+    int card,
+    Widget content,
+    RawGlassMenuScrollbarBuilder? builder,
+  ) {
     final controller = _of(card);
     final covered = card < _layer.built.layouts.length - 1;
+    // The page around the anchor would lay its own indicator over this one.
+    final child = ScrollConfiguration(
+      behavior: ScrollConfiguration.of(
+        _layer.context,
+      ).copyWith(scrollbars: false),
+      child: CustomScrollView(
+        controller: controller,
+        physics: covered ? const NeverScrollableScrollPhysics() : null,
+        slivers: [SliverToBoxAdapter(child: content)],
+      ),
+    );
     return NotificationListener<ScrollMetricsNotification>(
       key: ObjectKey(controller),
       onNotification: (notification) => _measured(notification, card),
-      child: RawScrollbar(
-        controller: controller,
-        // No thumb comes to a list that is only growing to its height.
-        thumbColor: _layer.motion.cardScrolls(card)
-            ? style.secondaryColor
-            : const Color(0x00000000),
-        thickness: MenuLook.scrollThickness,
-        radius: const Radius.circular(MenuLook.scrollThickness / 2),
-        mainAxisMargin: _layer.motion.cornerRadius / 2,
-        crossAxisMargin: MenuLook.scrollInset,
-        // The page around the anchor would lay its own indicator over this one.
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(
+      child:
+          builder?.call(
             _layer.context,
-          ).copyWith(scrollbars: false),
-          child: CustomScrollView(
-            controller: controller,
-            physics: covered ? const NeverScrollableScrollPhysics() : null,
-            slivers: [SliverToBoxAdapter(child: content)],
-          ),
-        ),
-      ),
+            RawGlassMenuScrollbarDetails(
+              controller: controller,
+              scrolls: _layer.motion.cardScrolls(card),
+              cornerRadius: _layer.motion.cornerRadius,
+              child: child,
+            ),
+          ) ??
+          child,
     );
   }
 

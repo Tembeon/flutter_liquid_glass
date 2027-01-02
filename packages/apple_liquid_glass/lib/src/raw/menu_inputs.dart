@@ -1,4 +1,4 @@
-part of 'menu_anchor.dart';
+part of 'menu.dart';
 
 /// A touch made while the menu waits to open after a tap, which no region
 /// lies under yet, handed to the menu in global coordinates at its stamps.

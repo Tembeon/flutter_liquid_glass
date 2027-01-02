@@ -125,6 +125,14 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
     'test/context_menu_test.dart',
     'under Reduce Motion the held view keeps its size until the',
   ),
+  'RawGlassMenuAnchor': HeldBy(
+    'test/menu_anchor_test.dart',
+    'under Reduce Motion a first open from code fades the menu in',
+  ),
+  'RawGlassContextMenu': HeldBy(
+    'test/context_menu_test.dart',
+    'under Reduce Motion the held view keeps its size until the',
+  ),
   'GlassSwitch': _switch,
   'GlassSwitchRow': _switch,
   'RawGlassSwitch': _switch,

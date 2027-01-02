@@ -1,8 +1,8 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
-import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';

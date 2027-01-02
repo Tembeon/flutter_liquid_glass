@@ -1836,6 +1836,7 @@ class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
 | `RawGlassSliverRefreshControl` | [Pull to refresh](widgets/refresh) | `reveal`, `spin` |
 | `RawGlassSheet` | [Sheet](widgets/sheet) | Builders for the background, the drag handle and the content |
 | `RawGlassPopover` | [Popover](widgets/popover) | The outline with its arrow, for the glass behind your content |
+| `RawGlassMenuAnchor`, `RawGlassContextMenu` | [Menu](widgets/menu#a-menu-of-your-own), [Context menu](widgets/context-menu#make-it-yours) | One builder each for the entries, the background, the titles, the lines and the highlight, and a `layout` that says where they stand |
 | `RawGlassTooltip` | [Tooltip](widgets/tooltip#a-tooltip-of-your-own) | `message`, `shortcut`, and `anchor`, where the thing it names lies from the panel |
 
 Every page in the middle column has a raw demo, and explains its details field by field. A design
@@ -1846,10 +1847,9 @@ overlay that you show, and take the motion that opens and closes them: a `SheetM
 `PopoverMotion`. For a sheet of your own look you rarely need that, since `GlassSheetStyle` takes the
 same two builders.
 
-Menus, alerts, toasts, navigation bars and toolbars have no core. A menu's style takes
-builders for its rows, its header and its highlight, an alert's takes one for the
+Alerts, toasts, navigation bars and toolbars have no core. An alert's style takes a builder for the
 panel, a toast shows any widget you give it, and a bar places any widget you put on it. Two raw pieces
-connect your controls to them: a [source](widgets/raw-source), so a menu can grow out of a button you
+connect your controls to menus and tooltips: a [source](widgets/raw-source), so a menu can grow out of a button you
 drew, and a [tooltip scope](widgets/tooltip#write-another-tooltip), so a tooltip can name it.
 
 If what you want to build is no iOS control at all, start from
@@ -1876,6 +1876,7 @@ silent for keys and screen readers. The wheel alone ticks for its keys too:
 | `RawGlassSwipeActions` | None. It reads each action's title | A light impact when a full swipe takes over, a tick when it lets go |
 | `RawGlassSectionIndex` | None. It reads the titles | A tick for each title |
 | `RawGlassSliverRefreshControl` | None | A light impact as the refresh starts |
+| `RawGlassMenuAnchor`, `RawGlassContextMenu` | None. It reads each entry's title and its state. `semanticLabel` names the menu itself | A tick for each entry a finger slides to, and a heavy impact as a hold lifts a view |
 | `RawGlassTooltip` | `message`, which names the control under it | None |
 
 To add one of your own, call `MotionHaptic.selection.play(context)` where the value changes.
