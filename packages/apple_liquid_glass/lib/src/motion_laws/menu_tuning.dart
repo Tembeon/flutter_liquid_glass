@@ -755,23 +755,18 @@ class const MenuTuning({
   /// Measured on an iPhone 16 Pro (context-menu passport, "Spec").
   static const double contextGap = 16;
 
-  /// How far, in points, a finger on a context menu's preview moves before it
-  /// pulls the preview.
+  /// How far, in points along either axis, a finger on a context menu's preview
+  /// moves before it pulls the preview.
   ///
-  /// Fitted to the iOS 27.2 simulator (context-menu passport, "The morph under
-  /// the finger").
+  /// Measured on the iOS 27.3 simulator.
   static const double previewPullSlop = 10;
 
-  /// The band a context menu's preview follows a finger on, along each axis.
+  /// The band a context menu's preview follows a finger on, whichever way that
+  /// goes.
   ///
-  /// Fitted to the iOS 27.2 simulator (context-menu passport, "The morph under
-  /// the finger").
-  static const previewBand = RubberBand(
-    0,
-    0,
-    dimension: 16.5,
-    coefficient: 0.183,
-  );
+  /// Fitted to the iOS 27.3 simulator: fingers at rest up to 340 points from
+  /// where they landed, 0.04 points off.
+  static const previewBand = RubberBand(0, 0, dimension: 15, coefficient: 0.2);
 
   /// The spring a context menu's preview follows a finger on.
   ///
@@ -785,13 +780,20 @@ class const MenuTuning({
   /// the finger").
   static const previewReturnSpring = Spring.response(0.575, dampingRatio: 0.8);
 
+  /// Whether a finger on a context menu's preview that moved by [travel] pulls
+  /// it.
+  static bool pullsPreview(Offset travel) =>
+      math.max(travel.dx.abs(), travel.dy.abs()) > previewPullSlop;
+
   /// Where a finger that has dragged by [travel] pulls a context menu's
-  /// preview, for a menu below it when [side] is 1 and above it when -1:
-  /// across and away from the menu, never toward it.
-  static Offset previewPull(Offset travel, {required double side}) => Offset(
-    previewBand.overshoot(travel.dx),
-    side * previewBand.overshoot(math.min(0, side * travel.dy)),
-  );
+  /// preview, for a menu below it when [side] is 1 and above it when -1: along
+  /// the way of the finger on [previewBand], less what of it is toward the menu.
+  static Offset previewPull(Offset travel, {required double side}) {
+    if (travel == Offset.zero) return Offset.zero;
+    final length = travel.distance;
+    final pull = travel * (previewBand.overshoot(length) / length);
+    return Offset(pull.dx, side * math.min(0, side * pull.dy));
+  }
 
   /// The spring that opens the menu: [measuredOpenSpring], unless an app's
   /// style set one ([copyWith]).

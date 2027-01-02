@@ -502,6 +502,41 @@ void main() {
     });
   }
 
+  // Measured on the iOS 27.3 simulator: where the preview stands once the finger
+  // rests, which went down over the menu first, beside it and under it.
+  for (final (finger, pulled) in [
+    (const Offset(380, 480), 8.4),
+    (const Offset(385, 385), 10.1),
+    (const Offset(260, 640), 2.16),
+  ]) {
+    test('a finger that went over the menu to $finger pulls the preview as far '
+        'as on the simulator', () {
+      final motion = _motion(const Size(120, 80), height: 146);
+      motion.holdOpen(0, _held);
+      motion.advance(1);
+      var t = 1.0;
+      void go(Offset from, Offset to) {
+        for (var i = 1; i <= 40; i++) {
+          motion.pointerMove(t += _frame, Offset.lerp(from, to, i / 40)!);
+        }
+        motion.advance(t += 1);
+      }
+
+      final over = _held + const Offset(0, 85);
+      go(_held, over);
+      expect(motion.menuRect.contains(over), isTrue);
+      expect(motion.previewPull, Offset.zero);
+      go(over, finger);
+      expect(motion.menuRect.contains(finger), isFalse);
+      expect(motion.previewPull.dx, closeTo(pulled, 0.1));
+      expect(motion.previewPull.dy, 0);
+      final still = motion.previewPull;
+      motion.pointerMove(t, const Offset(300, 480));
+      motion.advance(t += 1);
+      expect((motion.previewPull - still).distance, lessThan(0.01));
+    });
+  }
+
   test('a finger pulls the preview away from the menu, never toward it, and '
       'a closing menu takes the pull down with it', () {
     for (final (at, away) in [

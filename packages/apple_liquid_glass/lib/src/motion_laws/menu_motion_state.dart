@@ -35,8 +35,7 @@ class _Pointer({
   /// pulls nothing.
   Offset? pullTo(Offset position) {
     if (!pullsPreview) return null;
-    if (_pullsFrom == null &&
-        (position - _landed).distance >= MenuTuning.previewPullSlop) {
+    if (_pullsFrom == null && MenuTuning.pullsPreview(position - _landed)) {
       _pullsFrom = position;
     }
     final from = _pullsFrom;

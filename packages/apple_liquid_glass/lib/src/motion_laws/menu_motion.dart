@@ -2030,6 +2030,10 @@ extension MenuMotionInternal on MenuMotion {
   /// it pulls the preview and no longer taps it, 10.
   static double get previewPullSlop => MenuTuning.previewPullSlop;
 
+  /// Whether a finger on a context menu's preview that moved by [travel] pulls
+  /// the preview and no longer taps it.
+  static bool pullsPreview(Offset travel) => MenuTuning.pullsPreview(travel);
+
   /// How far, in points, [position] is off the way from [from] to the menu, the
   /// menu itself included: nothing for a finger that goes straight to any part
   /// of it.
