@@ -74,7 +74,12 @@ Future<_Seen> _run(
         enabled: !hidden,
         child: RepaintBoundary(
           key: key,
-          child: Center(child: control),
+          // The glow at the end of a list on Android is Flutter's: out of sight
+          // it stays in the phase it was in, and fades once it is back.
+          child: ScrollConfiguration(
+            behavior: const ScrollBehavior().copyWith(overscroll: false),
+            child: Center(child: control),
+          ),
         ),
       ),
     ),
