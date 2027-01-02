@@ -32,7 +32,7 @@ enum OneSigmaLook {
   regularDark('regular-dark'),
   clear('clear');
 
-  const OneSigmaLook(this.label);
+  OneSigmaLook(this.label);
 
   final String label;
 

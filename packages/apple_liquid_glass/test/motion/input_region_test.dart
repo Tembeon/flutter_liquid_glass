@@ -1741,7 +1741,7 @@ base class _Cancels() extends Interaction {
 }
 
 /// A [_Cancels] of another kind.
-final class _Holds() extends _Cancels {}
+final class _Holds() extends _Cancels;
 
 /// Answers an activation, a touch's or a key's, with a [_Ping] a tenth of a
 /// second later.
@@ -1796,7 +1796,7 @@ final class _PingsAtDownAndUp() extends Interaction {
 
 /// What a [_LatePing] raises.
 final class const _Ping({required super.time, required super.source})
-    extends InteractionEvent {}
+    extends InteractionEvent;
 
 final class _StampClock() extends ManualMotionClock {
   @override

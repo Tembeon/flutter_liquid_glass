@@ -25,10 +25,10 @@ import 'package:flutter/services.dart' show HardwareKeyboard;
 import 'package:flutter/widgets.dart';
 
 // Where a touch began, which decides how its later events reach the line.
-sealed class _Origin() {}
+sealed class _Origin();
 
 // A touch whose velocity the line tracks from its own events.
-sealed class _Tracked(final PanVelocityTracker tracker) extends _Origin {}
+sealed class _Tracked(final PanVelocityTracker tracker) extends _Origin;
 
 // On the box and on [inside] in it, with the gesture arena and the scroll views
 // around it.
@@ -42,11 +42,11 @@ final class _Landed(
 
 // Outside any box, on a screen of [screen], with no scroll view, host or
 // arena around it.
-final class _Captured(final Size screen, super.tracker) extends _Tracked {}
+final class _Captured(final Size screen, super.tracker) extends _Tracked;
 
 // Handed on by another region: [toLocal] maps its later global events into
 // the coordinates of its down, and its release brings its own velocity.
-final class _HandedOn(final Matrix4 toLocal) extends _Origin {}
+final class _HandedOn(final Matrix4 toLocal) extends _Origin;
 
 final class _Touch<P extends InputTarget>(
   // In the coordinates of the line's box.
@@ -1170,7 +1170,7 @@ Set<Axis> _scrollAxesAround(BuildContext context, PointerDeviceKind kind) {
   context.visitAncestorElements((element) {
     if (element
         case StatefulElement(
-          state: final ScrollableState state,
+          :final ScrollableState state,
         )
         when _draggedBy(state, kind)) {
       axes.add(state.position.axis);

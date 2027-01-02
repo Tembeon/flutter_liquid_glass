@@ -362,7 +362,7 @@ Matrix4 _placed(Rect rect, ZoomPlacement placement) {
   return transform;
 }
 
-class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
+class _ZoomParentData() extends ContainerBoxParentData<RenderBox>;
 
 /// Paints the zoom from its pose without building or laying out: the page
 /// is laid out once at the page's size and the look at the source's, and

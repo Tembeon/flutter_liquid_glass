@@ -277,7 +277,7 @@ void main() {
     expect(share(), moreOrLessEquals(usual, epsilon: 0.1));
   }, variant: _ios);
 
-  testWidgets("the leaf holds its reading in every window and at every text "
+  testWidgets('the leaf holds its reading in every window and at every text '
       'size', (tester) async {
     for (final (window, textScale) in [
       (GlassTestWindows.iPhone, 1.0),

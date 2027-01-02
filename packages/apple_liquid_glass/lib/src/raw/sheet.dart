@@ -864,4 +864,4 @@ class const _Frame({
   final bool hidden = false,
   // What a sheet stacked over this one dims it with.
   final Color cover = const Color(0x00000000),
-}) {}
+});

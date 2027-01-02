@@ -404,7 +404,7 @@ double _owed(List<_Move> moves, double t) {
 // A slide of [delta] still owed by a glyph or the width: it shrinks to
 // nothing as its change completes, so slides of changes that overlap add
 // up without a jump.
-final class _Move(final MotionValue<double> change, final double delta) {}
+final class _Move(final MotionValue<double> change, final double delta);
 
 typedef _Roll = ({MotionValue<double> change, NumericRollDirection direction});
 

@@ -1977,22 +1977,22 @@ const Map<String, String> nonInteractive = {
       "the mark in a pop-up button's label; it draws and takes no input",
   'GlassMenuHighlight':
       "a part of a menu's look, painted from its details; it takes no "
-      "input",
+      'input',
   'GlassMenuCheckmark': "a row's selection mark; it draws and takes no input",
   'GlassPopoverBackground':
       "a part of a popover's look, drawn from its details under the "
       'content; it takes no input',
   'GlassSheetBackground':
       "a part of a sheet's look, drawn from its details under the "
-      "content; it "
+      'content; it '
       'takes no input',
   'GlassSheetDragHandle':
       "a part of a sheet's look, drawn inside the drag handle band, whose "
-      "target, "
+      'target, '
       "semantics and steps stay the sheet's; it takes no input",
   'GlassMenuRowDetails':
       "what a menu's row builder takes; the menu entries' entries check "
-      "the "
+      'the '
       'rows',
   'RawGlassMenuRowDetails':
       "what a raw menu's row builder takes; the menu entries' entries check "
@@ -2009,7 +2009,7 @@ const Map<String, String> nonInteractive = {
       'its geometry',
   'GlassActivityIndicatorSpokes':
       "a part of an activity indicator's look, drawn from its details; it"
-      " "
+      ' '
       'takes no input',
   'GlassAlertActionButton':
       "a button's look by the states it is given; the alert, or the "
@@ -2029,7 +2029,7 @@ const Map<String, String> nonInteractive = {
   'GlassBarEntry': 'the sealed base of GlassBarItem and GlassBarSpacer',
   'GlassBarSearchItem':
       "a toolbar's search entry; its GlassSearchField and close "
-      "GlassButton "
+      'GlassButton '
       'take the input',
   'GlassClip': 'clips its child to a glass shape',
   'GlassSearchScope':
@@ -2050,18 +2050,18 @@ const Map<String, String> nonInteractive = {
   'GlassGroup': 'merges the glass of its children',
   'GlassSelectorBody':
       "a part of a selector's look, drawn from the raw selector's "
-      "details; "
+      'details; '
       'the selector takes the input',
   'GlassSelectorLens':
       "a part of a selector's look, drawn from the raw selector's "
-      "details; "
+      'details; '
       'the selector takes the input',
   'GlassButtonFill':
       "a part of a button's look, the fill under its label; the button "
       'takes the input',
   'GlassButtonLabel':
       "a part of a button's look, the layout of its label; the button "
-      "takes "
+      'takes '
       'the input',
   'GlassDatePickerArrowChevron':
       "a part of a date picker's look, drawn from the raw date picker's "
@@ -2074,26 +2074,26 @@ const Map<String, String> nonInteractive = {
       'details; the title around it takes the input',
   'GlassListRowBody':
       "a part of a list row's look, drawn from the row's body details; "
-      "the "
+      'the '
       'raw row around it takes the input',
   'GlassListRowMark':
       "a part of a list row's look, the glyph of its accessory; the row "
-      "and "
+      'and '
       'its info button take the input',
   'GlassPageControlIndicators':
       "a part of a page control's look, drawn from the raw page control's"
-      " "
+      ' '
       'details; the page control takes the input',
   'GlassTabBarAccessory':
       "a part of a tab bar's look, the strip under the accessory; what stands "
       'on it takes the input',
   'GlassSliderThumb':
       "a part of a slider's look, drawn from the raw slider's details; "
-      "the "
+      'the '
       'slider takes the input',
   'GlassSliderTrack':
       "a part of a slider's look, drawn from the raw slider's details; "
-      "the "
+      'the '
       'slider takes the input',
   'GlassTextFieldRow':
       'a list row holding a text field; the field takes the input',
@@ -2109,23 +2109,23 @@ const Map<String, String> nonInteractive = {
       'tabs',
   'GlassStepperPlatter':
       "a part of a stepper's look, drawn from the raw stepper's details; "
-      "the "
+      'the '
       'stepper takes the input',
   'GlassStepperSign':
       "a part of a stepper's look, drawn from the raw stepper's details; "
-      "the "
+      'the '
       'stepper takes the input',
   'GlassSwitchLabels':
       "a part of a switch's look, drawn from the raw switch's details; "
-      "the "
+      'the '
       'switch takes the input',
   'GlassSwitchThumb':
       "a part of a switch's look, drawn from the raw switch's details; "
-      "the "
+      'the '
       'switch takes the input',
   'GlassSwitchTrack':
       "a part of a switch's look, drawn from the raw switch's details; "
-      "the "
+      'the '
       'switch takes the input',
   'GlassContainer':
       'groups glass islands and draws the glass of one that leaves; the '
@@ -2146,18 +2146,18 @@ const Map<String, String> nonInteractive = {
       'control that lifts the lens takes the input',
   'LiquidGlassLensContent':
       "bends what a lifted lens selects, for a renderer's own; the "
-      "control "
+      'control '
       'that lifts the lens takes the input; lens_content_test holds it',
   'GlassKeyboardDismissRegion':
       'tells the platform where touches on its child land, which go on to '
       'the child; keyboard_test holds it',
   'GlassKeyboardBar':
       "lays out an app's bar on the keyboard over the content; the bar "
-      "and "
+      'and '
       'the content take the input; keyboard_bar_test holds its place',
   'GlassKeyboardInsets':
       "writes the keyboard's height and rest height for its subtree; what"
-      " is "
+      ' is '
       'below takes the input; keyboard_test holds it',
   'GlassListBackground': 'paints the grouped background behind sections',
   'GlassListContextMenu':
@@ -2188,7 +2188,7 @@ const Map<String, String> nonInteractive = {
       'subtree',
   'GlassProgressBar':
       "a part of a progress view's look, drawn from its details; it takes"
-      " "
+      ' '
       'no input',
   'GlassRendererScope': 'provides the renderer to its subtree',
   'GlassWheelFrame':
@@ -2337,35 +2337,35 @@ const _rowWidth = {
 const _fieldWidth = {
   Axis.horizontal:
       "a text field spans the width it is given, as Flutter's TextField "
-      "needs a bounded width",
+      'needs a bounded width',
 };
 
 const _sidebarBounds = {
   Axis.horizontal:
       "the sidebar is a scrolling column, as Flutter's ListView needs a "
-      "bounded width",
+      'bounded width',
   Axis.vertical:
       "the sidebar is a scrolling column, as Flutter's ListView needs a "
-      "bounded height",
+      'bounded height',
 };
 
 const _wheelBounds = {
   Axis.horizontal:
       "a wheel is a scrolling viewport, as Flutter's ListWheelScrollView "
-      "needs bounded constraints",
+      'needs bounded constraints',
   Axis.vertical:
       "a wheel is a scrolling viewport, as Flutter's ListWheelScrollView "
-      "needs bounded constraints",
+      'needs bounded constraints',
 };
 
 const _searchTabBounds = {
   Axis.horizontal:
-      "the bar with a search tab lays its tabs, search and accessory "
+      'the bar with a search tab lays its tabs, search and accessory '
       "across the room the scaffold gives it, as Flutter's NavigationBar "
-      "needs a bounded width",
+      'needs a bounded width',
   Axis.vertical:
-      "the bar with a search tab centres its group in the room the "
-      "scaffold gives it above the bottom inset",
+      'the bar with a search tab centres its group in the room the '
+      'scaffold gives it above the bottom inset',
 };
 
 const _tabsIncreased = Exemption(

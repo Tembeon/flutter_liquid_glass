@@ -85,7 +85,7 @@ Route<Object?> _fullScreen(BuildContext context, Object? arguments) =>
     );
 
 void main() {
-  testWidgets("a text field restores its own text and selection, as a "
+  testWidgets('a text field restores its own text and selection, as a '
       "TextField's", (tester) async {
     await tester.pumpWidget(
       _app(
@@ -120,7 +120,7 @@ void main() {
     expect(find.text('moss'), findsOneWidget);
   });
 
-  testWidgets("a tab scaffold restores its own selected tab", (tester) async {
+  testWidgets('a tab scaffold restores its own selected tab', (tester) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);

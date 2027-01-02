@@ -12,7 +12,7 @@ import 'package:flutter_test/flutter_test.dart';
 // one it is a picture of. That Tab stops at no picture: focus_stops_test.dart.
 
 /// What draws a picture of what it opens from.
-enum const _Opens() {
+enum _Opens() {
   menu,
   menuWithPreview,
   page,

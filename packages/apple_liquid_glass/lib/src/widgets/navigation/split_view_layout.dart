@@ -30,7 +30,7 @@ class const _SplitLayout({
   }
 }
 
-class _SplitParentData() extends ContainerBoxParentData<RenderBox> {}
+class _SplitParentData() extends ContainerBoxParentData<RenderBox>;
 
 // Lays out the secondary column, the primary column and the divider, in
 // that order, from the split view's live widths: a frame of the sidebar's

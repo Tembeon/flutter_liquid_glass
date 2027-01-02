@@ -60,7 +60,7 @@ import 'package:flutter/widgets.dart';
 final class GlassContainerSlot._(
   final SlotTurns _turns, {
   required final bool _ofPages,
-}) {}
+});
 
 /// What a [GlassContainerSlot] gives the container that takes it.
 @internal
@@ -352,7 +352,7 @@ class const SlotPage({required super.child, super.key})
 
 /// The render object of a [SlotPage], on a layer of its own.
 @internal
-class RenderSlotPage() extends RenderRepaintBoundary {}
+class RenderSlotPage() extends RenderRepaintBoundary;
 
 /// Lets a container of a page stand still over the pages while its page
 /// slides, once it takes a slot: [child] is laid out in its page and drawn on

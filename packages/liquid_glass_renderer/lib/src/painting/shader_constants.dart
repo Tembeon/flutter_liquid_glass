@@ -42,7 +42,7 @@ enum RawShapeType {
   /// (`SquircleCorners.texels`).
   squircleCorners(6);
 
-  const RawShapeType(this.shaderIndex);
+  RawShapeType(this.shaderIndex);
 
   final double shaderIndex;
 
@@ -635,7 +635,7 @@ enum FakeSurfaceLane implements UniformLane {
   /// How far inside the edge an iOS 27 recipe's dark specular starts.
   specularInset;
 
-  const FakeSurfaceLane([this.width = 1]);
+  FakeSurfaceLane([this.width = 1]);
 
   @override
   final int width;
@@ -665,7 +665,7 @@ enum BentContentLane implements UniformLane {
   /// Logical pixels per device pixel.
   pixel;
 
-  const BentContentLane([this.width = 1]);
+  BentContentLane([this.width = 1]);
 
   @override
   final int width;
@@ -736,9 +736,9 @@ enum FaceLane implements GlobalLane {
   /// bands, in device pixels (`recipeEdges`' outward reach).
   outsideReach;
 
-  const FaceLane([this.width = 1]) : global = width == 1;
+  FaceLane([this.width = 1]) : global = width == 1;
 
-  const FaceLane.inPlace() : width = 1, global = false;
+  FaceLane.inPlace() : width = 1, global = false;
 
   @override
   final int width;
@@ -783,7 +783,7 @@ enum GeometryLane implements GlobalLane {
   /// 1 where refraction fits the shape.
   refractionFits;
 
-  const GeometryLane([this.width = 1]);
+  GeometryLane([this.width = 1]);
 
   @override
   final int width;
@@ -815,7 +815,7 @@ enum MappingLane implements UniformLane {
   /// samples.
   backdropOrigin(2);
 
-  const MappingLane(this.width);
+  MappingLane(this.width);
 
   @override
   final int width;
@@ -888,7 +888,7 @@ enum RecipeLane implements UniformLane {
   /// wholly outside the glass, a lifted lens's starts inside it.
   specularInset;
 
-  const RecipeLane([this.width = 1]);
+  RecipeLane([this.width = 1]);
 
   @override
   final int width;
@@ -908,7 +908,7 @@ enum LookLane implements UniformLane {
   /// model's code (0 direct, 1 to [colorModelSlotCount] a slot).
   visibilityAndModel;
 
-  const LookLane([this.width = 1]);
+  LookLane([this.width = 1]);
 
   @override
   final int width;
@@ -957,7 +957,7 @@ enum EffectsLane implements UniformLane {
   /// How many of the slots of uGlows the draw lights, in order.
   glowCount;
 
-  const EffectsLane([this.width = 1]);
+  EffectsLane([this.width = 1]);
 
   @override
   final int width;
@@ -990,7 +990,7 @@ enum GlowLane implements UniformLane {
   /// the shape's outline: other glass in the box's corners stays unlit.
   corners(2);
 
-  const GlowLane([this.width = 1]);
+  GlowLane([this.width = 1]);
 
   @override
   final int width;
@@ -1049,7 +1049,7 @@ enum CopyLane implements UniformLane {
   /// scaled by [fillInverseStride].
   fillOffset(2);
 
-  const CopyLane([this.width = 1]);
+  CopyLane([this.width = 1]);
 
   @override
   final int width;
@@ -1112,7 +1112,7 @@ enum BandLane implements UniformLane {
   /// the offset to its cells.
   fillAt(3);
 
-  const BandLane([this.width = 1]);
+  BandLane([this.width = 1]);
 
   @override
   final int width;
@@ -1163,7 +1163,7 @@ enum BandFrostLane implements UniformLane {
   /// Where the frost reads its fill, as [BandLane.fillAt].
   fillAt(3);
 
-  const BandFrostLane([this.width = 1]);
+  BandFrostLane([this.width = 1]);
 
   @override
   final int width;

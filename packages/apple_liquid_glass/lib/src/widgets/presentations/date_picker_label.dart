@@ -144,7 +144,7 @@ class const _FirstThatFits({required super.children})
       _RenderFirstThatFits();
 }
 
-class _FitsParentData() extends ContainerBoxParentData<RenderBox> {}
+class _FitsParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderFirstThatFits()
     extends RenderBox

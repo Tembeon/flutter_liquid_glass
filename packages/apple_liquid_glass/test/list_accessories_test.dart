@@ -291,7 +291,7 @@ void main() {
     );
   });
 
-  testWidgets("a delete whose confirm answers false keeps the row and calls "
+  testWidgets('a delete whose confirm answers false keeps the row and calls '
       'nothing', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(

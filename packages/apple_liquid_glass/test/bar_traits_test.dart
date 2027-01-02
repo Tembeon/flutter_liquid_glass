@@ -297,7 +297,7 @@ void main() {
     expect(_title(tester, 'Home'), isSameColorAs(_light));
   });
 
-  testWidgets("a bar outside a navigator takes its own brightness", (
+  testWidgets('a bar outside a navigator takes its own brightness', (
     tester,
   ) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -516,7 +516,7 @@ void main() {
     expect(GlassTraits.of(surface).brightness, Brightness.dark);
   });
 
-  testWidgets("a sheet shown from an item keeps what its page sets and "
+  testWidgets('a sheet shown from an item keeps what its page sets and '
       'follows the platform in the rest', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final platform = tester.platformDispatcher;
@@ -582,7 +582,7 @@ void main() {
   });
 
   testWidgets('the bar changes its items the same way whatever the '
-      "appearance of the page it heads to", (tester) async {
+      'appearance of the page it heads to', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     Future<List<Object>> push(Brightness? next) async {
       final navigator = GlobalKey<NavigatorState>();

@@ -20,7 +20,7 @@ final class const _Case(
 
   /// Finds what is on screen only while the presentation is open.
   required final Finder marker,
-}) {}
+});
 
 /// What a case's source and its opening share.
 final class _Handles() {

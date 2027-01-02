@@ -388,7 +388,7 @@ void main() {
       false,
       true,
       3.5,
-      "NEAR: the glass fills from the band drawn over its fill level, the "
+      'NEAR: the glass fills from the band drawn over its fill level, the '
           "backdrop read from Impeller's blurs: 2.43 levels apart on "
           'average.',
     ),
@@ -399,7 +399,7 @@ void main() {
       true,
       true,
       3.5,
-      "NEAR: the glass fills from the band drawn over its fill level, the "
+      'NEAR: the glass fills from the band drawn over its fill level, the '
           "backdrop read from Impeller's blurs: 2.48 levels apart on "
           'average.',
     ),

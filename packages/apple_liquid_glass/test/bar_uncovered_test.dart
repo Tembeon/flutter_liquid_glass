@@ -131,9 +131,9 @@ void main() {
         what,
         home,
         letter,
-        direction: direction,
-        reduceMotion: reduceMotion,
-        zooms: zooms,
+        :direction,
+        :reduceMotion,
+        :zooms,
       )
       in [
         (

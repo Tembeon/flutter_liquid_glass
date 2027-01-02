@@ -346,7 +346,7 @@ void main() {
     }
   });
 
-  testWidgets("onDismissed runs once the alert has gone, after the chosen "
+  testWidgets('onDismissed runs once the alert has gone, after the chosen '
       "action's onPressed, and after a Navigator.pop too", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();

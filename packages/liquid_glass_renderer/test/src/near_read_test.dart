@@ -24,7 +24,7 @@ class _EngineLayer extends Fake implements ui.BackdropFilterEngineLayer {
   void dispose() {}
 }
 
-class _UnaskedPath extends Fake implements Path {}
+class _UnaskedPath extends Fake implements Path;
 
 /// Notes the backdrop reads a layer adds.
 class _Scene extends Fake implements ui.SceneBuilder {

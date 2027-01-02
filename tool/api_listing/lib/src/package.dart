@@ -85,7 +85,7 @@ String? flutterRoot(Map<String, Package> packages) {
   final roots = [
     if (packages['flutter'] case final flutter?)
       Directory(flutter.root).parent.parent.path,
-    if (Platform.environment['FLUTTER_ROOT'] case final root?) root,
+    ?Platform.environment['FLUTTER_ROOT'],
   ];
   for (final root in roots) {
     if (Directory('$root/bin/cache/dart-sdk').existsSync()) {

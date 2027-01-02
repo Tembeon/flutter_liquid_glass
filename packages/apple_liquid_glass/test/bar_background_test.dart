@@ -17,8 +17,6 @@ int _built = 0;
 
 class const _Strip(final GlassBarBackgroundDetails details)
     extends StatelessWidget {
-  this;
-
   @override
   Widget build(BuildContext context) => const SizedBox.expand();
 }

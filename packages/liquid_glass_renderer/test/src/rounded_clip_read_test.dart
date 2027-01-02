@@ -109,7 +109,7 @@ enum _Reader {
   fake('fake glass'),
   fakeContent('fake glass with content');
 
-  const _Reader(this.description);
+  _Reader(this.description);
 
   final String description;
 
@@ -146,7 +146,7 @@ enum _After {
   pastClip('a cover after a clip with the reader'),
   pastReader('a cover after a second reader');
 
-  const _After(this.description);
+  _After(this.description);
 
   final String description;
 
@@ -199,7 +199,7 @@ enum _Sheet {
   registered("that an app's layer clips "),
   unfiltered('that a dropped filter lies in ');
 
-  const _Sheet(this.description);
+  _Sheet(this.description);
 
   final String description;
 

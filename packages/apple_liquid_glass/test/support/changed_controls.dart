@@ -20,7 +20,7 @@ final class const ChangedControl(
 
   /// Brings the control into the state it is changed in, as an open menu.
   final Future<void> Function(WidgetTester tester)? reach,
-}) {}
+});
 
 void _nothing([Object? _]) {}
 const _box = SizedBox(width: 24, height: 24, child: Text('b'));

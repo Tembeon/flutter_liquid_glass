@@ -231,7 +231,7 @@ void main() {
     });
   });
 
-  test("a planned read keeps the backdrop the plan gave it", () {
+  test('a planned read keeps the backdrop the plan gave it', () {
     final rig = BackdropRig();
     final filter = ui.ImageFilter.blur(sigmaX: 1, sigmaY: 1);
     final planned = BackdropKey();

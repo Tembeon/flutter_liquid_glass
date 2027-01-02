@@ -7,8 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'fixtures/frames.dart';
 
 final class _Filling({required final double seconds}) extends Motion {
-  this;
-
   late final fill = own(
     MotionValue<double>(0, converter: MotionConverter.length),
   );

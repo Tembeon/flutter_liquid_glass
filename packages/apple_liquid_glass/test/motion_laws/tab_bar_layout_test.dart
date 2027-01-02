@@ -216,7 +216,7 @@ void main() {
     expect(of(regular, regular, 834), GlassTabBarMetrics.wide);
   });
 
-  test("tab bar metrics copy, lerp and compare every field by name, and the "
+  test('tab bar metrics copy, lerp and compare every field by name, and the '
       "tab's own numbers default to what iOS 27.2 draws", () {
     const a = GlassTabBarMetrics.compact;
     const b = GlassTabBarMetrics(

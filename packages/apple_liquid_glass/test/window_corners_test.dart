@@ -21,7 +21,7 @@ const _below = Color(0xFF30A050);
 const _above = Color(0xFFE04040);
 const _behind = Color(0xFF0000FF);
 
-enum const _Way({
+enum _Way({
   final TextDirection direction = TextDirection.ltr,
   final MotionPose? pose,
   final bool zooms = false,

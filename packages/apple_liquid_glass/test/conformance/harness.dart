@@ -98,10 +98,10 @@ base class Probe() {
 const pageBounds = {
   Axis.horizontal:
       "a page fills its route, as Flutter's Scaffold needs bounded "
-      "constraints",
+      'constraints',
   Axis.vertical:
       "a page fills its route, as Flutter's Scaffold needs bounded "
-      "constraints",
+      'constraints',
 };
 
 /// One public interactive widget under the conformance checks.

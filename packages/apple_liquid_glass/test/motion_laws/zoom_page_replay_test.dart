@@ -257,7 +257,7 @@ void main() {
       expect(motion.presence, PresenceStatus.hidden);
     });
 
-    test("a release pops the page when its travel less 10 plus 0.099 s of "
+    test('a release pops the page when its travel less 10 plus 0.099 s of '
         'the pan velocity passes 150', () {
       bool releases(List<(double, double)> moves) {
         final motion = _opened(-10, _card, _page);

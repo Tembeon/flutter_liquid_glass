@@ -1807,7 +1807,7 @@ void main() {
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 700, 834));
   });
 
-  testWidgets("a tab scaffold pushed in the primary column has the way back in "
+  testWidgets('a tab scaffold pushed in the primary column has the way back in '
       "its tabs' bars and not the sidebar button of the column's first page", (
     tester,
   ) async {
@@ -1908,7 +1908,7 @@ void main() {
     }
   });
 
-  testWidgets("a layout that springs in the frame of a change of mode keeps "
+  testWidgets('a layout that springs in the frame of a change of mode keeps '
       'its spring', (tester) async {
     _window(tester, width: 727, height: 834);
     final ids = ValueNotifier(['a', 'b']);

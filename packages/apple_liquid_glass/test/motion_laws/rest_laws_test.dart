@@ -293,7 +293,7 @@ void main() {
     }, framed: true);
   }
 
-  test("a touch a tab bar loses before its lens lifts lifts nothing", () {
+  test('a touch a tab bar loses before its lens lifts lifts nothing', () {
     final clock = ManualMotionClock();
     final motion =
         LensMotion.tabBar(

@@ -8,7 +8,7 @@ void main() {
   // The full pull in the 874 point window the passport measured in.
   final full = RefreshMotion.fullPullFor(874);
 
-  testWidgets("the refresh control and the progress bar move their own "
+  testWidgets('the refresh control and the progress bar move their own '
       "values: they give the frame's layout no animation", (tester) async {
     await tester.pumpWidget(
       Directionality(

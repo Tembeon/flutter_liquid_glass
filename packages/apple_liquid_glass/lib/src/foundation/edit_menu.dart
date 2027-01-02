@@ -167,8 +167,7 @@ class _PlatformEditMenuState() extends State<PlatformEditMenu> {
         items: buttons == null
             ? null
             : [
-                for (final item in buttons)
-                  if (_uikitItemOf(item) case final system?) system,
+                for (final item in buttons) ?_uikitItemOf(item),
               ],
       );
     }

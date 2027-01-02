@@ -11,7 +11,7 @@ enum GlassStyle {
   clear('Clear'),
   loupe('Loupe');
 
-  const GlassStyle(this.label);
+  GlassStyle(this.label);
 
   final String label;
 

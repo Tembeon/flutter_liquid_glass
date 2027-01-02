@@ -71,7 +71,7 @@ void main() {
       'tab bar lifted true': (0.0002, 0.002),
     };
     expect(errors.keys.toSet(), limits.keys.toSet());
-    for (final MapEntry(key: key, value: (sx, dx)) in errors.entries) {
+    for (final MapEntry(:key, value: (sx, dx)) in errors.entries) {
       final (sxLimit, dxLimit) = limits[key]!;
       expect(sx.length, greaterThan(1000), reason: key);
       expect(rms(sx), lessThan(sxLimit), reason: '$key scale x');

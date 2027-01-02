@@ -367,7 +367,7 @@ void main() {
       expect(mirrored.rect.width, closeTo(title.rect.width, 1e-9));
     });
 
-    test("takes the room its run leaves beside fixed capsules, and keeps "
+    test('takes the room its run leaves beside fixed capsules, and keeps '
         "its button's width where there is none", () {
       List<GlassBarCapsuleLayout> toolbar(double width) => layoutGlassBar(
         leading: [
@@ -903,9 +903,9 @@ void main() {
       });
     });
 
-    test("the leading items stay until the trailing side is the overflow "
-        "button alone, then all go into its menu at once, before the "
-        "trailing ones, and the back button stays", () {
+    test('the leading items stay until the trailing side is the overflow '
+        'button alone, then all go into its menu at once, before the '
+        'trailing ones, and the back button stays', () {
       final lead = _icons(ids(6).map((id) => 'l$id').toList(), glyph);
       final trail = _icons(['t'], glyph);
       final fit = run([trail], fixed: [_back], leading: [lead]);

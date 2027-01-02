@@ -385,13 +385,13 @@ class Demo {
   });
 
   test('a name of a neighboring file leads to that file', () async {
-    write('website/demos/lib/src/paper.dart', """
+    write('website/demos/lib/src/paper.dart', '''
 class Paper {
   const Paper();
 
   static const Object ruled = 1;
 }
-""");
+''');
     write('website/demos/lib/demos/button/paper.dart', """
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/src/paper.dart';

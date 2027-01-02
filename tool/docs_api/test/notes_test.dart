@@ -51,7 +51,7 @@ void main() {
       "Not measured. Approximate, the library's own: 24.",
     );
     reads(
-      "Follows the recipe (NEAR, invisible).",
+      'Follows the recipe (NEAR, invisible).',
       'Follows the recipe (approximate, invisible).',
     );
   });

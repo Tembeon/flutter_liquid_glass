@@ -94,7 +94,7 @@ enum _Draw {
   /// LiquidGlassFilterEffect.image of the same shader filter, from copies.
   imageFilter('.image of the shader filter');
 
-  const _Draw(this.label);
+  _Draw(this.label);
 
   final String label;
 }

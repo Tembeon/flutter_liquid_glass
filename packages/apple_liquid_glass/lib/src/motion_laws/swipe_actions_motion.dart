@@ -893,7 +893,7 @@ final class const _Held(
 final class const _Free({
   @override final _Off off = _Off.open,
   @override final bool stretched = false,
-}) extends _Phase {}
+}) extends _Phase;
 
 /// How a row goes off its place.
 enum _Off() {

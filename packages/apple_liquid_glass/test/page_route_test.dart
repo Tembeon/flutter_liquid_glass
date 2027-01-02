@@ -103,7 +103,7 @@ final class const _Tracking(
   build,
   required final Offset Function(Rect box) grab,
   required final double Function(Rect box) travel,
-}) {}
+});
 
 final _tracking = [
   _Tracking(

@@ -7,9 +7,9 @@ import 'package:glass_docs_demos/demos/motion_keyboard/_keys.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-class const PlayPauseIntent() extends Intent {}
+class const PlayPauseIntent() extends Intent;
 
-class const SkipIntent(final int songs) extends Intent {}
+class const SkipIntent(final int songs) extends Intent;
 
 class const NowPlaying({super.key}) extends StatefulWidget {
   @override

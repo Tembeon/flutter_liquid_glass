@@ -14,7 +14,7 @@ class const Command(
   final IconData icon,
   final VoidCallback run, {
   final String keys = '',
-}) {}
+});
 
 // #docregion open
 /// Opens [commands] over the window, and runs the picked one as it leaves.

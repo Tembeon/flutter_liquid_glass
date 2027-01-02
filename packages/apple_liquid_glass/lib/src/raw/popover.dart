@@ -375,7 +375,7 @@ typedef _Departure = ({
   double arrowOut,
 });
 
-class _PopoverParentData() extends ContainerBoxParentData<RenderBox> {}
+class _PopoverParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderPopover({
   required var GlassAnchor _anchor,

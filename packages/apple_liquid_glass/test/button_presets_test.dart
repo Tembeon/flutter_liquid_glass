@@ -700,7 +700,7 @@ void main() {
     expect(find.byType(Icon), findsNothing);
   });
 
-  testWidgets("a primary button draws its title semibold in its control "
+  testWidgets('a primary button draws its title semibold in its control '
       "size's text, under a style's text unless it sets a weight; its "
       "subtitle and a normal button's title stay regular", (
     tester,

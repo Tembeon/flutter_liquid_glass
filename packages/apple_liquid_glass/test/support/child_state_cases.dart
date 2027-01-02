@@ -388,7 +388,7 @@ final class _Parameter(
   final String name, {
   required final bool named,
   required final bool required,
-}) {}
+});
 
 final class _Constructor(final String name, final List<_Parameter> parameters) {
   String get signature =>

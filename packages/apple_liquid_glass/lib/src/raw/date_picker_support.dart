@@ -106,7 +106,7 @@ abstract final class _Metrics() {
 
 /// The calendar's layout at the text size, in the same 320 by 332 frame
 /// with the same columns at every size.
-enum const _Layout({
+enum _Layout({
   /// The height of the header, the title and the month arrows.
   required final double headerHeight,
 

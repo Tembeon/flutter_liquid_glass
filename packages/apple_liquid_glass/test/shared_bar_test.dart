@@ -1572,7 +1572,7 @@ void main() {
     expect(tester.getCenter(find.byKey(const Key('plus'))).dx, 364);
   });
 
-  testWidgets("a swipe leans the glass of a capsule with its items, in the "
+  testWidgets('a swipe leans the glass of a capsule with its items, in the '
       'frame the finger moves, builds and lays out none of it, and the glass '
       'goes on from the lean as the finger lifts', (
     tester,
@@ -2085,7 +2085,7 @@ void main() {
     expect(find.byKey(const Key('right')), findsOneWidget);
   });
 
-  testWidgets("pages share one toolbar: its capsules stay and change into "
+  testWidgets('pages share one toolbar: its capsules stay and change into '
       "the next page's, and leave for a page without one", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();

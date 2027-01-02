@@ -236,7 +236,7 @@ class _AtPaintLayer extends ContainerLayer {
 }
 
 // A type no other test paints.
-class _FirstSeenLayer extends _AtPaintLayer {}
+class _FirstSeenLayer extends _AtPaintLayer;
 
 // Places its children while the scene is built, as a package's follower
 // does: what it tells of its place before then is the last scene's.

@@ -210,7 +210,7 @@ void main() {
   for (final direction in TextDirection.values) {
     for (final (landscape, circle, top) in [(false, 48, 2), (true, 44, 0)]) {
       testWidgets("the selected tab's badge travels to the minimized circle of "
-          "$circle points, $top below its top and 4 past its trailing edge "
+          '$circle points, $top below its top and 4 past its trailing edge '
           'however wide, ${direction.name} (iOS 27.3 simulator)', (
         tester,
       ) async {

@@ -13,7 +13,7 @@ class const Track(
   final Photo art,
   final Color tint,
   final int seconds,
-) {}
+);
 
 /// What plays. The seconds are a notifier of their own, so a second that
 /// passes rebuilds a slider and two labels, and no page.

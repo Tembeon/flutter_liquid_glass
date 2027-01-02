@@ -1104,7 +1104,7 @@ Map<String, String> _brokenIn(String log, Set<String> ids) {
   return {
     for (final id in ids)
       for (final file in filesOf([demoFile(id), scriptFile(id)]))
-        if (errors[file] case final error?) id: error,
+        id: ?errors[file],
   };
 }
 

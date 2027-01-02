@@ -205,7 +205,7 @@ void _cases() {
     await tester.settleMotion();
   });
 
-  testWidgets("a sheet shown from a glass button grows its glass out of the "
+  testWidgets('a sheet shown from a glass button grows its glass out of the '
       "button's: the drop starts as the button's capsule, its label drawn on "
       'it, and only one glass shows at a time', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -509,7 +509,7 @@ void _cases() {
     await tester.settleMotion();
   });
 
-  testWidgets("the button draws its label again once its sheet has gone: "
+  testWidgets('the button draws its label again once its sheet has gone: '
       'the label the sheet drew on its drop is back in the scene', (
     tester,
   ) async {

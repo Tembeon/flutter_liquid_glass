@@ -131,7 +131,7 @@ final class KnobMotion(final int _start) extends Motion {
 
 // #docregion event
 final class const StepEvent({required super.time, required super.source})
-    extends InteractionEvent {}
+    extends InteractionEvent;
 // #enddocregion event
 
 final class KnobInteraction({

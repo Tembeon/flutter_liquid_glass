@@ -150,7 +150,7 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
 
 /// The measured layout of a navigation bar's stacked search field.
 @internal
-enum const StackedSearchMetrics({
+enum StackedSearchMetrics({
   /// The height of a stacked field, at rest and presented.
   required final double fieldHeight,
 }) {
@@ -235,7 +235,7 @@ class const _StackedLayout({
   }
 }
 
-class _StackedData() extends ContainerBoxParentData<RenderBox> {}
+class _StackedData() extends ContainerBoxParentData<RenderBox>;
 
 /// Lays the field out as wide as the presentation leaves it and paints it
 /// folded by the scroll, over its plain fill, with the close button

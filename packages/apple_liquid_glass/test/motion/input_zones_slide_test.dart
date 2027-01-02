@@ -36,7 +36,7 @@ final class _Downs() extends Interaction {
 }
 
 /// A [_Downs] of another kind.
-final class _OtherDowns() extends _Downs {}
+final class _OtherDowns() extends _Downs;
 
 /// Three sliding rows of 100 x 40, [gap] apart at the top of each 40
 /// point band, in a menu at (50, 50), whose host follows the touch.

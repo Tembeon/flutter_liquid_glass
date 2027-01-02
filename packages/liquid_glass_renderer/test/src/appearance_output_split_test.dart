@@ -87,7 +87,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                     ),
                     child: ValueListenableBuilder<int>(
                       valueListenable: update,
-                      builder: (_, __, ___) => RepaintBoundary(
+                      builder: (_, _, _) => RepaintBoundary(
                         child: Transform.translate(
                           offset: Offset(translation, 0),
                           child: LiquidGlassBlendGroup(

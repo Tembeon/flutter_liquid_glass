@@ -196,7 +196,7 @@ void main() {
     );
   });
 
-  test("without listBesideFrom a list stands beside where a split view as "
+  test('without listBesideFrom a list stands beside where a split view as '
       'wide as the content beside the sidebar would', () {
     const policy = GlassTabLayoutPolicy.automatic(sidebarBesideFrom: 800);
     final environment = _environment(_tablet, _regular);

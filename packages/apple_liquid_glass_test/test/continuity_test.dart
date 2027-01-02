@@ -322,7 +322,7 @@ void main() {
       (3, 'right'),
     ]);
     expect(jumps.first.widget, startsWith('"label"'));
-    expect(jumps.first.toString(), contains("2.00 4.00 60.00 62.00"));
+    expect(jumps.first.toString(), contains('2.00 4.00 60.00 62.00'));
   });
 
   testWidgets('names what comes, goes or changes its opacity at once', (
@@ -3008,7 +3008,7 @@ void main() {
     expect(probe.takeJumps().map((jump) => jump.value), contains('vanishes'));
   });
 
-  testWidgets("a press that dims a button of an alert at once is no jump, a "
+  testWidgets('a press that dims a button of an alert at once is no jump, a '
       'button that moves is', (tester) async {
     Widget alert({double left = 40}) => GlassTestApp(
       home: Stack(

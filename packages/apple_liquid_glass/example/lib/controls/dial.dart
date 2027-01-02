@@ -91,7 +91,7 @@ final class const DialDetails({
   required final MotionSelection<GlassFrame> frame,
   required final ValueListenable<Set<WidgetState>> states,
   required final int detents,
-}) {}
+});
 
 const _sweep = 1.5 * math.pi;
 

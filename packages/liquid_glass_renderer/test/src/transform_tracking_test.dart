@@ -31,7 +31,7 @@ void main() {
             child: Center(
               child: ValueListenableBuilder<double>(
                 valueListenable: angle,
-                builder: (_, value, __) => RepaintBoundary(
+                builder: (_, value, _) => RepaintBoundary(
                   child: Transform.rotate(
                     angle: value,
                     child: const RawGlass(
@@ -96,7 +96,7 @@ void main() {
                   left: 20,
                   child: ValueListenableBuilder<double>(
                     valueListenable: scale,
-                    builder: (_, value, __) => RepaintBoundary(
+                    builder: (_, value, _) => RepaintBoundary(
                       child: Transform.scale(
                         scale: value,
                         child: const RawGlass(
@@ -220,7 +220,7 @@ void main() {
               child: Center(
                 child: ValueListenableBuilder<double>(
                   valueListenable: angle,
-                  builder: (_, value, __) => _PaintTimeTransform(
+                  builder: (_, value, _) => _PaintTimeTransform(
                     angle: value,
                     child: const RawGlass(
                       shape: LiquidRoundedRectangle(radius: 20),

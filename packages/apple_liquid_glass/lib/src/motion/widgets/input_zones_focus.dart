@@ -167,7 +167,7 @@ const Map<ShortcutActivator, Intent> _zoneMoves = {
 };
 
 /// Moves focus to the first or the last zone: Home and End.
-class const _ZoneEndIntent({required final bool last}) extends Intent {}
+class const _ZoneEndIntent({required final bool last}) extends Intent;
 
 class _ZoneMove<T extends Object>(final _ZoneState<T> zone)
     extends Action<DirectionalFocusIntent> {

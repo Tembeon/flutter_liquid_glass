@@ -852,7 +852,7 @@ void main() {
       },
     );
 
-    testWidgets("an app that turns Reduce Motion off at its root sees its "
+    testWidgets('an app that turns Reduce Motion off at its root sees its '
         "theme spring run whole while the platform's is on", (tester) async {
       addTearDown(() => MotionTraits.debugPlatformOverride = null);
       MotionTraits.debugPlatformOverride = const MotionTraits(
@@ -1048,7 +1048,7 @@ void main() {
     });
 
     test('a theme finds a style by its type, and merges a style over the '
-        "one of its type it lays over", () {
+        'one of its type it lays over', () {
       final regular = GlassButton.styleFrom(
         foregroundColor: const Color(0xFF00AA00),
       );

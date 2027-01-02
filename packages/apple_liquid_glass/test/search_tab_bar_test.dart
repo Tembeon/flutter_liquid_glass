@@ -519,7 +519,7 @@ void main() {
     expect(submitted, ['fern']);
   });
 
-  testWidgets("the circle fades in the placeholder of the field it turns "
+  testWidgets('the circle fades in the placeholder of the field it turns '
       'into, in its look', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();

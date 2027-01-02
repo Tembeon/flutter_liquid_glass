@@ -430,7 +430,7 @@ class const _OverlayBox._({
   }
 }
 
-class _OverlayParentData() extends ContainerBoxParentData<RenderBox> {}
+class _OverlayParentData() extends ContainerBoxParentData<RenderBox>;
 
 /// A label as the overlay follows it.
 class _FollowedLabel(final GlassAnchor anchor) {

@@ -273,7 +273,7 @@ void main() {
     );
   });
 
-  testWidgets("a page that zooms out of its source is dimmed under in the "
+  testWidgets('a page that zooms out of its source is dimmed under in the '
       "theme's color, then the route's own", (tester) async {
     Future<void> zoomed(Color? own, Color expected) async {
       final source = MotionSource();

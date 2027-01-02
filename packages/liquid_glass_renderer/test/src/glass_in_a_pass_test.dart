@@ -148,7 +148,7 @@ class _RenderUnknown extends RenderBox {
       context.pushLayer(_UnknownLayer(), (_, _) {}, offset);
 }
 
-class _UnknownLayer extends ContainerLayer {}
+class _UnknownLayer extends ContainerLayer;
 
 // Glass alone in the layer, over a page of rows.
 Widget _alone(

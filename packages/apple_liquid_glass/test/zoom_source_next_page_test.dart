@@ -40,7 +40,7 @@ GlassBarItem _button(String name, Color color, {MotionSource? zoomSource}) =>
       onPressed: () {},
     );
 
-enum const _Next(final String name) {
+enum _Next(final String name) {
   custom('custom content'),
   button('a button'),
   zoomSource('a button with a zoom source of its own');

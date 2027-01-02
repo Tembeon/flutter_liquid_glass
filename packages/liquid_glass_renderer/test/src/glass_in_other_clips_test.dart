@@ -205,7 +205,7 @@ void main() {
     expect(off, lessThanOrEqualTo(12), reason: '$what: pixels that differ');
   }
 
-  for (final (kind, fake: fake, copies: copies) in const [
+  for (final (kind, :fake, :copies) in const [
     ('real glass', fake: false, copies: false),
     ('real glass over copies', fake: false, copies: true),
     ('fake glass', fake: true, copies: false),

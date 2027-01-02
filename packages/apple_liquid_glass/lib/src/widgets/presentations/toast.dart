@@ -672,7 +672,7 @@ class const _TextAndAction({
   }
 }
 
-class _TextAndActionParentData() extends ContainerBoxParentData<RenderBox> {}
+class _TextAndActionParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderTextAndAction(var double _gap, var TextDirection _textDirection)
     extends RenderBox

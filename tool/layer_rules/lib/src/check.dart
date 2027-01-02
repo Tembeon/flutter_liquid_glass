@@ -183,8 +183,7 @@ final class _Checker {
       }
     }
     final libraryFiles = {
-      for (final file in files)
-        if (_topLevel(file) case final name?) name,
+      for (final file in files) ?_topLevel(file),
     };
     for (final file in files) {
       if (RegExp(r'^lib/src/[^/]+\.dart$').hasMatch(file)) {

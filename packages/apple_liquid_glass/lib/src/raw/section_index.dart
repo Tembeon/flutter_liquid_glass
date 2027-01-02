@@ -533,7 +533,7 @@ class const _TitleStrip({
       (renderObject as _RenderTitleStrip).pitch = pitch;
 }
 
-final class _TitleParentData() extends ContainerBoxParentData<RenderBox> {}
+final class _TitleParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderTitleStrip({required var double _pitch})
     extends RenderBox
@@ -804,8 +804,6 @@ final class _HeldJump(
 /// out, where a lazy list's estimate gives way to its rows.
 class const _LandingPhysics(final _Sections sections, {super.parent})
     extends ScrollPhysics {
-  this;
-
   @override
   _LandingPhysics applyTo(ScrollPhysics? ancestor) =>
       _LandingPhysics(sections, parent: buildParent(ancestor));

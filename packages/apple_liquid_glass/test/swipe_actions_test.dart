@@ -1220,7 +1220,7 @@ void main() {
     expect(controller.openSide, isNull);
   });
 
-  testWidgets("an icon keeps inside its button in a row shorter than the text "
+  testWidgets('an icon keeps inside its button in a row shorter than the text '
       'size makes it', (tester) async {
     const red = Color(0xFFFF0000);
     final controller = GlassSwipeActionsController();

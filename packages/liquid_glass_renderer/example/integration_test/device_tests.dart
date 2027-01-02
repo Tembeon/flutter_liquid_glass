@@ -10,7 +10,7 @@ import '../../test/src/submitted_scene_binding.dart';
 
 /// The binding of the device tests, which captures the scenes it submits.
 class DeviceTestBinding extends IntegrationTestWidgetsFlutterBinding
-    with SubmittedSceneCapture {}
+    with SubmittedSceneCapture;
 
 /// Starts the device tests as `test/flutter_test_config.dart` starts the
 /// host's: the frame's composer installed, full glass loaded before the

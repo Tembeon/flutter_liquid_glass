@@ -9,7 +9,7 @@ import 'package:glass_docs_demos/stage.dart';
 // #docregion
 // #docregion text
 /// What a line of a note is, by the mark it starts with.
-enum const LineStyle(final String label, final String mark, final double size) {
+enum LineStyle(final String label, final String mark, final double size) {
   title('Title', '# ', 28),
   heading('Heading', '## ', 21),
   body('Body', '', 17),

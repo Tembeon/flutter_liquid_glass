@@ -134,7 +134,7 @@ class const TransactionReader({super.child, super.key})
 
 class _RenderTransactionReader()
     extends RenderProxyBox
-    with MotionTransactionReader {}
+    with MotionTransactionReader;
 
 int _transactionKeepers = 0;
 

@@ -375,7 +375,7 @@ class const _Host({
 // A child, by the motion that has it, and where its layout stands with it now.
 typedef _CarriedChild = ({LayoutMotion motion, Object id, Rect rect});
 
-class _HostParentData() extends ContainerBoxParentData<RenderBox> {}
+class _HostParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderHost(var _MotionLayoutState state, var Object? _raised)
     extends RenderBox

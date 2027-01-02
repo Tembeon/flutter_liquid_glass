@@ -14,8 +14,6 @@ class const _Plate(
   final GlassBarCapsuleDetails details, {
   final String name = 'plate',
 }) extends StatelessWidget {
-  this;
-
   @override
   Widget build(BuildContext context) => const SizedBox.expand();
 }
@@ -54,8 +52,6 @@ class const _Look({
   final TextDirection direction = TextDirection.ltr,
   final GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
 }) {
-  this;
-
   Widget app(Widget home, GlassThemeData theme) => WidgetsApp(
     color: const Color(0xFFFFFFFF),
     debugShowCheckedModeBanner: false,

@@ -59,7 +59,7 @@ Future<BuildContext> _pump(
 void main() {
   Finder sidebar() => find.bySemanticsLabel(RegExp('^(Show|Hide) Sidebar'));
 
-  testWidgets("a sheet in a column takes no sidebar button into its bar", (
+  testWidgets('a sheet in a column takes no sidebar button into its bar', (
     tester,
   ) async {
     GlassTestWindows.iPadFull.apply(tester);

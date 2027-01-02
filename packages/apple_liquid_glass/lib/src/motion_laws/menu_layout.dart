@@ -648,4 +648,4 @@ class _Group(
   final List<Object> items = [];
 }
 
-class const _WidgetSlot(final MenuWidgetSpec spec, final Object key) {}
+class const _WidgetSlot(final MenuWidgetSpec spec, final Object key);

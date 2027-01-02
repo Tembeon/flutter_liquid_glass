@@ -13,7 +13,7 @@ enum Backdrop {
   article('Article', null),
   grid('Grid', null);
 
-  const Backdrop(this.label, this.thumbnail);
+  Backdrop(this.label, this.thumbnail);
 
   final String label;
 

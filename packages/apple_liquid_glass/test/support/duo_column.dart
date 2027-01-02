@@ -51,7 +51,7 @@ Widget duoApp(
 List<Rect> drawnGlassOf(WidgetTester tester) =>
     [
       for (final element in find.byType(GlassSurface).evaluate())
-        if (_drawnRect(element) case final rect?) rect,
+        ?_drawnRect(element),
     ]..sort((a, b) {
       final top = a.top.compareTo(b.top);
       return top != 0 ? top : a.left.compareTo(b.left);

@@ -2,7 +2,7 @@ part of 'bar.dart';
 
 // What takes the bar from where it stands to where it stands next
 // ([_Bar._go]).
-sealed class _Step() {}
+sealed class _Step();
 
 // The bar is [by] wider, and its items stand [inwards] further in from its
 // sides: its capsules stand in [layout] at once, those that leave where their
@@ -11,10 +11,10 @@ final class _Widened(
   final double by,
   final double inwards,
   final List<GlassBarCapsuleLayout> layout,
-) extends _Step {}
+) extends _Step;
 
 // The capsules of the shown layout go [by] at once, on their way.
-final class _Carried(final Offset by) extends _Step {}
+final class _Carried(final Offset by) extends _Step;
 
 // A change of the bar waiting for the layout it heads to.
 final class _Change(
@@ -959,7 +959,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final lifts = {
       for (final item in itemFrames.keys)
         if (animated || slices[item] == islandSlices[item])
-          if (_liftIn(item, slices) case final lift?) item: lift,
+          item: ?_liftIn(item, slices),
     };
     _lifts = lifts;
     if (lifts.isEmpty) return;

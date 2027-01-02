@@ -874,7 +874,7 @@ void _cases() {
     expect(frames, greaterThan(3));
   });
 
-  testWidgets("a bar button zooms the page out of its capsule and back into "
+  testWidgets('a bar button zooms the page out of its capsule and back into '
       "it: the bar hides the capsule's glass while the page holds it", (
     tester,
   ) async {
@@ -932,7 +932,7 @@ void _cases() {
     expect(capsules().single, rectMoreOrLessEquals(capsule, epsilon: 0.01));
   });
 
-  testWidgets("a page carries the bar button it grows out of whole, whatever "
+  testWidgets('a page carries the bar button it grows out of whole, whatever '
       "the page's own bar shows", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     // How much of the button's glyph shows in each frame, as it goes and as it

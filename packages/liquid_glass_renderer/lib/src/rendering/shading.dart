@@ -803,7 +803,7 @@ enum FinalSampler {
   /// The color model weights beside the atlas.
   lookWeights('uLookWeights');
 
-  const FinalSampler(this.uniform);
+  FinalSampler(this.uniform);
 
   /// Its name in the core.
   final String uniform;

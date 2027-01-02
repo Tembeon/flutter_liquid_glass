@@ -972,7 +972,7 @@ void main() {
 
   testWidgets('a page sheet in a wide iPad window stands clear of its edges, '
       '936 wide on glass with corners of 32 at every detent; the 11 inch '
-      "portrait window hangs it across", (tester) async {
+      'portrait window hangs it across', (tester) async {
     iPadWindow(const Size(1024, 1366)).apply(tester);
     await _present(tester, sheetContent);
     expect(
@@ -2492,7 +2492,7 @@ void main() {
     );
   });
 
-  testWidgets("between a capsule and the next detent every corner turns in "
+  testWidgets('between a capsule and the next detent every corner turns in '
       "a line from the capsule's half height to the floating radius", (
     tester,
   ) async {

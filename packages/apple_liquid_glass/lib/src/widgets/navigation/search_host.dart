@@ -80,7 +80,7 @@ final class const SearchParts._({
   /// Ends the search as [close] does, for a bar that draws a close button
   /// of its own.
   required final VoidCallback end,
-}) {}
+});
 
 /// The one host of a bar's search: the navigation bar's stacked search,
 /// the toolbar's bottom search and the tab bar's search tab.

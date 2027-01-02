@@ -323,7 +323,7 @@ void main() {
   });
 
   test('an island growing out of a partner under the default container '
-      "animation waits in it for 0.1 + min(0.2, 0.4 r): not beside a "
+      'animation waits in it for 0.1 + min(0.2, 0.4 r): not beside a '
       'partner that changes too, not under Reduce Motion (iOS 27.2 '
       'simulator), not where its place touches the partner (iOS 27.3 '
       'simulator)', () {

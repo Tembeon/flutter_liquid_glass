@@ -40,7 +40,7 @@ enum _GpuBackend {
   /// Impeller's OpenGL ES backend, on a desktop's OpenGL too.
   openGLES('uOpenGLES');
 
-  const _GpuBackend(this._member);
+  _GpuBackend(this._member);
 
   /// The backend [shader], the [AtlasShader.backend], was compiled for.
   factory _GpuBackend.of(gpu.Shader shader) {

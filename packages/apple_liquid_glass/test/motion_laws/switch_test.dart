@@ -166,7 +166,7 @@ void main() {
     expect(rms(drag), lessThan(1.2));
   });
 
-  test("a switch of another size travels its own track and scales the "
+  test('a switch of another size travels its own track and scales the '
       "drag's distances with it", () {
     const big = GlassSwitchMetrics(
       trackSize: Size(126, 56),

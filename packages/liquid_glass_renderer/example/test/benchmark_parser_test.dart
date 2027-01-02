@@ -891,7 +891,7 @@ void _writeScenario(
     'scenario': scenario,
     'repetition': repetition,
     'measureSeconds': 1,
-    if (commandBufferGpu != null) 'commandBufferGpu': commandBufferGpu,
+    'commandBufferGpu': ?commandBufferGpu,
     'frames': List.generate(
       30,
       (_) => <String, int>{

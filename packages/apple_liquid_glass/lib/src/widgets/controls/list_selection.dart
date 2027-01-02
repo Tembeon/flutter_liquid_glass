@@ -658,7 +658,7 @@ class _GlassListSelectionState<T extends Object>()
 
 // What a key asks of the list: to move the row the keys are at, or to change
 // the selection there.
-enum const _ListKey([
+enum _ListKey([
   // The key that moves so; null for what does not move.
   final LogicalKeyboardKey? key,
 ]) {

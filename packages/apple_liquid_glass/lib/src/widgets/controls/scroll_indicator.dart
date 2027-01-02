@@ -377,8 +377,6 @@ final class _Grab(
   final bool Function(Offset position) _grabbable,
   final Interaction _hold,
 ) extends Interaction {
-  this;
-
   @override
   Set<InputKind> get takes => const {InputKind.pointer};
 

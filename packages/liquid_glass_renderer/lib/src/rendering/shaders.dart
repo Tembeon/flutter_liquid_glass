@@ -87,7 +87,7 @@ enum ShaderProgram {
   /// the copy.
   copyLevelsFillRowsCover('copy_levels_fill_rows_cover', ShaderCompiler.hook);
 
-  const ShaderProgram(this.stem, this.compiler);
+  ShaderProgram(this.stem, this.compiler);
 
   /// The name of its source in [shaderSources], without `.frag`.
   final String stem;

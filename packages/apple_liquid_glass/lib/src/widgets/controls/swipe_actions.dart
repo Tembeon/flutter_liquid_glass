@@ -781,7 +781,7 @@ class _ActionLayoutElement(_ActionLayout super.widget)
   }
 }
 
-class _ActionLayoutParentData() extends ContainerBoxParentData<RenderBox> {}
+class _ActionLayoutParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderActionLayout({
   required var _ActionKind _kind,

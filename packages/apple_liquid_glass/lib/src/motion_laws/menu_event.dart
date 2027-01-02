@@ -10,7 +10,7 @@ import 'package:apple_liquid_glass/src/motion_laws/menu_placed.dart';
 abstract final class const MenuEvent(
   /// The motion time of the reaction that raised the event, in seconds.
   final double time,
-) {}
+);
 
 /// The highlighted target changed from [from] to [to] (null for none).
 final class const MenuHighlightChanged(

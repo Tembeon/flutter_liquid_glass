@@ -51,7 +51,7 @@ void main() {
 
   for (final by in [-90.0, 90.0]) {
     for (final frames in [0, 4, 10]) {
-      testWidgets("a value the app sets $frames frames after a swipe by $by is "
+      testWidgets('a value the app sets $frames frames after a swipe by $by is '
           'let go of, and while the month settles back, shows its month', (
         tester,
       ) async {

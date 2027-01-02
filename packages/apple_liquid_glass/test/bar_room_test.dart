@@ -319,7 +319,7 @@ void main() {
       expect(466 - unreported.row.right, 382);
     });
 
-    testWidgets("the Duo without its column: the row shares the status row "
+    testWidgets('the Duo without its column: the row shares the status row '
         'and ends at the status cluster; the toolbar does not meet '
         'it', (tester) async {
       final cover = await _roomOf(
@@ -360,7 +360,7 @@ void main() {
     });
 
     testWidgets("an iPad window's buttons push the first row's leading items "
-        "16 past them, and no row below their line", (tester) async {
+        '16 past them, and no row below their line', (tester) async {
       const pose = GlassTestWindows.iPadWindowCompactWidest;
       final room = await _roomOf(tester, pose, controls: _iPadButtons(pose));
       expect(room.top, 24);
@@ -499,7 +499,7 @@ void main() {
         expect(tester.getCenter(find.text('Page')).dx, moreOrLessEquals(437));
       });
 
-      testWidgets("$routes: on the Duo without its column the row shares the "
+      testWidgets('$routes: on the Duo without its column the row shares the '
           'status row, ends before the cluster, and takes its taps, the '
           "Duo's taller bar still", (tester) async {
         final offset = GlassBarMetrics.tallNavigation.capsuleHeight / 2;
@@ -686,7 +686,7 @@ void main() {
     });
 
     testWidgets("each column of a split view meets the window's buttons and "
-        "the status cluster at its own edges, in its own coordinates, in the "
+        'the status cluster at its own edges, in its own coordinates, in the '
         "Duo's taller bar 20 in from either column's sides", (
       tester,
     ) async {

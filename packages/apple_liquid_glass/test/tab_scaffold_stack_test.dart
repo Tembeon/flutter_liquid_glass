@@ -1564,7 +1564,7 @@ void main() {
       expect(find.text('A 0'), findsOneWidget);
     });
 
-    testWidgets("a push on their tab asserts, naming them, through the "
+    testWidgets('a push on their tab asserts, naming them, through the '
         "tab's stack and through the controller", (tester) async {
       final controller = GlassTabController();
       addTearDown(controller.dispose);

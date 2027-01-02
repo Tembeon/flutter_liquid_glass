@@ -1204,7 +1204,7 @@ void main() {
     expect(described(host), contains("leaving: [<'b'>]"));
   });
 
-  testWidgets("debugDrawnClocks answers the clock of the item a probe "
+  testWidgets('debugDrawnClocks answers the clock of the item a probe '
       'draws, and nothing for an item a child adopted', (tester) async {
     final clock = ManualMotionClock();
     await tester.pumpWidget(

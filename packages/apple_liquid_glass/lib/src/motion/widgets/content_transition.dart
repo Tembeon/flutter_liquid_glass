@@ -437,7 +437,7 @@ class const _ContentHost({
 }
 
 class _ContentHostParentData()
-    extends ContainerBoxParentData<_RenderContentSlot> {}
+    extends ContainerBoxParentData<_RenderContentSlot>;
 
 /// Lays every child out under its own constraints and takes the size of
 /// the children blended by how far each has arrived and not yet left, so

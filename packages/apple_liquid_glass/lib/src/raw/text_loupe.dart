@@ -36,7 +36,7 @@ final class const GlassTextLoupeDetails._({
   /// Where the overlay the loupe stands in lies in the view, which [lens]
   /// counts and [frame] does not.
   required final Offset origin,
-}) {}
+});
 
 /// Package-internal members of [GlassTextLoupeDetails].
 @internal

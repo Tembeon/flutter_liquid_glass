@@ -34,4 +34,4 @@ class const Brand({
 
   /// A large picture on the first page, or null.
   final ImageProvider? picture,
-}) {}
+});

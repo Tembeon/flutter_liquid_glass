@@ -13,7 +13,7 @@ enum AtlasLooks {
   tint(1, 'Tint'),
   all(3, 'Looks');
 
-  const AtlasLooks(this.count, this.suffix);
+  AtlasLooks(this.count, this.suffix);
 
   /// What a pass writes beside an atlas of [looks].
   factory AtlasLooks.of(ShapeLooks? looks) => switch (looks) {
@@ -39,7 +39,7 @@ enum AtlasTarget {
   response('Response'),
   weights('Weights');
 
-  const AtlasTarget(this.suffix);
+  AtlasTarget(this.suffix);
 
   /// What the names of the shaders that write it alone say of it.
   final String suffix;
@@ -54,7 +54,7 @@ enum AtlasBody {
   paths('Paths'),
   field('Field');
 
-  const AtlasBody(this.suffix);
+  AtlasBody(this.suffix);
 
   /// What its shaders' names say of it.
   final String suffix;
@@ -84,7 +84,7 @@ enum AtlasBundle {
   /// The passes of a fused body that write one target alone.
   fieldOnly('atlas_field_only');
 
-  const AtlasBundle(this.stem);
+  AtlasBundle(this.stem);
 
   /// Its name in the manifest, and its file's without the extension.
   final String stem;

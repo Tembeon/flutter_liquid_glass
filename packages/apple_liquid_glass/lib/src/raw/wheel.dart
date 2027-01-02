@@ -303,7 +303,7 @@ class const RawGlassWheel({
 /// its app's value: each wheel's own [RawGlassWheel.value] is only the row
 /// the picker has seen it come to.
 @internal
-class const WheelTurnEnd() extends Notification {}
+class const WheelTurnEnd() extends Notification;
 
 /// The wheels whose turn is over while a build of the app's is on its way.
 ///

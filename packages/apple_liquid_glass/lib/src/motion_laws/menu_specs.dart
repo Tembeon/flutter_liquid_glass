@@ -30,7 +30,7 @@ enum MenuSpecSize() {
 sealed class const MenuSpec({
   /// The presenter's entry behind the spec, opaque to the layout.
   final Object? entry,
-}) {}
+});
 
 /// An item or a submenu: a row, or a cell in a group of cells.
 final class const MenuRowSpec({

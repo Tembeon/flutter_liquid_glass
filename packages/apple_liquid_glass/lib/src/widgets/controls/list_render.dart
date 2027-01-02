@@ -325,7 +325,7 @@ class const _ValueRow._({
   }
 }
 
-class _ValueRowParentData() extends ContainerBoxParentData<RenderBox> {}
+class _ValueRowParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderValueRow({
   required var bool _stacked,
@@ -1083,7 +1083,7 @@ class const _CardRow._({required super.children})
   _RenderCardRow createRenderObject(BuildContext context) => _RenderCardRow();
 }
 
-class _CardRowParentData() extends ContainerBoxParentData<RenderBox> {}
+class _CardRowParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderCardRow()
     extends RenderBox

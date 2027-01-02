@@ -27,7 +27,7 @@ class Message({
   final String text = '',
   final Photo? photo,
   var (IconData, Color)? reaction,
-}) {}
+});
 
 class const ChatPage({super.key}) extends StatefulWidget {
   @override

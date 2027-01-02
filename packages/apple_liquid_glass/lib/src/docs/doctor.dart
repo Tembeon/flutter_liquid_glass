@@ -129,7 +129,7 @@ final _hostFinding = Finding(
   todo:
       "Add this to the host's Info.plist, ${GpuPlatform.ios.place}:\n"
       '${GpuPlatform.ios.lines}\n'
-      "and this to its AndroidManifest.xml, ${GpuPlatform.android.place}:\n"
+      'and this to its AndroidManifest.xml, ${GpuPlatform.android.place}:\n'
       '${GpuPlatform.android.lines}',
 );
 

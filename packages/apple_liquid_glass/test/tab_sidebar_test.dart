@@ -560,7 +560,7 @@ void main() {
     }
   });
 
-  testWidgets("a style lays the rows out by its height and padding, the "
+  testWidgets('a style lays the rows out by its height and padding, the '
       "theme's under the sidebar's, and the rail keeps them circles", (
     tester,
   ) async {

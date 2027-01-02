@@ -411,7 +411,7 @@ extension _BarRuns on _Bar {
             if (page._declaration?.titleMenu case final menu?)
               GlassMenuSection(children: menu),
           for (final id in overflow?.items ?? const <Object>[])
-            if (_overflowEntryOf(id) case final entry?) entry,
+            ?_overflowEntryOf(id),
         ],
       ),
       GlassBarButtonKind.icon,

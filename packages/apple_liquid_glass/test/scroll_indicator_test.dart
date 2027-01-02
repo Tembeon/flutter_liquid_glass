@@ -902,7 +902,7 @@ void main() {
     }
   });
 
-  testWidgets("while a large title shows, the top band waits for the title "
+  testWidgets('while a large title shows, the top band waits for the title '
       "to collapse: today's band, which the status-bar style it wears on "
       'iOS 27 until then would leave at alpha 0 (bars passport, "Scroll '
       'edge pocket, measured layer by layer")', (tester) async {

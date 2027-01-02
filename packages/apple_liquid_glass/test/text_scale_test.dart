@@ -630,7 +630,7 @@ void main() {
     }
   });
 
-  testWidgets("a control whose height no text grows draws its lines where they "
+  testWidgets('a control whose height no text grows draws its lines where they '
       "stand at the reader's own line height too, none past its row", (
     tester,
   ) async {

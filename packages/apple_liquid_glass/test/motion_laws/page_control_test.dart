@@ -10,7 +10,7 @@ const _pages = 'test/fixtures/ios27/page_control';
 
 void main() {
   group('PageControlMotion', () {
-    test("a control of more pages than it shows glides its window on the "
+    test('a control of more pages than it shows glides its window on the '
         "shown page's spring, its edge dots scaling on the way ", () {
       final m = PageControlMotion(count: 12, page: 5);
       const pitch = 9.67 + 8;

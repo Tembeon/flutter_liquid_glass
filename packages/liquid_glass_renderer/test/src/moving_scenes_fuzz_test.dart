@@ -103,7 +103,7 @@ enum _Kind {
   tint(from: _wide),
   fill(leaf: true, from: _filled);
 
-  const _Kind({this.leaf = false, this.from = 0});
+  _Kind({this.leaf = false, this.from = 0});
 
   final bool leaf;
 

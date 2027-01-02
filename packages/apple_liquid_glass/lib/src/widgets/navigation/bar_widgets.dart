@@ -796,7 +796,7 @@ class _BandState() extends State<_Band> with RowActionsClaim<_Band> {
           icon: const GlassBackChevron(),
           enabled: _isEnabled(id),
         ),
-        _Button(item: final GlassBarButton item) => switch (item.icon) {
+        _Button(:final GlassBarButton item) => switch (item.icon) {
           final icon? => LargeContentCard(
             title: _labelOf(item),
             icon: icon,

@@ -480,7 +480,7 @@ void main() {
   });
 
   testWidgets("an app's builder of GlassSelectorBody and GlassSelectorLens "
-      "in the stock colors draws the glass GlassSegmentedControl draws", (
+      'in the stock colors draws the glass GlassSegmentedControl draws', (
     tester,
   ) async {
     const segments = [
@@ -536,7 +536,7 @@ void main() {
   });
 
   testWidgets("under a tooltip the selector's own node carries the message "
-      "and no other node does", (tester) async {
+      'and no other node does', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(
@@ -779,7 +779,7 @@ void main() {
     expect(painted, contains('2 true'), reason: 'a momentary flash');
   });
 
-  testWidgets("a finger on the circle grows the selected glyph about its own "
+  testWidgets('a finger on the circle grows the selected glyph about its own '
       "center, which stays on the circle's, beside a title and under one, in "
       'both directions', (tester) async {
     for (final metrics in [

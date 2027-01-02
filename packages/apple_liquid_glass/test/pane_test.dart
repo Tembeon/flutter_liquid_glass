@@ -262,7 +262,7 @@ void main() {
     expect(BarRoom.navigationSizeOf(pane), NavigationBarSize.tablet);
   });
 
-  testWidgets("a pane below the top padding keeps its row where its own "
+  testWidgets('a pane below the top padding keeps its row where its own '
       'window puts it', (tester) async {
     GlassTestWindows.iPadWindowShortRegular.apply(tester);
     await tester.pumpWidget(

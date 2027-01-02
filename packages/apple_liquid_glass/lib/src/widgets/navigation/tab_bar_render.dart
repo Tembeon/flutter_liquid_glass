@@ -74,7 +74,7 @@ class _TabItemElement(_TabItem super.widget)
   }
 }
 
-class _TabItemParentData() extends ContainerBoxParentData<RenderBox> {}
+class _TabItemParentData() extends ContainerBoxParentData<RenderBox>;
 
 class _RenderTabItem(
   var ValueListenable<double>? _morph,

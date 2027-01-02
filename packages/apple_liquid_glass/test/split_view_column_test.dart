@@ -225,7 +225,7 @@ void main() {
         expect(_middleOf(tester, 'edit'), const Offset(903, 148));
       });
 
-      testWidgets("with the primary hidden the sidebar button starts the "
+      testWidgets('with the primary hidden the sidebar button starts the '
           "secondary's row at every depth, and the back button stays in the "
           'column', (tester) async {
         final stack = GlobalKey<NavigatorState>();

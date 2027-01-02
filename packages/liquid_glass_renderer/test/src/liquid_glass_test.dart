@@ -206,7 +206,7 @@ void main() {
             animation: Listenable.merge([fake, revision]),
             // Two shapes, so the layer's geometry is an atlas: one shape
             // holds no texture.
-            builder: (_, __) => RawGlassLayer(
+            builder: (_, _) => RawGlassLayer(
               fake: fake.value,
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
@@ -316,7 +316,7 @@ void main() {
         Widget app() => MaterialApp(
           home: AnimatedBuilder(
             animation: secondLook,
-            builder: (_, __) => RawGlassLayer(
+            builder: (_, _) => RawGlassLayer(
               defaultAppearance: const GlassAppearance(
                 colorModel: GlassColorModel.direct(
                   brightness: Brightness.light,
@@ -1024,7 +1024,7 @@ void main() {
             MaterialApp(
               home: ValueListenableBuilder<Offset>(
                 valueListenable: offset,
-                builder: (_, value, __) => Transform.translate(
+                builder: (_, value, _) => Transform.translate(
                   offset: value,
                   child: _transformGlass(),
                 ),
@@ -1068,7 +1068,7 @@ void main() {
             MaterialApp(
               home: ValueListenableBuilder<Offset>(
                 valueListenable: offset,
-                builder: (_, value, __) => Transform.translate(
+                builder: (_, value, _) => Transform.translate(
                   offset: value,
                   child: _transformGlass(),
                 ),
@@ -1107,7 +1107,7 @@ void main() {
             MaterialApp(
               home: ValueListenableBuilder<Offset>(
                 valueListenable: offset,
-                builder: (_, value, __) => RawGlassLayer(
+                builder: (_, value, _) => RawGlassLayer(
                   settings: settingsWithoutLighting.copyWith(
                     refractionHeight: 18,
                   ),
@@ -1164,7 +1164,7 @@ void main() {
                   children: [
                     ValueListenableBuilder<Offset>(
                       valueListenable: offset,
-                      builder: (_, value, __) => Transform.translate(
+                      builder: (_, value, _) => Transform.translate(
                         offset: value,
                         child: const RawGlass(
                           shape: LiquidRoundedRectangle(radius: 28),
@@ -1215,7 +1215,7 @@ void main() {
             MaterialApp(
               home: ListenableBuilder(
                 listenable: Listenable.merge([settings, appearance]),
-                builder: (_, __) => RawGlassLayer(
+                builder: (_, _) => RawGlassLayer(
                   settings: settings.value,
                   defaultAppearance: appearance.value,
                   child: const RawGlass(
@@ -1268,7 +1268,7 @@ void main() {
             MaterialApp(
               home: ValueListenableBuilder(
                 valueListenable: settings,
-                builder: (_, value, __) => RawGlassLayer(
+                builder: (_, value, _) => RawGlassLayer(
                   settings: value,
                   child: const Row(
                     children: [
@@ -1336,7 +1336,7 @@ void main() {
                     children: [
                       ValueListenableBuilder<double>(
                         valueListenable: visibility,
-                        builder: (_, value, __) => RawGlass(
+                        builder: (_, value, _) => RawGlass(
                           appearance: GlassAppearance(
                             tint: Colors.cyan,
                             visibility: value,

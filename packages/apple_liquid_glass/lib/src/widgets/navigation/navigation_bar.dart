@@ -1480,7 +1480,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       ![...widget.leading, ...widget.trailing].any(
         (entry) => entry is GlassBarSearchItem,
       ),
-      "A navigation bar takes no search item: its search is searchField.",
+      'A navigation bar takes no search item: its search is searchField.',
     );
     if (GlassTabShown.of(context)) {
       final worn = glassBarLookAt(

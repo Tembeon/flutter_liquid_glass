@@ -64,7 +64,7 @@ void main() {
     expect(find.text('Gray'), findsOneWidget);
   });
 
-  testWidgets("each clear button part clears on a tap, reads as a button "
+  testWidgets('each clear button part clears on a tap, reads as a button '
       "and stands as its field's glyph", (tester) async {
     final semantics = tester.ensureSemantics();
     var cleared = 0;
@@ -182,7 +182,7 @@ void main() {
     );
   });
 
-  testWidgets("a raw date picker keeps the stock title and arrows through "
+  testWidgets('a raw date picker keeps the stock title and arrows through '
       'their parts', (tester) async {
     const accent = Color(0xFF0088FF);
     await tester.pumpWidget(

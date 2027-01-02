@@ -117,7 +117,7 @@ void main() {
     expect(tester.renderObject(labels), paintsNothing);
   });
 
-  testWidgets("On/Off Labels draws a black bar on a track the app colors, "
+  testWidgets('On/Off Labels draws a black bar on a track the app colors, '
       "through the switch's style or the theme's", (tester) async {
     const red = WidgetStatePropertyAll<Color?>(Color(0xFFFF0000));
     Widget labelled({GlassSwitchStyle? own, GlassSwitchStyle? theme}) =>

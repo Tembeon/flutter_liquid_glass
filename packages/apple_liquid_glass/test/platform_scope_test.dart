@@ -419,7 +419,7 @@ void main() {
       expect(reader.keyboard.reads, keyboard);
     });
 
-    testWidgets("each part is read on its own triggers: an accessibility "
+    testWidgets('each part is read on its own triggers: an accessibility '
         "change reads the settings, a keyboard's notice the keyboard, the "
         "hinge's notice the window, each once and nothing else", (
       tester,

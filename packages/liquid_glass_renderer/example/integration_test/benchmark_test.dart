@@ -608,7 +608,7 @@ class _BenchmarkAppState extends State<_BenchmarkApp>
         : _isAnimated(scenario)
         ? AnimatedBuilder(
             animation: controller,
-            builder: (_, __) => _buildScenario(controller.value),
+            builder: (_, _) => _buildScenario(controller.value),
           )
         : _buildScenario(0);
     return MaterialApp(
@@ -627,7 +627,7 @@ class _BenchmarkAppState extends State<_BenchmarkApp>
               child: RepaintBoundary(
                 child: AnimatedBuilder(
                   animation: framePulse,
-                  builder: (_, __) => Transform.translate(
+                  builder: (_, _) => Transform.translate(
                     offset: Offset(framePulse.value, 0),
                     child: const SizedBox.square(dimension: 1),
                   ),

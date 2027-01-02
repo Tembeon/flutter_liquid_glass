@@ -457,7 +457,7 @@ void main() {
       expect(find.text('Copy'), findsNothing);
     });
 
-    testWidgets("a finger held on an action and slid onto the next, as the "
+    testWidgets('a finger held on an action and slid onto the next, as the '
         "device's ash-press recording moves it, neither lifts nor leans the "
         'popover; the lift chooses the action under it', (tester) async {
       final trace = Trace.load(

@@ -231,7 +231,7 @@ void main() {
   }
 }
 
-class _PackageLayer extends OffsetLayer {}
+class _PackageLayer extends OffsetLayer;
 
 // Draws other than its fields say.
 class _PackagePicture extends PictureLayer {

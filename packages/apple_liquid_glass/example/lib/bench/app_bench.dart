@@ -213,7 +213,7 @@ class const _Step(
   final String name, {
   final Future<void> Function(_Journey)? enter,
   final Future<void> Function(_Journey, bool Function() open)? act,
-}) {}
+});
 
 final _steps = <_Step>[
   _Step('photos_still', enter: (j) => j.tapTab('Photos')),
@@ -1023,7 +1023,7 @@ class _Journey() {
     final path = _hits(r.center)
         .take(40)
         .map((e) => e.target.runtimeType)
-        .join(" < ");
+        .join(' < ');
     return 'routes ${_routes()} ${r.left.round()},${r.top.round()} '
         '${r.width.round()}x${r.height.round()} hits $path';
   }

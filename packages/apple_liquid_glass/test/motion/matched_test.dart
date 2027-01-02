@@ -613,7 +613,7 @@ void main() {
     expect(_Bare().traits, const MotionTraits(reduceMotion: true));
   });
 
-  testWidgets("under Prefer Cross-Fade the new owner fades in at its own "
+  testWidgets('under Prefer Cross-Fade the new owner fades in at its own '
       "place instead of flying, on the change's spring", (tester) async {
     Widget stage(int step) => Stack(
       children: [
@@ -1457,7 +1457,7 @@ void main() {
     );
   });
 
-  testWidgets("accessibility reads a flying child where it is drawn and the "
+  testWidgets('accessibility reads a flying child where it is drawn and the '
       'landed one at its own place', (tester) async {
     final semantics = tester.ensureSemantics();
     Rect read(String label) {

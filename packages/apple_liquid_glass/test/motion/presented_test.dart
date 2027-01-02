@@ -287,7 +287,7 @@ final class _RouteShell({required final bool page}) extends _Shell {
 }
 
 final class _Page<T>(@override final Presentation<T, Presented> presentation)
-    extends PresentationPageRoute<T> {}
+    extends PresentationPageRoute<T>;
 
 final class _DialogPage({
   super.traversalEdgeBehavior,

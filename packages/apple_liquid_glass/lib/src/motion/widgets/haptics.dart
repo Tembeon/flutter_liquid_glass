@@ -56,7 +56,7 @@ final Expando<_SelectionThrottle> _lastSelectionByClock =
 final class _SelectionThrottle(
   var double clockTime,
   var Duration? frameStamp,
-) {}
+);
 
 /// What plays a control's haptics.
 ///

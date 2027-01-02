@@ -739,7 +739,7 @@ void main() {
       expect(now.length, was!.length, reason: '$name, frames');
       final rms = _rms(was, now);
       final over = {
-        for (final MapEntry(key: channel, value: value) in rms.entries)
+        for (final MapEntry(key: channel, :value) in rms.entries)
           if (value > _toleranceOf(channel)) channel,
       };
       expect(over, isEmpty, reason: '$name, rms per channel:\n${_table(rms)}');
@@ -747,7 +747,7 @@ void main() {
   }
 
   testWidgets('a page zoomed out of an item that shares its capsule holds '
-      "the capsule: the bar draws none of its items while the page holds it, "
+      'the capsule: the bar draws none of its items while the page holds it, '
       "and draws the page's own items", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final stage = _Stage();

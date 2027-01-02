@@ -20,7 +20,7 @@ class _Message(
   final String text, {
   final bool isMine = false,
   var int? reaction,
-}) {}
+});
 
 /// Reactions to a message: a hold lifts it, a strip of emoji grows out of its
 /// corner, and the same finger slides along the strip, which swells under it.

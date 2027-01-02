@@ -208,7 +208,7 @@ sealed class LiquidGlassSilhouette {
   void _fill(Canvas canvas, Paint paint, Offset offset, double spread) {
     switch (this) {
       case LiquidGlassShapeSilhouette(
-        shape: final LiquidPathShape shape,
+        :final LiquidPathShape shape,
         :final bounds,
       ):
         shape.paintInterior(canvas, bounds.shift(offset), paint);

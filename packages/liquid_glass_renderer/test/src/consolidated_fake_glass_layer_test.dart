@@ -678,7 +678,7 @@ void main() {
               ({GlassOptics settings, GlassAppearance appearance})
             >(
               valueListenable: value,
-              builder: (_, value, __) => RawGlassLayer(
+              builder: (_, value, _) => RawGlassLayer(
                 fake: true,
                 settings: value.settings,
                 defaultAppearance: value.appearance,
@@ -733,7 +733,7 @@ void main() {
         home: Center(
           child: ValueListenableBuilder<Size>(
             valueListenable: size,
-            builder: (_, value, __) => SizedBox.fromSize(
+            builder: (_, value, _) => SizedBox.fromSize(
               size: value,
               child: const RawGlassLayer(
                 fake: true,
@@ -777,12 +777,12 @@ void main() {
       MaterialApp(
         home: ValueListenableBuilder<GlassOptics>(
           valueListenable: settings,
-          builder: (_, value, __) => RawGlassLayer(
+          builder: (_, value, _) => RawGlassLayer(
             fake: true,
             settings: value,
             child: ValueListenableBuilder<Offset>(
               valueListenable: offset,
-              builder: (_, value, __) => Transform.translate(
+              builder: (_, value, _) => Transform.translate(
                 offset: value,
                 child: const RawGlass(
                   shape: LiquidOval(),
@@ -826,7 +826,7 @@ void main() {
           settings: settings,
           child: ValueListenableBuilder<Offset>(
             valueListenable: offset,
-            builder: (_, value, __) => Align(
+            builder: (_, value, _) => Align(
               alignment: Alignment.topLeft,
               child: Transform.translate(
                 offset: value,
@@ -946,7 +946,7 @@ void main() {
                     alignment: Alignment.topLeft,
                     child: ValueListenableBuilder<bool>(
                       valueListenable: hidden,
-                      builder: (_, value, __) => RepaintBoundary(
+                      builder: (_, value, _) => RepaintBoundary(
                         child: RawGlass(
                           key: stationaryKey,
                           appearance: value
@@ -969,12 +969,12 @@ void main() {
                       padding: const EdgeInsets.only(left: 300),
                       child: ValueListenableBuilder<Offset>(
                         valueListenable: offset,
-                        builder: (_, value, __) => RepaintBoundary(
+                        builder: (_, value, _) => RepaintBoundary(
                           child: Transform.translate(
                             offset: value,
                             child: ValueListenableBuilder<double>(
                               valueListenable: scale,
-                              builder: (_, scaleValue, __) => Transform.scale(
+                              builder: (_, scaleValue, _) => Transform.scale(
                                 scale: scaleValue,
                                 child: const RawGlass(
                                   key: movingKey,

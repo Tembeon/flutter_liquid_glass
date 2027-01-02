@@ -10,7 +10,7 @@ class const NotesSection({super.key}) extends StatefulWidget {
   State<NotesSection> createState() => _NotesSectionState();
 }
 
-final class const _Note(final int id, final String title, final String body) {}
+final class const _Note(final int id, final String title, final String body);
 
 class _NotesSectionState() extends State<NotesSection> {
   static const _spring = Spring.smooth;

@@ -69,7 +69,7 @@ enum _Rows {
   // Flutter's `BackdropFilter` on both.
   flutter("Flutter's BackdropFilter");
 
-  const _Rows(this.description);
+  _Rows(this.description);
 
   final String description;
 }

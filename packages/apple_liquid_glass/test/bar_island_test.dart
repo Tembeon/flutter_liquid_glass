@@ -278,7 +278,7 @@ void main() {
   });
 
   testWidgets(
-    "an island of a container that flies into a capsule leaves no ghost "
+    'an island of a container that flies into a capsule leaves no ghost '
     'shrinking into its neighbour',
     (tester) async {
       final page = await pump(tester, contained: true);

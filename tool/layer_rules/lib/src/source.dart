@@ -102,7 +102,7 @@ _String? _stringStart(String source, int i) {
   return _String(raw: raw, close: triple ? quote * 3 : quote);
 }
 
-sealed class _Context {}
+sealed class _Context;
 
 final class _Code extends _Context {
   int depth = 0;

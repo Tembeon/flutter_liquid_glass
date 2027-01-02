@@ -145,7 +145,7 @@ void main() {
   // Measured on the iOS 27.3 simulator: whatever the language's word, the
   // minutes and their unit stand 188.33 and 197.67 points in, and the hours'
   // word, where it is the widest, ends 158 in, its number 9.34 before it.
-  testWidgets("the minutes stand in one place in every language, and the hours "
+  testWidgets('the minutes stand in one place in every language, and the hours '
       'before their own word', (tester) async {
     for (final direction in TextDirection.values) {
       for (final units in const [

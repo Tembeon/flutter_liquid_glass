@@ -67,8 +67,6 @@ class const _ScaffoldBar(
   required final double extent,
   final double after = 0,
 }) extends StatelessWidget implements GlassScaffoldBar {
-  this;
-
   @override
   GlassBarScrollEdge get scrollEdge => _edge;
 

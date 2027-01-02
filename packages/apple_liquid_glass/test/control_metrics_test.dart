@@ -266,7 +266,7 @@ void main() {
       for (final surface in tester.widgetList<GlassSurface>(
         find.byType(GlassSurface),
       ))
-        if (surface.frame?.value.rect case final rect?) rect,
+        ?surface.frame?.value.rect,
     ];
 
     await tester.pumpWidget(

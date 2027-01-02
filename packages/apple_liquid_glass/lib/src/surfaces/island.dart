@@ -972,7 +972,7 @@ final class const _Given({
   required final bool isClear,
   // The island, or the union's members, whose contents leave in it.
   required final List<_Departure> contents,
-}) {}
+});
 
 /// What an island coming in may grow out of, on screen: the sources and the
 /// island or union each of them is, those of them that have gone or that layout
@@ -2367,14 +2367,11 @@ class _GlassContainerState()
   ) => {
     for (final member in slot.members)
       if (_islands.contains(member))
-        if (member._shownRectIn(host) ??
-                // One of a container that has just taken its slot takes its
-                // identity a round later.
-                (_tookAt == _clock.now && _frame.last.had(member)
-                    ? member._restRectIn(host)
-                    : null)
-            case final rect?)
-          member: rect,
+        member:
+            ?member._shownRectIn(host) ??
+            (_tookAt == _clock.now && _frame.last.had(member)
+                ? member._restRectIn(host)
+                : null),
   };
 
   // The union whose body drew [island]'s glass in the last frame, if any:
@@ -3159,7 +3156,7 @@ class _GlassContainerState()
       _motions.traits,
     );
     final gone = <_UnionKey>[];
-    for (final MapEntry(key: key, value: slot) in _unions.entries) {
+    for (final MapEntry(:key, value: slot) in _unions.entries) {
       final shown = _membersOf(slot);
       final previous = was[slot] ?? const {};
       if (shown.isEmpty) {
@@ -4789,8 +4786,7 @@ class _GlassContainerState()
     // with a member left as one body, one born in the change included.
     final survivors = <Rect, Object>{
       for (final island in _islands)
-        if (island._unionSlot == null)
-          if (island._restRect() case final rect?) rect: island,
+        if (island._unionSlot == null) ?island._restRect(): island,
     };
     for (final slot in _unions.values) {
       final bounds = _boundsOf([

@@ -795,7 +795,7 @@ void main() {
   });
 
   testWidgets('an island materializing out draws apart from its first '
-      "frame to its last: a blend group of its own gathers its body on the "
+      'frame to its last: a blend group of its own gathers its body on the '
       "group's layer, and its content blurs", (tester) async {
     int layers() => find.byType(LiquidGlassLayer).evaluate().length;
     await tester.pumpWidget(

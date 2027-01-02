@@ -221,7 +221,7 @@ class _RenderZones<T extends Object>(
   }
 }
 
-class _ZoneParentData() extends ContainerBoxParentData<RenderBox> {}
+class _ZoneParentData() extends ContainerBoxParentData<RenderBox>;
 
 class const _ZoneAnchor<T extends Object>({required final _ZoneState<T> state})
     extends LeafRenderObjectWidget {

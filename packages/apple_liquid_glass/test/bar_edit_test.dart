@@ -38,9 +38,7 @@ final class const _Look({
   final VoidCallback? onPressed,
   final Color? custom,
   final bool added = false,
-}) {
-  this;
-}
+});
 
 class const _Page(final ValueListenable<_Look> look) extends StatelessWidget {
   @override

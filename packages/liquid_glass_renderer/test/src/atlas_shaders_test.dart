@@ -12,8 +12,7 @@ import 'shared.dart';
 void main() {
   final files = {
     shaderBundleManifest: AtlasShader.manifest,
-    for (final shader in AtlasShader.all)
-      if (shader.source case final source?) shader.file: source,
+    for (final shader in AtlasShader.all) shader.file: ?shader.source,
   };
   for (final MapEntry(key: path, value: text) in files.entries) {
     test('$path is written from AtlasShader', () {

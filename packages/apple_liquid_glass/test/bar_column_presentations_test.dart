@@ -86,7 +86,7 @@ void main() {
 
   for (final pose in [duoCover, duoInner]) {
     for (final direction in TextDirection.values) {
-      testWidgets("${pose.window}, ${direction.name}: a page over the whole "
+      testWidgets('${pose.window}, ${direction.name}: a page over the whole '
           'screen has a column of its own from the top to the foot', (
         tester,
       ) async {

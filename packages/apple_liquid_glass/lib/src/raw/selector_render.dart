@@ -1,6 +1,6 @@
 part of 'selector.dart';
 
-class _RowParentData() extends ContainerBoxParentData<RenderBox> {}
+class _RowParentData() extends ContainerBoxParentData<RenderBox>;
 
 /// How much a fully lifted tab bar lens grows the items it shows: the held
 /// item shows at 1.218 of its resting size while the swollen bar carries

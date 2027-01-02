@@ -41,7 +41,7 @@ class const _Photo({final Size size = const Size(600, 400), super.key})
   );
 }
 
-enum const _Kind() {
+enum _Kind() {
   page,
   cover,
   sheet,

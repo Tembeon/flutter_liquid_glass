@@ -324,7 +324,7 @@ void main() {
   });
 }
 
-class _ForeignLayer extends ContainerLayer {}
+class _ForeignLayer extends ContainerLayer;
 
 class _Foreign extends LeafRenderObjectWidget {
   const _Foreign();

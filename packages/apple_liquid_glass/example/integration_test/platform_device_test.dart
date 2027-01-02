@@ -82,7 +82,7 @@ void main() {
     'the scope reports what the system says',
     (tester) async {
       final seen = await _pumpScope(tester);
-      for (final MapEntry(key: name, value: value) in _expected.entries) {
+      for (final MapEntry(key: name, :value) in _expected.entries) {
         expect('${_traitOf(seen, name)}', value, reason: name);
       }
     },

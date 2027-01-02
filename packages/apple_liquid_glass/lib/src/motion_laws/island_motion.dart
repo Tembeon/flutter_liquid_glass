@@ -3171,7 +3171,7 @@ final class _PartnerPulse({
   required final Offset anchor,
   required final GlassPartnerMotionStyle style,
   required final double settlesFrom,
-}) {}
+});
 
 final class _PartnerKick(
   final MotionValue<Offset> offset, {
@@ -3280,8 +3280,6 @@ final class _BodyRect({
   // Hears a body that a neighbour carried set off, and on what.
   required final void Function(double t, RectAnimation animation) _setsOff,
 }) extends Motion {
-  this;
-
   late final MotionRect _rect = own(MotionRect(Rect.zero));
   GlassIslandRide? _ride;
   final _riders = <GlassIslandRide>[];
@@ -3908,8 +3906,6 @@ final class GlassUnionMotion({super.clock}) extends Motion with _GoingIn {
 // The resolved tint of a body's glass, and the two a change of it mixes
 // between ([GlassIslandMotion.tintTo]).
 final class _BodyTint() extends Motion {
-  this;
-
   Color? _tint;
   Color? _from;
   Color? _to;
@@ -3953,8 +3949,6 @@ final class _BodyTint() extends Motion {
 /// corners they draw at their sizes, a path mixes with any, and others turn at
 /// once.
 final class _BodyShape() extends Motion {
-  this;
-
   LiquidShape? _from;
   LiquidShape? _to;
   late final MotionValue<double> _mix = own(

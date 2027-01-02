@@ -30,7 +30,7 @@ class const _BarItems({
   }
 }
 
-class _ItemData() extends ContainerBoxParentData<RenderBox> {}
+class _ItemData() extends ContainerBoxParentData<RenderBox>;
 
 /// Lays the bar's buttons out to measure them, hands the widths to the
 /// host, and paints each where the host's motion puts it: moved, scaled,
@@ -712,7 +712,7 @@ class const _ItemBox({
   }
 }
 
-abstract class _RenderItemBox(var Object id) extends RenderProxyBox {}
+abstract class _RenderItemBox(var Object id) extends RenderProxyBox;
 
 /// An item's box in the bar. One that follows the motion ([_Button.follows]) is
 /// as large as the bar draws the item now ([_Bar.fillSizeOf]) and is laid out

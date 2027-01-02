@@ -377,8 +377,6 @@ typedef _RowId = ({bool heads, Object id});
 
 // A row of the sidebar that a hand or a key reaches.
 sealed class const _SideRow() {
-  this;
-
   _RowId get id;
 
   List<GlassMenuEntry> get menuChildren;

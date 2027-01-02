@@ -51,7 +51,7 @@ final class const ReactionBarStyle({
 
 /// One reaction: what [GlassReactionBar.onReacted] hears, its picture and
 /// its name.
-class const Reaction(final Object id, final Widget child, final String label) {}
+class const Reaction(final Object id, final Widget child, final String label);
 
 /// A bar that grows out of its source, and the swell of each item.
 final class ReactionMotion(

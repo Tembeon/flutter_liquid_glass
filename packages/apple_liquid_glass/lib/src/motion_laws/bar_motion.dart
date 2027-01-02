@@ -566,8 +566,7 @@ final class BarItemMotion({
       } else {
         advance(t);
         moves = _leanOn(t, toward, rests, {
-          for (final id in _items.ids)
-            if (_known[id]?.capsule case final c?) id: c,
+          for (final id in _items.ids) id: ?_known[id]?.capsule,
         }, commit: false);
       }
       _toward = toward;
@@ -1520,8 +1519,7 @@ final class BarItemMotion({
 
   /// The items at the current time, leaving ones included.
   List<BarItemFrame> get items => [
-    for (final id in _drawnIds)
-      if (itemFrame(id) case final frame?) frame,
+    for (final id in _drawnIds) ?itemFrame(id),
   ];
 
   BarItemFrame? _frameOf(Object id) {

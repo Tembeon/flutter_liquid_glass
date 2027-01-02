@@ -49,7 +49,7 @@ void debugTellPaddedUnderBar(ScrollPosition position, double barEnd) {
     'a scroll view starts ${(barEnd - starts).round()} points up under the bar '
         'of its page, because its own padding, ${_plain(padding)}, replaces '
         'the one that keeps it clear of the bars and the keyboard. Add '
-        "MediaQuery.paddingOf(context) to it, with the context of a Builder "
+        'MediaQuery.paddingOf(context) to it, with the context of a Builder '
         'right around the scroll view.',
   );
 }

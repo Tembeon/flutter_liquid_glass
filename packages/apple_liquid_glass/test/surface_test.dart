@@ -1352,7 +1352,7 @@ void main() {
   });
 
   testWidgets('an outline body is its path on the flat renderer and its '
-      "field in a layer of its own on the liquid one", (tester) async {
+      'field in a layer of its own on the liquid one', (tester) async {
     final edge = Path();
     edge.moveTo(0, 0);
     edge.lineTo(100, 0);
@@ -1777,7 +1777,7 @@ void main() {
   });
 }
 
-final class _NoContext() extends Fake implements BuildContext {}
+final class _NoContext() extends Fake implements BuildContext;
 
 T _onlyChild<T extends Layer>(ContainerLayer parent) {
   final found = <T>[];

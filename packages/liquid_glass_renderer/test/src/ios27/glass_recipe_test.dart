@@ -86,7 +86,7 @@ void main() {
       expect(r.rimHighlight.spread, _near(_deg(80)));
     });
 
-    test("dark glass rolls its face off by size and slider", () {
+    test('dark glass rolls its face off by size and slider', () {
       expect(
         _of(brightness: Brightness.dark, shortSide: 104).face.maxLuma,
         _near(0.45),

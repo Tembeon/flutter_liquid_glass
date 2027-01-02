@@ -1380,9 +1380,9 @@ class _Report {
   double get maxFootprintStep {
     var result = 0.0;
     final samples = <double>[
-      if (preMeasureFootprintMb != null) preMeasureFootprintMb!,
+      ?preMeasureFootprintMb,
       ...footprintMb,
-      if (settledFootprintMb != null) settledFootprintMb!,
+      ?settledFootprintMb,
     ];
     for (var i = 1; i < samples.length; i++) {
       result = math.max(result, samples[i] - samples[i - 1]);

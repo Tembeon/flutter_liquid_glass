@@ -252,7 +252,7 @@ class _GlassPlatformScopeState()
     assert(
       identical(oldWidget._keyboardReader, widget._keyboardReader) &&
           identical(oldWidget._platformReader, widget._platformReader),
-      "A GlassScope reads its keyboardReader once: give it the same reader "
+      'A GlassScope reads its keyboardReader once: give it the same reader '
       'in every build.',
     );
     if (oldWidget._barColumnBehavior != widget._barColumnBehavior) {

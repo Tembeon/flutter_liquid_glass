@@ -476,8 +476,8 @@ final class const GlassSplitViewState({
 
   /// The state as JSON values, under the names of its fields.
   Map<String, Object?> toJson() => {
-    if (primaryWidth case final width?) 'primaryWidth': width,
-    if (showsPrimary case final shows?) 'showsPrimary': shows,
+    'primaryWidth': ?primaryWidth,
+    'showsPrimary': ?showsPrimary,
   };
 
   @override

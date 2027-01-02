@@ -272,7 +272,7 @@ final class _Lister {
     final types = <DartType>[
       ...switch (element) {
         InterfaceElement() => [
-          if (element.supertype case final type?) type,
+          ?element.supertype,
           ..._publicMixins(element),
           ...element.interfaces,
           if (element is MixinElement) ...element.superclassConstraints,
@@ -289,8 +289,7 @@ final class _Lister {
         for (final parameter in formalParameters)
           if (!parameter.metadata.hasInternal) parameter.type,
       if (element case TypeParameterizedElement(:final typeParameters))
-        for (final parameter in typeParameters)
-          if (parameter.bound case final bound?) bound,
+        for (final parameter in typeParameters) ?parameter.bound,
     ];
     final named = <Element>[];
     void walk(DartType type) {

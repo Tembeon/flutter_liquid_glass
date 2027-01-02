@@ -29,7 +29,7 @@ enum Processes {
   /// package. The compiler of the files takes a core meanwhile.
   alone(atOnce: 3, startSeconds: 6);
 
-  const new({required this.atOnce, required this.startSeconds});
+  new({required this.atOnce, required this.startSeconds});
 
   /// The processes at once, on the four cores of a runner.
   final int atOnce;

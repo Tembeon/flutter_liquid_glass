@@ -462,7 +462,7 @@ const _glassBans = [
     r'\bMotionTransaction\.layoutAnimation\b',
     reason:
         "The motion libraries' layout hosts read the frame's layout "
-        "animation; the "
+        'animation; the '
         "selector's render object and the glass container's resolve are "
         "apple's own hosts, and the tab sidebar gives the rows of its groups "
         'a spring where the frame has none.',
@@ -475,17 +475,17 @@ const _glassBans = [
   Ban(
     'GestureDetector',
     r'\b(?:Raw)?GestureDetector\b',
-    reason: "Input goes through InputRegion.",
+    reason: 'Input goes through InputRegion.',
   ),
   Ban(
     'Listener',
     r'\bListener\s*\(',
-    reason: "Input goes through InputRegion.",
+    reason: 'Input goes through InputRegion.',
   ),
   Ban(
     'CallbackShortcuts',
     r'\bCallbackShortcuts\b',
-    reason: "Keys reach a control through InputRegion.",
+    reason: 'Keys reach a control through InputRegion.',
   ),
   Ban(
     'pointer-route',
@@ -496,7 +496,7 @@ const _glassBans = [
     'key-handler',
     r'\bonKey(?:Event)?\s*:|\bHardwareKeyboard\b|\bKeyboardListener\b|'
         r'\bShortcuts\s*\(',
-    reason: "Keys reach a control through InputRegion.",
+    reason: 'Keys reach a control through InputRegion.',
   ),
   Ban(
     'AnimationController',
@@ -641,7 +641,7 @@ const _glassBans = [
     reason:
         "Glass here wears iOS 27's own looks (its colour models, the "
         'lifted lens among them); the direct model is a fit '
-        "the renderer keeps for apps of its own.",
+        'the renderer keeps for apps of its own.',
   ),
   Ban(
     'reducedMotion',
@@ -1181,7 +1181,7 @@ const _motionBans = [
     'dismissal vocabulary in motion',
     r'\bDismiss(Trigger|Policy)\b',
     reason:
-        "What asked a presentation to go and which askers it lets through "
+        'What asked a presentation to go and which askers it lets through '
         "are the presentation shell's; a presented motion leaves the same "
         'whoever asked.',
     bannedIn: {'lib/src/motion/animation/'},
@@ -1191,7 +1191,7 @@ const _motionBans = [
     r'\bshownStates\(',
     reason:
         "A control's states have one writer, its InputRegion or its "
-        "InputZones host; a control says its facts there and reads them "
+        'InputZones host; a control says its facts there and reads them '
         'through ControlStates.withStates.',
     bannedIn: _motionCode,
     allowedIn: {

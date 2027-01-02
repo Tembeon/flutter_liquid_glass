@@ -330,7 +330,7 @@ enum VolatileKind {
   /// registration teaches it: it may draw anywhere.
   unknownLayer(ReadLimit.backdropOnly, null);
 
-  const VolatileKind(this.limit, this._named);
+  VolatileKind(this.limit, this._named);
 
   /// What it lets a read over it be.
   final ReadLimit limit;

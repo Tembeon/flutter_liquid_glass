@@ -202,7 +202,7 @@ enum _Faded {
   fakeGlass('fake glass'),
   realGlass('real glass, which keeps its atlas,');
 
-  const _Faded(this.label);
+  _Faded(this.label);
 
   final String label;
 

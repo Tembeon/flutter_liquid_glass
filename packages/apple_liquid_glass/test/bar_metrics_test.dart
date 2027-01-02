@@ -205,7 +205,7 @@ void main() {
     expect(GlassToolbar.heightOf(tall), 52);
   });
 
-  testWidgets("a floating tab bar lays itself and the page out by its own "
+  testWidgets('a floating tab bar lays itself and the page out by its own '
       "style's metrics, and its lens rests on their buttons and lifts over "
       "them as iOS's does", (tester) async {
     GlassTestWindows.iPhone.apply(tester);

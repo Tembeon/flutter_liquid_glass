@@ -54,7 +54,7 @@ final class const _LayoutTransaction({
   /// Whether nothing says that the transaction was about layout: it sent
   /// motion values and gave layout no value.
   required final bool sentValuesOnly,
-}) {}
+});
 
 /// What the `withAnimation`, `withSpring`, `withoutAnimation` and
 /// `withTransaction` bodies leave for layout: a layout host reads
@@ -262,7 +262,7 @@ final class const OpenTransaction({
 
   /// What waits for the values the changes send.
   final TransactionCompletion? completion,
-}) {}
+});
 
 /// What a transaction's completion waits for: every value its body sent
 /// somewhere, until each has settled or a later change takes one over. The

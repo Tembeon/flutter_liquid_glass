@@ -143,7 +143,7 @@ void _verifyHeld(WidgetTester tester, _Moment moment) {
       expect(
         content.width,
         lessThan(_island * 0.9),
-        reason: "its content grows with its presence: $content",
+        reason: 'its content grows with its presence: $content',
       );
     case _Moment.materialize:
       expect(coming.opacity, midway, reason: '$coming');

@@ -52,7 +52,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
                     ),
                     child: ValueListenableBuilder<double>(
                       valueListenable: progress,
-                      builder: (_, value, __) {
+                      builder: (_, value, _) {
                         Widget shape(GlassAppearance appearance) => RawGlass(
                           appearance: appearance,
                           shape: const LiquidOval(),
@@ -190,7 +190,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
                 RawGlassLayer(
                   child: ValueListenableBuilder<double>(
                     valueListenable: visibility,
-                    builder: (_, value, __) => Center(
+                    builder: (_, value, _) => Center(
                       child: LiquidGlassVisibility(
                         visibility: value,
                         child: const RawGlass(
@@ -248,7 +248,7 @@ enum _Change {
   /// The saturation of the first shape.
   saturation('a saturation change of one shape');
 
-  const _Change(this.label);
+  _Change(this.label);
 
   final String label;
 

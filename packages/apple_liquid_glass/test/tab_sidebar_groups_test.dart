@@ -188,7 +188,7 @@ void main() {
     expect(_row(tester, 'Home').bottom, lessThan(_top(tester, 'Mail') - 100));
   });
 
-  testWidgets("the first group of a sidebar without other tabs stands where "
+  testWidgets('the first group of a sidebar without other tabs stands where '
       'their first row would', (tester) async {
     await _pump(tester, _Host(tabs: [_tab('Home')]));
     final first = _row(tester, 'Home');

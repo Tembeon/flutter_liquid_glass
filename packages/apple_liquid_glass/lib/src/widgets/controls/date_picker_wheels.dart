@@ -279,7 +279,7 @@ class const _WheelGeometry({
 
   /// How fast a fling slows down.
   final ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.normal,
-}) {}
+});
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
 /// column view 218 x 172 inside, the band 200 x 32 centered, the hour and

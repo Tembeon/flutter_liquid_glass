@@ -515,9 +515,9 @@ class _GoodButtonState() extends State<_GoodButton> {
   }
 }
 
-class const _StepIntent(final double by) extends Intent {}
+class const _StepIntent(final double by) extends Intent;
 
-class const _EdgeIntent(final double to) extends Intent {}
+class const _EdgeIntent(final double to) extends Intent;
 
 class const _GoodSlider({
   required final double value,
@@ -738,9 +738,9 @@ class const _BadSlider({
   );
 }
 
-class const _MoveIntent(final TraversalDirection direction) extends Intent {}
+class const _MoveIntent(final TraversalDirection direction) extends Intent;
 
-class const _EndIntent({required final bool last}) extends Intent {}
+class const _EndIntent({required final bool last}) extends Intent;
 
 /// Numbers 1 to 27 in pages of three rows of three, one picked. The good
 /// form follows Flutter's CalendarDatePicker; the bad one moves the pick

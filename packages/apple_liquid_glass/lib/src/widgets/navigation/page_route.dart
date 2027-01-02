@@ -441,7 +441,7 @@ class GlassPageRoute<T>({
 
   static GlassTurningPageKey? _turningKeyOf(GlassPageRoute<Object?> route) =>
       switch (route.settings) {
-        Page(key: final GlassTurningPageKey key) => key,
+        Page(:final GlassTurningPageKey key) => key,
         _ => null,
       };
 

@@ -12,7 +12,7 @@ enum StageScene {
   colors('Colors'),
   loupe('Loupe');
 
-  const StageScene(this.label);
+  StageScene(this.label);
 
   final String label;
 

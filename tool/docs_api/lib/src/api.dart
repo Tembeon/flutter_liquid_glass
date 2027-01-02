@@ -684,8 +684,7 @@ final class _ApiReader {
       'doc': doc,
       'mention': ?mention,
       'from': ?from,
-      if (_annotations(parameter)['deprecated'] case final deprecated?)
-        'deprecated': deprecated,
+      'deprecated': ?_annotations(parameter)['deprecated'],
     };
   }
 

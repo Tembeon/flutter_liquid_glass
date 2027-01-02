@@ -812,7 +812,7 @@ class const _SheetSpec({
   final String? restorationId,
   final GlassSheetSizing sizing = GlassSheetSizing.page,
   final GlassSheetPlacement placement = GlassSheetPlacement.automatic,
-}) {}
+});
 
 // The glass sheet on its core: the look resolved where the sheet stands,
 // the presentation's dismissal, and the content's bars and material.

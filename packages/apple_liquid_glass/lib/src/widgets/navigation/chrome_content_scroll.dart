@@ -1145,8 +1145,6 @@ final class const _IndicatorBehavior(
   required final _GlassContentScrollState follower,
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
 }) extends ParentScrollBehavior {
-  this;
-
   @override
   Widget buildScrollbar(
     BuildContext context,

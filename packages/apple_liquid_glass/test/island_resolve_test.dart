@@ -13,7 +13,7 @@ final class const _Island(
   final LiquidShape shape = LiquidShape.capsule,
   final Glass glass = const Glass.regular(),
   final Widget child = const SizedBox.expand(),
-}) {}
+});
 
 class const _Scene({
   required final List<_Island> islands,
@@ -632,7 +632,7 @@ void main() {
     }
   });
 
-  testWidgets("an island that joins a union later goes to its end, though "
+  testWidgets('an island that joins a union later goes to its end, though '
       'declared first: the body keeps the shape of the union it joined '
       '(islands passport, union: existing entries first, new ones '
       'appended)', (tester) async {

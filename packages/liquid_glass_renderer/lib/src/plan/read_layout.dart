@@ -420,7 +420,7 @@ enum FrostLattice {
   /// One pass along x and one along y over what it left.
   axes(passes: 2);
 
-  const FrostLattice({required this.passes});
+  FrostLattice({required this.passes});
 
   /// The filtered layers that draw it, each a pass of the frame.
   final int passes;

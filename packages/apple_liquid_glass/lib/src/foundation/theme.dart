@@ -1202,12 +1202,10 @@ List<GlassStyle<Object>> _lerpStyles(
   final to = GlassThemeData._byType(b);
   return [
     for (final type in {...from.keys, ...to.keys})
-      if (switch ((from[type], to[type])) {
-            (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
-            (final a, final b) => t < 0.5 ? a : b,
-          }
-          case final style?)
-        style,
+      ?switch ((from[type], to[type])) {
+        (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
+        (final a, final b) => t < 0.5 ? a : b,
+      },
   ];
 }
 

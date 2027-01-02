@@ -15,7 +15,7 @@ enum FinalShaderKind {
   /// The atlas and every look beside it: any appearances.
   material('_material', AtlasLooks.all);
 
-  const FinalShaderKind(this.suffix, this.looks);
+  FinalShaderKind(this.suffix, this.looks);
 
   /// The file name part of the kind.
   final String suffix;
@@ -36,7 +36,7 @@ enum FinalShaderModels {
   /// The direct model alone.
   direct('_direct');
 
-  const FinalShaderModels(this.suffix);
+  FinalShaderModels(this.suffix);
 
   /// The file name part of the models.
   final String suffix;

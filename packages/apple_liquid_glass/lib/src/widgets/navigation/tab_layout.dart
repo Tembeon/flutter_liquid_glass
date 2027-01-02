@@ -537,8 +537,8 @@ final class const GlassTabLayoutState({
 
   /// The state as JSON values.
   Map<String, Object?> toJson() => {
-    if (showsSidebar case final shown?) 'sidebarShown': shown,
-    if (sidebarWidth case final width?) 'sidebarWidth': width,
+    'sidebarShown': ?showsSidebar,
+    'sidebarWidth': ?sidebarWidth,
     if (showsSidebarAsRail) 'sidebarRail': true,
     if (collapsedGroups.isNotEmpty) 'collapsedGroups': collapsedGroups.toList(),
     if (lists.isNotEmpty)

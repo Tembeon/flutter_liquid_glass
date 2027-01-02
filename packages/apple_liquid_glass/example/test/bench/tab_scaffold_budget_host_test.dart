@@ -89,7 +89,7 @@ Future<void> _pumpScaffold(
 void main() {
   // The sidebar's button alone reads one copy of the screen, and the sidebar
   // one more under it, also as it slides.
-  testWidgets("a sidebar over the content, its slide and its button alone take "
+  testWidgets('a sidebar over the content, its slide and its button alone take '
       'what was reviewed', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
