@@ -30,7 +30,6 @@ class _WalksState() extends State<Walks> {
 
   void _turnTo(int page) {
     setState(() => _page = page);
-
     _pages.animateToPage(
       page,
       duration: const Duration(milliseconds: 350),

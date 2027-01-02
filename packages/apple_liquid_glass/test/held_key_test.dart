@@ -112,7 +112,6 @@ void main() {
         home: const GlassPageScaffold(child: Text('Home')),
       ),
     );
-
     navigator.currentState!.push<void>(
       GlassPageRoute(
         builder: (context) => const GlassPageScaffold(child: Text('Letter')),

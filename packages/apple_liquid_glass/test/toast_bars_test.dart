@@ -358,7 +358,6 @@ void main() {
     expect(_rect.bottom, greaterThan(tabBar.top - 30));
 
     final inner = tester.state<NavigatorState>(find.byType(Navigator).last);
-
     inner.push(
       GlassPageRoute<void>(builder: (_) => _page('Deep', hidesTabBar: true)),
     );

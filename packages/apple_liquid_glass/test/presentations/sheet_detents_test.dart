@@ -449,7 +449,6 @@ void main() {
         controller = GlassSheet.scrollControllerOf(context);
         return rows();
       });
-
       controller.animateTo(
         400,
         duration: const Duration(seconds: 5),

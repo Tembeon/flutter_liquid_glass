@@ -67,7 +67,6 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         style: const GlassPageStyle(

@@ -925,7 +925,6 @@ void main() {
       await tester.settleMotion();
       final probe = GlassContinuityProbe(tester);
       await probe.pump(3);
-
       tester
           .state<NavigatorState>(find.byType(Navigator))
           .push(
@@ -996,7 +995,6 @@ void main() {
           await probe.pump(60);
           expect(find.text('Entry'), findsOneWidget);
         }
-
         tester
             .state<NavigatorState>(find.byType(Navigator))
             .push(

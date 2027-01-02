@@ -20,7 +20,6 @@ void main() {
     );
     opener.requestFocus();
     await tester.pump();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) => const ColoredBox(
@@ -92,7 +91,6 @@ void main() {
     navigator.currentState!.push(below);
     await tester.settleMotion();
     await backTo(tester, 0.3);
-
     navigator.currentState!.push(
       glassSheetRoute<void>(
         context: content.currentContext!,
@@ -114,7 +112,6 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
     );
-
     navigator.currentState!.push(
       glassFullScreenRoute<void>(builder: (_) => const SizedBox.expand()),
     );
@@ -219,7 +216,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
     );
@@ -297,7 +293,6 @@ void main() {
     final navigator = page.navigator.currentState!;
     await backTo(tester, 0.4);
     await backGesture(tester, 'cancelBackGesture');
-
     navigator.push(
       PageRouteBuilder<void>(
         transitionDuration: Duration.zero,
@@ -326,7 +321,6 @@ void main() {
     final opener = FocusNode();
     addTearDown(opener.dispose);
     await tester.pumpWidget(overlayApp(navigator, opener: opener));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) =>

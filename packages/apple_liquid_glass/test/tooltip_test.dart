@@ -576,7 +576,6 @@ void main() {
       );
       await tester.pump(glassPumpStep);
     }
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => const GlassPageScaffold(

@@ -317,7 +317,6 @@ void main() {
         controller.jumpToPage(1);
         await expectShown('home b1');
       }
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => shown('next')),
       );
@@ -402,7 +401,6 @@ void main() {
     }
 
     await expectBuilt('flag');
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => page(named('trash'))),
     );

@@ -252,7 +252,6 @@ void main() {
         home: _page(title: const Text('Library')),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) => _page(title: const Text('Settings')),
@@ -327,7 +326,6 @@ void main() {
         home: _page(title: const Text('Library')),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) => GlassPageScaffold(

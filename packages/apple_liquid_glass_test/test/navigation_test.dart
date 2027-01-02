@@ -601,7 +601,6 @@ void main() {
         ),
       );
       await tester.settleMotion();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (context) => _page('Next')),
       );
@@ -632,7 +631,6 @@ void main() {
       await tester.pumpWidget(
         GlassTestApp(navigatorKey: navigator, home: _page('Home')),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (context) => GlassPageScaffold(
@@ -838,7 +836,6 @@ void main() {
           home: _page('Notes'),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => GlassPageScaffold(
@@ -1281,7 +1278,6 @@ void main() {
       () => tester.swipeGlassPageBack(),
       throwsGlassFailure('${start}it is the first page'),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) => PopScope(canPop: false, child: _page('Draft')),
@@ -1294,7 +1290,6 @@ void main() {
     );
     expect(find.text('Draft page'), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
-
     navigator.currentState!.push(
       PageRouteBuilder<void>(pageBuilder: (context, _, _) => _page('Info')),
     );

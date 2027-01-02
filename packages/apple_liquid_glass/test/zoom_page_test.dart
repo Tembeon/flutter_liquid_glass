@@ -1075,7 +1075,6 @@ void _cases() {
       ))
         surface.glass.tint,
     };
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         source: link,

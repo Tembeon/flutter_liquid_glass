@@ -125,7 +125,6 @@ Future<NavigatorState> _show(
     await tester.pump();
     return state;
   }
-
   state.push<void>(switch (kind) {
     _Kind.page => GlassPageRoute<void>(source: source, builder: build),
     _Kind.cover => glassFullScreenRoute<void>(

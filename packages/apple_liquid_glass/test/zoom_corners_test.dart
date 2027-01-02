@@ -102,7 +102,6 @@ void main() {
           );
           final state = navigator.currentState!;
           final context = tester.element(find.byType(GlassZoomSource));
-
           state.push(
             open(
               context,

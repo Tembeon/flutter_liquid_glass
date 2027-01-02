@@ -819,7 +819,6 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump(dragFrame);
     expect(dragPlaces(tester).held, isNotNull);
-
     Navigator.of(context).push(
       PageRouteBuilder<void>(
         transitionDuration: Duration.zero,

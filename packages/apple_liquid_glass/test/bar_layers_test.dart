@@ -114,7 +114,6 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => const GlassPageScaffold(

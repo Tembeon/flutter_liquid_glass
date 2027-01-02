@@ -486,7 +486,6 @@ void main() {
     await tester.pumpMotionFrames(4);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
     );
@@ -761,7 +760,6 @@ void main() {
             ),
           );
           await tester.settleMotion();
-
           navigator.currentState!.push(
             GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
           );

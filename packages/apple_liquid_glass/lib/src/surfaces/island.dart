@@ -2369,6 +2369,8 @@ class _GlassContainerState()
       if (_islands.contains(member))
         member:
             ?member._shownRectIn(host) ??
+            // One of a container that has just taken its slot takes its
+            // identity a round later.
             (_tookAt == _clock.now && _frame.last.had(member)
                 ? member._restRectIn(host)
                 : null),

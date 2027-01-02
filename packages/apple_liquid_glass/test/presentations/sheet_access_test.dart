@@ -249,7 +249,6 @@ void main() {
       await tester.settleMotion();
       await backGesture(tester, 'startBackGesture');
       await backGesture(tester, 'updateBackGestureProgress', progress: 0.5);
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => const Text('over')),
       );
@@ -282,7 +281,6 @@ void main() {
     final navigator = sheet.navigator.currentState!;
     final before = top(tester);
     await backTo(tester, 0.5);
-
     navigator.push(
       PageRouteBuilder<void>(
         transitionDuration: Duration.zero,
@@ -309,7 +307,6 @@ void main() {
       final before = top(tester);
       final navigator = sheet.navigator.currentState!;
       await backTo(tester, 0.5);
-
       navigator.push(
         GlassPageRoute<void>(builder: (context) => const Text('Page')),
       );

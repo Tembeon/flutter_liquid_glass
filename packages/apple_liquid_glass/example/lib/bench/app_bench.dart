@@ -349,7 +349,6 @@ final _steps = <_Step>[
     'island_capsule_rest',
     enter: (j) async {
       await j.home();
-
       j._root.push(
         GlassPageRoute<void>(builder: (context) => const _IslandStand()),
       );

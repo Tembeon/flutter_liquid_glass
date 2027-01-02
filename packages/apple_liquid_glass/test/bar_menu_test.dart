@@ -496,7 +496,6 @@ void main() {
       GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(_app(const SizedBox.expand()));
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-
       navigator.push(
         PageRouteBuilder<void>(pageBuilder: (context, _, _) => const _Page()),
       );

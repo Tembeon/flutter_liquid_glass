@@ -1448,7 +1448,6 @@ void main() {
         ),
       );
       final gesture = await liftThing(tester, find.text('a'));
-
       Navigator.of(
         tester.element(find.byType(_Board)),
         rootNavigator: true,

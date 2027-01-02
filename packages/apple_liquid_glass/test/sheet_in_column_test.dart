@@ -65,7 +65,6 @@ void main() {
     GlassTestWindows.iPadFull.apply(tester);
     final context = await _pump(tester, mode: GlassSplitViewMode.secondaryOnly);
     expect(sidebar(), findsOneWidget);
-
     Navigator.of(context).push(
       glassSheetRoute<void>(context: context, builder: (context) => _page),
     );
@@ -154,7 +153,6 @@ void main() {
       mode: GlassSplitViewMode.stacked,
       leadingInset: 280,
     );
-
     Navigator.of(context).push(
       glassSheetRoute<void>(
         context: context,

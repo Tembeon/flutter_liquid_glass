@@ -304,12 +304,10 @@ void main() {
       await _pump(tester);
       GlassPageRoute<void> page(Widget child, [GlassPageStyle? style]) =>
           GlassPageRoute(style: style, builder: (_) => child);
-
       _navigator.currentState!.push(
         page(above ? const SizedBox() : standing),
       );
       await tester.settleMotion();
-
       _navigator.currentState!.push(
         page(above ? standing : const SizedBox(), _style(_rise)),
       );

@@ -1765,7 +1765,6 @@ void main() {
         (widget) =>
             widget is GlassBarView && widget.kind == GlassBarKind.toolbar,
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => GlassPageScaffold(
@@ -1870,7 +1869,6 @@ void main() {
       await tester.pump();
       expect(field(tester).bottom, 874 - 336 - 10);
       final risen = tester.getRect(find.text('Mail').last).top;
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => GlassPageScaffold(
@@ -1915,7 +1913,6 @@ void main() {
       focus.requestFocus();
       await tester.pump();
       await tester.settleMotion();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => const GlassPageScaffold(child: SizedBox.expand()),

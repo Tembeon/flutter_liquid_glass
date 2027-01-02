@@ -298,7 +298,6 @@ void main() {
         home: photo(50),
       ),
     );
-
     navigator.currentState!.push(
       PageRouteBuilder<void>(
         pageBuilder: (context, _, _) => photo(300),

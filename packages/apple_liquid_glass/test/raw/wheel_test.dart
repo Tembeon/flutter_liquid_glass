@@ -768,7 +768,6 @@ void main() {
     controller.jumpToItem(8);
     await tester.pump();
     expect(controller.selectedItem, 8);
-
     controller.animateToItem(
       4,
       duration: const Duration(milliseconds: 200),

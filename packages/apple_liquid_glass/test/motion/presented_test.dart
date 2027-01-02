@@ -572,7 +572,6 @@ void main() {
         await untilRest(tester);
         final navigator = Navigator.of(tester.element(find.byKey(_contentKey)));
         await tester.tap(find.byKey(_contentKey));
-
         navigator.push(
           PageRouteBuilder<void>(
             transitionDuration: Duration.zero,

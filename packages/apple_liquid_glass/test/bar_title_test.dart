@@ -146,7 +146,6 @@ void main() {
           ),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => const GlassPageScaffold(

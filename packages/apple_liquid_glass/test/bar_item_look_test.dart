@@ -268,7 +268,6 @@ void main() {
     final has = ValueNotifier(true);
     addTearDown(has.dispose);
     await bars.show(_custom(_red, 60));
-
     bars.navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => ValueListenableBuilder(

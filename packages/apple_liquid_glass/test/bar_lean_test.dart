@@ -64,7 +64,6 @@ void main() {
             home: page(belowBefore, rest.firstOrNull ?? belowBefore),
           ),
         );
-
         navigator.currentState!.push(
           GlassPageRoute<void>(builder: (_) => page(before, after)),
         );
@@ -126,7 +125,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(source: source, builder: (_) => page(['c'])),
     );

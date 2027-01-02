@@ -96,7 +96,6 @@ class _Page._(final WidgetTester _tester, final double _rest) {
         ),
       ),
     );
-
     Navigator.of(tester.element(find.text('below'))).push(
       GlassPageRoute<void>(
         source: zooms ? source : null,

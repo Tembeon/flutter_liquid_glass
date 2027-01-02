@@ -286,7 +286,6 @@ void main() {
         ),
       );
       await tester.settleMotion();
-
       Navigator.of(_page).push(
         GlassPageRoute<void>(
           source: source,

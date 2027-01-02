@@ -358,7 +358,6 @@ void main() {
               await frames(random.nextInt(50));
             case 6:
               log.add('a page opens');
-
               navigator.push(
                 GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
               );

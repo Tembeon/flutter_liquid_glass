@@ -89,7 +89,6 @@ final class _App(
     );
     if (onSheet) {
       final state = navigator.currentState!;
-
       state.push<void>(
         glassSheetRoute<void>(context: state.context, builder: (_) => below),
       );
@@ -102,7 +101,6 @@ final class _App(
     final state = navigator.currentState!;
     final place = tester.element(find.byType(GlassZoomSource).first);
     final name = 'opened ${++_opened}';
-
     state.push<void>(
       open(
         place,

@@ -2385,7 +2385,6 @@ void main() {
     await tester.settleMotion();
     for (final frames in [60, 14]) {
       final probe = await _atRest(tester);
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => page(
@@ -2435,7 +2434,6 @@ void main() {
     for (final frames in [4, 14, 24]) {
       reduced.value = true;
       final probe = await _atRest(tester);
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => page('Photo')),
       );
@@ -2508,7 +2506,6 @@ void main() {
           home: const GlassPageScaffold(child: Center(child: Text('first'))),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) =>
@@ -2594,7 +2591,6 @@ void main() {
           state.value = (reduced: true, swapped: true, bold: false);
           await _frames(tester, probe, before);
         }
-
         navigator.currentState!.push(
           GlassPageRoute<void>(
             builder: (_) =>
@@ -2889,7 +2885,6 @@ void main() {
             home: page('Home', barred: bars),
           ),
         );
-
         navigator.currentState!.push(
           PageRouteBuilder<void>(
             pageBuilder: (_, _, _) => const ColoredBox(
@@ -2899,7 +2894,6 @@ void main() {
           ),
         );
         final probe = await _atRest(tester);
-
         navigator.currentState!.push(
           GlassPageRoute<void>(builder: (_) => page('Letter', barred: true)),
         );
@@ -3911,7 +3905,6 @@ void main() {
       navigator.currentState!.pop();
       final probe = GlassContinuityProbe(tester);
       await _frames(tester, probe, 18);
-
       scroll.animateTo(
         240,
         duration: const Duration(milliseconds: 400),
@@ -4023,7 +4016,6 @@ void main() {
       ),
     );
     final probe = await _atRest(tester);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         source: photo,
@@ -4074,7 +4066,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         source: photo,
@@ -4452,7 +4443,6 @@ void main() {
           ),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           source: source,

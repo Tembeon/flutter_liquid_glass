@@ -1980,7 +1980,6 @@ void main() {
   Future<NavigatorState> pushMenuPage(WidgetTester tester) async {
     await tester.pumpWidget(_app(const SizedBox()));
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-
     navigator.push(
       GlassPageRoute<void>(
         builder: (context) => ColoredBox(

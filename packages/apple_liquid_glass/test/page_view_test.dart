@@ -277,7 +277,6 @@ void main() {
     expect(await _dots(tester, 30), everyElement(4));
     await tester.tapAt(_previous(tester));
     await _dots(tester, 3);
-
     controller.animateToPage(
       1,
       duration: const Duration(milliseconds: 100),
@@ -863,7 +862,6 @@ void main() {
       await tester.pumpWidget(
         const GlassTestApp(home: GlassPageScaffold(child: SizedBox.expand())),
       );
-
       Navigator.of(tester.element(find.byType(GlassPageScaffold))).push(
         GlassPageRoute<void>(
           builder: (context) => GlassPageView(

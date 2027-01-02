@@ -339,7 +339,6 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final home = tester.element(find.text('Home'));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -355,7 +354,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, liquid: true));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => ColoredBox(
@@ -420,7 +418,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -470,7 +467,6 @@ void main() {
       addTearDown(tester.view.reset);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator, formFactor: formFactor));
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => _page('Next')),
       );
@@ -620,7 +616,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -666,7 +661,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -690,7 +684,6 @@ void main() {
     var taps = 0;
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => ColoredBox(
@@ -728,7 +721,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, reduceMotion: true));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -753,7 +745,6 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var underLayout = true;
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) {
@@ -873,7 +864,6 @@ void main() {
           ),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           source: zooms ? source : null,
@@ -931,7 +921,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -949,7 +938,6 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
@@ -996,7 +984,6 @@ void main() {
       iPhoneWithoutSafeArea.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => _scrolling(
@@ -1322,7 +1309,6 @@ void main() {
         '${removed ? 'removed' : 'swiped back'}', (tester) async {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => Center(
@@ -1448,7 +1434,6 @@ void main() {
           ),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           source: zooms ? link : null,

@@ -28,7 +28,6 @@ Future<NavigatorState> _pumpPages(
       ),
     ),
   );
-
   navigator.currentState!.push(
     GlassPageRoute<void>(
       builder: (context) => GlassPageScaffold(
@@ -152,7 +151,6 @@ void main() {
       top: (context) => const GlassNavigationBar(title: Text('Trip')),
     );
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-
     navigator.push(
       GlassPageRoute<void>(
         builder: (_) => ValueListenableBuilder(
@@ -196,7 +194,6 @@ void main() {
         backButtonTooltip: _hint,
       ),
     );
-
     navigator.push(
       GlassPageRoute<void>(
         builder: (_) => const GlassPageScaffold(

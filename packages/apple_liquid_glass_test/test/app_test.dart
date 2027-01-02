@@ -39,7 +39,6 @@ void main() {
         home: const Text('Home'),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (context) => const Text('Next')),
     );

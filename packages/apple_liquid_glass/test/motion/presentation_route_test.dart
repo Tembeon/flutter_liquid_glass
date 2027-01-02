@@ -174,7 +174,6 @@ void main() {
       );
       final gesture = await tester.startGesture(const Offset(100, 100));
       await gesture.moveBy(const Offset(0, 5));
-
       outer.currentState!.push(
         PageRouteBuilder<void>(pageBuilder: (_, _, _) => const SizedBox()),
       );
@@ -548,7 +547,6 @@ void main() {
     await tester.pumpWidget(_app(key: nav));
     // The page below followed another one before, so it waits for this one's
     // end to follow it.
-
     nav.currentState!.push(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => const SizedBox.expand(),

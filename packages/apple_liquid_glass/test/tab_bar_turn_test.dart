@@ -862,7 +862,6 @@ void main() {
     await pumpBar(tester, _bar(), home: const _Page());
     final hidden = barShown(tester);
     expect(lineShown(tester), 2);
-
     navigator.currentState!.push(
       RawDialogRoute<void>(
         pageBuilder: (_, _, _) => const Center(child: Text('Alert')),
@@ -875,7 +874,6 @@ void main() {
     navigator.currentState!.pop();
     await tester.settleMotion();
     expect((barShown(tester), lineShown(tester)), (hidden, 2));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _plain),
     );
@@ -888,7 +886,6 @@ void main() {
         '${stays ? 'over a dialog' : 'as a menu goes'} over a page that hides '
         'the bar brings the bar back with its push', (tester) async {
       await pumpBar(tester, _bar(), home: const _Page());
-
       navigator.currentState!.push(
         RawDialogRoute<void>(
           pageBuilder: (_, _, _) => const Center(child: Text('Alert')),
@@ -898,7 +895,6 @@ void main() {
       await tester.settleMotion();
       expect(lineShown(tester), 2);
       if (!stays) navigator.currentState!.pop();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => _plain),
       );
@@ -918,7 +914,6 @@ void main() {
       ),
     );
     await tester.settleMotion();
-
     tester
         .state<NavigatorState>(find.byType(Navigator))
         .push(GlassPageRoute<void>(builder: (_) => _plain));

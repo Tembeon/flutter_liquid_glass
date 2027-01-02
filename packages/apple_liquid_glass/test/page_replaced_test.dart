@@ -158,7 +158,6 @@ void main() {
     final b = find.byKey(const Key('b'), skipOffstage: false);
     final navigator = Navigator.of(tester.element(b));
     final rest = tester.getTopLeft(b).dx;
-
     navigator.pushReplacement(
       GlassPageRoute<void>(builder: (_) => const _Block('next')),
     );

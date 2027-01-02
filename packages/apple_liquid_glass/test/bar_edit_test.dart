@@ -210,7 +210,6 @@ void main() {
         ),
       );
       await tester.pump(glassPumpStep);
-
       tester
           .state<NavigatorState>(find.byType(Navigator))
           .push(

@@ -276,7 +276,6 @@ void main() {
     await tester.pumpWidget(_app(_page(), navigator: navigator));
     await tester.settleMotion();
     final home = _capsuleAt(tester, find.byKey(_content));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _page(
@@ -329,7 +328,6 @@ void main() {
       final label = find.text(name);
       final rest = tester.getSize(label);
       expect(rest.width, lessThan(216));
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => const GlassPageScaffold(

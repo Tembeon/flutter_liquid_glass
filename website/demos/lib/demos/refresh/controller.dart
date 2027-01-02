@@ -31,7 +31,6 @@ class _DeparturesPageState() extends State<DeparturesPage> {
     _refresh.beginRefreshing();
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-
     _scroll.animateTo(
       0,
       duration: const Duration(milliseconds: 350),

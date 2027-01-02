@@ -93,7 +93,6 @@ void main() {
         ),
       );
       final state = navigator.currentState!;
-
       state.push(
         open(
           state.context,

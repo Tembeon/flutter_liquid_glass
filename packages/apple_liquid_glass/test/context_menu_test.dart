@@ -94,7 +94,6 @@ void main() {
     );
     controller.open();
     await tester.settleMotion();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         style: const GlassPageStyle(
@@ -139,7 +138,6 @@ void main() {
           ),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           style: const GlassPageStyle(

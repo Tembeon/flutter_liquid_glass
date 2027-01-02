@@ -82,7 +82,6 @@ void main() {
         await tester.pumpWidget(
           GlassApp(navigatorKey: app, home: _page('Home')),
         );
-
         app.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
         for (var i = 0; i < 20; i++) {
           await tester.pump(glassPumpStep);
@@ -134,7 +133,6 @@ void main() {
     );
     await tester.settleMotion();
     expect(find.backButton().hitTestable(), findsNothing);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _tabs(_navigator(_c))),
     );
@@ -149,7 +147,6 @@ void main() {
     window(tester, _narrow);
     final app = GlobalKey<NavigatorState>();
     await tester.pumpWidget(GlassApp(navigatorKey: app, home: _page('Home')));
-
     app.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _beside(_navigator(_a), _b)),
     );
@@ -166,7 +163,6 @@ void main() {
     final first = ValueNotifier<Widget>(_a);
     addTearDown(first.dispose);
     await tester.pumpWidget(GlassApp(navigatorKey: app, home: _page('Home')));
-
     app.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _split(

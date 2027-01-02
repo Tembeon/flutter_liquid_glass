@@ -555,7 +555,6 @@ void main() {
       ),
     );
     final top = sheetRect(tester).top;
-
     tester
         .state<NavigatorState>(
           find.descendant(

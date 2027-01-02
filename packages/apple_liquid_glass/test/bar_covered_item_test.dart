@@ -200,7 +200,6 @@ void main() {
     await app.pump(_page(titleItem: _item(_Content('A', log))));
     final state = app.state('A');
     state.ticker.start();
-
     app.navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page()),
     );

@@ -306,7 +306,6 @@ void main() {
       });
       if (behind) {
         final whole = tabBarBody(tester);
-
         inner.animateTo(150, duration: glassPumpStep * 9, curve: Curves.ease);
         await tester.settleMotion();
         expect(inner.offset, 150);

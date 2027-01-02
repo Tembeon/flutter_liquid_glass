@@ -111,7 +111,6 @@ void main() {
     expect(read, ScrollViewKeyboardDismissBehavior.onDrag);
     controller.jumpTo(300);
     await tester.pump();
-
     controller.animateTo(
       100,
       duration: const Duration(milliseconds: 200),
@@ -176,7 +175,6 @@ void main() {
     ]) {
       final before = tester.state(find.byType(Scrollable).first);
       final from = controller.offset;
-
       controller.animateTo(
         from + 10,
         duration: const Duration(milliseconds: 100),

@@ -56,7 +56,6 @@ Future<void> _push(WidgetTester tester, MotionTraits traits) async {
     ),
   );
   await tester.pump();
-
   navigator.currentState!.push(
     GlassPageRoute<void>(
       builder: (_) => _page([

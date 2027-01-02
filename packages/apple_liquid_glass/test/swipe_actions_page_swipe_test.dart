@@ -33,7 +33,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         source: zooms ? source : null,

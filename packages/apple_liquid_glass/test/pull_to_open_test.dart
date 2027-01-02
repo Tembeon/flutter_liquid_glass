@@ -524,7 +524,6 @@ void main() {
     final (source: _, :navigator) = await _show(tester);
     final finger = await _Finger.down(tester, tester.getCenter(_miniBar));
     await finger.drag(const Offset(0, -100));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => const Text('Over')),
     );
@@ -614,7 +613,6 @@ void main() {
     await finger.up();
     await tester.settleMotion();
     expect(find.text('large').hitTestable(), findsOneWidget);
-
     navigator.currentState!.push(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => Center(child: hero('next')),

@@ -445,7 +445,6 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('First')),
     );
@@ -453,7 +452,6 @@ void main() {
     navigator.currentState!.pop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Second')),
     );
@@ -513,7 +511,6 @@ void main() {
       ),
     );
     await tester.settleMotion();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         // An inline title with a menu leaves the last item no room, which
@@ -629,7 +626,6 @@ void main() {
       bare('Bare'),
     ]) {
       await tester.settleMotion();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => page),
       );
@@ -664,7 +660,6 @@ void main() {
     );
     navigator.currentState!.push(middle);
     await tester.settleMotion();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => bare('Bare')),
     );
@@ -774,7 +769,6 @@ void main() {
       child: const ColoredBox(color: Color(0xFFFFFFFF)),
     );
     await tester.pumpWidget(_app(navigator, page('Home', [barIcon('plus')])));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => page('Middle', [
@@ -785,7 +779,6 @@ void main() {
         ]),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => page('Top', [barIcon('share')])),
     );
@@ -811,7 +804,6 @@ void main() {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator, _page('Home')));
       await tester.pump();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => GlassPageScaffold(
@@ -900,7 +892,6 @@ void main() {
       ),
     );
     final given = List.filled(12, 'W').join();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => GlassPageScaffold(
@@ -937,7 +928,6 @@ void main() {
       ),
     );
     await tester.pump();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => const GlassPageScaffold(
@@ -967,7 +957,6 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
     await tester.pump();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         title: 'Library',
@@ -1085,7 +1074,6 @@ void main() {
       await show(bar());
       const inline = ['Edit', 'Files', 'Done', 'Page'];
       expect(read(), inline, reason: 'inline');
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (context) => page(bar(title: const Text('Note'))),
@@ -1158,7 +1146,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => const GlassPageScaffold(child: Text('Bare')),
@@ -1248,7 +1235,6 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('plus')));
     expect(taps, 1);
-
     navigator.currentState!.push(
       RawDialogRoute<void>(
         pageBuilder: (context, _, _) => const SizedBox.expand(
@@ -1346,7 +1332,6 @@ void main() {
         ),
       );
       await tester.pump();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) =>
@@ -1378,7 +1363,6 @@ void main() {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator, _page('Home', trailing: from)));
       await tester.pump();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => _page('Next', trailing: to)),
       );
@@ -1515,7 +1499,6 @@ void main() {
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _page('Next', trailing: [barIcon('a'), barIcon('b')]),
@@ -1551,7 +1534,6 @@ void main() {
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _page('Next', trailing: [barIcon('a'), barIcon('b')]),
@@ -1658,7 +1640,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         source: link,
@@ -1781,7 +1762,6 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => GlassPageScaffold(
@@ -1838,7 +1818,6 @@ void main() {
     await tester.pumpWidget(_app(navigator, page('Home', 'a', red)));
     await tester.settleMotion();
     expect(glyph('a'), red);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => page('Next', 'b', blue)),
     );
@@ -1927,14 +1906,12 @@ void main() {
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _page('A', trailing: [barIcon('a')]),
       ),
     );
     await tester.settleMotion();
-
     navigator.currentState!.pushReplacement(
       GlassPageRoute<void>(
         builder: (_) => _page('B', trailing: [barIcon('b')]),
@@ -1961,7 +1938,6 @@ void main() {
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
     );
     await tester.pump();
-
     navigator.currentState!.push(
       PageRouteBuilder<void>(
         pageBuilder: (context, _, _) => const ColoredBox(
@@ -1972,7 +1948,6 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('plus')), findsNothing);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _page('C', trailing: [barIcon('c')]),
@@ -1995,7 +1970,6 @@ void main() {
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => PopScope(
@@ -2066,7 +2040,6 @@ void main() {
       tester.getCenter(find.byKey(const Key('compose'))),
       const Offset(350, 874 - 28 - 24),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => page('Next', [
@@ -2080,7 +2053,6 @@ void main() {
     expect(find.byKey(const Key('compose')), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('trash'))).dx, 52);
     expect(tester.getCenter(find.byKey(const Key('reply'))).dx, 350);
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => page('Bare', null)),
     );
@@ -2134,7 +2106,6 @@ void main() {
 
     final resting = [for (final frame in capsules()) frame.rect!];
     expect(resting, hasLength(2));
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => page('Bare', null)),
     );
@@ -2277,7 +2248,6 @@ void main() {
       await tester.pumpWidget(
         _app(navigator, _page('Home', trailing: [below])),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => ValueListenableBuilder(
@@ -2313,14 +2283,12 @@ void main() {
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
     );
     await tester.pump();
-
     navigator.currentState!.push(
       RawDialogRoute<void>(
         pageBuilder: (_, _, _) => const Center(child: Text('Dialog')),
       ),
     );
     await tester.settleMotion();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => _page('C', trailing: [barIcon('c')]),

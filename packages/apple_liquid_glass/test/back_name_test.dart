@@ -110,7 +110,6 @@ void main() {
         await tester.pumpWidget(
           GlassApp(navigatorKey: app, home: homePage()),
         );
-
         app.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
         await tester.settleMotion();
         named(tester, 'Home');
@@ -201,7 +200,6 @@ void main() {
     await tester.pumpWidget(
       GlassApp(navigatorKey: app, home: homePage()),
     );
-
     app.currentState!.push(
       PageRouteBuilder<void>(
         pageBuilder: (_, _, _) => _tabs(_page('First')),

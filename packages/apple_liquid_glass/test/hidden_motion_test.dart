@@ -203,7 +203,6 @@ void main() {
           ),
         );
         await tester.settleMotion();
-
         navigator.currentState!.push(
           GlassPageRoute<void>(builder: (_) => page('next')),
         );

@@ -118,7 +118,6 @@ void main() {
         GlassTestApp(navigatorKey: app, home: const SizedBox.expand()),
       );
       final navigator = app.currentState!;
-
       navigator.push(
         glassSheetRoute<void>(
           context: navigator.context,
@@ -256,7 +255,6 @@ void main() {
         ),
       ),
     );
-
     app.currentState!.push(
       GlassPageRoute<void>(
         source: source,

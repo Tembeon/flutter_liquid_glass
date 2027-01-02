@@ -53,7 +53,6 @@ void main() {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
       await tester.pump();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => GlassPageScaffold(

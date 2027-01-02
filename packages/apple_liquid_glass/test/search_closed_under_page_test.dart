@@ -82,7 +82,6 @@ void main() {
         }
 
         await open();
-
         navigator.currentState!.push(
           GlassPageRoute<void>(builder: (_) => const SizedBox()),
         );
@@ -138,7 +137,6 @@ void main() {
         ),
       );
       await tester.settleMotion();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => const SizedBox()),
       );
@@ -193,7 +191,6 @@ void main() {
         ),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (_) => const GlassPageScaffold(child: Text('Letter')),

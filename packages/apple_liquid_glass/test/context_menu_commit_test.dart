@@ -172,7 +172,6 @@ void main() {
         ),
       );
       final rest = tester.getRect(find.byKey(_held));
-
       tester
           .state<NavigatorState>(find.byType(Navigator))
           .push(

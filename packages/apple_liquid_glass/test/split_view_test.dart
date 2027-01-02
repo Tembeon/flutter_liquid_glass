@@ -712,7 +712,6 @@ void main() {
         ),
       );
       await tester.settleMotion();
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           source: zoom ? source : null,
@@ -1255,7 +1254,6 @@ void main() {
     await tester.pump();
     controller.show(GlassSplitViewColumn.primary);
     await tester.settleMotion();
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('Detail')),
     );
@@ -1273,7 +1271,6 @@ void main() {
       tester.getRect(_backChevron).left,
       greaterThan(tester.getRect(_sidebarGlyph).right + 11 + 12),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(builder: (_) => _page('More')),
     );
@@ -1603,7 +1600,6 @@ void main() {
     testWidgets('which gives way to the leading items of a page of tabs pushed '
         'there, as any page of a stack has it', (tester) async {
       await pump(tester, _page('Inbox'));
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => _tabs(
@@ -1620,7 +1616,6 @@ void main() {
       tester,
     ) async {
       await pump(tester, _page('Inbox'));
-
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => _tabs(_page('First'))),
       );

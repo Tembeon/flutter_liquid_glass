@@ -91,7 +91,6 @@ void main() {
           home: Align(alignment: Alignment.topLeft, child: badge(home, 40)),
         ),
       );
-
       navigator.currentState!.push(
         GlassPageRoute<void>(
           builder: (_) => ColoredBox(

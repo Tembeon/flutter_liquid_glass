@@ -437,7 +437,6 @@ void main() {
         home: const SizedBox.expand(),
       ),
     );
-
     navigator.currentState!.push(
       GlassPageRoute<void>(
         builder: (context) => const SizedBox.expand(key: _page),
