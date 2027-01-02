@@ -1,8 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layout_delegate.dart'
+    show MenuRowText;
 import 'package:apple_liquid_glass/src/raw/menu_rows.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
@@ -116,7 +118,7 @@ class const GlassMenuSubmenuHeader({
         _text(
           context,
           row,
-          MenuLook.titleRole,
+          MenuRowText.titleRole,
           look.textStyle!,
           color,
           (now) => 1 - now.boldness,
@@ -124,8 +126,8 @@ class const GlassMenuSubmenuHeader({
         _text(
           context,
           element,
-          MenuLook.headerRole,
-          MenuLook.headerStyle(look.textStyle!),
+          MenuRowText.headerRole,
+          MenuRowText.headerStyle(look.textStyle!),
           color,
           (now) => now.boldness,
         ),

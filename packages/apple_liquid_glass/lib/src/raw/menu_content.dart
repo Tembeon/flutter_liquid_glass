@@ -1,19 +1,9 @@
-import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/foundation.dart' show GlassTextRole;
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layout_delegate.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
-/// The style a menu text is drawn in and the scale it is drawn at.
-@internal
-typedef MenuText = ({TextStyle style, GlassTextScale scale});
-
-/// What a menu measures the titles and the subtitles of its rows in, and the
-/// titles of its cards' headers.
-@internal
-typedef MenuTexts = ({MenuText title, MenuText subtitle, MenuText header});
 
 /// The entries of an open menu and everything that is not in them: the
 /// answers of deferred groups, the measured heights of free-form rows;
@@ -47,22 +37,17 @@ class MenuContent({
   /// The title of a loading row whose group gives none.
   String loadingLabel = '';
 
-  /// The styles and scales the titles and subtitles of rows and the headers of
-  /// cards are measured in when they may wrap, the ones they draw in; null
-  /// measures every text as one line.
-  MenuTexts? texts;
+  /// What lays out the lists, resolved where the menu stands. Its metrics are
+  /// what the motion is sized by and what the parts are given.
+  GlassMenuLayoutDelegate layout = const GlassMenuRowsLayout();
 
-  /// The body text size of the setting [texts] and [metrics] are measured at.
-  /// The rows draw at that setting, not at a new one the menu is not laid out
-  /// for yet, or no more as it closes.
+  /// The body text size of the setting [layout] is resolved at. The rows draw
+  /// at that setting, not at a new one the menu is not laid out for yet, or no
+  /// more as it closes.
   ///
   /// A size, as the system's `TextScaler` scales by the setting as it stands
   /// when it is asked.
   double bodySize = GlassTextRole.body.size;
-
-  /// The layout of the inside of the menu: what its lists are laid out
-  /// with, its rows drawn with and its motion sized by.
-  GlassMenuMetrics metrics = GlassMenuMetrics.ios;
 
   final Map<Object, List<GlassMenuEntry>> _cached = {};
   final Map<Object, List<GlassMenuEntry>> _session = {};
@@ -80,27 +65,26 @@ class MenuContent({
   /// Stops reporting changes.
   void dispose() => _disposed = true;
 
-  // At the accessibility text sizes a row's title starts where one without an
-  // icon does (iOS 27.2 simulator). NEAR: iOS may move the icon rather than
-  // leave it out; which is not known.
-  bool get _showsIcons => !(texts?.title.scale.isAccessibilitySize ?? false);
+  /// The reading direction the lists are laid out in.
+  TextDirection get textDirection =>
+      rtl ? TextDirection.rtl : TextDirection.ltr;
+
+  List<MenuSpec> _specsOf(List<GlassMenuEntry> entries) => menuSpecs(
+    entries,
+    loadingLabel: loadingLabel,
+    resolve: _resolve,
+    selection: selection,
+  );
 
   /// The root list, reversed for a menu that opens upward unless the
   /// order is fixed.
-  MenuLayout root({required bool reversed}) => MenuLayout.build(
-    menuSpecs(
-      entries,
-      loadingLabel: loadingLabel,
-      resolve: _resolve,
-      selection: selection,
-      showsIcons: _showsIcons,
+  MenuLayout root({required bool reversed}) => layout.layOut(
+    GlassMenuCard(
+      specs: _specsOf(entries),
+      isReversed: reversed && order != GlassMenuOrder.fixed,
+      textDirection: textDirection,
+      heightOf: _heightOf,
     ),
-    metrics: metrics,
-    reversed: reversed && order != GlassMenuOrder.fixed,
-    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-    measure: _sizeOf,
-    widgetHeight: _heightOf,
-    trailingWidth: _trailingWidth,
   );
 
   /// The card of the submenu behind [target], as tall as [tallest] at the most,
@@ -108,22 +92,15 @@ class MenuContent({
   MenuLayout? submenu(MenuTarget target, {required double tallest}) {
     final entry = target.entry;
     if (entry is! GlassSubmenu) return null;
-    return MenuLayout.build(
-      menuSpecs(
-        entry.children,
-        loadingLabel: loadingLabel,
-        resolve: _resolve,
-        selection: selection,
-        showsIcons: _showsIcons,
+    return layout.layOut(
+      GlassMenuCard(
+        specs: _specsOf(entry.children),
+        textDirection: textDirection,
+        header: menuRowSpec(entry),
+        headerLines: target.maxLines,
+        tallest: tallest,
+        heightOf: _heightOf,
       ),
-      metrics: metrics,
-      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-      header: menuRowSpec(entry, showsIcons: _showsIcons),
-      headerLines: target.maxLines,
-      tallest: tallest,
-      measure: _sizeOf,
-      widgetHeight: _heightOf,
-      trailingWidth: _trailingWidth,
     );
   }
 
@@ -188,37 +165,6 @@ class MenuContent({
 
   double? _heightOf(Object key) => _heights[key];
 
-  ({int lines, double height}) _sizeOf(
-    String text,
-    MenuTextPart part,
-    double width,
-    int maxLines,
-  ) {
-    final measured = _measured(text, width, maxLines, switch (part) {
-      .title => texts?.title,
-      .subtitle => texts?.subtitle,
-      .header => texts?.header,
-    });
-    return (lines: measured?.lines ?? 1, height: measured?.size.height ?? 0);
-  }
-
-  double _trailingWidth(String text) =>
-      MenuLook.shortcutGap +
-      (_measured(text, double.infinity, 1, texts?.title)?.size.width ?? 0);
-
-  GlassTextMeasure? _measured(
-    String text,
-    double width,
-    int maxLines,
-    MenuText? drawn,
-  ) => drawn?.scale.measure(
-    text,
-    drawn.style,
-    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
-    maxLines: maxLines,
-    maxWidth: width,
-  );
-
   List<GlassMenuEntry>? _resolve(GlassMenuDeferred deferred) {
     final key = deferred.cacheKey;
     final answer = deferred.cache ? _cached[key] : _session[key];
@@ -260,21 +206,20 @@ class MenuContent({
 /// The specs the menu's layout reads of [entries]: hidden entries left
 /// out, a deferred group spliced in as [resolve] answers it, or a loading
 /// row while it answers null, each option a row checked where its value is
-/// [selection]'s; without [showsIcons] no row has an icon.
+/// [selection]'s.
 @internal
 List<MenuSpec> menuSpecs(
   List<GlassMenuEntry> entries, {
   required String loadingLabel,
   List<GlassMenuEntry>? Function(GlassMenuDeferred deferred)? resolve,
   GlassMenuSelection<Object?>? selection,
-  bool showsIcons = true,
 }) => [
   for (final entry in entries)
     ...switch (entry) {
       GlassMenuItem(:final hidden) ||
       GlassSubmenu(:final hidden) when hidden => const <MenuSpec>[],
       GlassMenuItem() || GlassSubmenu() || GlassPopUpItem<Object?>() => [
-        menuRowSpec(entry, selection: selection, showsIcons: showsIcons),
+        menuRowSpec(entry, selection: selection),
       ],
       GlassMenuWidget(:final height, :final id) => [
         MenuWidgetSpec(height: height, key: id, entry: entry),
@@ -286,7 +231,6 @@ List<MenuSpec> menuSpecs(
           loadingLabel: loadingLabel,
           resolve: resolve,
           selection: selection,
-          showsIcons: showsIcons,
         ),
         null => [MenuLoadingSpec(loadingTitle ?? loadingLabel, entry: entry)],
       },
@@ -297,7 +241,6 @@ List<MenuSpec> menuSpecs(
             loadingLabel: loadingLabel,
             resolve: resolve,
             selection: selection,
-            showsIcons: showsIcons,
           ),
           title: entry.title,
           singleSelection: entry.singleSelection,
@@ -353,12 +296,11 @@ class const MenuItemIntent(final GlassMenuItem item) extends Intent;
 MenuRowSpec menuRowSpec(
   GlassMenuEntry entry, {
   GlassMenuSelection<Object?>? selection,
-  bool showsIcons = true,
 }) => switch (entry) {
   GlassSubmenu() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
-    hasIcon: showsIcons && entry.icon != null,
+    hasIcon: entry.icon != null,
     enabled: entry.enabled,
     submenu: true,
     entry: entry,
@@ -366,19 +308,14 @@ MenuRowSpec menuRowSpec(
   GlassMenuItem() => MenuRowSpec(
     title: entry.title,
     subtitle: entry.subtitle,
-    hasIcon: showsIcons && entry.icon != null,
+    hasIcon: entry.icon != null,
     enabled: entry.enabled,
     keepsOpen: entry.keepsMenuOpen,
     marked: entry.state != GlassMenuItemState.off,
-    // At the accessibility text sizes the title takes the room of the icons,
-    // and of the keys.
-    trailing: showsIcons ? shownShortcutOf(entry) : null,
+    trailing: shownShortcutOf(entry),
     entry: entry,
   ),
-  GlassPopUpItem<Object?>() => menuRowSpec(
-    menuOptionRow(entry, selection),
-    showsIcons: showsIcons,
-  ),
+  GlassPopUpItem<Object?>() => menuRowSpec(menuOptionRow(entry, selection)),
   _ => MenuRowSpec(title: '', enabled: false, entry: entry),
 };
 

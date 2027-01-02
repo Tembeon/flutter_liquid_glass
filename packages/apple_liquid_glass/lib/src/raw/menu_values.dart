@@ -1,5 +1,4 @@
-import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/animation.dart' show MotionSelection;
+import 'package:apple_liquid_glass/motion/widgets.dart' show MotionSource;
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
 import 'package:flutter/foundation.dart';
@@ -58,6 +57,13 @@ typedef RawGlassMenuBackgroundBuilder = Widget Function(
 typedef RawGlassMenuSourceGlassBuilder = Widget Function(
   BuildContext context,
   ValueListenable<GlassFrame> frame,
+);
+
+/// Wraps [layer], all that a menu shows on the overlay, in what its parts
+/// inherit there.
+typedef RawGlassMenuLayerBuilder = Widget Function(
+  BuildContext context,
+  Widget layer,
 );
 
 /// Builds the scroll indicator of a menu's card around its rows from
@@ -316,22 +322,82 @@ final class const RawGlassMenuScrollbarDetails({
   this;
 }
 
+/// Builds the held view of a context menu from [details].
+typedef RawGlassContextMenuHeldBuilder = Widget Function(
+  BuildContext context,
+  RawGlassContextMenuHeldDetails details,
+);
+
+/// What a [RawGlassContextMenuHeldBuilder] builds the held view from.
+///
+/// See also:
+///
+///  * `RawGlassContextMenu.heldBuilder`, which gets them.
+@immutable
+final class const RawGlassContextMenuHeldDetails({
+  /// The states the held view shows: focused while the keyboard focus is on the
+  /// view itself, hovered while the pointer is over it and nothing in it
+  /// answers the pointer.
+  ///
+  /// The menu does not build the view again as they change, so what follows
+  /// them listens to them.
+  required final ValueListenable<Set<WidgetState>> states,
+
+  /// The corners of the view.
+  required final BorderRadius borderRadius,
+
+  /// The view, which the builder keeps.
+  required final Widget child,
+}) {
+  /// Describes a held view.
+  this;
+}
+
+/// Builds what a page grows out of from [details].
+typedef RawGlassContextMenuSourceBuilder = Widget Function(
+  BuildContext context,
+  RawGlassContextMenuSourceDetails details,
+);
+
+/// What a [RawGlassContextMenuSourceBuilder] builds the source of a page from.
+///
+/// See also:
+///
+///  * `RawGlassContextMenu.previewSourceBuilder`, which gets them.
+@immutable
+final class const RawGlassContextMenuSourceDetails({
+  /// The source to put on the box of [child].
+  required final MotionSource source,
+
+  /// The corners of [child].
+  required final BorderRadiusGeometry borderRadius,
+
+  /// Whether [child] is the preview that a page commits out of, rather than the
+  /// held view under a preview.
+  required final bool isPreview,
+
+  /// The preview or the held view, which the builder keeps.
+  required final Widget child,
+}) {
+  /// Describes a source.
+  this;
+}
+
 /// What a menu's cards are drawn with.
 @internal
 @immutable
 final class const MenuParts({
   required final RawGlassMenuRowBuilder row,
   required final RawGlassMenuBackgroundBuilder background,
+
+  /// What the texts of the parts inherit.
+  required final TextStyle textStyle,
   final RawGlassMenuHeaderBuilder? header,
   final RawGlassMenuSubmenuHeaderBuilder? submenuHeader,
   final RawGlassMenuElementBuilder? separator,
   final RawGlassMenuElementBuilder? loading,
   final RawGlassMenuHighlightBuilder? highlight,
   final RawGlassMenuScrollbarBuilder? scrollbar,
-
-  /// What the texts of the parts inherit, or null for what the texts around
-  /// the menu's place do.
-  final TextStyle? textStyle,
 }) {
   @override
   bool operator ==(Object other) =>

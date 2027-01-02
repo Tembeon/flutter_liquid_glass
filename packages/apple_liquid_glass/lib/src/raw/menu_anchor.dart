@@ -1,6 +1,6 @@
-part of 'package:apple_liquid_glass/src/raw/menu.dart';
+part of 'menu.dart';
 
-/// Builds the control a [GlassMenuAnchor] wraps, given the anchor's
+/// Builds the control a `GlassMenuAnchor` wraps, given the anchor's
 /// [controller] and its `child`.
 ///
 /// Flutter: `MenuAnchorChildBuilder`. It keeps that shape rather than this
@@ -12,106 +12,119 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
   Widget? child,
 );
 
-/// Wraps a control, such as a `GlassButton`, whose glass grows into a menu
-/// of [menuChildren], as a `UIButton` with a menu does on iOS 27.
+/// The behaviour of a menu that grows out of a control, without a look: how it
+/// opens, its motion, its input, keys and semantics, around the rows
+/// [rowBuilder] draws and the background [backgroundBuilder] draws, where
+/// [layout] puts them.
 ///
-/// UIKit: `UIButton.menu`. SwiftUI: `Menu`. Flutter: `MenuAnchor`,
-/// `CupertinoMenuAnchor`.
-///
-/// Pass the menu's rows, such as `GlassMenuItem`s, as [menuChildren], and
-/// build the control in [builder] from the [GlassMenuController] it is
-/// given: `onPressed: controller.open` opens the menu on a tap, and any
-/// other action keeps the tap and leaves the menu to a hold. A [child]
-/// without a [builder] gets the menu on a hold only. [enabled] false
-/// turns the menu off; [controller] opens and closes it from code. The
-/// anchor stands wherever the control does, under an `Overlay` such as
-/// any `WidgetsApp` gives; the menu needs no route.
+/// [menuChildren] are the entries of `GlassMenuAnchor`: a [GlassMenuItem], a
+/// [GlassSubmenu] with a card of its own, a [GlassMenuSection], a
+/// [GlassMenuDeferred] that loads its entries, a [GlassMenuWidget] with a
+/// widget in place of a row. An entry of an app's own extends [GlassMenuItem]
+/// with what its row draws, and [rowBuilder] finds it in its details:
 ///
 /// ```dart
-/// GlassMenuAnchor(
+/// final class PersonItem(final Person person, {super.onPressed})
+///     extends GlassMenuItem {
+///   this : super(title: person.name);
+/// }
+///
+/// RawGlassMenuAnchor(
 ///   menuChildren: [
-///     GlassMenuItem(
-///       title: 'Rename',
-///       icon: const Icon(CupertinoIcons.pencil),
-///       onPressed: () => debugPrint('rename'),
-///     ),
-///     GlassMenuItem(
-///       title: 'Delete',
-///       destructive: true,
-///       onPressed: () => debugPrint('delete'),
-///     ),
+///     for (final person in people)
+///       PersonItem(person, onPressed: () => assign(person)),
 ///   ],
-///   builder: (context, controller, child) => GlassButton(
-///     onPressed: controller.open,
-///     child: const Text('Edit'),
+///   layout: const GlassMenuRowsLayout(
+///     metrics: GlassMenuMetrics(width: 280, rowHeight: 64),
 ///   ),
+///   rowBuilder: (context, details) => PersonRow(
+///     (details.entry as PersonItem).person,
+///     highlighted: details.highlighted,
+///   ),
+///   backgroundBuilder: (context, details) => Paper(details.frame),
+///   builder: (context, controller, child) => Avatars(onTap: controller.open),
 /// )
 /// ```
 ///
-/// The menu is a `GlassSurface`: liquid glass on the liquid renderer,
-/// blurred and lit glass on the fake renderer, and a translucent fill with
-/// a hairline rim and a soft shadow on the flat renderer, which also draws
-/// when no `GlassScope` is above.
+/// The menu keeps what an entry stands for around whatever a builder draws: its
+/// place, its semantics, its touch and key target. It opens, closes and moves
+/// as `GlassMenuAnchor` does, which is built on it: on a tap that calls
+/// [GlassMenuController.open] or under a hold, along the finger that goes on to
+/// its rows, with the keys, and for a screen reader. A builder runs when the
+/// menu builds, not in a frame of its motion: what moves reaches it as a
+/// listenable in its details.
 ///
-/// A tap with `onPressed: controller.open` opens the menu after UIKit's
-/// delay, as `showsMenuAsPrimaryAction`; a hold opens it under the finger
-/// either way. The control keeps its own touches, keys, focus, states and
-/// semantics; the anchor watches the same touch, presses the control by
-/// the menu's press, takes the touch once a hold opens the menu, and lets
-/// the finger keep sliding over the open menu to choose the row it lifts
-/// from. The control reads as collapsed, and a long press opens the menu,
-/// which a screen reader then finds alone; focus returns to the control when
-/// the menu closes. The menu shows on the root overlay without a route;
-/// Escape, Back and a tap outside close it, and the tap outside reaches
-/// nothing under it. With the keyboard in the menu, typing a row's first
-/// letters moves the focus to it, as UIKit's type select does
-/// (`allowsTypeSelect`). The menu grows out of the control on UIKit's liquid
-/// morph springs, the control's glass and the menu one body joined by a neck
-/// while they part.
+/// The menu grows out of the control. A control with no glass of the package is
+/// drawn live in the menu's shape, whole, and fades as the background comes.
+/// The glass of a `GlassButton` or another `GlassSurface` is not drawn twice:
+/// its label rides the shape, and [sourceGlassBuilder] draws its glass
+/// meanwhile.
 ///
-/// The control leaves the screen while the menu shows, and the menu draws
-/// it live in its place: what the control shows in a frame, such as a
-/// title that took the chosen item, rides the morph in that frame, and the
-/// close lands on the control where it stands then. A control that
-/// describes its glass with a [GlassSource] (a `GlassButton` or
-/// [RawGlassButton] does) hands the menu its glass: the menu's glass grows
-/// out of its shape and takes its tint at both hand-offs, while its
-/// [GlassSourceContent], such as the button's label, fades on it. Any
-/// other control grows untinted glass out of its box as a capsule: the
-/// control fades as the menu's glass appears over it, and comes back as
-/// the glass goes.
-///
-/// An open menu closes when the window's size or safe area changes, landing
-/// on the control where it stands then, as Flutter's `MenuAnchor` closes when
-/// the view changes size, and lays itself out again on its resize springs when
-/// the text size, Bold Text or the reading direction changes. A text size that
-/// changes its width, as an accessibility size does, closes it too. A keyboard
-/// rising or falling leaves it open, so a menu opened from a focused field
-/// stays open.
-///
-/// Under Reduce Motion nothing grows or moves: the menu fades in at its frame
-/// while the control fades out where it stands, and the other way as it closes,
-/// for a button's and a bar item's menu: what comes in does so on a critically
-/// damped spring of response 0.5 s, and what goes on one of 0.4 s.
-///
-/// Fidelity. Measured on iOS 27: the press (menu button passport, "Placement
-/// and triggers"). Measured on iPhone 16 Pro frames: the morph's springs (menu
-/// button passport, "Progress and shapes"). Measured on the iOS 27.3
-/// simulator: the fades under Reduce Motion; and a finger that stops the rows
-/// of a long menu gliding by chooses the one under it as it lifts, or scrolls
-/// them on, and a second finger scrolls nothing while the first holds a row.
-/// NEAR: under Reduce Motion the open starts at once, where iOS starts it about
-/// 0.15 s after the call.
+/// It has no theme and no defaults for its look. Its texts inherit [textStyle],
+/// and its rows grow with the text size as [layout] has them.
 ///
 /// See also:
 ///
-///  * [GlassContextMenu], a menu beside a lifted preview.
-///  * `GlassPopUpButton`, a button that shows its chosen item.
-///  * [GlassMenuController], which opens and closes it from code.
-///  * `MenuAnchor`, Flutter's menu on a control.
-class const GlassMenuAnchor({
+///  * `GlassMenuAnchor`, the menu in iOS's look.
+///  * [RawGlassContextMenu], the same for a menu beside a lifted preview.
+///  * [GlassMenuLayoutDelegate], for a menu that is no column of rows.
+class const RawGlassMenuAnchor({
   /// The menu's entries; with none the control opens nothing.
   required final List<GlassMenuEntry> menuChildren,
+
+  /// Builds a row or a cell: an item, one of the app's own or a submenu.
+  required final RawGlassMenuRowBuilder rowBuilder,
+
+  /// Builds what the menu and the cards of its submenus lie on.
+  required final RawGlassMenuBackgroundBuilder backgroundBuilder,
+
+  /// Builds the header of a section with a title; null leaves its place empty.
+  final RawGlassMenuHeaderBuilder? headerBuilder,
+
+  /// Builds the header of a submenu's card, which a tap on goes back; null
+  /// leaves its place empty.
+  final RawGlassMenuSubmenuHeaderBuilder? submenuHeaderBuilder,
+
+  /// Builds what stands between two groups of rows; null leaves it empty.
+  final RawGlassMenuElementBuilder? separatorBuilder,
+
+  /// Builds the row that stands for a [GlassMenuDeferred] that loads, whose
+  /// text is [MenuPlaced.title]; null leaves it empty.
+  final RawGlassMenuElementBuilder? loadingBuilder,
+
+  /// Builds what marks the row under a finger, the keys or the pointer, under
+  /// the rows; null marks none, for rows that do it themselves by
+  /// [RawGlassMenuRowDetails.highlighted].
+  final RawGlassMenuHighlightBuilder? highlightBuilder,
+
+  /// Builds the scroll indicator of a card with no room for all of its rows,
+  /// around them; null shows none.
+  final RawGlassMenuScrollbarBuilder? scrollbarBuilder,
+
+  /// Where the entries stand and how large the menu is.
+  final GlassMenuLayoutDelegate layout = const GlassMenuRowsLayout(),
+
+  /// The springs and the hold the menu moves on in place of the measured ones.
+  final GlassMenuMotionStyle? motion,
+
+  /// What the texts of the rows and the headers inherit, grown with the text
+  /// size; null for the body of the theme in its label color.
+  final TextStyle? textStyle,
+
+  /// Wraps all that the menu shows on the overlay, for what its parts inherit
+  /// there; null adds nothing.
+  final RawGlassMenuLayerBuilder? layerBuilder,
+
+  /// Builds the glass of a glass control while the menu grows out of it and
+  /// closes into it, such as a `GlassSurface.live` of the frames it is given;
+  /// null draws none, and the glass goes at once.
+  final RawGlassMenuSourceGlassBuilder? sourceGlassBuilder,
+
+  /// Whether [backgroundBuilder] draws the glass the control is made of, which
+  /// then turns into the menu: its frames come in the control's tint and are
+  /// whole from the first one. A background of any other kind comes as the
+  /// control goes.
+  final bool sharesGlass = false,
 
   /// Builds the control the menu grows out of; null shows [child].
   final GlassMenuAnchorChildBuilder? builder,
@@ -140,38 +153,22 @@ class const GlassMenuAnchor({
   /// How the rows order in a menu that opens upward.
   final GlassMenuOrder menuOrder = GlassMenuOrder.automatic,
 
-  /// The look of the menu's rows, over the theme's.
-  final GlassMenuStyle? style,
-
   /// What the menu grows out of, in the coordinates of the overlay it is
-  /// given, when that is not the control; null, or a call that returns
-  /// null, grows it out of the control. It is read where the menu lays out,
-  /// before it shows ([heldSource] carries it along after that).
-  ///
-  /// A bar hands the menu of one of its items a [MenuCapsuleSource]: the
-  /// whole capsule around the item morphs into the menu, which lands where
-  /// the capsule says.
+  /// given, when that is not the control, as `GlassMenuAnchor.sourceOf`.
   final MenuSource? Function(RenderBox overlay)? sourceOf,
 
   /// A picture of what [sourceOf] grows the menu out of, which the menu's
-  /// glass carries as it grows out of it, such as the glyphs of a bar's
-  /// capsule; null draws the control live.
+  /// shape carries as it grows out of it; null draws the control live.
   ///
   /// Needs a [sourceOf].
   final Widget? sourceLook,
 
-  /// What the open menu holds in place of the control, which then stays in
-  /// view: whatever shows it hides it, as a bar hides the capsule of the
-  /// item whose zone's source this is; null holds the control.
-  ///
-  /// The shown menu follows it as a sheet follows its source: what it grew
-  /// out of ([sourceOf]) moves and scales as the held source does, so the
-  /// menu closes into it where it stands, under a scroll or a sheet's
-  /// drag.
+  /// What the open menu holds in place of the control, as
+  /// `GlassMenuAnchor.heldSource`; null holds the control.
   final MotionSource? heldSource,
 
   /// Whether the control scales under a finger; false when something around
-  /// it already does, as a bar's capsule does.
+  /// it already does.
   final bool scalesOnTouch = true,
 
   /// The value the menu's rows stand for and what a choice reports, as a
@@ -184,7 +181,7 @@ class const GlassMenuAnchor({
   this
     : assert(
         builder != null || child != null,
-        'A GlassMenuAnchor needs a child, the button that opens it, or a '
+        'A RawGlassMenuAnchor needs a child, the button that opens it, or a '
         'builder that makes one.',
       ),
       assert(
@@ -193,13 +190,21 @@ class const GlassMenuAnchor({
       );
 
   @override
-  State<GlassMenuAnchor> createState() => _GlassMenuAnchorState();
+  State<RawGlassMenuAnchor> createState() => _RawGlassMenuAnchorState();
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
       ..add(IterableProperty<GlassMenuEntry>('menuChildren', menuChildren))
+      ..add(DiagnosticsProperty<GlassMenuLayoutDelegate>('layout', layout))
+      ..add(
+        DiagnosticsProperty<GlassMenuMotionStyle>(
+          'motion',
+          motion,
+          defaultValue: null,
+        ),
+      )
       ..add(
         ObjectFlagProperty<GlassMenuAnchorChildBuilder>.has('builder', builder),
       )
@@ -212,6 +217,9 @@ class const GlassMenuAnchor({
       )
       ..add(ObjectFlagProperty<VoidCallback>.has('onOpen', onOpen))
       ..add(ObjectFlagProperty<VoidCallback>.has('onClose', onClose))
+      ..add(
+        FlagProperty('sharesGlass', value: sharesGlass, ifTrue: 'shares glass'),
+      )
       ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
       ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
       ..add(
@@ -220,9 +228,6 @@ class const GlassMenuAnchor({
           menuOrder,
           defaultValue: GlassMenuOrder.automatic,
         ),
-      )
-      ..add(
-        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
       )
       ..add(
         ObjectFlagProperty<MenuSource? Function(RenderBox overlay)>.has(
@@ -254,24 +259,24 @@ class const GlassMenuAnchor({
   }
 }
 
-/// What the control of a [GlassMenuAnchor] tells of its glass: its description,
-/// the glass it tells it of, and whether it is bare, with no glass of its own,
-/// so that the menu draws it whole.
+/// What the control of a [RawGlassMenuAnchor] tells of its glass: its
+/// description, the glass it tells it of, and whether it is bare, with no glass
+/// of its own, so that the menu draws it whole.
 typedef _MenuControl = ({
   GlassSourceDescription? description,
   Element? glass,
   bool bare,
 });
 
-class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
+class _RawGlassMenuAnchorState() extends _MenuHost<RawGlassMenuAnchor> {
   final _ownController = GlassMenuController();
 
   // The scope the control describes its glass under ([_glass]). The whole
   // control is hidden through the host's leased source.
-  final _body = MotionSource(debugLabel: 'GlassMenuAnchor');
+  final _body = MotionSource(debugLabel: 'RawGlassMenuAnchor');
 
   // The control on a layer of its own, which the menu draws in its place.
-  final _control = GlobalKey(debugLabel: 'GlassMenuAnchor');
+  final _control = GlobalKey(debugLabel: 'RawGlassMenuAnchor');
 
   // What the control tells of its glass, which it tells as it builds: read when
   // the menu prepares, and again after each build while the menu shows.
@@ -312,6 +317,16 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   bool get _drawsSourceWhole => _told.bare;
 
   @override
+  bool get _sharesGlass => widget.sharesGlass;
+
+  @override
+  RawGlassMenuSourceGlassBuilder? get _sourceGlassBuilder =>
+      widget.sourceGlassBuilder;
+
+  @override
+  RawGlassMenuLayerBuilder? get _layerBuilder => widget.layerBuilder;
+
+  @override
   final MotionSource _source = MotionSource();
 
   @override
@@ -340,7 +355,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
       bare:
           control != null &&
           widget.sourceOf == null &&
-          elementBelow(control, (widget) => widget is GlassSurface) == null,
+          elementBelow(control, (widget) => widget is DrawnGlass) == null,
     );
     _drawn = null;
     _sought = false;
@@ -465,12 +480,12 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     Size bounds,
     EdgeInsets padding,
   ) => MenuMotionInternal.create(
-    tuning: _said.style.tuning(context: false),
+    tuning: _said.motion.tuning(context: false),
     source: source,
     layout: _content.root,
     bounds: bounds,
     padding: padding,
-    metrics: _content.metrics,
+    metrics: _content.layout.metrics,
     onEvent: _raised.add,
     clock: MotionClockScope.of(context),
   );
@@ -485,7 +500,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     source: source,
     bounds: bounds,
     padding: padding,
-    metrics: _content.metrics,
+    metrics: _content.layout.metrics,
   );
 
   @override
@@ -502,7 +517,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   );
 
   @override
-  void didUpdateWidget(GlassMenuAnchor oldWidget) {
+  void didUpdateWidget(RawGlassMenuAnchor oldWidget) {
     super.didUpdateWidget(oldWidget);
     _controlled(oldWidget.controller ?? _ownController);
   }
@@ -535,12 +550,12 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     onFail: (_) => _largeContent?.dropsMenu(),
   ).sequenced(_port.forward);
 
-  // The hold takes the delay of the style it is built with; a touch held as
+  // The hold takes the delay of the motion it is built with; a touch held as
   // the delay changes keeps the hold it went down on.
-  void _holdBy(GlassMenuStyle style) {
+  void _holdBy(GlassMenuMotionStyle? motion) {
     final duration = LargeContentScope.holdOf(
       context,
-      style.tuning(context: false).holdDuration,
+      motion.tuning(context: false).holdDuration,
     );
     if (_held != null) return;
     _largeContent = LargeContentScope.pressOf(context);
@@ -585,8 +600,22 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   Widget build(BuildContext context) {
-    _say(GlassMenuStyleInternal.resolve(context, widget.style));
-    _holdBy(_said.style);
+    _say(
+      parts: MenuParts(
+        row: widget.rowBuilder,
+        background: widget.backgroundBuilder,
+        header: widget.headerBuilder,
+        submenuHeader: widget.submenuHeaderBuilder,
+        separator: widget.separatorBuilder,
+        loading: widget.loadingBuilder,
+        highlight: widget.highlightBuilder,
+        scrollbar: widget.scrollbarBuilder,
+        textStyle: _textStyle(widget.textStyle),
+      ),
+      layout: widget.layout,
+      motion: widget.motion,
+    );
+    _holdBy(widget.motion);
     _describeAgain();
     final enabled = widget.enabled;
     final control =

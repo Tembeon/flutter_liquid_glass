@@ -31,6 +31,11 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/pressed_label_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/large_content.dart';
+import 'package:apple_liquid_glass/src/raw/menu.dart';
+import 'package:apple_liquid_glass/src/raw/menu_background.dart'
+    show MenuFadingLook, MenuLookScope;
+import 'package:apple_liquid_glass/src/raw/menu_semantics.dart'
+    show MenuControlRead;
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
@@ -52,12 +57,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart'
     show LargeContentCard;
-import 'package:apple_liquid_glass/src/raw/menu.dart';
-import 'package:apple_liquid_glass/src/raw/menu_background.dart'
-    show MenuFadingLook, MenuLookScope;
-import 'package:apple_liquid_glass/src/raw/menu_semantics.dart'
-    show MenuControlRead;
-import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart'
     show PresentedTransition;
 import 'package:apple_liquid_glass/src/widgets/presentations/tooltip.dart'

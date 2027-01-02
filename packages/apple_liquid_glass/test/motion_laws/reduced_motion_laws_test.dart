@@ -220,7 +220,7 @@ MenuMotion _contextMenu(MotionTraits traits) {
     width: 282,
     height: 160,
   );
-  final lift = GlassContextMenuInternal.previewScale(held.size);
+  final lift = ContextPreview.scaleOf(held.size);
   return MenuMotion.context(
     source: MenuSource(held),
     bounds: const Size(402, 874),

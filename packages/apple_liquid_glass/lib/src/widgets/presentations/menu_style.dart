@@ -1,13 +1,14 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion.dart';
-import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
-import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layout_delegate.dart'
+    show MenuRowText;
+import 'package:apple_liquid_glass/src/raw/menu_motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_submenu_header.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
+export 'package:apple_liquid_glass/raw.dart' show GlassMenuMotionStyle;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.dart';
 
@@ -151,7 +152,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       context,
       style,
       GlassMenuStyle(
-        textStyle: GlassTheme.textStyleOf(context, MenuLook.titleRole).merge(
+        textStyle: GlassTheme.textStyleOf(context, MenuRowText.titleRole).merge(
           TextStyle(
             color:
                 GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
@@ -192,22 +193,6 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
     return result;
   }
 
-  /// What a body of the menu lies on, drawn in [frame]: [backgroundBuilder]'s,
-  /// or the default one.
-  Widget background(
-    BuildContext context,
-    ValueListenable<GlassFrame> frame, {
-    required bool isSubmenu,
-  }) {
-    final details = GlassMenuBackgroundDetails(
-      frame: frame,
-      isSubmenu: isSubmenu,
-      style: this,
-    );
-    return backgroundBuilder?.call(context, details) ??
-        GlassMenuBackground(details: details);
-  }
-
   static final _resolved = Expando<bool>('resolved menu style');
 }
 
@@ -217,22 +202,6 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
 /// otherwise (menu API passport, "Measured").
 @internal
 abstract final class MenuLook() {
-  /// The text role of a row's title: body, 17 points at the default text
-  /// size.
-  static const titleRole = GlassTextRole.body;
-
-  /// The text role of a row's subtitle and of a section header: footnote,
-  /// 13 points at the default text size.
-  static const subtitleRole = GlassTextRole.footnote;
-
-  /// The text role of the title in the header of a submenu's card: headline,
-  /// 17 points at the default text size.
-  static const headerRole = GlassTextRole.headline;
-
-  /// The style of that title where rows draw theirs in [row].
-  static TextStyle headerStyle(TextStyle row) =>
-      row.copyWith(fontWeight: headerRole.weight);
-
   /// The color of row titles: the label at 96 percent.
   static const titleColor = GlassDynamicColor.withBrightness(
     color: Color(0xF5000000),
@@ -270,9 +239,6 @@ abstract final class MenuLook() {
   /// Measured on the view tree of an iOS 27 menu.
   static const double rowIconSize = 20;
 
-  /// The room between a row's title and its keys. Not measured.
-  static const double shortcutGap = 16;
-
   /// The mixed-state dash bounds, beside a checkmark of 13.33 by 12.33.
   static const Size mixedSize = Size(12.67, 3.67);
 
@@ -285,15 +251,6 @@ abstract final class MenuLook() {
   /// Measured on the iOS 27.2 simulator (menu API passport, "Element size,
   /// title lines, image visibility, order, highlight handler").
   static const double smallTitleWidth = 38;
-
-  /// The horizontal inset of the highlight pill from the menu's sides.
-  ///
-  /// Measured on the iOS simulator (menu button passport, "How UIKit renders
-  /// it").
-  static const double highlightInset = 10;
-
-  /// The cell highlight radius; a rendering default, not measured.
-  static const double cellHighlightRadius = 12;
 
   /// The menu scroll indicator width; a rendering default, not measured.
   static const double scrollThickness = 3;

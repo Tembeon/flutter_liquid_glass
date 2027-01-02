@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/foundation/drawn_glass.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
     show GlassPressInternal, glassFrameAt;
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
@@ -65,7 +66,7 @@ export 'package:apple_liquid_glass/foundation.dart'
 ///  * [GlassRendererScope], which picks how it is drawn.
 ///  * `GlassGroup`, for surfaces that belong together.
 ///  * `GlassIsland`, a body that morphs by an identity.
-class GlassSurface extends StatefulWidget {
+class GlassSurface extends StatefulWidget implements DrawnGlass {
   /// Creates a still body whose outline is `shape`, a capsule by default, or
   /// [outline] where one is given.
   const GlassSurface({

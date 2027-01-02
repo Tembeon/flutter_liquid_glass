@@ -1,11 +1,8 @@
-import 'dart:math' as math;
-
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/menu_layer_scope.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass/src/raw/menu_values.dart';
 import 'package:apple_liquid_glass/src/raw/menu_zone_ids.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -87,21 +84,15 @@ class MenuLayerHighlight(
     };
   }
 
-  /// The highlight of [card], laid out as [layout], filling the card's
-  /// content: [style]'s builder, or [GlassMenuHighlight], given where the
-  /// highlight shows as it moves, so a row changing hands rebuilds nothing.
-  Widget of(MenuLayout layout, GlassMenuStyle style, int? card) {
-    final details = GlassMenuHighlightDetails(
-      rrect: _slideOf(card),
-      style: style,
-    );
-    final builder = style.highlightBuilder;
-    return Positioned.fill(
-      child: builder == null
-          ? GlassMenuHighlight(details: details)
-          : Builder(builder: (context) => builder(context, details)),
-    );
-  }
+  /// What [builder] draws the highlight of [card] with, filling the card's
+  /// content: it is given where the highlight shows as it moves, so a row
+  /// changing hands rebuilds nothing.
+  Widget of(RawGlassMenuHighlightBuilder builder, int? card) => Positioned.fill(
+    child: builder(
+      _layer.context,
+      RawGlassMenuHighlightDetails(rrect: _slideOf(card)),
+    ),
+  );
 
   /// Where the highlight of [card] shows in its content, with its corner
   /// radius, or null for none.
@@ -110,29 +101,9 @@ class MenuLayerHighlight(
     final index = lit(card);
     if (index == null || index >= layout.targets.length) return null;
     final target = layout.targets[index];
-    final element = target.element < 0 ? null : layout.elements[target.element];
-    final cell = switch (element?.kind) {
-      MenuPlacedKind.palette ||
-      MenuPlacedKind.small ||
-      MenuPlacedKind.medium => true,
-      _ => false,
-    };
-    const inset = MenuLook.highlightInset;
-    final rect = cell
-        ? target.rect
-        : Rect.fromLTRB(
-            target.rect.left + inset,
-            target.rect.top,
-            target.rect.right - inset,
-            target.rect.bottom,
-          );
-    return RRect.fromRectAndRadius(
-      rect,
-      Radius.circular(
-        cell
-            ? MenuLook.cellHighlightRadius
-            : math.min(rect.height / 2, _layer.motion.rowHeight / 2),
-      ),
+    return _layer.content.layout.highlightOf(
+      target,
+      target.element < 0 ? null : layout.elements[target.element],
     );
   }
 }

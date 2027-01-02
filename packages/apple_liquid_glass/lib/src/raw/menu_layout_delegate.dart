@@ -29,6 +29,11 @@ final class const GlassMenuCard({
   /// deferred group in its place once they have loaded.
   required final List<MenuSpec> specs,
 
+  /// The height a free-form row took when it was laid out last, by its
+  /// [MenuWidgetSpec.key] or its place among them, or null before the first
+  /// time.
+  required final double? Function(Object key) heightOf,
+
   /// The direction to lay out in: the columns of a [MenuPlaced] run from its
   /// leading edge, and every frame is the one on the screen.
   final TextDirection textDirection = TextDirection.ltr,
@@ -44,13 +49,10 @@ final class const GlassMenuCard({
   /// The most lines the title of [header] wrapped to in its row, or null.
   final int? headerLines,
 
-  /// The height the card may show at; a taller one scrolls.
-  required final double tallest,
-
-  /// The height a free-form row took when it was laid out last, by its
-  /// [MenuWidgetSpec.key] or its place among them, or null before the first
-  /// time.
-  required final double? Function(Object key) heightOf,
+  /// The height a submenu's card may show at, which scrolls its rows under the
+  /// header where they take more, or null for the menu itself, which may take
+  /// [GlassMenuMetrics.maxHeight].
+  final double? tallest,
 }) {
   /// Describes a card that lists [specs].
   this;
@@ -118,15 +120,16 @@ abstract class const GlassMenuLayoutDelegate() {
   GlassMenuMetrics get metrics;
 
   /// This layout at [context], where the menu's control stands, in a space
-  /// [availableWidth] wide: for its text size and its theme.
+  /// [availableWidth] wide: for its text size and its theme. Null, the default,
+  /// for a layout that is the same everywhere.
   ///
   /// The menu asks as it is about to open and again when what its rows are
   /// measured in changes under the open menu, and lays every card out by the
-  /// answer until then. By default the layout is the same everywhere.
-  GlassMenuLayoutDelegate resolve(
+  /// answer until then.
+  GlassMenuLayoutDelegate? resolve(
     BuildContext context,
     double availableWidth,
-  ) => this;
+  ) => null;
 
   /// Lays [card] out, as wide as [metrics] says.
   MenuLayout layOut(GlassMenuCard card);
@@ -353,8 +356,9 @@ final class const _RowsIn(
                 maxTitleLines: spec.maxTitleLines,
                 entry: spec.entry,
               ),
-              MenuWidgetSpec() || MenuDividerSpec() || MenuLoadingSpec() =>
-                spec,
+              MenuWidgetSpec() ||
+              MenuDividerSpec() ||
+              MenuLoadingSpec() => spec,
             },
         ];
 

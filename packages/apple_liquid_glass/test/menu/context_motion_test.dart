@@ -39,7 +39,7 @@ MenuMotion _motion(Size size, {double height = 208, Offset at = _held}) {
     height: size.height,
   );
   final preview = MenuAttachment.fitPreview(
-    preferred: size * GlassContextMenuInternal.previewScale(size),
+    preferred: size * ContextPreview.scaleOf(size),
     bounds: _screen,
   );
   return MenuMotionInternal.create(
