@@ -1265,7 +1265,9 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       bar.islands.carry(bar.islandsCarry);
       bar.islandsCarry = Offset.zero;
     }
-    bar.carryWidened();
+    bar
+      ..islandsLook = bar.look
+      ..carryWidened();
     final placed = [
       for (final capsule in bar.islandLayout)
         for (final (item, slice) in bar.slicesOf(capsule))

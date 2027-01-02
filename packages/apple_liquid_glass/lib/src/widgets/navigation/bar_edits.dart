@@ -203,7 +203,6 @@ _Edit _editOfItems(
     final before when _movesGlass(before, after) => _Edit.glass,
     final before
         when before.itemStyle != after.itemStyle ||
-            before.capsuleBuilder != after.capsuleBuilder ||
             before.theme != after.theme ||
             before.renderer != after.renderer =>
       _Edit.drawing,

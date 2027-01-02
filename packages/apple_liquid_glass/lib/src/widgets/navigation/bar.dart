@@ -1332,6 +1332,7 @@ final class GlassBarHost {
     required bool first,
   }) {
     final shown = identical(link, _shown);
+    if (shown) bar.drawCapsulesAnew();
     if (edit != _Edit.items && edit != _Edit.room) {
       if (edit == _Edit.callbacks && bar.handOver(link)) return;
       if (shown) bar.rememberButtons(link);

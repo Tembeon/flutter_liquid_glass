@@ -1750,6 +1750,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (islandsView case final view? when view.mounted) view.markNeedsBuild();
   }
 
+  /// The look the islands were last built in.
+  GlassBarLook? islandsLook;
+
+  /// Builds the islands again where the shown page has an app draw its capsules
+  /// in another way: a build of the view alone leaves them as they are, and what
+  /// only draws them moves none.
+  void drawCapsulesAnew() {
+    final was = islandsLook;
+    final now = look;
+    final drawn = was?.capsuleBuilder != null || now?.capsuleBuilder != null;
+    if (drawn &&
+        (was?.capsuleBuilder != now?.capsuleBuilder ||
+            was?.theme != now?.theme ||
+            was?.renderer != now?.renderer)) {
+      _rebuildIslands();
+    }
+  }
+
   /// The capsules the bar's islands stand at.
   List<GlassBarCapsuleLayout> islandLayout = const [];
 
