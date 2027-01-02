@@ -161,6 +161,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
           other.subtitleTextStyle?.merge(self.subtitleTextStyle) ??
           self.subtitleTextStyle,
       metrics: self.metrics ?? other.metrics,
+      builder: self.builder ?? other.builder,
       motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
@@ -173,6 +174,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    GlassToastBuilder? builder,
     GlassPresentationMotionStyle? motion,
   }) {
     final self = _self;
@@ -183,6 +185,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       subtitleTextStyle: subtitleTextStyle ?? self.subtitleTextStyle,
       metrics: metrics ?? self.metrics,
+      builder: builder ?? self.builder,
       motion: motion ?? self.motion,
     );
   }
@@ -222,6 +225,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.metrics,
         t,
       ),
+      builder: t < 0.5 ? self.builder : other.builder,
       motion: GlassPresentationMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
@@ -237,6 +241,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         other.titleTextStyle == self.titleTextStyle &&
         other.subtitleTextStyle == self.subtitleTextStyle &&
         other.metrics == self.metrics &&
+        other.builder == self.builder &&
         other.motion == self.motion;
   }
 
@@ -250,6 +255,7 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
       self.titleTextStyle,
       self.subtitleTextStyle,
       self.metrics,
+      self.builder,
       self.motion,
     );
   }
@@ -299,6 +305,9 @@ base mixin _$GlassToastStyle on GlassStyle<GlassToastStyle> {
         self.metrics,
         defaultValue: null,
       ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassToastBuilder>.has('builder', self.builder),
     );
     properties.add(
       DiagnosticsProperty<GlassPresentationMotionStyle>(

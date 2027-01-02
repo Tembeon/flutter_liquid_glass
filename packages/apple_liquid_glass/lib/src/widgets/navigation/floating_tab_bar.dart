@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/raw/toast_bars.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 

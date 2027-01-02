@@ -1,7 +1,7 @@
 ---
 title: Toast
 words: SnackBar, ScaffoldMessenger, notification, undo
-names: GlassToast, GlassToastAction, GlassToastEntry, GlassToastMetrics, GlassToastStyle, GlassToaster, showGlassToast
+names: GlassToast, GlassToastAction, GlassToastBackground, GlassToastBuilder, GlassToastContent, GlassToastDetails, GlassToastEntry, GlassToastMetrics, GlassToastStyle, GlassToaster, RawGlassToastAction, RawGlassToaster, showGlassToast
 ---
 
 # Toast
@@ -188,6 +188,7 @@ leave as it's pressed.
 
 `GlassToaster.maxShown` changes the number and `alignment` the place. At the bottom of the screen a
 toast stands above the keyboard but still leaves upward, so keep it near the top.
+[Toasts of your own](#toasts-of-your-own) come and go at any edge.
 
 ## Keep the bars in reach
 
@@ -250,6 +251,7 @@ Parameters of `GlassToastStyle`:
 - `titleTextStyle`: `TextStyle?`. The title, over the theme's subheadline style, 15 points; semibold by default.
 - `subtitleTextStyle`: `TextStyle?`. The subtitle, over the theme's footnote style, 13 points regular.
 - `metrics`: `GlassToastMetrics?`. The geometry of the toast's body and, in the theme's style, of the toaster's stack; null leaves it to the theme, then the defaults of `GlassToastMetrics`.
+- `builder`: `GlassToastBuilder?`. Draws the whole toast, or null for the default look, a `GlassToastContent` on a `GlassToastBackground`.
 - `motion`: `GlassPresentationMotionStyle?`. How toasts come and go, and make room for each other, in place of dropping in from half their height above; null for that.
 
 `cornerRadius` is half the least height of a toast. That makes one line of text a capsule, and a toast
@@ -308,6 +310,62 @@ const GlassToastStyle(
 A swipe up still dismisses a toast, and under Reduce Motion toasts fade in their place.
 
 ## Draw your own
+
+`GlassToastStyle.builder` draws every `GlassToast` under its theme. The code that shows them stays as
+it is, and so do the place, the motion, the swipe and the time:
+
+*Recording: A strip of pink striped paper tape, torn at both ends and a little askew. On it a dark pin, the words Pinned to the board, Everyone in the studio sees it, and the button Unpin.*
+
+```dart
+static final _theme = GlassThemeData(
+  styles: [
+    GlassToastStyle(
+      foregroundColor: const Color(0xFF2B2A33),
+      subtitleColor: const Color(0xB32B2A33),
+      metrics: const GlassToastMetrics(leadingInsetWithIcon: 22),
+      builder: (context, details) => Transform.rotate(
+        angle: -0.02,
+        child: CustomPaint(
+          painter: const Tape(Color(0xFFF7C6D9)),
+          child: GlassToastContent(details: details),
+        ),
+      ),
+    ),
+  ],
+);
+
+@override
+Widget build(BuildContext context) => GlassTheme(
+  data: _theme,
+  child: const GlassToast(
+    icon: Icon(CupertinoIcons.pin_fill),
+    title: Text('Pinned to the board'),
+    subtitle: Text('Everyone in the studio sees it'),
+    action: GlassToastAction(onPressed: _unpin, child: Text('Unpin')),
+  ),
+);
+```
+
+The whole demo: [`toast/parts.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toast/parts.dart).
+
+It gets a `GlassToastDetails`:
+
+Fields of `GlassToastDetails`:
+
+- `title`: `Widget`. What the toast says (`GlassToast.title`).
+- `metrics`: `GlassToastMetrics`. The sizes the toast draws with.
+- `style`: `GlassToastStyle`. The look the toast draws with: its own style over the theme's and the defaults.
+- `icon`: `Widget?`. What stands before the text, or null for nothing (`GlassToast.icon`).
+- `subtitle`: `Widget?`. What the toast adds under its title, or null for nothing (`GlassToast.subtitle`).
+- `action`: `Widget?`. The toast's action, marked as one, or null for none (`GlassToast.action`).
+
+The stock toast is a `GlassToastContent`, the texts with the icon and the action, on a
+`GlassToastBackground`, its glass. The tape keeps the content, which still moves the action under a
+long text, and leaves the glass. Both take the look of the toast they are drawn in, so one
+builder in the theme serves toasts of several colors. Draw a toast from `title`, `icon`, `subtitle`
+and `action` alone, and `action` still keeps it up for a screen reader.
+
+### One toast of your own
 
 `toast` may be any widget. The toaster drops it in, stacks it, times it and lets a finger
 swipe it away. Here the ring around the undo arrow runs out with the time left to press it:
@@ -419,40 +477,126 @@ Widget build(BuildContext context) => GlassToast(
 Your parts:
 
 ```dart
-/// A toast of an app's own: the ring around Unsend runs out with the time
-/// left to press it.
-class const UnsendToast({required final Duration within, super.key})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => GlassSurface(
-    child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 6, 6),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 16,
-        children: [
-          const GlassDefaultTextStyle(
-            role: GlassTextRole.headline,
-            child: Text('Sent to Ida'),
-          ),
-          GlassToastAction(
-            child: GlassButton.plain(
-              onPressed: GlassToastEntry.of(context).dismiss,
-              semanticLabel: 'Unsend',
-              child: TweenAnimationBuilder(
-                tween: Tween<double>(begin: 1, end: 0),
-                duration: within,
-                builder: (context, left, _) =>
-                    CustomPaint(painter: _Ring(left), size: const Size(34, 34)),
-              ),
-            ),
-          ),
-        ],
+static final _theme = GlassThemeData(
+  styles: [
+    GlassToastStyle(
+      foregroundColor: const Color(0xFF2B2A33),
+      subtitleColor: const Color(0xB32B2A33),
+      metrics: const GlassToastMetrics(leadingInsetWithIcon: 22),
+      builder: (context, details) => Transform.rotate(
+        angle: -0.02,
+        child: CustomPaint(
+          painter: const Tape(Color(0xFFF7C6D9)),
+          child: GlassToastContent(details: details),
+        ),
       ),
     ),
+  ],
+);
+
+@override
+Widget build(BuildContext context) => GlassTheme(
+  data: _theme,
+  child: const GlassToast(
+    icon: Icon(CupertinoIcons.pin_fill),
+    title: Text('Pinned to the board'),
+    subtitle: Text('Everyone in the studio sees it'),
+    action: GlassToastAction(onPressed: _unpin, child: Text('Unpin')),
+  ),
+);
+```
+
+Raw:
+
+```dart
+/// Order slips at the bottom of a kitchen's screen: the next one lands on the
+/// pile, and a swipe to the right sends one to the cook.
+class const Kitchen({required final Widget child, super.key})
+    extends StatelessWidget {
+  static Widget _pile(BuildContext context, List<Widget> slips) => Stack(
+    alignment: Alignment.bottomCenter,
+    children: [
+      for (final (place, slip) in slips.indexed.toList().reversed)
+        Padding(
+          padding: EdgeInsets.only(bottom: 20.0 * place),
+          child: slip,
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => RawGlassToaster(
+    alignment: Alignment.bottomCenter,
+    margin: 18,
+    maxShown: 4,
+    dismissDirection: AxisDirection.right,
+    planner: const LayoutPlanner.flip(
+      animation: Spring.response(0.45, dampingRatio: 0.7),
+      insert: MotionPose(offsetFraction: Offset(0, 1.4), rotation: 0.12),
+      remove: MotionPose(offsetFraction: Offset(1.6, 0), rotation: 0.2),
+    ),
+    layoutBuilder: _pile,
+    child: child,
   );
 }
 ```
+
+### Toasts of your own
+
+*Recording: A green kitchen screen with a yellow button, New order. Three taps drop three cream paper slips on a pile at the bottom: Table 4, Table 9, Bar. Swipes to the right send them away from the top of the pile, and each turns as it leaves.*
+
+```dart
+/// Order slips at the bottom of a kitchen's screen: the next one lands on the
+/// pile, and a swipe to the right sends one to the cook.
+class const Kitchen({required final Widget child, super.key})
+    extends StatelessWidget {
+  static Widget _pile(BuildContext context, List<Widget> slips) => Stack(
+    alignment: Alignment.bottomCenter,
+    children: [
+      for (final (place, slip) in slips.indexed.toList().reversed)
+        Padding(
+          padding: EdgeInsets.only(bottom: 20.0 * place),
+          child: slip,
+        ),
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) => RawGlassToaster(
+    alignment: Alignment.bottomCenter,
+    margin: 18,
+    maxShown: 4,
+    dismissDirection: AxisDirection.right,
+    planner: const LayoutPlanner.flip(
+      animation: Spring.response(0.45, dampingRatio: 0.7),
+      insert: MotionPose(offsetFraction: Offset(0, 1.4), rotation: 0.12),
+      remove: MotionPose(offsetFraction: Offset(1.6, 0), rotation: 0.2),
+    ),
+    layoutBuilder: _pile,
+    child: child,
+  );
+}
+```
+
+The whole demo: [`toast/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/toast/raw.dart).
+
+`RawGlassToaster` is the toaster without its look: no glass, no theme, and every rule of the stack
+yours to set. `GlassToaster` is this core with the sizes and the motion of the theme's
+`GlassToastStyle`. Import it from `package:apple_liquid_glass/raw.dart`, and put it where the other one
+goes, above the navigator.
+
+- `alignment` and `margin` place the stack. It still keeps clear of the bars and the keyboard at its
+  edge.
+- `dismissDirection` is the way a swipe sends a toast. Let it match the edge: down at the bottom,
+  toward the near side in a corner.
+- `planner` moves the toasts in, away and out of each other's way, as in any
+  [`MotionLayout`](motion/layout).
+- `layoutBuilder` lays them out, the newest first. The pile above is a `Stack`, and a row or a column
+  with a `spacing` works too.
+
+`RawGlassToaster.show` takes any widget. `showGlassToast` finds this toaster as well, and the
+other way around: each shows on the nearest one above. Mark the button of a toast with a
+`RawGlassToastAction`, and the toast stays while a screen reader is in use.
 
 ## Accessibility
 
@@ -468,7 +612,7 @@ Don't put the only way to do something in a toast. It leaves, and whoever looked
 ## Test it
 
 A test finds a toast by its text and presses its action like any other button. `dismissGlassToast`
-swipes it up and waits until it is gone:
+swipes it away, up or the way its toaster names, and waits until it is gone:
 
 ```dart
 testWidgets('a deleted letter can be let go', (tester) async {
@@ -507,10 +651,31 @@ Parameters of `GlassToaster`:
 - `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where the toast stack aligns inside the padded area.
 - `maxShown`: `int`, by default `3`. The most toasts shown at once; 3 by default.
 
+### RawGlassToaster
+
+Parameters of `RawGlassToaster`:
+
+- `child`: `Widget`, required. The app under the toasts.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.topCenter`. Where the toasts stand in the room they are given.
+- `maxShown`: `int`, by default `3`. The most toasts shown at once.
+- `margin`: `double`, by default `0`. The space between the toasts and the edges of the safe area, or the bars there.
+- `gap`: `double`, by default `0`. The space under each toast, a part of the box that `layoutBuilder` lays out and `planner` moves; 0 for a layout that spaces them itself.
+- `maxWidth`: `double`, by default `double.infinity`. The widest the toasts grow.
+- `minHeight`: `double`, by default `44`. The height of the lowest toast, by which the toaster knows the bars the toasts would touch: one further in than this, such as the bar of a sheet at half height, is none of them.
+- `dismissDirection`: `AxisDirection`, by default `AxisDirection.up`. Which way a swipe dismisses a toast: a finger takes it that way freely, and any other way it resists.
+- `planner`: `LayoutPlanner`, by default `ToastMotion.planner`. How toasts come, go and make room for each other.
+- `layoutBuilder`: `MotionLayoutBuilder`. Lays the toasts out, the newest first; in a column by default, the newest at the top, which the oldest toasts run past where the room is too low.
+
 - GlassToast: The look of a toast: an `icon`, a `title` with a `subtitle` under it, and an `action` at its end, on a body of glass.
 - GlassToastAction: The action of the toast it stands in, such as an undo.
-- GlassToastEntry: A toast `showGlassToast` showed.
+- GlassToastBackground: The body of a `GlassToast`, a part a `GlassToastStyle.builder` may keep: the glass `child` stands on.
+- GlassToastBuilder: Draws a `GlassToast` from `GlassToastDetails`.
+- GlassToastContent: What a `GlassToast` says, a part a `GlassToastStyle.builder` may keep: the icon, the title with the subtitle under it, and the action beside them or, where the text needs the room, under them.
+- GlassToastDetails: What a `GlassToast` gives `GlassToastStyle.builder`: what it says and its look.
+- GlassToastEntry: A toast that `RawGlassToaster.show` or `showGlassToast` showed.
 - GlassToastMetrics: The geometry of a `GlassToast` and of the stack a `GlassToaster` shows toasts in.
 - GlassToastStyle: The look of a `GlassToast`; a null field leaves it to the theme's style, then the default.
 - GlassToaster: Where the toasts of `showGlassToast` show: over `child`, at the top center of its safe area.
+- RawGlassToastAction: Marks `child` as the action of the toast it stands in, such as an undo: the toast then stays while a screen reader navigates, so that its user can reach it.
+- RawGlassToaster: Where toasts show over `child`, with the behavior of a toaster and no look of its own: a toast is any widget, and a layout of the app's own stacks them.
 - showGlassToast: Shows `toast` on the nearest `GlassToaster` above `context`, for `duration` or, when `duration` is null, until it is dismissed.

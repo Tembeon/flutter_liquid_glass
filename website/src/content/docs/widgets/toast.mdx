@@ -89,6 +89,7 @@ leave as it's pressed.
 
 `GlassToaster.maxShown` changes the number and `alignment` the place. At the bottom of the screen a
 toast stands above the keyboard but still leaves upward, so keep it near the top.
+[Toasts of your own](#toasts-of-your-own) come and go at any edge.
 
 ## Keep the bars in reach
 
@@ -163,6 +164,27 @@ A swipe up still dismisses a toast, and under Reduce Motion toasts fade in their
 
 ## Draw your own
 
+`GlassToastStyle.builder` draws every `GlassToast` under its theme. The code that shows them stays as
+it is, and so do the place, the motion, the swipe and the time:
+
+<Demo
+  id="toast/parts"
+  region="look"
+  alt="A strip of pink striped paper tape, torn at both ends and a little askew. On it a dark pin, the words Pinned to the board, Everyone in the studio sees it, and the button Unpin."
+/>
+
+It gets a `GlassToastDetails`:
+
+<Fields of="GlassToastDetails" />
+
+The stock toast is a `GlassToastContent`, the texts with the icon and the action, on a
+`GlassToastBackground`, its glass. The tape keeps the content, which still moves the action under a
+long text, and leaves the glass. Both take the look of the toast they are drawn in, so one
+builder in the theme serves toasts of several colors. Draw a toast from `title`, `icon`, `subtitle`
+and `action` alone, and `action` still keeps it up for a screen reader.
+
+### One toast of your own
+
 `toast` may be any widget. The toaster drops it in, stacks it, times it and lets a finger
 swipe it away. Here the ring around the undo arrow runs out with the time left to press it:
 
@@ -188,13 +210,41 @@ Three things are yours to do:
 <Levels
   stock="toast/stays"
   style="toast/style"
-  parts="toast/countdown"
+  parts="toast/parts"
+  raw="toast/raw"
   notes={{
     stock: 'An icon, two lines and an action',
     style: 'Colors, text and sizes',
-    parts: 'Your own content on the same stack',
+    parts: 'The same content on paper tape',
+    raw: 'Order slips that pile up at the bottom and leave to the right',
   }}
 />
+
+### Toasts of your own
+
+<Demo
+  id="toast/raw"
+  region="look"
+  alt="A green kitchen screen with a yellow button, New order. Three taps drop three cream paper slips on a pile at the bottom: Table 4, Table 9, Bar. Swipes to the right send them away from the top of the pile, and each turns as it leaves."
+/>
+
+`RawGlassToaster` is the toaster without its look: no glass, no theme, and every rule of the stack
+yours to set. `GlassToaster` is this core with the sizes and the motion of the theme's
+`GlassToastStyle`. Import it from `package:apple_liquid_glass/raw.dart`, and put it where the other one
+goes, above the navigator.
+
+- `alignment` and `margin` place the stack. It still keeps clear of the bars and the keyboard at its
+  edge.
+- `dismissDirection` is the way a swipe sends a toast. Let it match the edge: down at the bottom,
+  toward the near side in a corner.
+- `planner` moves the toasts in, away and out of each other's way, as in any
+  [`MotionLayout`](/motion/layout/).
+- `layoutBuilder` lays them out, the newest first. The pile above is a `Stack`, and a row or a column
+  with a `spacing` works too.
+
+`RawGlassToaster.show` takes any widget. `showGlassToast` finds this toaster as well, and the
+other way around: each shows on the nearest one above. Mark the button of a toast with a
+`RawGlassToastAction`, and the toast stays while a screen reader is in use.
 
 ## Accessibility
 
@@ -210,7 +260,7 @@ Don't put the only way to do something in a toast. It leaves, and whoever looked
 ## Test it
 
 A test finds a toast by its text and presses its action like any other button. `dismissGlassToast`
-swipes it up and waits until it is gone:
+swipes it away, up or the way its toaster names, and waits until it is gone:
 
 ```dart
 testWidgets('a deleted letter can be let go', (tester) async {
@@ -238,5 +288,9 @@ notices in, and its sizes, springs and times are the package's. In Flutter the s
 <Params of="GlassToast" />
 
 <Params of="GlassToaster" />
+
+### RawGlassToaster
+
+<Params of="RawGlassToaster" />
 
 <ApiIndex />
