@@ -132,7 +132,8 @@ stretches with it.
 
 The glow lies under the child, so a label keeps its color. It ends at the edge of its shape, and each
 shape of a layer has its own: two fingers on two pads light both. It fades with the glass's
-visibility, and fake glass draws it too.
+visibility, and fake glass draws it too. On flat glass the spot brightens the fill and not what shows
+through it. `LiquidGlassGlow.lightOver` is that light as a `Paint`, for a flat body of your own.
 
 With no gain and no wash nothing is drawn. Fade a glow out by taking both to 0, then leave `glow` out. A
 moving glow is cheap, since no outline is drawn again for it.

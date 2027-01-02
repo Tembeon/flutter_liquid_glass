@@ -283,6 +283,68 @@ void main() {
     expect(image.rgbaAt(135, 90).b, closeTo(128, 8));
   });
 
+  testWidgets('a glow lights an opaque body by the law of glass, as far as the '
+      'body shows, and nothing past its edge', (tester) async {
+    useView(tester, _view);
+    const body = Rect.fromLTWH(40, 40, 200, 100);
+    const glow = LiquidGlassGlow(
+      center: Offset(50, 50),
+      sigma: 30,
+      gain: 0.5,
+      wash: 0.05,
+    );
+    Future<RgbaImage> pump(LiquidGlassGlow? glow, double visibility) async {
+      final frame = ValueNotifier(
+        LiquidGlassShapeFrame(
+          shape: _pill,
+          tint: const Color(0xFF606020),
+          glow: glow,
+          visibility: visibility,
+        ),
+      );
+      addTearDown(frame.dispose);
+      return pumpViewImage(
+        tester,
+        _page(
+          _layer([
+            Positioned.fromRect(
+              rect: body,
+              child: LiquidGlass.live(
+                frame: frame,
+                child: const SizedBox.expand(),
+              ),
+            ),
+          ]),
+        ),
+      );
+    }
+
+    for (final visibility in [1.0, 0.5]) {
+      final plain = await pump(null, visibility);
+      final lit = await pump(glow, visibility);
+      final whole = await pump(null, 1);
+      for (final away in [0, 25, 50, 120]) {
+        final x = (body.left + glow.center.dx).round() + away;
+        final y = (body.top + glow.center.dy).round();
+        final spot =
+            glow.gain * math.exp(-away * away / (2 * glow.sigma * glow.sigma));
+        int lifted(int fill) =>
+            (((fill + 255 * glow.wash) * (1 + spot) - fill) * visibility)
+                .round();
+        final (:r, :g, :b, a: _) = plain.rgbaAt(x, y);
+        final own = whole.rgbaAt(x, y);
+        final now = lit.rgbaAt(x, y);
+        final reason = '$away from the spot at visibility $visibility';
+        expect(now.r - r, closeTo(lifted(own.r), 2), reason: reason);
+        expect(now.g - g, closeTo(lifted(own.g), 2), reason: reason);
+        expect(now.b - b, closeTo(lifted(own.b), 2), reason: reason);
+      }
+      for (final x in [30, 250]) {
+        expect(lit.rgbaAt(x, 90), plain.rgbaAt(x, 90));
+      }
+    }
+  });
+
   testWidgets('a body moves in the frame its shape does, though its layer does '
       'not paint', (tester) async {
     useView(tester, _view);

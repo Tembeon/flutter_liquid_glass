@@ -286,6 +286,9 @@ Windows and Linux, and in flat glass on the web.
 - `showsSeparators` of a `GlassListSection` and a `GlassSliverListSection` is a
   `bool?`, null by default: its layout says then. Code that only sets it stays as
   it is.
+- `FlatGlassRenderer` lights its bodies under a finger (`GlassFrame.glow`), a
+  control, a panel or a bar of an app's own too: the spot brightens their fill,
+  not what shows through it.
 - `FlatGlassRenderer` fuses the islands of a `GlassContainer` that lie closer
   than its spacing, as the other renderers do, where it kept them apart. Give
   islands that should rest as separate pieces more room than the spacing.

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/painting.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_glow.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/frame_shapes.dart';
 import 'package:meta/meta.dart';
@@ -21,21 +22,46 @@ void paintShapeGlows(
   for (final drawn in shapes) {
     final glow = drawn.glow;
     if (glow == null) continue;
-    final shape = drawn.shape;
     canvas
       ..save()
       ..translate(offset.dx, offset.dy);
-    if (body != null) canvas.clipPath(body);
-    if (drawn.cut case final cut?) canvas.clipRRect(cut);
-    canvas.transform(drawn.toLayer.storage);
-    if (body == null) {
-      canvas.clipPath(
-        shape.shape.getOuterPath(Offset.zero & shape.renderObject.paintSize),
-      );
-    }
-    _paintGlow(canvas, glow, visibility: shape.appearance.visibility);
+    _clipTo(canvas, drawn, body);
+    _paintGlow(canvas, glow, visibility: drawn.shape.appearance.visibility);
     canvas.restore();
   }
+}
+
+/// Paints the glow of each of [shapes] that glows as flat glass does, as light
+/// over its fill ([LiquidGlassGlow.lightOver]), the one at its place in
+/// [fills], cut as [paintShapeGlows] cuts it, in the layer's coordinates.
+@internal
+void paintFlatGlows(
+  Canvas canvas,
+  List<FrameShape> shapes, {
+  required List<Color> fills,
+  Path? body,
+}) {
+  for (final (place, drawn) in shapes.indexed) {
+    final light = drawn.glow?.lightOver(
+      fills[place],
+      visibility: drawn.shape.appearance.visibility,
+    );
+    if (light == null) continue;
+    canvas.save();
+    _clipTo(canvas, drawn, body);
+    canvas
+      ..drawPaint(light)
+      ..restore();
+  }
+}
+
+void _clipTo(Canvas canvas, FrameShape drawn, Path? body) {
+  if (body != null) canvas.clipPath(body);
+  if (drawn.cut case final cut?) canvas.clipRRect(cut);
+  canvas.transform(drawn.toLayer.storage);
+  if (body != null) return;
+  final box = Offset.zero & drawn.shape.renderObject.paintSize;
+  canvas.clipPath(drawn.shape.shape.getOuterPath(box));
 }
 
 // Paints [glow] inside the canvas's clip, which the caller sets to the

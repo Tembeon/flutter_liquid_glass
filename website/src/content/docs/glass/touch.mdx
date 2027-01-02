@@ -41,8 +41,9 @@ bright in the dark appearance and 1.7 times in the light one, and a tint has a g
 `GlassTouchGlow.gainOn` tells you what is added, 3 for four times as bright, and
 `GlassTouchGlow.shift` moves a glow along with a body.
 
-The light needs liquid or fake glass. Flat glass draws no glow, and neither does a
-`GlassRole.track`, so a press should show in one more way than its light, as the scale does here.
+On flat glass the spot brightens the fill and not what shows through it, so a white body shows
+little of it. A `GlassRole.track` draws no glow at all. A press should show in one more way than its
+light, as the scale does here.
 
 Look at your glow in both appearances. The pad stops at half a `spot`, because in the dark a full
 one turns the glass white and hides the curve, which is white too.

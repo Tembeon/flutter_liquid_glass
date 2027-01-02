@@ -239,8 +239,9 @@ the best glass the web can draw.
 
 **Flat.** The fill stands in for the glass and is not measured from iOS: white at 85 percent, or
 0x2C2C2E at 92 percent in the dark, and 25 percent of either for clear glass. Bars have no shadow. A
-finger raises no glow. With Reduce Transparency on, controls, panels and bars are opaque. One thing
-still reads what lies under it: the magnifier over a text selection.
+finger's glow brightens the fill, not what shows through it. With Reduce Transparency on, controls,
+panels and bars are opaque. One thing still reads what lies under it: the magnifier over a text
+selection.
 
 All three follow the reader's settings. Reduce Transparency turns liquid and fake glass into a wide
 blur under a flat face. Show Borders draws a line around every body.
@@ -258,7 +259,7 @@ Parameters of `AdaptiveGlassRenderer`:
 
 - AdaptiveGlassRenderer: Draws with `capable` where the renderer's fallback policy draws full glass on this device and with `fallback` elsewhere: the policy is the one `LiquidGlassTheme` gives its glass (`LiquidGlassFallback`, by default full glass where it runs well), as `liquidGlassSupport` says. `capable` draws until full glass has loaded, which the first adaptive surface starts if `precacheGlass` has not. Where the engine draws no shader filters, as on the web, `fallback` draws from the first frame.
 - FakeGlassRenderer: The liquid renderer on fake glass: every surface blurred and lit, with no refraction.
-- FlatGlassRenderer: The flat renderer: a fill per role and glass, a hairline rim on all but a track and a resting lens or knob, a soft shadow under floating roles; no backdrop reads, no glow.
+- FlatGlassRenderer: The flat renderer: a fill per role and glass, a hairline rim on all but a track and a resting lens or knob, a soft shadow under floating roles; no backdrop reads.
 - FlatGlassSurface: The flat body of a surface, as `FlatGlassRenderer` draws it: a fill, a hairline and a shadow in the colors of its role and glass, which follow the traits, under `GlassSurfaceDetails.child` where `GlassSurfaceDetails.frame` draws the body.
 - GlassRendererScope: Sets the `GlassRenderer` that draws every glass surface, group and scroll edge below it.
 - LiquidGlassRenderer: The liquid renderer: every surface is liquid glass, and the members of a group share one glass layer.

@@ -4,9 +4,11 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_fusion.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_glow.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_bodies.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_glow.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_joins.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/painted_glass_layer.dart';
@@ -51,8 +53,8 @@ double _darkerUnder(Color tint, Color fill) {
 
 /// The flat glass layer: each body its shapes form a fill and a hairline, and
 /// their shadows. It reads nothing of what lies under it and draws with no
-/// shader, so it costs what plain boxes do. A touch glow, which lights glass by
-/// what it shows, does not show.
+/// shader, so it costs what plain boxes do. A touch glow is light added to the
+/// fill ([LiquidGlassGlow.lightOver]).
 @internal
 class RenderFlatGlassLayer extends RenderPaintedGlassLayer {
   /// Creates a flat glass layer that draws the shapes [link] gathers.
@@ -166,6 +168,12 @@ class RenderFlatGlassLayer extends RenderPaintedGlassLayer {
         canvas.restore();
       }
     }
+    paintFlatGlows(
+      canvas,
+      frameShapes.drawn,
+      fills: [for (final color in colors) color.fill],
+      body: field?.edge,
+    );
   }
 
   // The drawn shapes apart by the bodies they form, in the order they paint:

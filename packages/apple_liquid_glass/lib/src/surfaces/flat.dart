@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/in_place.dart';
+import 'package:apple_liquid_glass/src/foundation/touch_glow.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
@@ -18,7 +19,12 @@ part 'package:apple_liquid_glass/src/surfaces/flat_group.dart';
 
 /// The flat renderer: a fill per role and glass, a hairline rim on all but a
 /// track and a resting lens or knob, a soft shadow under floating roles; no
-/// backdrop reads, no glow.
+/// backdrop reads.
+///
+/// A finger's glow ([GlassFrame.glow]) lights a control, a panel or a bar by
+/// the law of glass: the wash on all of the body, the spot on its fill alone,
+/// not on what shows through. An opaque white body has no room for it, as on
+/// iOS under Reduce Transparency. A track, a lens and a knob do not glow.
 ///
 /// A lens or knob is a platter that rests on the shadow its control gives it
 /// ([GlassLens.restingShadow]), and fades and gains a rim as it lifts. Untinted
@@ -200,6 +206,10 @@ final class const FlatGlassLook({
   /// where the body shows what lies under it: [fill], and the tint a frame
   /// lerps it to ([GlassFrame.tint]), lie over it at their own alpha.
   final Color? backing,
+
+  /// How much the spot of a whole touch glow brightens its center
+  /// ([TouchGlowGain.spotGainFor]), or null for a body that does not glow.
+  final double? glowGain,
 }) {
   /// Creates a look.
   this;
@@ -267,6 +277,13 @@ final class const FlatGlassLook({
           shadow: floating
               ? GlassDynamicColor.resolveWith(_shadow, traits)
               : null,
+          glowGain: traits.reduceHighlighting
+              ? null
+              : TouchGlowGain.spotGainFor(
+                  traits.brightness,
+                  tint: tint,
+                  clear: glass.isClear,
+                ),
         );
     }
   }
@@ -355,7 +372,8 @@ final class const FlatGlassLook({
       other.restingShadow == restingShadow &&
       other.liftRim == liftRim &&
       other.underGlass == underGlass &&
-      other.backing == backing;
+      other.backing == backing &&
+      other.glowGain == glowGain;
 
   @override
   int get hashCode => Object.hash(
@@ -367,6 +385,7 @@ final class const FlatGlassLook({
     liftRim,
     underGlass,
     backing,
+    glowGain,
   );
 }
 
@@ -700,6 +719,25 @@ class RenderFlatGlass({
       stroke.color = rim;
       canvas.drawPath(_rimPath(body, _rimWidth / 2), stroke);
     }
+    _paintGlow(canvas, body.silhouette, color);
+  }
+
+  // Lights the fill of [silhouette], of [color], under the finger.
+  void _paintGlow(
+    Canvas canvas,
+    LiquidGlassSilhouette silhouette,
+    Color color,
+  ) {
+    final glow = _frame.value.glow;
+    final gain = _look.glowGain;
+    if (glow == null || gain == null) return;
+    final light = LiquidGlassGlow(
+      center: glow.center,
+      sigma: glow.sigma,
+      gain: glow.spot * gain,
+      wash: glow.wash,
+    ).lightOver(color);
+    if (light != null) silhouette.fill(canvas, light);
   }
 
   // A shadow takes the radius Flutter turns into this sigma

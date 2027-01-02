@@ -131,7 +131,7 @@ enum GlassControlSize(
 /// and glows under the finger; the fake renderer blurs, lights and glows
 /// without bending; the flat renderer, which also draws when no
 /// `GlassScope` is above, draws a translucent fill with a hairline rim and
-/// a soft shadow, reads nothing behind it and does not glow.
+/// a soft shadow, reads nothing behind it and lights its fill alone.
 ///
 /// A touch lifts, leans and lights the body as [RawGlassButton] does, and dims
 /// the label of a button that is neither prominent nor selected. A
