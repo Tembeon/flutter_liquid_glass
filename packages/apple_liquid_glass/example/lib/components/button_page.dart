@@ -474,10 +474,12 @@ class _ButtonPageState() extends State<ButtonPage> {
       GlassPopUpItem(value: 'Bedroom', title: 'Bedroom'),
       GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
     ],
-    builder: filled
-        ? (context, details) => GlassButton.filled(
-            onPressed: details.onPressed,
-            child: details.label,
+    style: filled
+        ? GlassPopUpButtonStyle(
+            builder: (context, details) => GlassButton.filled(
+              onPressed: details.onPressed,
+              child: details.label,
+            ),
           )
         : null,
     onChanged: _enabled ? (room) => setState(() => _place = room) : null,

@@ -357,6 +357,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     // A menu fading in place lies over its source, which fades on glass of
     // its own.
     final fades = motion.drawsSource && motion.fadesInPlace;
+    // Whether the menu is no glass its source's could turn into.
+    final ownBackground = style.backgroundBuilder != null;
     final shown = structure.open ? layouts[structure.top] : null;
     _items.update([
       for (final (i, target)
@@ -401,30 +403,34 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
         fit: StackFit.expand,
         children: [
           ..._host._backdrop(this),
-          if (fades && !_host._drawsSourceWhole)
-            IgnorePointer(
-              child: MenuLiveGlass(
-                live: frames,
-                frameOf: () => menuSourceFrame(
-                  motion,
-                  sourceTint: _host._sourceTint,
-                  sourceGlass: _host._sourceGlass,
-                ),
+          if (motion.drawsSource &&
+              (fades || ownBackground) &&
+              !_host._drawsSourceWhole)
+            MenuBackground(
+              live: frames,
+              frameOf: () => menuSourceFrame(
+                motion,
+                sourceTint: _host._sourceTint,
+                sourceGlass: _host._sourceGlass,
+              ),
+              builder: (context, frame) => GlassSurface.live(
+                role: GlassRole.panel,
+                frame: frame,
+                child: const SizedBox.expand(),
               ),
             ),
           if (fades) sourceLook,
-          IgnorePointer(
-            child: MenuLiveGlass(
-              live: frames,
-              tint: style.backgroundColor,
-              frameOf: () => menuFrame(
-                motion,
-                sourceTint: _host._sourceTint,
-                drawsSourceWhole: _host._drawsSourceWhole,
-                sourceGlass: _host._sourceGlass,
-                opacity: motion.glassOpacity,
-              ),
+          MenuBackground(
+            live: frames,
+            frameOf: () => menuFrame(
+              motion,
+              sourceTint: ownBackground ? null : _host._sourceTint,
+              drawsSourceWhole: ownBackground || _host._drawsSourceWhole,
+              sourceGlass: _host._sourceGlass,
+              opacity: motion.glassOpacity,
             ),
+            builder: (context, frame) =>
+                style.background(context, frame, isSubmenu: false),
           ),
           if (motion.drawsSource && !fades) sourceLook,
           _driven(

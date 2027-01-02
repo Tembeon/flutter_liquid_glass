@@ -98,7 +98,7 @@ bool _packageCuts(
       reduced && of('_Accessory') ||
       // A menu's glass hands one body to another as it opens and closes
       // (`MenuMotion`), which the `menu` tests hold to what was measured.
-      of('MenuLiveGlass') ||
+      of('MenuBackground') ||
       // "UISegmentedControl disables its sliding selection: each segment shows
       // its own, so the selection appears on the new segment" under Reduce
       // Motion (`LensTuning.travelSpring`).

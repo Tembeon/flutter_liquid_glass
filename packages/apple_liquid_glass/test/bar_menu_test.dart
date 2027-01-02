@@ -1904,7 +1904,7 @@ void main() {
             glass.addAll([
               for (final drawn in probe.drawn)
                 if (drawn.startsWith('fill') &&
-                    drawn.contains('MenuLiveGlass') &&
+                    drawn.contains('MenuBackground') &&
                     drawn.contains('color 1.00 1.00 1.00'))
                   if (RegExp(r'opacity ([\d.]+)').firstMatch(drawn)
                       case final at?)

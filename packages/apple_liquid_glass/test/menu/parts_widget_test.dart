@@ -240,9 +240,7 @@ void main() {
     await tester.tap(find.text('drawn Sort By'));
     await tester.settleMotion();
     expect(find.text('drawn Name'), findsOneWidget);
-    final card = find.byWidgetPredicate(
-      (widget) => widget.runtimeType.toString() == 'MenuCardHeader',
-    );
+    final card = find.byType(GlassMenuSubmenuHeader);
     expect(card, findsOneWidget);
     expect(find.text('drawn header Sort By'), findsNothing);
     expect(

@@ -224,9 +224,8 @@ Widget _popUp({
   ],
   bool enabled = true,
   GlassMenuOrder order = GlassMenuOrder.automatic,
-  GlassMenuStyle? style,
+  GlassPopUpButtonStyle? style,
   String? label,
-  Widget Function(BuildContext, GlassPopUpButtonDetails)? builder,
 }) => GlassPopUpButton<int>(
   value: value,
   menuChildren: children,
@@ -234,7 +233,6 @@ Widget _popUp({
   menuOrder: order,
   semanticLabel: label,
   style: style,
-  builder: builder,
 );
 
 Widget _date({
@@ -757,7 +755,9 @@ final Map<String, ChangedControl> changedControls = {
           GlassPopUpItem(value: 2, title: 'Second'),
         ],
       ),
-      'builder': _popUp(builder: _built),
+      'style.builder': _popUp(
+        style: const GlassPopUpButtonStyle(builder: _built),
+      ),
     },
     unseen: {
       ..._controls,
@@ -793,7 +793,11 @@ final Map<String, ChangedControl> changedControls = {
         ],
       ),
       'semanticLabel': _popUp(label: 'other'),
-      'style': _popUp(style: const GlassMenuStyle(backgroundColor: _red)),
+      'style.menuStyle': _popUp(
+        style: const GlassPopUpButtonStyle(
+          menuStyle: GlassMenuStyle(backgroundColor: _red),
+        ),
+      ),
     },
     reach: (tester) => tester.tap(find.byType(GlassPopUpButton<int>)),
   ),
@@ -1471,6 +1475,25 @@ editedBuilders = {
     ),
     (tester) => tester.tap(find.text('Menu')),
   ),
+  'GlassMenuStyle.submenuHeaderBuilder': (
+    _themed(
+      const GlassMenuStyle(submenuHeaderBuilder: _code),
+      _menu(
+        children: const [GlassSubmenu(title: 'More', children: _menuItems)],
+      ),
+    ),
+    (tester) async {
+      await tester.tap(find.text('Menu'));
+      for (var i = 0; i < 90; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.tap(find.text('More'));
+    },
+  ),
+  'GlassMenuStyle.backgroundBuilder': (
+    _themed(const GlassMenuStyle(backgroundBuilder: _code), _menu()),
+    (tester) => tester.tap(find.text('Menu')),
+  ),
   'GlassMenuWidget.builder': (
     _menu(
       children: const [
@@ -1500,7 +1523,10 @@ editedBuilders = {
     ),
     (tester) => tester.longPress(find.text('Hold')),
   ),
-  'GlassPopUpButton.builder': (_popUp(builder: _code), null),
+  'GlassPopUpButtonStyle.builder': (
+    _themed(const GlassPopUpButtonStyle(builder: _code), _popUp()),
+    null,
+  ),
   'GlassPageView.itemBuilder': (
     const GlassPageView.builder(itemCount: 3, itemBuilder: _code),
     null,

@@ -111,11 +111,13 @@ class _SampleState() extends State<_Sample> {
         ),
       ],
       onChanged: (value) => setState(() => sort = value),
-      builder: (context, details) => GlassButton.gray(
-        onPressed: details.onPressed,
-        statesController: details.statesController,
-        focusNode: details.focusNode,
-        child: details.label,
+      style: GlassPopUpButtonStyle(
+        builder: (context, details) => GlassButton.gray(
+          onPressed: details.onPressed,
+          statesController: details.statesController,
+          focusNode: details.focusNode,
+          child: details.label,
+        ),
       ),
     );
     return button;
@@ -221,13 +223,15 @@ void main() {
           value: 1,
           menuChildren: const [GlassPopUpItem(value: 1, title: 'One')],
           onChanged: (_) {},
-          builder: (context, details) {
-            given = details;
-            return GlassButton(
-              onPressed: details.onPressed,
-              child: details.label,
-            );
-          },
+          style: GlassPopUpButtonStyle(
+            builder: (context, details) {
+              given = details;
+              return GlassButton(
+                onPressed: details.onPressed,
+                child: details.label,
+              );
+            },
+          ),
           statesController: states,
           focusNode: focus,
         ),

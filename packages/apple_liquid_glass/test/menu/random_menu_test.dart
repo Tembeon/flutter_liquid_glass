@@ -263,7 +263,7 @@ Widget _body(_Page page) {
           child: GlassPopUpButton<int>(
             controller: of(1),
             value: page.value % 4,
-            style: style,
+            style: GlassPopUpButtonStyle(menuStyle: style),
             focusNode: page.states[1],
             menuChildren: page.entries[1],
             onChanged: page.enabled

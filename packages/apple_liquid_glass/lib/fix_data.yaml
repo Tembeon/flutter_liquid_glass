@@ -3702,3 +3702,29 @@ transforms:
             highlight:
               kind: 'fragment'
               value: 'arguments[highlight]'
+
+  - title: "Move the builder into 'style'"
+    date: 2027-01-02
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassPopUpButton'
+    oneOf:
+      - if: "builder != '' && menu == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 3
+            name: 'style'
+            style: optional_named
+            argumentValue:
+              expression: 'GlassPopUpButtonStyle(builder: {% builder %})'
+              requiredIf: "builder != ''"
+          - kind: 'removeParameter'
+            name: 'builder'
+    variables:
+      builder:
+        kind: 'fragment'
+        value: 'arguments[builder]'
+      menu:
+        kind: 'fragment'
+        value: 'arguments[style]'

@@ -533,7 +533,7 @@ class _Frame(
 }) {
   /// Whether a menu draws its glass in it.
   late final bool menu = items.any(
-    (item) => item.kind == 'fill' && item.name.contains('MenuLiveGlass'),
+    (item) => item.kind == 'fill' && item.name.contains('MenuBackground'),
   );
 
   late final Set<RenderObject> _zooms = {
@@ -1439,7 +1439,7 @@ class _Item({
                 (names.contains('GlassSelectorLens') ||
                     names.contains('RawGlassSelector'));
       });
-      if (names.contains('MenuLiveGlass')) {
+      if (names.contains('MenuBackground')) {
         element.visitAncestorElements((ancestor) {
           if (ancestor.renderObject case final bar? when _Draws._isBar(bar)) {
             _menuBarOf[owner] = bar;
