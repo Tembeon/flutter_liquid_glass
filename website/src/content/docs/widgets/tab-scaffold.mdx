@@ -418,6 +418,9 @@ stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or st
 A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
 has the group in `group`, `isCollapsed` and no `index` either.
 
+For rows of more kinds than these, or a sidebar laid out another way, take
+[the sidebar without its look](#a-sidebar-of-your-own).
+
 ## Stand your own panel around the tabs
 
 <Demo
@@ -483,6 +486,46 @@ In a narrow window your shell shows a [`GlassTabBar`](/widgets/tab-bar/) instead
 [`GlassFloatingTabBar`](/widgets/floating-tab-bar/). The two take the same destinations and the same index,
 and the bar leaves out those with `sidebarOnly`. They can also have a list each: pass the bar a null
 `selectedIndex` while the page you show has no tab in it.
+
+### A sidebar of your own
+
+<Demo
+  id="tab_scaffold/binder"
+  region="look"
+  alt="A binder of cream paper with a dark spine, whose rows are dividers. The one of the page is of its paper and runs into it. A group of them closes and opens, and the spine folds into a narrow rail of glyphs and back."
+/>
+
+`RawGlassTabSidebar` is the sidebar without its look: the rows are one Tab stop with the arrows across
+them, groups open and close, a row can have a context menu, and the width folds it into a rail.
+`GlassTabSidebar` is this core with iOS's glass and its button on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+In a `GlassTabScaffold` it stands in the [`chromeBuilder`](#stand-your-own-panel-around-the-tabs), with a
+row for each tab of `GlassTabs.of`.
+
+Say first what the rows are, in the order the arrow keys go through them:
+
+| `GlassTabSidebarEntry` | What the row is |
+| --- | --- |
+| `.tab` | One choice of the tabs. An arrow key that comes to it chooses it |
+| `.header` | The header of the tabs after it, which shows and hides them. Leave the entries of hidden tabs out |
+| `.action` | A button among the rows: a new album, or what folds the sidebar. The arrows come to it and do not press it |
+
+Then draw them in `builder`. Give the widget that holds all rows to `details.rows`, a `ListView` in most
+sidebars, and each row in it to `details.row` with the id of its entry. Anything can stand between the
+rows, and a button over them goes around what `rows` returns. A screen reader reads the `semanticLabel` of an entry
+and not your widget, unless you set `excludeChildSemantics` to false for a row with a control of its own:
+
+<Fields of="GlassTabSidebarDetails" />
+
+The row of a tab is yours to draw: build it by your own selected tab, and let what follows a finger or the
+mouse listen to `details.states`. A `GlassHighlightPaint` takes them as its `statesListenable`. Around
+rows that slide as a group opens put a [`MotionLayout`](/motion/layout/): a row on its way takes a touch
+where it will stand.
+
+The sidebar fills the box you give it, and `details.open` says where the width of the box stands between
+`railWidth` and `minWidth`. The width is yours to spring, as the demo does with a
+[`MotionValueBuilder`](/motion/values/).
 
 ## Keyboard, pointer and screen reader
 
@@ -559,5 +602,13 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 ### GlassTabSidebar
 
 <Params of="GlassTabSidebar" />
+
+### RawGlassTabSidebar
+
+<Params of="RawGlassTabSidebar" />
+
+### GlassTabSidebarEntry
+
+<Fields of="GlassTabSidebarEntry" />
 
 <ApiIndex />

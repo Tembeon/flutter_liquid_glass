@@ -491,6 +491,9 @@ A sliding child takes touches where the layout put it, not where it is drawn, so
 at the same spot hits what will be there. Set `hitPolicy` to `MotionHitPolicy.drawn` for things a
 finger catches in flight. A child that has left takes no touches and isn't read out.
 
+Where one [`InputZones`](motion/keyboard#many-parts-one-control) over the layout takes the touches, add
+`MotionLayout.wayLeftOf` to the place its `frameOf` measures: how far the child still has to slide.
+
 ## Let a finger reorder
 
 For a list, take what is there: [`RawGlassList`](widgets/list-editing) reorders rows of any look by a

@@ -54,6 +54,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | tabs in a panel or a bar of the app's own, or no bar at all | `GlassTabLayout.none`, `GlassTabScaffold.chromeBuilder` | `widgets/tab-scaffold#stand-your-own-panel-around-the-tabs` |
 | a menu on a held tab, one tab that looks another way | `GlassTabBarStyle.itemBuilder` with a `GlassTabBarItem` | `widgets/tab-bar#open-a-menu-from-a-held-tab` |
 | a tab bar that looks nothing like iOS's | `RawGlassTabBar` in a `GlassFloatingTabBar.custom` | `widgets/tab-bar#a-bar-of-your-own` |
+| a sidebar that looks nothing like iOS's, rows that are no tabs in it | `RawGlassTabSidebar` | `widgets/tab-scaffold#a-sidebar-of-your-own` |
 | tabs whose pages a router keeps | `GlassTabScaffold`, or `GlassFloatingTabBar` for the bar alone | `guide/router` |
 | a page, `Scaffold` with an `AppBar` | `GlassPageScaffold`, `GlassNavigationBar`, `GlassToolbar` | `widgets/page-scaffold` |
 | buttons in a bar | `GlassBarItem`, `GlassBarSpacer` | `widgets/bar-items` |

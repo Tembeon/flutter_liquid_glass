@@ -7626,6 +7626,7 @@ class MotionLayout extends StatefulWidget
   final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
   final Set<Object> still
+  static Offset wayLeftOf(BuildContext context)
   overrides: createState, debugFillProperties
 final class MotionNamespace
   MotionNamespace({String? debugLabel})
@@ -13433,6 +13434,41 @@ class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTabBarTrailingBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarTrailingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassTabSidebarBuilder<T extends Object> = Widget Function(BuildContext, GlassTabSidebarDetails<T>)
+final class GlassTabSidebarDetails<T extends Object>
+  final BoxConstraints constraints
+  final double open
+  Widget row(T id, {required Widget child, bool excludeChildSemantics = ...})
+  Widget rows({required Widget child})
+  ValueListenable<Set<WidgetState>> states(T id)
+final class GlassTabSidebarEntry<T extends Object>
+  const GlassTabSidebarEntry.action({
+    required T id,
+    required String? semanticLabel,
+    required void Function()? onPressed,
+    String? semanticValue,
+  })
+  const GlassTabSidebarEntry.header({
+    required T id,
+    required String? semanticLabel,
+    required bool expanded,
+    required void Function(bool)? onExpandedChanged,
+    String? semanticValue,
+  })
+  const GlassTabSidebarEntry.tab({
+    required T id,
+    required String? semanticLabel,
+    required void Function()? onPressed,
+    bool isSelected = ...,
+    String? semanticValue,
+  })
+  final bool? expanded
+  final T id
+  final bool? isSelected
+  final void Function(bool)? onExpandedChanged
+  final void Function()? onPressed
+  final String? semanticLabel
+  final String? semanticValue
 typedef GlassTextFieldBuilder = Widget Function(BuildContext, GlassTextFieldDetails)
 class GlassTextFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDetails)
@@ -14094,6 +14130,21 @@ class RawGlassTabBar extends StatefulWidget
   final WidgetStatesController? statesController
   final Listenable? statusBarTaps
   final Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder
+  overrides: createState, debugFillProperties
+class RawGlassTabSidebar<T extends Object> extends StatefulWidget
+  const RawGlassTabSidebar({
+    required List<GlassTabSidebarEntry<T>> entries,
+    required Widget Function(BuildContext, GlassTabSidebarDetails<T>) builder,
+    required double railWidth,
+    required double minWidth,
+    FocusNode? focusNode,
+    Key? key,
+  })
+  final Widget Function(BuildContext, GlassTabSidebarDetails<T>) builder
+  final List<GlassTabSidebarEntry<T>> entries
+  final FocusNode? focusNode
+  final double minWidth
+  final double railWidth
   overrides: createState, debugFillProperties
 class RawGlassTextField extends StatefulWidget
   const RawGlassTextField({

@@ -426,6 +426,37 @@ late int tab;
 late List<IconData> icons;
 void compose() {}
 
+# lib/src/raw/tab_sidebar.dart
+final class Album {
+  const Album(this.id, this.name);
+  final String id;
+  final String name;
+}
+
+late List<Album> albums;
+late String shown;
+void add() {}
+
+class AlbumRow extends StatelessWidget {
+  const AlbumRow(
+    this.album, {
+    required this.selected,
+    required this.open,
+    required this.states,
+    super.key,
+  });
+  final Album album;
+  final bool selected;
+  final double open;
+  final ValueListenable<Set<WidgetState>> states;
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
+class NewAlbumRow extends _AppPage {
+  const NewAlbumRow();
+}
+
 # lib/src/raw/wheel.dart
 late int row;
 

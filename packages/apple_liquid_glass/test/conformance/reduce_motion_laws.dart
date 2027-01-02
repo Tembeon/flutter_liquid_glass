@@ -153,6 +153,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   ),
   'GlassTabBarAction': _press,
   'GlassTabBarCustomTrailing': _press,
+  'RawGlassTabSidebar': _sidebar,
   'GlassTabSidebar': _sidebar,
   'GlassTabSidebar.action': _sidebar,
   'GlassTabSidebar.rowBuilder': _sidebar,

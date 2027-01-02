@@ -461,6 +461,9 @@ GlassTabLayoutState
 GlassTabPlacement
 GlassTabScaffold
 GlassTabSidebar
+GlassTabSidebarBuilder
+GlassTabSidebarDetails
+GlassTabSidebarEntry
 GlassTabSidebarPanel
 GlassTabSidebarRow
 GlassTabSidebarRowBuilder
@@ -793,6 +796,7 @@ RawGlassSwipeActions
 RawGlassSwipeGroup
 RawGlassSwitch
 RawGlassTabBar
+RawGlassTabSidebar
 RawGlassTextField
 RawGlassTooltipClaim
 RawGlassTooltipScope
