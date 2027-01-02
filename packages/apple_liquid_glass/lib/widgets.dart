@@ -497,6 +497,10 @@ export 'src/widgets/presentations/toast.dart'
     show
         GlassToast,
         GlassToastAction,
+        GlassToastBackground,
+        GlassToastBuilder,
+        GlassToastContent,
+        GlassToastDetails,
         GlassToastEntry,
         GlassToastMetrics,
         GlassToastStyle,

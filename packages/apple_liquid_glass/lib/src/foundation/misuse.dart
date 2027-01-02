@@ -98,16 +98,16 @@ bool debugHasBelow(BuildContext context, bool Function(Widget widget) test) {
   return found;
 }
 
-/// Whether a `GlassToaster` at [context] has the reading direction its toasts
-/// are laid out in; throws where to put it otherwise.
+/// Whether the [toaster] at [context] has the reading direction its toasts are
+/// laid out in; throws where to put it otherwise.
 @internal
-bool debugCheckToasterInApp(BuildContext context) {
+bool debugCheckToasterInApp(BuildContext context, {required String toaster}) {
   assert(() {
     if (context.getInheritedWidgetOfExactType<Directionality>() != null) {
       return true;
     }
     throw FlutterError.fromParts([
-      ErrorSummary('GlassToaster found no Directionality.'),
+      ErrorSummary('$toaster found no Directionality.'),
       ErrorDescription(
         'It lays its toasts out in the reading direction of the app, and '
         'stands above the app that brings it.',
@@ -115,7 +115,7 @@ bool debugCheckToasterInApp(BuildContext context) {
       ErrorHint(
         'Put it in the builder of the app, under the GlassScope and above the '
         'navigator: builder: (context, child) => '
-        'GlassScope(child: GlassToaster(child: child!)).',
+        'GlassScope(child: $toaster(child: child!)).',
       ),
       context.describeOwnershipChain('The ownership chain of the toaster is'),
     ]);

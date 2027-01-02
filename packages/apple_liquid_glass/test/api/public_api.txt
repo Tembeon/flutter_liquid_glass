@@ -6931,7 +6931,7 @@ class GlassToast extends StatelessWidget
   final Widget? subtitle
   final Widget title
   overrides: build, debugFillProperties
-class GlassToastAction extends StatefulWidget
+class GlassToastAction extends StatelessWidget
   const GlassToastAction({
     required Widget child,
     void Function()? onPressed,
@@ -6939,7 +6939,43 @@ class GlassToastAction extends StatefulWidget
   })
   final Widget child
   final void Function()? onPressed
-  overrides: createState, debugFillProperties
+  overrides: build, debugFillProperties
+class GlassToastBackground extends StatelessWidget
+  const GlassToastBackground({
+    required GlassToastDetails details,
+    required Widget child,
+    GlassToastStyle? style,
+    Key? key,
+  })
+  final Widget child
+  final GlassToastDetails details
+  final GlassToastStyle? style
+  overrides: build, debugFillProperties
+typedef GlassToastBuilder = Widget Function(BuildContext, GlassToastDetails)
+class GlassToastContent extends StatelessWidget
+  const GlassToastContent({
+    required GlassToastDetails details,
+    GlassToastStyle? style,
+    Key? key,
+  })
+  final GlassToastDetails details
+  final GlassToastStyle? style
+  overrides: build, debugFillProperties
+final class GlassToastDetails
+  const GlassToastDetails({
+    required Widget title,
+    required GlassToastMetrics metrics,
+    required GlassToastStyle style,
+    Widget? icon,
+    Widget? subtitle,
+    Widget? action,
+  })
+  final Widget? action
+  final Widget? icon
+  final GlassToastMetrics metrics
+  final GlassToastStyle style
+  final Widget? subtitle
+  final Widget title
 final class GlassToastEntry
   void dismiss()
   bool get hasAction
@@ -7001,9 +7037,11 @@ final class GlassToastStyle extends GlassStyle<GlassToastStyle>
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    Widget Function(BuildContext, GlassToastDetails)? builder,
     GlassPresentationMotionStyle? motion,
   })
   final Color? backgroundColor
+  final Widget Function(BuildContext, GlassToastDetails)? builder
   GlassToastStyle copyWith({
     Color? backgroundColor,
     Color? foregroundColor,
@@ -7011,6 +7049,7 @@ final class GlassToastStyle extends GlassStyle<GlassToastStyle>
     TextStyle? titleTextStyle,
     TextStyle? subtitleTextStyle,
     GlassToastMetrics? metrics,
+    Widget Function(BuildContext, GlassToastDetails)? builder,
     GlassPresentationMotionStyle? motion,
   })
   final Color? foregroundColor
@@ -7020,7 +7059,7 @@ final class GlassToastStyle extends GlassStyle<GlassToastStyle>
   final TextStyle? subtitleTextStyle
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassToaster extends StatefulWidget
+class GlassToaster extends StatelessWidget
   const GlassToaster({
     required Widget child,
     AlignmentGeometry alignment = ...,
@@ -7031,7 +7070,7 @@ class GlassToaster extends StatefulWidget
   final Widget child
   static const Duration duration
   final int maxShown
-  overrides: createState, debugFillProperties
+  overrides: build, debugFillProperties
 final class GlassToggleSidebarIntent extends Intent
   const GlassToggleSidebarIntent()
   static Map<ShortcutActivator, Intent> defaultShortcutsFor(
@@ -13663,6 +13702,7 @@ class GlassTextFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.d
 typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDetails)
 class GlassTextLoupeDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassToastEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTooltipConfiguration (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassWheelSelectionBuilder = Widget Function(BuildContext, GlassWheelSelectionDetails)
 final class GlassWheelSelectionDetails
@@ -13689,6 +13729,7 @@ class MenuWidgetSpec (see package:apple_liquid_glass/motion_laws.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionDragOperation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionDrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef MotionLayoutBuilder (see package:apple_liquid_glass/motion.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14629,6 +14670,40 @@ class RawGlassTextField extends StatefulWidget
   final TextInputAction? textInputAction
   final UndoHistoryController? undoController
   overrides: createState, debugFillProperties
+class RawGlassToastAction extends StatefulWidget
+  const RawGlassToastAction({required Widget child, Key? key})
+  final Widget child
+  overrides: createState
+class RawGlassToaster extends StatefulWidget
+  const RawGlassToaster({
+    required Widget child,
+    AlignmentGeometry alignment = ...,
+    int maxShown = ...,
+    double margin = ...,
+    double gap = ...,
+    double maxWidth = ...,
+    double minHeight = ...,
+    AxisDirection dismissDirection = ...,
+    LayoutPlanner planner = ...,
+    Widget Function(BuildContext, List<Widget>) layoutBuilder = ...,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final Widget child
+  final AxisDirection dismissDirection
+  final double gap
+  final Widget Function(BuildContext, List<Widget>) layoutBuilder
+  final double margin
+  final int maxShown
+  final double maxWidth
+  final double minHeight
+  final LayoutPlanner planner
+  static GlassToastEntry show({
+    required BuildContext context,
+    required Widget toast,
+    Duration? duration = ...,
+  })
+  overrides: createState, debugFillProperties
 class RawGlassTooltip extends StatefulWidget
   const RawGlassTooltip({
     required Widget Function(BuildContext, RawGlassTooltipDetails) builder,
@@ -15287,6 +15362,10 @@ class GlassTimePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTitleItemWidth (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToast (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassToastBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassToastBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassToastContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassToastDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToastStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

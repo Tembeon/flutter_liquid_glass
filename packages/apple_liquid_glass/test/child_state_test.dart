@@ -591,6 +591,7 @@ const Map<String, String> _steady = {
   'GlassStepperPlatter': "a part of a stepper's look",
   'GlassTintDimming': 'always one scope around the child',
   'GlassToastAction': 'a label',
+  'RawGlassToastAction': 'a label',
   'LiquidGlassLensContent': 'the child alone',
   'MotionItemSize': 'always one box around the child',
   'RawGlassListRow': 'its builder makes the content',
@@ -766,6 +767,9 @@ const Map<String, String> _given = {
       "destination: GlassTabDestination(icon: heldOther, label: Text('a')), "
       'metrics: GlassTabBarMetrics.compact)',
   'GlassTabSidebar.onToggle!': '() {}',
+  'GlassToastBackground.details!':
+      'const GlassToastDetails(title: heldOther, '
+      'metrics: GlassToastMetrics(), style: GlassToastStyle())',
   'GlassZoomSource.openRoute': '_route',
   'RawGlassContextMenu.backgroundBuilder!': '(_, _) => heldOther',
   'RawGlassContextMenu.borderRadius':
@@ -784,6 +788,7 @@ const Map<String, String> _given = {
   'RawGlassTabBar.builder!': '(_, details) => details.items()',
   'RawGlassTabBar.itemBuilder!': '(_, _) => heldOther',
   'RawGlassTabBar.metrics': 'GlassTabBarMetrics.wide',
+  'RawGlassToaster.planner': 'const LayoutPlanner.flip()',
   'RawGlassTooltip.configurationAt!': '(_) => null',
   'RawGlassTooltip.message!': "'hint'",
   'MotionDragSource.carries': "() => const ['a', 'b']",

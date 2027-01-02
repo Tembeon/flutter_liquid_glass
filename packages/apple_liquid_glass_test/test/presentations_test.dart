@@ -296,6 +296,31 @@ void main() {
     expect(find.text('Copied'), findsNothing);
   });
 
+  testWidgets('dismissGlassToast swipes the way the toaster sends its toasts', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    for (final direction in AxisDirection.values) {
+      await tester.pumpWidget(
+        _app(
+          RawGlassToaster(
+            alignment: Alignment.center,
+            dismissDirection: direction,
+            child: const SizedBox.expand(key: Key('page')),
+          ),
+        ),
+      );
+      final toast = RawGlassToaster.show(
+        context: tester.element(find.byKey(const Key('page'))),
+        toast: const SizedBox(width: 200, height: 60, child: Text('Copied')),
+      );
+      await tester.settleMotion();
+      await tester.dismissGlassToast(find.text('Copied'));
+      expect(toast.isShown, isFalse, reason: direction.name);
+      expect(find.text('Copied'), findsNothing);
+    }
+  });
+
   testWidgets('showGlassTooltip shows the message of a tooltip, and of the '
       'region at a point of a child that names several, after its own wait', (
     tester,

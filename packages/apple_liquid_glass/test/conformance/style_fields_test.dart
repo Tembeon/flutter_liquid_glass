@@ -1257,6 +1257,7 @@ final List<_Subject<_Style>> _subjects = [
             leadingInsetWithIcon: n * 2,
           ),
         ),
+        'builder': (c, n) => GlassToastStyle(builder: (_, _) => _box(c)),
       },
     },
   ),

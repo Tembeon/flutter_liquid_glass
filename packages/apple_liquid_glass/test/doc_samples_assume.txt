@@ -497,6 +497,9 @@ class NewAlbumRow extends _AppPage {
   const NewAlbumRow();
 }
 
+# lib/src/raw/toaster.dart
+late Widget app;
+
 # lib/src/raw/tooltip.dart
 void compose() {}
 
