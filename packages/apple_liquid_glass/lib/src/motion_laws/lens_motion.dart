@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_values.dart';
 import 'package:apple_liquid_glass/src/motion_laws/loupe_deformation.dart';
+import 'package:flutter/animation.dart' show Curves;
 import 'package:meta/meta.dart';
 
 /// The motion of a liquid selection lens: a pure function of the touches
@@ -201,11 +202,22 @@ final class LensMotion._({
   bool get _slides =>
       !_tuning.travelSpring.resolve(reduceMotion: _reduced).isImmediate;
 
+  // How far a lens that does not travel has come in on the slot it went to,
+  // on the time and the curve a pressed label comes back on. Fitted to the iOS
+  // 27.3 simulator.
+  late final _arrival = own(MotionValue<double>(1));
+  static const _arrives = TimingCurve(duration: 0.2, curve: Curves.ease);
+
   void _travelTo(double t, LensSlot slot) {
     if (_slides) {
       _travel.retarget(t, slot.center, spring: _tuning.travelSpring);
       _width.retarget(t, slot.width, spring: _tuning.liftSpring);
     } else {
+      if (slot.center != _travel.target) {
+        _arrival
+          ..snap(t, 0)
+          ..animate(t, 1, animation: _arrives);
+      }
       _travel.snap(t, slot.center);
       _width.snap(t, slot.width);
     }
@@ -637,6 +649,7 @@ final class LensMotion._({
     _flag = false;
     _selected = _index(index, _slots.length);
     _lift.snap(t, 0);
+    _arrival.snap(t, 1);
     slots = _slots;
   }
 
@@ -807,6 +820,10 @@ extension LensMotionInternal on LensMotion {
 
   /// The measured behavior this lens reproduces.
   LensTuning get tuning => _tuning;
+
+  /// How far a lens that appears on the slot it goes to, as a segmented
+  /// control's does under Reduce Motion, has come in there, 0 to 1.
+  double get arrival => _arrival.valueAt(now);
 
   /// The finger on the control lifts the lens at time [t], where its touch did
   /// not ([LensTuning.liftsOnTouch]).

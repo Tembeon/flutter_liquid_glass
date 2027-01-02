@@ -99,13 +99,14 @@ class const LensTuning({
   /// slot. UITabBar keeps moving its selection under
   /// Reduce Motion on dampingRatio 0.9, response 0.2, for taps and scrubs
   /// alike. UISegmentedControl disables its sliding selection: each segment
-  /// shows its own, so the selection appears on the new segment and a press on
-  /// the selected one neither lifts nor drags it. Whether the segment's
-  /// selection fades in is not recorded (it appears at once here).
+  /// shows its own, so the selection is gone from the old segment in one frame
+  /// and fades in on the new one (`SelectorMotion.lensShown`), and a press on
+  /// the selected one neither lifts nor drags it.
   ///
   /// Fitted to an iPhone 16 Pro and the simulator: 0.401 / 0.856 (lens-and-flex
   /// passport, "Spec"). Measured: the Reduce Motion springs (states passport,
-  /// "Reduce Motion").
+  /// "Reduce Motion"), and on the iOS 27.3 simulator the segmented control's
+  /// selection under Reduce Motion.
   final Spring travelSpring = const Spring.response(0.401, dampingRatio: 0.856),
 
   /// The spring that lifts and lands the lens and resizes it between
