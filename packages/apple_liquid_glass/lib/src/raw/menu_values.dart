@@ -256,9 +256,9 @@ base class const RawGlassMenuSubmenuHeaderDetails({
 @immutable
 base class const RawGlassMenuHighlightDetails({
   /// Where the highlight shows in the card's content, with its corners, or
-  /// null while it shows on no row: half the row's height round on a row,
-  /// 12 points on a cell. It slides from row to row on the menu's highlight
-  /// spring.
+  /// null while it shows on no row: on each where the menu's layout says
+  /// (`GlassMenuLayoutDelegate.highlightOf`). It slides from row to row on the
+  /// menu's highlight spring.
   ///
   /// The menu does not build the highlight again as it moves, so what
   /// follows it listens to it.
