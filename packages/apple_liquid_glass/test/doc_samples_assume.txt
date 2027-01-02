@@ -497,6 +497,27 @@ class NewAlbumRow extends _AppPage {
   const NewAlbumRow();
 }
 
+# lib/src/raw/tooltip.dart
+void compose() {}
+
+class LetterButton extends _AppPage {
+  const LetterButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+}
+
+class BubblePainter extends CustomPainter {
+  const BubblePainter({required this.tail});
+
+  final ValueListenable<Rect> tail;
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(BubblePainter oldDelegate) => false;
+}
+
 # lib/src/raw/wheel.dart
 late int row;
 
@@ -709,6 +730,12 @@ class MyNotice extends _AppPage {
 
 # lib/src/widgets/presentations/tooltip.dart
 void compose() {}
+
+class Preview extends _AppPage {
+  const Preview({required this.of});
+
+  final String of;
+}
 
 # lib/src/raw/list.dart
 class Task {

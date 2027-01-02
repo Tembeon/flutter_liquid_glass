@@ -171,6 +171,8 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
         '(_, details) => details.label',
     'Widget Function(BuildContext, List<Widget>)':
         '(_, children) => Column(children: children)',
+    'Widget Function(BuildContext, RawGlassTooltipDetails)':
+        '(_, _) => heldOther',
     'Widget Function(BuildContext, int)': '(_, _) => heldOther',
     'Widget? Function(BuildContext, int)': '(_, _) => heldOther',
     'WidgetStatesController': 'heldStates',

@@ -77,7 +77,8 @@ const Map<String, String> _cuts = {
   'springs/presets': _painted,
   'text_and_symbols/tickets': '$_painted|RenderMotionNumericText',
   'tooltip/parts': '$_painted|_TipPlace',
-  'tooltip/regions': '$_painted|_TipPlace|_TooltipPanel',
+  'tooltip/raw': '$_painted|_TipPlace',
+  'tooltip/regions': '$_painted|_TipPlace|GlassTooltipPanel',
   // A finger's row of words that run anew as their column or their size
   // changes: a line ends elsewhere.
   'slider/ticks': 'Ferns unroll',

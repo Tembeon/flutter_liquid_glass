@@ -143,7 +143,7 @@ export const topics = [
           { slug: 'widgets/popover', title: 'Popover', api: ['apple:widgets/presentations/popover.dart', 'apple:foundation/popover_arrow_direction.dart', 'apple:raw/popover.dart', 'apple:raw/anchor.dart'] },
           { slug: 'widgets/full-screen', title: 'Full screen', api: ['apple:widgets/presentations/full_screen.dart'] },
           { slug: 'widgets/toast', title: 'Toast', api: ['apple:widgets/presentations/toast.dart'] },
-          { slug: 'widgets/tooltip', title: 'Tooltip', api: ['apple:widgets/presentations/tooltip.dart', 'apple:raw/tooltip_scope.dart'] },
+          { slug: 'widgets/tooltip', title: 'Tooltip', api: ['apple:widgets/presentations/tooltip.dart', 'apple:raw/tooltip.dart', 'apple:raw/tooltip_scope.dart'] },
         ],
       },
       {

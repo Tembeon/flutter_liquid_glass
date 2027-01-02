@@ -6371,4 +6371,83 @@ final Map<String, Map<String, _Change>> _written = {
       largeContentBuilder: on ? (_, _) => heldOther : null,
     ),
   },
+  'RawGlassTooltip, child': {
+    'message': ({required on}) => RawGlassTooltip(
+      builder: (_, _) => heldOther,
+      child: _child,
+      message: on ? 'other' : null,
+      configurationAt: (_) => null,
+    ),
+    'enabled': ({required on}) => RawGlassTooltip(
+      builder: (_, _) => heldOther,
+      child: _child,
+      message: 'hint',
+      enabled: on,
+      configurationAt: (_) => null,
+    ),
+    'waitDuration': ({required on}) => on
+        ? RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            waitDuration: const Duration(milliseconds: 40),
+            configurationAt: (_) => null,
+          )
+        : RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            configurationAt: (_) => null,
+          ),
+    'gap': ({required on}) => on
+        ? RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            gap: 1,
+            configurationAt: (_) => null,
+          )
+        : RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            configurationAt: (_) => null,
+          ),
+    'margin': ({required on}) => on
+        ? RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            margin: 1,
+            configurationAt: (_) => null,
+          )
+        : RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            configurationAt: (_) => null,
+          ),
+    'maxWidth': ({required on}) => on
+        ? RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            maxWidth: 1,
+            configurationAt: (_) => null,
+          )
+        : RawGlassTooltip(
+            builder: (_, _) => heldOther,
+            child: _child,
+            message: 'hint',
+            configurationAt: (_) => null,
+          ),
+    'configurationAt': ({required on}) => RawGlassTooltip(
+      builder: (_, _) => heldOther,
+      child: _child,
+      message: 'hint',
+      configurationAt: on
+          ? (_) => const GlassTooltipConfiguration('other')
+          : null,
+    ),
+  },
 };

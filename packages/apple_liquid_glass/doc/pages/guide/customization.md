@@ -386,7 +386,7 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 | `GlassMenuAnchor`, `GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `submenuHeaderBuilder`: `GlassMenuSubmenuHeader`; `highlightBuilder`: `GlassMenuHighlight`; `backgroundBuilder`: `GlassMenuBackground` | `RawGlassMenuAnchor` |
 | `GlassContextMenu`, `GlassMenuStyle` | The same | `RawGlassContextMenu` |
 | `GlassPopUpButton`, `GlassPopUpButtonStyle` | `builder`: `GlassPopUpButtonChevrons`; those of its `menuStyle`, a `GlassMenuStyle` | `RawGlassMenuAnchor` |
-| `GlassTooltip`, `GlassTooltipStyle` | `builder` | - |
+| `GlassTooltip`, `GlassTooltipStyle` | `builder`: `GlassTooltipPanel` | `RawGlassTooltip` |
 | `GlassToast`, `GlassToastStyle` | `toast`\* of `showGlassToast` | - |
 
 The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at

@@ -19,8 +19,9 @@
 /// detents, stack and placement around the background, drag handle and content
 /// its builders draw, with the `GlassSheet` its content reads, the
 /// `GlassSheetController` that moves it and the `GlassKeyboardGuide` it
-/// rises on; and `GlassSource`, through which a control describes its body
-/// to a presentation that grows out of it.
+/// rises on; `RawGlassTooltip`, the hint of a mouse, which tells its panel
+/// where the thing it names lies; and `GlassSource`, through which a control
+/// describes its body to a presentation that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
 /// of their own. The main import, `apple_liquid_glass.dart`, leaves it out:
@@ -282,6 +283,12 @@ export 'src/raw/text_field.dart'
 export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/text_place.dart' show revealGlassText;
+export 'src/raw/tooltip.dart'
+    show
+        GlassTooltipConfiguration,
+        RawGlassTooltip,
+        RawGlassTooltipBuilder,
+        RawGlassTooltipDetails;
 export 'src/raw/tooltip_scope.dart'
     show RawGlassTooltipClaim, RawGlassTooltipScope;
 export 'src/raw/wheel.dart'

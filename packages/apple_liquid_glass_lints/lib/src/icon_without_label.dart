@@ -67,7 +67,8 @@ class _LabelVisitor extends SimpleAstVisitor<void> {
   static bool _named(AstNode node) {
     final around = node.parent
         ?.thisOrAncestorOfType<InstanceCreationExpression>();
-    return around != null && around.madeName == 'GlassTooltip';
+    return around != null &&
+        const {'GlassTooltip', 'RawGlassTooltip'}.contains(around.madeName);
   }
 }
 
