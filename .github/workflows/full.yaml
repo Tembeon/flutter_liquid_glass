@@ -156,6 +156,9 @@ jobs:
       - name: Run the tests without goldens
         env:
           TEST_JOB: ${{ toJSON(matrix.job) }}
+          # The engine draws every frame here, which the other runs leave out
+          # (tool/liquid_glass_test/lib/undrawn_frames.dart).
+          DRAW_FRAMES: "true"
         run: tool/ci/test_job.sh
 
   coverage:
