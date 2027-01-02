@@ -502,6 +502,123 @@ void main() {
     });
   }
 
+  // Measured on the iOS 27.3 simulator: where the preview stands once the
+  // finger rests, which went down over the menu first, beside it and under it.
+  for (final (finger, pulled) in [
+    (const Offset(380, 480), 8.4),
+    (const Offset(385, 385), 10.1),
+    (const Offset(260, 640), 2.16),
+  ]) {
+    test('a finger that went over the menu to $finger pulls the preview as far '
+        'as on the simulator', () {
+      final motion = _motion(const Size(120, 80), height: 146);
+      motion.holdOpen(0, _held);
+      motion.advance(1);
+      var t = 1.0;
+      void go(Offset from, Offset to) {
+        for (var i = 1; i <= 40; i++) {
+          motion.pointerMove(t += _frame, Offset.lerp(from, to, i / 40)!);
+        }
+        motion.advance(t += 1);
+      }
+
+      final over = _held + const Offset(0, 85);
+      go(_held, over);
+      expect(motion.menuRect.contains(over), isTrue);
+      expect(motion.previewPull, Offset.zero);
+      go(over, finger);
+      expect(motion.menuRect.contains(finger), isFalse);
+      expect(motion.previewPull.dx, closeTo(pulled, 0.1));
+      expect(motion.previewPull.dy, 0);
+      final still = motion.previewPull;
+      motion.pointerMove(t, const Offset(300, 480));
+      motion.advance(t += 1);
+      expect((motion.previewPull - still).distance, lessThan(0.01));
+    });
+  }
+
+  // Measured on the iOS 27.3 simulator, a card 120 x 80 and its menu of
+  // 250 x 146, 62 points below the finger unless said: how far the finger had
+  // gone, 2 points at a time, without a drag and with one, which takes along
+  // what the menu holds.
+  const menu = Rect.fromLTRB(76, 362, 326, 508);
+  const below = Rect.fromLTRB(76, 425, 326, 571);
+  const near = Rect.fromLTRB(76, 272, 326, 418);
+  for (final (name, landed, degrees, still, drags, menu) in [
+    ('up', _held, -90, 36, 38, menu),
+    ('up aslant', _held, -45, 38, 40, menu),
+    ('right', _held, 0, 42, 44, menu),
+    ('left', _held, 180, 40, 42, menu),
+    ('10 degrees down', _held, 10, 44, 46, menu),
+    ('20 degrees down', _held, 20, 50, 52, menu),
+    ('25 degrees down', _held, 25, 56, 58, menu),
+    ('30 degrees down', _held, 30, 62, 64, menu),
+    ('35 degrees down', _held, 35, 74, null, menu),
+    ('40 degrees down', _held, 40, 74, null, menu),
+    ('right from the right', const Offset(252, 300), 0, 38, 40, menu),
+    ('right from the left', const Offset(150, 300), 0, 44, 46, menu),
+    ('right near the menu', const Offset(201, 332), 0, 48, 50, menu),
+    ('right far from the menu', _held, 0, 38, 40, below),
+    ('up from a wide row', const Offset(120, 240), -90, 36, 38, near),
+    ('right along a wide row', const Offset(120, 240), 0, 60, 62, near),
+    ('15 degrees down a row', const Offset(120, 240), 15, 90, null, near),
+  ]) {
+    for (final (mirror, flip) in [('', 1), (', the menu above', -1)]) {
+      test('a finger takes what the menu holds along where it does on the '
+          'simulator, $name$mirror', () {
+        Offset flipped(Offset at) =>
+            Offset(at.dx, _held.dy + flip * (at.dy - _held.dy));
+        final stands = Rect.fromPoints(
+          flipped(menu.topLeft),
+          flipped(menu.bottomRight),
+        );
+        final way = Offset.fromDirection(degrees * math.pi / 180, 2);
+        Offset? from;
+        double? taken;
+        for (var i = 1; i <= 60 && taken == null; i++) {
+          final travel = way * i.toDouble();
+          if (from == null && !MenuTuning.pullsPreview(travel)) continue;
+          from ??= landed + travel;
+          final off = MenuTuning.offMenuWay(
+            flipped(landed + travel),
+            landed: flipped(landed),
+            from: flipped(from),
+            menu: stands,
+            side: flip.toDouble(),
+          );
+          if (off > MenuTuning.tearOffDistance) taken = travel.distance;
+        }
+        if (drags == null) {
+          expect(taken ?? double.infinity, greaterThan(still));
+        } else {
+          expect(taken, inInclusiveRange(still, drags + 2.1));
+        }
+      });
+    }
+  }
+
+  // Measured on the iOS 27.3 simulator, a finger that went down onto the menu
+  // first: how far it came out of it, or back above where it had landed.
+  for (final (name, out, by, still, drags) in [
+    ('the right side', const Offset(326, 385), const Offset(1, 0), 14, 16),
+    ('the left side', const Offset(76, 385), const Offset(-1, 0), 14, 16),
+    ('the bottom', const Offset(201, 508), const Offset(0, 1), 63, 66),
+    ('the top', _held, const Offset(0, -1), 27, 31),
+  ]) {
+    test('a finger that was on the menu takes along what that holds once it is '
+        'out by $name', () {
+      double off(double way) => MenuTuning.offMenuWay(
+        out + by * way,
+        landed: _held,
+        from: _held + const Offset(0, 12),
+        menu: menu,
+        side: 1,
+      );
+      expect(off(still - 2.1), lessThan(MenuTuning.tearOffDistance));
+      expect(off(drags.toDouble()), greaterThan(MenuTuning.tearOffDistance));
+    });
+  }
+
   test('a finger pulls the preview away from the menu, never toward it, and '
       'a closing menu takes the pull down with it', () {
     for (final (at, away) in [

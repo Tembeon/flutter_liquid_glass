@@ -360,10 +360,10 @@ class _ContextMenuState()
   );
   final _idleSource = MotionSource();
 
-  // Where the finger lay as the hold armed or the menu opened under it, for a
-  // held view that a finger which goes on from there drags away; null for any
-  // other touch.
-  Offset? _liftsFrom;
+  // Whether the hold has lifted a thing that can be dragged, which the finger
+  // that landed there may still take along.
+  bool _lifts = false;
+  Offset _landed = Offset.zero;
 
   // Whether a finger has dragged the held view away, whose touch the hold keeps
   // from a scroll view to its end.
@@ -754,21 +754,22 @@ class _ContextMenuState()
   }
 
   void _armed(double t) {
-    if (MotionDragSource.lifts(context, at: _finger)) _liftsFrom = _finger;
+    _lifts = MotionDragSource.lifts(context, at: _finger);
   }
 
   // As on iOS the hold lifts what can be dragged, whether its menu shows by
-  // then or not, and a finger that goes on takes it along.
+  // then or not, and a finger that goes on takes it along. One that goes to the
+  // open menu is the menu's.
   @override
   bool _takesHeld(int pointer, double t, Offset global) {
-    final from = _liftsFrom;
-    if (from == null ||
-        (global - from).distance < MenuMotionInternal.previewPullSlop) {
-      return false;
-    }
-    _liftsFrom = null;
+    if (!_lifts) return false;
     final motion = _motion;
     final opened = motion != null && motion.isOpen;
+    final takes = opened
+        ? motion.takesAlong(_local(global))
+        : (global - _landed).distance >= MenuMotionInternal.dragBeforeOpen;
+    if (!takes) return false;
+    _lifts = false;
     final box = (opened ? _overlayBox : context.findRenderObject())!;
     final size = (context.findRenderObject()! as RenderBox).size;
     final drawn = MatrixUtils.transformRect(
@@ -785,6 +786,7 @@ class _ContextMenuState()
       context,
       pointer: pointer,
       at: global,
+      landed: _landed,
       drawn: drawn,
     )) {
       return false;
@@ -856,7 +858,8 @@ class _ContextMenuState()
     _pageGoes = _portal.watchPage();
     _held = pointer;
     _finger = global;
-    _liftsFrom = null;
+    _landed = global;
+    _lifts = false;
     _draggedAway = false;
     MotionDragSource.leaveHold(context, pointer: pointer, at: global);
     _holding

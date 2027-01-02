@@ -132,6 +132,12 @@ Future<void> _open(WidgetTester tester) async {
   await tester.settleMotion();
 }
 
+const _card = ColoredBox(
+  key: Key('card'),
+  color: Color(0xFF345678),
+  child: SizedBox(width: 200, height: 100),
+);
+
 void main() {
   setUp(() {
     MotionClock.debugReset();
@@ -396,22 +402,21 @@ void main() {
       Color? dimmingColor,
       ValueChanged<MotionSource>? onPreviewPressed,
       RawGlassContextMenuHeldBuilder? heldBuilder,
+      GlassMenuLayoutDelegate layout = const GlassMenuRowsLayout(),
+      Widget Function(Widget card)? around,
     }) => _app(
       RawGlassContextMenu(
         menuChildren: [
           _PersonItem(0, onPressed: onPressed),
           _PersonItem(1),
         ],
+        layout: layout,
         rowBuilder: _row,
         backgroundBuilder: _background,
         dimmingColor: dimmingColor,
         onPreviewPressed: onPreviewPressed,
         heldBuilder: heldBuilder,
-        child: const ColoredBox(
-          key: Key('card'),
-          color: Color(0xFF345678),
-          child: SizedBox(width: 200, height: 100),
-        ),
+        child: around == null ? _card : around(_card),
       ),
     );
 
@@ -430,6 +435,46 @@ void main() {
       expect(chosen, 1);
       expect(find.byKey(const Key('card')), findsOneWidget);
     });
+
+    for (final toCells in [true, false]) {
+      testWidgets(
+        toCells
+            ? "the finger that holds a thing to drag goes on to the app's own "
+                  'cells and chooses there'
+            : 'the finger that holds a thing to drag takes it along where it '
+                  'goes on past the menu',
+        (tester) async {
+          GlassTestWindows.iPhone.apply(tester);
+          var chosen = 0;
+          await tester.pumpWidget(
+            app(
+              onPressed: () => chosen++,
+              layout: const _Grid(),
+              around: (card) =>
+                  MotionDragSource<String>(item: 'card', child: card),
+            ),
+          );
+          final from = tester.getCenter(find.byKey(const Key('card')));
+          final finger = await tester.startGesture(from);
+          await tester.pumpMotionFrames(80);
+          final cell = _placeOf(tester, 'Ada');
+          expect(cell.size, const Size(60, 60));
+          final to = toCells ? cell.center : from - const Offset(0, 120);
+          for (var i = 1; i <= 20; i++) {
+            await finger.moveTo(Offset.lerp(from, to, i / 20)!);
+            await tester.pump(glassPumpStep);
+          }
+          await tester.pumpMotionFrames(40);
+          expect(
+            find.byKey(const ValueKey('Ada')),
+            toCells ? findsOneWidget : findsNothing,
+          );
+          await finger.up();
+          await tester.settleMotion();
+          expect(chosen, toCells ? 1 : 0);
+        },
+      );
+    }
 
     testWidgets('dims the page in the color it is given, and without one not '
         'at all', (tester) async {

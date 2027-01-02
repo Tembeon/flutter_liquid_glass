@@ -47,6 +47,12 @@ class _TabSidebarPageState() extends State<TabSidebarPage> {
     rail: _rail,
   );
 
+  void _open(_Level level) => unawaited(
+    Navigator.of(context, rootNavigator: true).push(
+      GlassPageRoute<void>(builder: (context) => _plants(level)),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => BenchPage<_Level>(
     name: 'GlassTabSidebar',
@@ -122,13 +128,7 @@ class _TabSidebarPageState() extends State<TabSidebarPage> {
           alignment: Alignment.centerLeft,
           child: Builder(
             builder: (context) => GlassButton.prominent(
-              onPressed: () => unawaited(
-                Navigator.of(context, rootNavigator: true).push(
-                  GlassPageRoute<void>(
-                    builder: (_) => _plants(BenchPage.levelOf<_Level>(context)),
-                  ),
-                ),
-              ),
+              onPressed: () => _open(BenchPage.levelOf<_Level>(context)),
               child: const Text('Open the plants'),
             ),
           ),

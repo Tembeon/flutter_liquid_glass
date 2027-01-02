@@ -109,12 +109,12 @@ final class _OffRows(final _MenuHost<StatefulWidget> _host)
         _onPreview = _from == MenuArea.off && motion.onPreview(at);
         _dragged = false;
       case PointerMoveInput(:final pointer) when pointer == _pointer:
-        final travel = (_host._local(input.globalPosition) - _start).distance;
-        _dragged = _dragged || travel >= MenuMotionInternal.previewPullSlop;
+        final travel = _host._local(input.globalPosition) - _start;
+        _dragged = _dragged || MenuMotionInternal.pullsPreview(travel);
         if (_from == MenuArea.off &&
             !_onPreview &&
             motion.isOpen &&
-            travel >= MenuMotionInternal.outsideMoveClose) {
+            travel.distance >= MenuMotionInternal.outsideMoveClose) {
           _pointer = null;
           _host._command((motion, t) => motion.close(t), at: input.time);
         }
