@@ -7,6 +7,7 @@
 #   - the test kit, which apps run with a plain `flutter test`.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
+root=$PWD
 
 reporter=()
 [ -z "${GITHUB_ACTIONS:-}" ] || reporter+=(--reporter=expanded)
@@ -17,7 +18,7 @@ run() {
   local package=$1
   shift
   echo "$package: flutter test $*"
-  (cd "packages/$package" && flutter test ${reporter[@]+"${reporter[@]}"} "$@")
+  (cd "packages/$package" && "$root/tool/ci/heavy.sh" flutter test ${reporter[@]+"${reporter[@]}"} "$@")
 }
 
 skia_files() {

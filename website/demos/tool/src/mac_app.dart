@@ -46,8 +46,8 @@ abstract final class MacApp {
         job: "Platform.environment['RECORD_JOB']!",
       ),
     );
-    final run = await Process.run('flutter', [
-      ...['build', 'macos', '--debug', '-t', 'main.dart'],
+    final run = await Process.run(p.join(ciTools, 'heavy.sh'), [
+      ...['flutter', 'build', 'macos', '--debug', '-t', 'main.dart'],
     ], workingDirectory: _folder);
     return run.exitCode == 0 ? null : '${run.stdout}${run.stderr}';
   }

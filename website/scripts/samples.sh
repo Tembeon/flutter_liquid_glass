@@ -5,5 +5,5 @@ set -eu
 cd "$(dirname "$0")/../demos"
 [ .dart_tool/package_config.json -nt pubspec.yaml ] || flutter pub get
 cd ../../tool/docs_api
-exec ../../website/demos/tool/slot.sh samples 2 \
+exec ../ci/slot.sh samples 2 \
   dart run docs_api:samples --out ../../website/src/generated/samples.json "$@"

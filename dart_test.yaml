@@ -1,3 +1,13 @@
+# Included by the dart_test.yaml of every package that has widget tests.
+
 tags:
   golden:
     description: "Golden tests that generate or compare against golden files"
+
+on_os:
+  # `flutter test` runs half as many files at once as there are cores, each in
+  # a process that draws its frames on the processor and takes up to a few
+  # gigabytes. That stopped a Mac someone worked at, so one at a time there;
+  # GLASS_AT_ONCE=4 before a melos script lets four (tool/ci/heavy.sh).
+  mac-os:
+    concurrency: 1

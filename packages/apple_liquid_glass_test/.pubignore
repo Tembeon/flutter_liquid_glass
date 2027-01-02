@@ -31,3 +31,4 @@ pubspec_overrides.yaml
 # The tests run in the repository alone: they need its tool/ packages.
 /test/
 /dart_test.yaml
+/SwiftShader.ini

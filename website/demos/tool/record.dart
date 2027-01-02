@@ -53,11 +53,28 @@ const _views = [200, 340, 120, 480, 260, 400, 60, 540];
 /// How many demos share a tester, which costs a build.
 const _atOnce = 12;
 
-/// How many takes go into a build of the Mac app, how many a run of it makes,
-/// and how many run side by side, each with an encoder that fills some cores.
+/// How many takes go into a build of the Mac app and how many a run of it
+/// makes.
 const _inApp = 240;
 const _inRun = 8;
-final _sideBySide = (Platform.numberOfProcessors / 2).ceil().clamp(1, 4);
+
+/// How many runs of the app are side by side, each with an encoder of
+/// [_encoderThreads]. Every one draws on the GPU as fast as it can, so a Mac
+/// that someone works at takes one at a time (tool/ci/heavy.sh).
+final int _sideBySide = switch (Platform.environment) {
+  {'GITHUB_ACTIONS': 'true'} => (Platform.numberOfProcessors / 2).ceil().clamp(
+    1,
+    4,
+  ),
+  {'GLASS_AT_ONCE': final count} => int.parse(count),
+  _ => 1,
+};
+const _encoderThreads = 4;
+
+/// How much of the memory, in percent, is free before another run starts: for
+/// the first worker, that it goes on at all, and for those beside it.
+const _freeForOne = 10;
+const _freeForMore = 27;
 
 const _restsFor = Duration(minutes: 5);
 const _triesAgainAfter = Duration(minutes: 40);
@@ -79,12 +96,12 @@ const _toStill = ['-quiet', '-q', '88', '-m', '6', '-sharp_yuv'];
 
 final _media = p.join(site, 'public', 'media');
 final _work = p.join(root, 'build', 'record');
-final _slot = p.join(root, 'tool', 'slot.sh');
+final _slot = p.join(ciTools, 'slot.sh');
 final _takes = p.join(root, 'test', 'src', 'takes.dart');
 final _watcher = File(p.join(_work, 'watcher.pid'));
 
 /// The slot record.sh waited for.
-final _held = Platform.environment['GLASS_DOCS_SLOT'];
+final _held = Platform.environment['GLASS_SLOT'];
 
 /// What a run makes of a demo.
 enum _Kind { still, sheet, clip }
@@ -334,9 +351,7 @@ Future<void> _recordInApp(
     Future<void> work(int worker) async {
       await Future<void>.delayed(Duration(seconds: 2 * worker));
       while (true) {
-        while (worker > 0 && await _freeMemory() < 27) {
-          await Future<void>.delayed(const Duration(seconds: 10));
-        }
+        await _waitForMemory(worker == 0 ? _freeForOne : _freeForMore);
         if (!parts.moveNext()) return;
         final (number, part) = parts.current;
         await _startPart(part, options, number);
@@ -373,9 +388,9 @@ Future<void> _startPart(List<_Take> takes, _Options options, int number) async {
     }),
   );
   final process = await Process.start(
-    'nice',
+    p.join(ciTools, 'heavy.sh'),
     [
-      ...['-n', '5', Platform.resolvedExecutable],
+      Platform.resolvedExecutable,
       ...[Platform.script.toFilePath(), '--part', file.path],
     ],
     workingDirectory: root,
@@ -425,6 +440,15 @@ Future<void> _recordPart(String path) async {
 }
 
 const _groups = ['home', 'gallery', 'first of a page', 'on a page', 'others'];
+
+Future<void> _waitForMemory(int percent) async {
+  var isTold = false;
+  while (await _freeMemory() < percent) {
+    if (!isTold) stdout.writeln('Waiting for $percent % of free memory');
+    isTold = true;
+    await Future<void>.delayed(const Duration(seconds: 10));
+  }
+}
 
 /// How much of the machine's memory is free, in percent.
 Future<int> _freeMemory() async {
@@ -731,6 +755,7 @@ class _Take(
         ...['-frames:v', '1', '-update', '1', _sheet],
       ] else ...[
         ..._toClip,
+        ...['-threads', '$_encoderThreads'],
         '$_name.mp4.part',
       ],
     ]);

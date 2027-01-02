@@ -51,7 +51,7 @@ scripts:
 
   test:select:
     run: >-
-      flutter test --enable-impeller --enable-flutter-gpu
+      bash "$MELOS_ROOT_PATH/tool/ci/test.sh"
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BACKGROUND=true
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BLUR=5
     exec:
@@ -164,7 +164,7 @@ scripts:
   update-goldens:select:
     # Exit 79 means the package has no tests matching the golden tag.
     run: >-
-      flutter test --enable-impeller --enable-flutter-gpu --tags=golden
+      bash "$MELOS_ROOT_PATH/tool/ci/test.sh" --tags=golden
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BACKGROUND=true
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BLUR=5
       --update-goldens
@@ -174,9 +174,8 @@ scripts:
       concurrency: 1
     packageFilters:
       dirExists: test
-    description: Run `flutter test` for selected packages without golden tests.
+    description: Render the golden references of the selected packages again (macOS 27.2.1 or 27.0.1).
 
-    
   update-goldens:
     run: melos run update-goldens:select --no-select
   

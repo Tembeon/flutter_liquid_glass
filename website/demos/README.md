@@ -140,15 +140,19 @@ and with no settings of the machine, so both give the same picture: over four
 demos the least alike frame had a PSNR of 46 dB. The app is built into
 `build/mac/`, shows no window and takes no focus.
 
-500 demos in both themes were 964 recordings and 575 MB. On an M3 Pro with
-11 cores and 18 GB they took 36 minutes, with other work on it. One demo after
-an edit takes about a minute, nearly all of it the build of the app. The
-encoder is what costs, so the time goes with the cores: on a GitHub runner with
-three of them expect two to three hours for everything, which is an estimate
-and not a measurement. A deploy records there only when asked to
-([Publishing](../README.md#publishing)). It stops recording after four and a
-half hours, keeps what it has, and the next one goes on from there.
-`flutter_tester` would take about ten hours here.
+On a Mac by hand one run of the app draws at a time, behind all else and in
+turn with the tests (`tool/ci/heavy.sh`): four, each drawing and encoding as
+fast as it can, leave nothing to someone who works there. For a Mac nobody is
+at, `GLASS_AT_ONCE=4 tool/record.sh --all` lets four.
+
+500 demos in both themes were 964 recordings and 575 MB. On a Mac with 11 cores,
+four at a time, they took 36 minutes. One demo after an edit takes about a
+minute, nearly all of it the build of the app. The encoder is what costs, so the
+time goes with the cores: on a GitHub runner with three of them expect two to
+three hours for everything, which is an estimate and not a measurement. A deploy
+records there only when asked to ([Publishing](../README.md#publishing)). It
+stops recording after four and a half hours, keeps what it has, and the next one
+goes on from there. `flutter_tester` would take about ten hours here.
 
 GitHub Pages takes a gigabyte for a whole site. The encoders' settings are at
 the top of `tool/record.dart`; changing one makes every recording stale.
@@ -162,11 +166,10 @@ flutter analyze
 
 `test/demos_test.dart` plays every demo and its script in both themes, CI in
 light alone; run `dart tool/registry.dart` first, which also writes the site's
-list of demos, `website/src/generated/demos.json`. Run it through the slots:
+list of demos, `website/src/generated/demos.json`:
 
 ```sh
-GLASS_DOCS_SHORT=1 tool/slot.sh tester 3 flutter test --enable-impeller \
-  --enable-flutter-gpu test/demos_test.dart --name 'switch/'
+bash ../../tool/ci/test.sh test/demos_test.dart --name 'switch/'
 ```
 
 `test/continuity_test.dart` plays the scripts once more at the 60 Hz of the

@@ -5,12 +5,15 @@ example/integration_test/
 example/test/
 example/tool/
 example/test_driver/
+example/dart_test.yaml
+example/SwiftShader.ini
 example/macos/DerivedData/
 test_fixes/
 
 # The tests run in the repository alone: they need its tool/ packages.
 /test/
 /dart_test.yaml
+/SwiftShader.ini
 **/.snaptest/
 
 # Repository-only media that the package README does not use. The generated

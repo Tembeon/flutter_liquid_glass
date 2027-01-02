@@ -10,6 +10,9 @@ final String root = p.dirname(p.dirname(Platform.script.toFilePath()));
 /// The website the media and the web build go to.
 final String site = p.dirname(root);
 
+/// The repository's own scripts.
+final String ciTools = p.join(p.dirname(site), 'tool', 'ci');
+
 const package = 'glass_docs_demos';
 
 String demoFile(String id) => p.join(root, 'lib', 'demos', '$id.dart');
