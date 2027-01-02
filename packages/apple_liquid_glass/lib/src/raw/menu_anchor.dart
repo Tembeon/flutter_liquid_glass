@@ -273,10 +273,10 @@ class _RawGlassMenuAnchorState() extends _MenuHost<RawGlassMenuAnchor> {
 
   // The scope the control describes its glass under ([_glass]). The whole
   // control is hidden through the host's leased source.
-  final _body = MotionSource(debugLabel: 'RawGlassMenuAnchor');
+  final _body = MotionSource(debugLabel: 'GlassMenuAnchor');
 
   // The control on a layer of its own, which the menu draws in its place.
-  final _control = GlobalKey(debugLabel: 'RawGlassMenuAnchor');
+  final _control = GlobalKey(debugLabel: 'GlassMenuAnchor');
 
   // What the control tells of its glass, which it tells as it builds: read when
   // the menu prepares, and again after each build while the menu shows.

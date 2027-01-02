@@ -67,7 +67,8 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// liquid, so no other library picks a renderer for the app; a core knows no
 /// surface. App lies above all of them and holds the app widget alone. Below
 /// widgets, a library reaches the motion libraries no higher than
-/// motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
+/// motion/widgets, but for raw, whose menus show themselves on an overlay and
+/// so stand on motion/presentation. Every library takes the renderer's values (its `painting.dart`): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
@@ -137,6 +138,7 @@ final _rules = LayerRules(
       'motion/animation',
       'motion/input',
       'motion/widgets',
+      'motion/presentation',
     },
     'widgets': {
       'foundation',
@@ -763,8 +765,8 @@ const _glassBans = [
       'lib/src/app/app.dart',
       // The generated lerps of the app's own springs for a swiped row, a menu
       // and a sheet.
+      'lib/src/raw/menu_motion_style.style.g.dart',
       'lib/src/widgets/controls/swipe_actions.style.g.dart',
-      'lib/src/widgets/presentations/menu_style.style.g.dart',
       'lib/src/widgets/presentations/sheet.style.g.dart',
     },
   ),

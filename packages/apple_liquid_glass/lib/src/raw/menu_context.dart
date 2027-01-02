@@ -286,9 +286,9 @@ class _ContextMenuState()
     with ControlFocus<RawGlassContextMenu> {
   // The child keeps its state as its preview comes to be pressed, or no longer
   // is, which adds a zoom source around it.
-  final _child = GlobalKey(debugLabel: 'RawGlassContextMenu.child');
+  final _child = GlobalKey(debugLabel: 'GlassContextMenu.child');
 
-  final _accessory = GlobalKey(debugLabel: 'RawGlassContextMenu.accessory');
+  final _accessory = GlobalKey(debugLabel: 'GlassContextMenu.accessory');
 
   late final _HeldBuilds _builds = _sharedBuilds();
 
@@ -312,7 +312,7 @@ class _ContextMenuState()
   late final _holding = _holdGrowth.select(
     (hold) => hold.isHeld ? hold.now : null,
   );
-  final _heldView = GlobalKey(debugLabel: 'RawGlassContextMenu.held');
+  final _heldView = GlobalKey(debugLabel: 'GlassContextMenu.held');
 
   // What draws the lifted row above its page.
   OverlayEntry? _onTop;
@@ -340,8 +340,7 @@ class _ContextMenuState()
   FocusNode? get givenFocusNode => widget.focusNode;
 
   @override
-  FocusNode createFocusNode() =>
-      HeldStopNode(debugLabel: 'RawGlassContextMenu');
+  FocusNode createFocusNode() => HeldStopNode(debugLabel: 'GlassContextMenu');
 
   // What the region reports of the keyboard focus and the mouse.
   WidgetStatesController get _states =>
@@ -357,7 +356,7 @@ class _ContextMenuState()
   // The open preview as a page's source, and the anchor once the menu has
   // gone, so a page committed out of the preview zooms back into it.
   final _previewSource = MotionSource(
-    debugLabel: 'RawGlassContextMenu.preview',
+    debugLabel: 'GlassContextMenu.preview',
   );
   final _idleSource = MotionSource();
 

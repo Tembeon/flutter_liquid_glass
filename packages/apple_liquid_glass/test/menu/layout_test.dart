@@ -1,9 +1,9 @@
 import 'dart:convert';
 
 import 'package:apple_liquid_glass/src/motion_laws/menu_layout.dart';
-import 'package:apple_liquid_glass/src/motion_laws/menu_placed.dart';
 import 'package:apple_liquid_glass/src/raw/menu_content.dart';
 import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layout_delegate.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -296,24 +296,34 @@ void main() {
       }
     });
 
-    test('while a group loads its titles stand beside the icons it may bring, '
-        'and at the accessibility sizes, which show none, at the start', () {
-      double start(double titleSize) => MenuLayout.build(
-        menuSpecs(
-          [
+    testWidgets('while a group loads its titles stand beside the icons it may '
+        'bring, and at the accessibility sizes, which show none, at the '
+        'start', (tester) async {
+      Future<double> start(double titleSize) async {
+        late GlassMenuLayoutDelegate layout;
+        await tester.pumpWidget(
+          MediaQuery(
+            data: MediaQueryData(textScaler: .linear(titleSize / 17)),
+            child: Builder(
+              builder: (context) {
+                layout = const GlassMenuRowsLayout().resolve(context, 402);
+                return const SizedBox();
+              },
+            ),
+          ),
+        );
+        final card = GlassMenuCard(
+          specs: menuSpecs([
             const GlassMenuItem(title: 'Plain', icon: SizedBox()),
             GlassMenuDeferred(() async => const <GlassMenuEntry>[]),
-          ],
-          loadingLabel: 'Loading...',
-          showsIcons: titleSize < 24,
-        ),
-        metrics: GlassMenuMetrics.ios.scaled(
-          titleSize: titleSize,
-          availableWidth: 402,
-        ),
-      ).elements.first.titleStart;
-      expect(start(17), 64);
-      expect(start(40), 28);
+          ], loadingLabel: 'Loading...'),
+          heightOf: (_) => null,
+        );
+        return layout.layOut(card).elements.first.titleStart;
+      }
+
+      expect(await start(17), 64);
+      expect(await start(40), 28);
     });
 
     test('a header, a selection column, its gaps and a subtitle row lay out as '

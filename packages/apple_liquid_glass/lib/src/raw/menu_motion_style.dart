@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/foundation.dart' show GlassStyle;
 import 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
