@@ -251,7 +251,7 @@ What a finger does still answers it. What goes is everything that zooms, stretch
 | Switch, slider, tab bar, segmented control | the thumb lifts into a lens | the thumb travels flat |
 | A button's menu, a popover | grow out of the button | fade in where they stand |
 | Alerts | shrink into place | fade in at their size |
-| A sheet that opens out of a button | grows out of it | slides up |
+| A sheet that opens out of a button | grows out of it | stands there at once, fades out |
 | A page that zooms out of a thumbnail | grows out of it | fades in |
 | A pushed page | slides in | cross-fades in place |
 | Bar items and islands | morph into each other | fade where they stand |

@@ -33,7 +33,7 @@ final class const SheetZoom({
   /// glass source goes on the way, fades out. NEAR: none of it is captured on
   /// iOS.
   ///
-  /// Under Reduce Motion a sheet fades in and out by it where it stands.
+  /// Under Reduce Motion a sheet fades out by it where it stands.
   final double opacity = 1,
 }) {
   /// Creates the zoom.
@@ -237,10 +237,14 @@ final class _SheetZoom(
   );
   late final _lookSize = ZoomLookSize(_own);
 
-  /// Whether the sheet fades in or out where it stands, as under Reduce Motion
+  /// Whether the sheet comes and goes where it stands, as under Reduce Motion
   /// without a finger, in place of zooming.
   bool get inPlace => _inPlace;
   bool _inPlace = false;
+
+  // The spring a sheet fades out in place on, ahead of the dimming, which goes
+  // on the zoom's. Fitted to the iOS 27.3 simulator.
+  static const _fadeOut = Spring.response(0.3, dampingRatio: 0.85);
   // How much is left to see of a sheet that goes back with no look over it, as
   // nothing showed its source when it set off, or that fades where it stands;
   // null while neither ever was.
@@ -342,6 +346,7 @@ final class _SheetZoom(
       _given ||
       _rect.restsAt(_now, 0.5) &&
           (_remains?.restsAt(_now) ?? true) &&
+          (!_inPlace || _shade.restsAt(_now)) &&
           (!_liquid || (_drop.restsAt(_now, 0.5) && _fusions.endedAt(_now)));
 
   /// How far the zoom has come out from under the screen's dimming, 0 to 1.
@@ -721,7 +726,7 @@ final class _SheetZoom(
     final alone = pull == null && _floats;
     if (phase == _ZoomPhase.none) {
       _inPlace = _sheet.traits.reduceMotion && pull == null;
-      if (_inPlace) return _fadeIn(t);
+      if (_inPlace) return _cutIn(t);
       _glass = pull == null ? glassSource?.call() : null;
       _laid.snap(t, _heightAt(t));
       _rect.snap(t, _liquid ? _dropOf(_glassRect) : _sourceRect);
@@ -764,19 +769,14 @@ final class _SheetZoom(
     if (pull != null) follow(t, pull);
   }
 
-  // The sheet fades in where it is to rest, which a finger may take it from as
-  // a zoom ([takeUp]).
-  void _fadeIn(double t) {
+  // The sheet stands where it is to rest from its first frame, and the dimming
+  // whole under it.
+  void _cutIn(double t) {
     phase = _ZoomPhase.opening;
     _standAt(t, _landing);
     squareBelow = _sheet._squareAtRest;
     _animation = const RectAnimation.all(ZoomTuning.zoomIn);
-    _left
-      ..snap(t, 0)
-      ..retarget(t, 1, spring: ZoomTuning.zoomIn);
-    _shade
-      ..snap(t, 0)
-      ..retarget(t, 1, spring: ZoomTuning.zoomIn);
+    _shade.snap(t, 1);
   }
 
   /// A finger takes the sheet from where the zoom has it.
@@ -947,9 +947,8 @@ final class _SheetZoom(
     _shade.snap(t, shown);
     phase = _ZoomPhase.closing;
     if (_inPlace) {
-      for (final part in [_left, _shade]) {
-        part.retarget(t, 0, spring: ZoomTuning.zoomOut);
-      }
+      _left.retarget(t, 0, spring: _fadeOut);
+      _shade.retarget(t, 0, spring: ZoomTuning.zoomOut);
       return;
     }
     _ride.setOff(t);
