@@ -210,10 +210,12 @@ Flutter's `showDialog`.
   stock="alert/basic"
   style="alert/style"
   parts="alert/parts"
+  raw="alert/raw"
   notes={{
     stock: 'Title, message, actions',
     style: 'Colors, text and measures',
     parts: 'A body of your own around the stock buttons',
+    raw: 'A signpost that swings down on its chains',
   }}
 />
 
@@ -240,6 +242,39 @@ const GlassAlertStyle(
 
 The page dims with the alert's progress either way, and under Reduce Motion the alert fades in its place.
 
+### Your own buttons and background
+
+Two builders each take a part of the alert and leave the rest as it is. `actionBuilder` draws a button
+and `backgroundBuilder` what the alert stands on. In the theme they draw every alert and action sheet of
+the app:
+
+```dart
+GlassAlertStyle(
+  backgroundBuilder: (context, details) => MotionTransition(
+    opacity: details.opacity,
+    child: const PaperCard(),
+  ),
+  actionBuilder: (context, details) => details.action.isCancel
+      ? GlassAlertActionButton(details: details)
+      : Stamp(states: details.statesListenable, child: details.action.child),
+)
+```
+
+The alert still decides where a button stands, how wide it is and what a touch on it does. Two stand side
+by side when their labels would fit in the style's text, and each is as tall as what you return. A button
+gets these:
+
+<Fields of="GlassAlertActionDetails" />
+
+The background fades by itself, since glass fades in its own way, and the text and the buttons fade
+without it:
+
+<Fields of="GlassAlertBackgroundDetails" />
+
+An action sheet with an `anchor` stands in a popover. Its background is the popover's whole body, and
+`popoverShape` has the outline with the arrow. `GlassAlertBackground` draws the stock glass for both, and
+`GlassAlertActionButton` the stock button. Each takes a `style` for a look other than its alert's.
+
 ### A body of your own
 
 `GlassAlertStyle.builder` replaces everything inside the alert. The dimming, the place on the screen, the
@@ -255,6 +290,35 @@ call `onChosen` with the action.
 The same builder serves both, and `GlassAlertDetails.form` tells you which one is asking:
 
 <Values of="GlassAlertForm" />
+
+### An alert of your own
+
+<Demo
+  id="alert/raw"
+  region="look"
+  alt="A tap on Walk on dims a mountain lake, and a signpost swings down from the top on two chains: a board that points right, Summit, one that points left, Valley, and Turn back. A finger slides up from the last board to the first, each tipping under it, and lifts. The sign swings up and the button reads Up to the summit."
+/>
+
+Two cores in `package:apple_liquid_glass/raw.dart` are the alert without its look. Each works without
+the other.
+
+`RawGlassAlert` is the place and the motion. It stands your body in the middle of the safe area, above
+the keyboard and on one side of a fold, and moves it as an `AlertMotion` says: the measured fade and
+settle, or a `look` of your own for each step of the way. Show it in a
+[`Presentation`](/motion/presentations/), which dims the page and keeps its touches. Your body fades itself by
+`motion.pose.opacity`, unless it comes from outside the screen, as the sign does.
+
+`RawGlassAlertActions` is the input of the buttons. Its builder draws the whole body and puts a widget of
+yours in the place of each action with `details.button`:
+
+- One touch slides between them, over whatever stands between, with a tick at each change.
+- Tab and the arrows go through them in the order of `actions`, and Return and Space choose. Set `arrows`
+  to match a row. The default action has the focus from the start, unless `autofocus` is off.
+- A screen reader reads the text of the action, where the button stands in the body.
+- `details.states` says what each should show: pressed, hovered, focused or disabled.
+
+It doesn't order the actions or close anything. `onChosen` gets the action, and the rest is yours, the
+action's `onPressed` included. In a card on a page it works as well as in an alert.
 
 ### In a page
 
@@ -324,6 +388,14 @@ testWidgets('a trip can be deleted', (tester) async {
 ### GlassAlertCommand
 
 <Params of="GlassAlertCommand" />
+
+### RawGlassAlert
+
+<Params of="RawGlassAlert" />
+
+### RawGlassAlertActions
+
+<Params of="RawGlassAlertActions" />
 
 `glassAlertRoute` and `glassActionSheetRoute` give the same two as routes, for a router or for
 `Navigator.restorablePush`.

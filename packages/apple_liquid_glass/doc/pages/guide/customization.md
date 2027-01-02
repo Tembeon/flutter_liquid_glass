@@ -382,7 +382,7 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 | --- | --- | --- |
 | `showGlassSheet`, `GlassSheetStyle` | `backgroundBuilder`: `GlassSheetBackground`; `dragHandleBuilder`: `GlassSheetDragHandle` | `RawGlassSheet` |
 | `showGlassPopover`, `GlassPopoverStyle` | `backgroundBuilder`: `GlassPopoverBackground` | `RawGlassPopover` |
-| `showGlassAlert`, `showGlassActionSheet`, `GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
+| `showGlassAlert`, `showGlassActionSheet`, `GlassAlertStyle` | `backgroundBuilder`: `GlassAlertBackground`; `actionBuilder`: `GlassAlertActionButton`; `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | `RawGlassAlert`, `RawGlassAlertActions` |
 | `GlassMenuAnchor`, `GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `submenuHeaderBuilder`: `GlassMenuSubmenuHeader`; `highlightBuilder`: `GlassMenuHighlight`; `backgroundBuilder`: `GlassMenuBackground` | `RawGlassMenuAnchor` |
 | `GlassContextMenu`, `GlassMenuStyle` | The same | `RawGlassContextMenu` |
 | `GlassPopUpButton`, `GlassPopUpButtonStyle` | `builder`: `GlassPopUpButtonChevrons`; those of its `menuStyle`, a `GlassMenuStyle` | `RawGlassMenuAnchor` |

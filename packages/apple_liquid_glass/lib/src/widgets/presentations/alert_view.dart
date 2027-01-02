@@ -12,11 +12,6 @@ class _AlertViewState() extends State<_AlertView> {
       _ => m.opacity,
     },
   );
-  // Where an alert stands and how large: its body fades itself, and a
-  // popover's place is its core's.
-  late final _pose = widget.motion.select(
-    (m) => (m as AlertMotion).pose.copyWith(opacity: 1),
-  );
   late GlassAlertStyle _look;
   ValueListenable<bool>? _cancelEnabling;
 
@@ -124,35 +119,35 @@ class _AlertViewState() extends State<_AlertView> {
         canOverlapAnchor: true,
         maxWidth: metrics.popoverWidth * _AlertLook.widthGrowth(scale),
         defaultContentSize: null,
-        backgroundBuilder: (context, details) => GlassPopoverBackground(
-          details: details,
-          color: _look.backgroundColor,
+        backgroundBuilder: (context, details) => _background(
+          context,
+          GlassAlertBackgroundDetails(
+            opacity: details.opacity,
+            style: _look,
+            popoverShape: details.shape,
+          ),
         ),
         child: body,
       );
     }
-    // A view split by a hinge keeps a centered alert on one part.
-    final onPart = GlassMediaQueryDataInternal.onSubScreenOf(
-      context,
-      GlassInsets.paddingAboveKeyboardOf(context) +
-          EdgeInsets.symmetric(vertical: metrics.safeAreaInset),
+    return RawGlassAlert(
+      motion: widget.motion as AlertMotion,
       anchorPoint: widget.anchorPoint,
-    );
-    final margin = scale.isAccessibilitySize
-        ? math.min(metrics.screenMargin, _AlertLook.largeTextMargin)
-        : metrics.screenMargin;
-    return Padding(
-      padding: onPart + EdgeInsets.symmetric(horizontal: margin),
-      child: Center(
-        child: MotionTransition(
-          pose: _pose,
-          alignment: widget.pivot,
-          child: body,
-        ),
+      pivot: widget.pivot,
+      margin: EdgeInsets.symmetric(
+        horizontal: scale.isAccessibilitySize
+            ? math.min(metrics.screenMargin, _AlertLook.largeTextMargin)
+            : metrics.screenMargin,
+        vertical: metrics.safeAreaInset,
       ),
+      child: body,
     );
   }
 }
+
+Widget _background(BuildContext context, GlassAlertBackgroundDetails details) =>
+    details.style.backgroundBuilder?.call(context, details) ??
+    GlassAlertBackground(details: details);
 
 // Whether the alert a builder body stands in has text fields: its
 // GlassAlertActions leave the focus to the first of them.
@@ -172,7 +167,7 @@ class const _AlertFieldsScope({
 }
 
 // What GlassAlert and GlassAlertActions share: the order and the row of the
-// actions, their zones, presses, highlights and capsules.
+// actions, and their buttons.
 mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
     on State<W> {
   List<GlassAlertAction<T>> get _actions;
@@ -183,30 +178,13 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
   // Whether the enabled default action takes the focus when it is built.
   bool get _autofocus;
 
-  late final _clock = MotionClockScope.of(context);
-  final _zones = InputZonesController<int>();
-  late final _mirror = ZoneStatesMirror<int>(_zones);
-  final _block = GlobalKey(debugLabel: 'alert actions');
-  final List<List<Interaction>> _presses = [];
-  final List<GlassHighlight> _highlights = [];
-  late GlassHighlightLook _highlightLook;
   late GlassAlertStyle _look;
   late GlassTextScale _text;
   late TextStyle _labelBase;
   late TextDirection _direction;
-  late ({
-    Color action,
-    Color destructive,
-    Color preferred,
-    Color disabled,
-    Color fill,
-    Color preferredFill,
-  })
-  _colors;
 
   List<GlassAlertAction<T>> _shown = const [];
   bool _row = false;
-  Listenable? _enablings;
 
   GlassAlertMetrics get _metrics => _look.metrics!;
 
@@ -218,31 +196,6 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
       _AlertLook.widthGrowth(_text);
 
   @override
-  void initState() {
-    super.initState();
-    _hearEnablings();
-  }
-
-  // An action whose enabled state changes while it shows draws and takes
-  // taps as it now stands.
-  void _hearEnablings() {
-    _enablings?.removeListener(_enablingChanged);
-    _enablings = Listenable.merge([
-      for (final action in _actions) ?action.enabledListenable,
-    ])..addListener(_enablingChanged);
-  }
-
-  void _enablingChanged() => setState(() {});
-
-  @override
-  void dispose() {
-    _enablings?.removeListener(_enablingChanged);
-    _mirror.dispose();
-    _zones.dispose();
-    super.dispose();
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _deriveLook();
@@ -251,32 +204,16 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
   @override
   void didUpdateWidget(W oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _hearEnablings();
     _deriveLook();
   }
 
-  // Everything a handler or a slot reads is settled where its inputs
-  // change, not in build: the look, the colors and the direction from the
-  // context here, the row and the order from the width in layout
-  // ([_layOutActions]).
+  // The look and the direction are settled where they change, not in build:
+  // the row and the order come from the width in layout ([_layOutActions]).
   void _deriveLook() {
-    final look = _look = _lookOf(context, _style);
-    _highlightLook = GlassHighlightLook.of(context);
-    for (final highlight in _highlights) {
-      highlight.look = _highlightLook;
-    }
+    _look = _lookOf(context, _style);
     _direction = Directionality.of(context);
     _text = GlassTextScale.of(context, role: GlassTextRole.body);
     _labelBase = GlassTheme.textStyleOf(context, GlassTextRole.body);
-    Color resolved(Color? color) => GlassDynamicColor.resolve(color!, context);
-    _colors = (
-      action: resolved(look.actionColor),
-      destructive: resolved(look.destructiveActionColor),
-      preferred: resolved(look.defaultActionColor),
-      disabled: GlassTheme.colorsOf(context).tertiaryLabel,
-      fill: resolved(look.actionFillColor),
-      preferredFill: resolved(look.defaultActionFillColor),
-    );
   }
 
   // Settles the row and the order for a block of buttons [width] wide.
@@ -306,7 +243,12 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
       }
       final measured = _text.measureSpan(
         span,
-        _labelStyle(action),
+        _AlertLook.labelStyle(
+          action,
+          look: _look,
+          scale: _text,
+          base: _labelBase,
+        ),
         textDirection: _direction,
         maxLines: 1,
       );
@@ -317,171 +259,58 @@ mixin _AlertActionsHost<T extends Object, W extends StatefulWidget>
     return true;
   }
 
-  TextStyle _labelStyle(GlassAlertAction<T> action) {
-    final colors = _colors;
-    final color = !action.isEnabled
-        ? colors.disabled
-        : _tinted(action)
-        ? colors.preferred
-        : action.destructive
-        ? colors.destructive
-        : colors.action;
-    return _text.resolve(
-      _labelBase
-          .merge(
-            TextStyle(
-              height: GlassTextRole.body.height,
-              fontWeight: action.isDefaultAction
-                  ? _AlertLook.preferredWeight
-                  : FontWeight.w500,
-            ),
-          )
-          .merge(_look.actionTextStyle)
-          .copyWith(color: color),
-    );
-  }
-
-  // The preferred action takes the tint's fill, unless it destroys: then
-  // it keeps its red on the plain fill, as iOS 27 draws it.
-  static bool _tinted(GlassAlertAction<Object> action) =>
-      action.isDefaultAction && action.isEnabled && !action.destructive;
-
-  Color _fillOf(GlassAlertAction<T> action) =>
-      _tinted(action) ? _colors.preferredFill : _colors.fill;
-
-  void _choose(GlassAlertAction<T> action) {
-    if (!action.isEnabled) return;
-    _onChosen(action);
-  }
-
-  List<Interaction> _pressOf(int index) {
-    while (_presses.length <= index) {
-      final i = _presses.length;
-      _presses.add([
-        PressInteraction(
-          role: InteractionRole.content,
-          onTap: (t) => _choose(_shown[i]),
-        ),
-      ]);
-    }
-    return _presses[index];
-  }
-
-  GlassHighlight _highlightOf(int index) {
-    while (_highlights.length <= index) {
-      _highlights.add(
-        GlassHighlight(
-          look: _highlightLook,
-          statesListenable: _zones.states(_highlights.length),
-          clock: _clock,
-        ),
-      );
-    }
-    return _highlights[index];
-  }
-
-  // Where action [index] lies in [ancestor], or in the block of the buttons
-  // without one, as it was laid out.
-  Rect? _slot(int index, [RenderObject? ancestor]) {
-    final block = _block.currentContext?.findRenderObject();
-    if (block is! RenderFlex ||
-        !block.attached ||
-        !block.hasSize ||
-        index >= block.childCount) {
-      return null;
-    }
-    final button = block.getChildrenAsList()[index];
-    if (!button.hasSize) return null;
-    return MatrixUtils.transformRect(
-      transformBetween(button, ancestor ?? block),
-      Offset.zero & button.size,
-    );
-  }
-
-  // As tall as the text size asks: the actions' role is the body's.
-  double get _buttonHeight =>
-      _metrics.buttonHeight *
-      _AlertLook.buttonGrowth(_text.scaler.scale(GlassTextRole.body.size));
-
-  static MotionHaptic? _feedback(int action, InteractionEvent event) =>
-      switch (event) {
-        ScrubChangeEvent() => MotionHaptic.selection,
-        _ => null,
-      };
-
-  Widget _buttons() {
-    final metrics = _metrics;
+  Widget _buttons(BuildContext context, RawGlassAlertActionsDetails details) {
+    final gap = _metrics.buttonGap;
     final buttons = [
       for (final (i, action) in _shown.indexed)
-        _AlertButton(
-          action: action,
-          states: _zones.states(i),
-          highlight: _highlightOf(i),
-          label: _labelStyle(action),
-          fill: _fillOf(action),
-          height: _buttonHeight,
-          textInset: metrics.buttonTextInset,
-          scale: _text,
+        details.button(
+          i,
+          child: _button(
+            context,
+            GlassAlertActionDetails(
+              action: action,
+              statesListenable: details.states(i),
+              style: _look,
+            ),
+          ),
         ),
     ];
     if (_row) {
       return Row(
-        key: _block,
-        spacing: metrics.buttonGap,
+        spacing: gap,
         children: [for (final button in buttons) Expanded(child: button)],
       );
     }
     return Column(
-      key: _block,
       crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: metrics.buttonGap,
+      spacing: gap,
       children: buttons,
     );
   }
 
-  Widget _zonesAround(
-    Widget child, {
-    required InputZoneFrame? Function(int index) frameOf,
-    required Listenable frames,
-    ValueChanged<int>? onReveal,
-  }) {
-    _mirror.update([
-      for (final (i, action) in _shown.indexed)
-        if (action.statesController case final controller?)
-          (controller: controller, zone: i, enabled: action.isEnabled),
-    ]);
-    return InputZones<int>(
-      zones: [
-        for (final (i, action) in _shown.indexed)
-          InputZone<int>(
-            id: i,
-            interactions: _pressOf(i),
-            enabled: action.isEnabled,
-            reach: glassTargetReach,
-            autofocus: _autofocus && action.isDefaultAction && action.isEnabled,
-            focusNode: action.focusNode,
-            semantics: SemanticsProperties(
-              label: glassLabelTextOf(action.child),
-              button: true,
-            ),
-          ),
-      ],
-      frameOf: frameOf,
-      frames: frames,
-      onReveal: onReveal,
-      controller: _zones,
+  Widget _button(BuildContext context, GlassAlertActionDetails details) =>
+      details.style.actionBuilder?.call(context, details) ??
+      GlassAlertActionButton(details: details);
+
+  Widget _withActions(
+    RawGlassAlertActionsBuilder builder, {
+    EdgeInsets scrollPadding = EdgeInsets.zero,
+  }) => _text.apply(
+    RawGlassAlertActions<T>(
+      actions: _shown,
+      onChosen: _onChosen,
       arrows: _row ? InputZoneArrows.horizontal : InputZoneArrows.vertical,
-      slides: true,
-      feedback: _feedback,
-      excludeChildSemantics: false,
-      child: child,
-    );
-  }
+      autofocus: _autofocus,
+      scrollPadding: scrollPadding,
+      builder: builder,
+    ),
+  );
 }
 
 class _GlassAlertState<T extends Object>()
     extends State<GlassAlert<T>>
     with _AlertActionsHost<T, GlassAlert<T>> {
+  late final _clock = MotionClockScope.of(context);
   late final _press = GlassPressMotion(clock: _clock);
   late final _lifted = _press.selectContent();
   // A scroll of the content takes the touch from the platter and from the
@@ -490,15 +319,8 @@ class _GlassAlertState<T extends Object>()
     FollowInteraction(_press, role: InteractionRole.content),
   ];
   final _scroll = ScrollController();
-  // Bumped when the card's size settles, as the actions' frames read the
-  // layout.
-  final _layouts = ValueNotifier<int>(0);
-  late final _frames = Listenable.merge([_scroll, _layouts]);
-  final _card = GlobalKey(debugLabel: 'alert card');
+  late final _opaque = MotionSelection(() => 1.0, clock: _clock);
   ValueListenable<bool>? _dismissing;
-  MotionSelection<GlassFrame>? _frame;
-  double? _frameRadius;
-  MotionSelection<double>? _frameOpacity;
 
   @override
   List<GlassAlertAction<T>> get _actions => widget.actions;
@@ -522,7 +344,6 @@ class _GlassAlertState<T extends Object>()
   void dispose() {
     _dismissing?.removeListener(_dismissingChanged);
     _scroll.dispose();
-    _layouts.dispose();
     super.dispose();
   }
 
@@ -542,67 +363,6 @@ class _GlassAlertState<T extends Object>()
       _dismissing?.removeListener(_dismissingChanged);
       _dismissing = dismissing?..addListener(_dismissingChanged);
     }
-    _deriveFrame();
-  }
-
-  @override
-  void didUpdateWidget(GlassAlert<T> oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _deriveFrame();
-  }
-
-  // The platter's glass follows the opacity in the corners of the metrics.
-  void _deriveFrame() {
-    final radius = _metrics.cornerRadius;
-    final opacity = widget.opacity;
-    if (_frame != null &&
-        radius == _frameRadius &&
-        identical(opacity, _frameOpacity)) {
-      return;
-    }
-    _frameRadius = radius;
-    _frameOpacity = opacity;
-    final shape = LiquidRoundedSuperellipse(radius: radius);
-    _frame = opacity == null
-        ? MotionSelection(() => GlassFrame(shape: shape), clock: _clock)
-        : MotionSelection(
-            () => GlassFrame(shape: shape, opacity: opacity.value),
-            clock: opacity.clock,
-          );
-  }
-
-  // The zones span the card outside its scroll view, which the focus and a
-  // screen reader then do not scroll by themselves.
-  void _reveal(int index) {
-    final InputZoneFrame(:rect, clip: card) = _frameOf(index)!;
-    final inset = _metrics.buttonInset;
-    final by = rect.bottom > card!.bottom
-        ? rect.bottom + inset - card.bottom
-        : rect.top - inset - card.top;
-    final position = _scroll.position;
-    _scroll.jumpTo(
-      (position.pixels + by).clamp(
-        position.minScrollExtent,
-        position.maxScrollExtent,
-      ),
-    );
-  }
-
-  // Where action [index] lies in the card: its slot in the block of
-  // buttons, carried by the layout and the scroll to the card's box, which
-  // cuts it.
-  InputZoneFrame? _frameOf(int index) {
-    final card = _card.currentContext?.findRenderObject();
-    if (card is! RenderBox || !card.hasSize) return null;
-    final rect = _slot(index, card);
-    if (rect == null) return null;
-    return InputZoneFrame(
-      rect,
-      borderRadius: BorderRadius.circular(
-        _AlertLook.buttonRadius(rect.height),
-      ),
-      clip: Offset.zero & card.size,
-    );
   }
 
   @override
@@ -615,7 +375,10 @@ class _GlassAlertState<T extends Object>()
         builder: (context, constraints) {
           final width = math.min(_platterWidth, constraints.maxWidth);
           _layOutActions(width - 2 * _metrics.buttonInset);
-          return _buildCard(width, context);
+          return _withActions(
+            (context, details) => _buildCard(width, context, details),
+            scrollPadding: EdgeInsets.all(_metrics.buttonInset),
+          );
         },
       ),
     );
@@ -632,7 +395,11 @@ class _GlassAlertState<T extends Object>()
     );
   }
 
-  Widget _buildCard(double width, BuildContext context) {
+  Widget _buildCard(
+    double width,
+    BuildContext context,
+    RawGlassAlertActionsDetails details,
+  ) {
     final metrics = _metrics;
     final colors = GlassTheme.colorsOf(context);
     final label = colors.label;
@@ -725,33 +492,22 @@ class _GlassAlertState<T extends Object>()
                 left: metrics.buttonInset,
                 right: metrics.buttonInset,
               ),
-              child: _buttons(),
+              child: _buttons(context, details),
             ),
         ],
       ),
     );
-    // The zones span the card, outside its scroll view, where a press is
-    // not held back for the scroll; the platter's lift sits below them, as
-    // a region above them would answer their Space and Enter.
-    return _text.apply(
-      _zonesAround(
-        _inPopover
-            ? _measured(width, content)
-            : InputRegion(
-                interactions: _platter,
-                child: _measured(width, content),
-              ),
-        frameOf: _frameOf,
-        frames: _frames,
-        onReveal: _reveal,
-      ),
-    );
+    // The actions' input spans the card, outside its scroll view, where a press
+    // is not held back for the scroll; the platter's lift sits below it, as a
+    // region above it would answer its Space and Enter.
+    final card = _card(width, context, content);
+    return _inPopover ? card : InputRegion(interactions: _platter, child: card);
   }
 
   Widget _faded(Widget child) =>
       MotionTransition(opacity: widget.opacity, child: child);
 
-  Widget _measured(double width, Widget content) {
+  Widget _card(double width, BuildContext context, Widget content) {
     final scrolled = Stack(
       children: [
         ListView(
@@ -759,6 +515,9 @@ class _GlassAlertState<T extends Object>()
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           physics: const ClampingScrollPhysics(),
+          scrollCacheExtent: const ScrollCacheExtent.pixels(
+            _AlertLook.readExtent,
+          ),
           children: [content],
         ),
         Positioned(
@@ -772,35 +531,30 @@ class _GlassAlertState<T extends Object>()
         ),
       ],
     );
-    return MotionMeasure(
-      onSize: (t, size) => _layouts.value++,
-      child: SizedBox(
-        key: _card,
-        width: width,
-        // A popover clips its content to its body.
-        child: _inPopover
-            ? _faded(scrolled)
-            : Stack(
-                children: [
-                  Positioned.fill(
-                    child: GlassSurface.live(
-                      role: GlassRole.panel,
-                      glass: Glass.regular(tint: _look.backgroundColor),
-                      frame: _frame!,
-                      child: const SizedBox.expand(),
+    return SizedBox(
+      width: width,
+      // A popover clips its content to its body.
+      child: _inPopover
+          ? _faded(scrolled)
+          : Stack(
+              children: [
+                Positioned.fill(
+                  child: _background(
+                    context,
+                    GlassAlertBackgroundDetails(
+                      opacity: widget.opacity ?? _opaque,
+                      style: _look,
                     ),
                   ),
-                  _faded(
-                    ClipRSuperellipse(
-                      borderRadius: BorderRadius.circular(
-                        _metrics.cornerRadius,
-                      ),
-                      child: scrolled,
-                    ),
+                ),
+                _faded(
+                  ClipRSuperellipse(
+                    borderRadius: BorderRadius.circular(_metrics.cornerRadius),
+                    child: scrolled,
                   ),
-                ],
-              ),
-      ),
+                ),
+              ],
+            ),
     );
   }
 }
@@ -808,10 +562,6 @@ class _GlassAlertState<T extends Object>()
 class _GlassAlertActionsState<T extends Object>()
     extends State<GlassAlertActions<T>>
     with _AlertActionsHost<T, GlassAlertActions<T>> {
-  // Bumped when the block's size settles, as the zones' frames read the
-  // layout.
-  final _layouts = ValueNotifier<int>(0);
-
   @override
   List<GlassAlertAction<T>> get _actions => widget.actions;
 
@@ -838,38 +588,15 @@ class _GlassAlertActionsState<T extends Object>()
   bool get _autofocus => !_fieldsFirst;
 
   @override
-  void dispose() {
-    _layouts.dispose();
-    super.dispose();
-  }
-
-  InputZoneFrame? _frameOf(int index) {
-    final slot = _slot(index);
-    if (slot == null) return null;
-    return InputZoneFrame(
-      slot,
-      borderRadius: BorderRadius.circular(
-        _AlertLook.buttonRadius(slot.height),
-      ),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = constraints.hasBoundedWidth
           ? constraints.maxWidth
           : _platterWidth - 2 * _metrics.buttonInset;
       _layOutActions(width);
-      return _text.apply(
-        _zonesAround(
-          MotionMeasure(
-            onSize: (t, size) => _layouts.value++,
-            child: SizedBox(width: width, child: _buttons()),
-          ),
-          frameOf: _frameOf,
-          frames: _layouts,
-        ),
+      return _withActions(
+        (context, details) =>
+            SizedBox(width: width, child: _buttons(context, details)),
       );
     },
   );

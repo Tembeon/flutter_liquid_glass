@@ -1565,17 +1565,22 @@ editedBuilders = {
     _themed(const GlassTooltipStyle(builder: _code), _tooltip()),
     (tester) => _hover(tester, find.text('Here')),
   ),
-  'GlassAlertStyle.builder': (
-    _presents(
-      (context) => showGlassAlert<int>(
-        context: context,
-        title: const Text('Title'),
-        actions: const [GlassAlertAction(value: 1, child: Text('OK'))],
-        style: const GlassAlertStyle(builder: _code),
+  for (final (name, style) in const [
+    ('builder', GlassAlertStyle(builder: _code)),
+    ('backgroundBuilder', GlassAlertStyle(backgroundBuilder: _code)),
+    ('actionBuilder', GlassAlertStyle(actionBuilder: _code)),
+  ])
+    'GlassAlertStyle.$name': (
+      _presents(
+        (context) => showGlassAlert<int>(
+          context: context,
+          title: const Text('Title'),
+          actions: const [GlassAlertAction(value: 1, child: Text('OK'))],
+          style: style,
+        ),
       ),
+      _show,
     ),
-    _show,
-  ),
   'showGlassSheet.builder': (
     _presents(
       (context) => showGlassSheet<void>(context: context, builder: _code),

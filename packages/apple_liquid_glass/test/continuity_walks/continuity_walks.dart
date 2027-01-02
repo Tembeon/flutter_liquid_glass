@@ -197,7 +197,9 @@ class _Walk(
         // frame to the next" (`RawGlassPopover`), as captured on iOS.
         _changedSides.contains(jump.frame) &&
             const {'top', 'bottom', 'left', 'right'}.contains(jump.value) &&
-            jump.widget.contains(RegExp('_PopoverLayout|_AlertButton')) ||
+            jump.widget.contains(
+              RegExp('_PopoverLayout|GlassAlertActionButton'),
+            ) ||
         // A picker in a hand or on its way takes the app's value as it stops,
         // "jumping to it".
         jump.frame < wheeled &&

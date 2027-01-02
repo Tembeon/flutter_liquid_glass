@@ -978,6 +978,10 @@ final List<_Subject<_Style>> _subjects = [
         'metrics': (c, n) => GlassAlertStyle(
           metrics: GlassAlertMetrics(width: 240 + n, cornerRadius: n),
         ),
+        'backgroundBuilder': (c, n) =>
+            GlassAlertStyle(backgroundBuilder: (_, _) => _box(c)),
+        'actionBuilder': (c, n) =>
+            GlassAlertStyle(actionBuilder: (_, _) => _box(c)),
         'builder': (c, n) => GlassAlertStyle(builder: (_, _) => _box(c)),
       },
     },

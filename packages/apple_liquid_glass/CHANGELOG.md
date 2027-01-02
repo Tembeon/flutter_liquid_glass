@@ -718,6 +718,13 @@ Windows and Linux, and in flat glass on the web.
   `GlassToastStyle.builder` draws every `GlassToast` of a theme, and
   `GlassToastBackground` and `GlassToastContent` are the two parts of the stock
   one.
+- **Alerts of your own:** `RawGlassAlert` in `raw.dart` is the place and the motion
+  of an alert, and `RawGlassAlertActions` the input of its buttons, a finger that
+  slides between them, the keys, the focus and a screen reader, both without a
+  look. `showGlassAlert` and `GlassAlertActions` are built on them.
+  `GlassAlertStyle.backgroundBuilder` and `actionBuilder` draw the background and
+  the buttons of the alerts and action sheets of a theme, and
+  `GlassAlertBackground` and `GlassAlertActionButton` are the stock ones.
 - **A menu on a background of your own:** `GlassMenuStyle.backgroundBuilder`
   draws what a menu and its submenus' cards lie on in place of glass, such as
   paper, and `submenuHeaderBuilder` the title over a submenu's rows. Both get
