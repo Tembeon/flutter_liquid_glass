@@ -9,8 +9,6 @@ A travel app for a wide window, with a sidebar, cards that zoom into a full page
 *Recording: A tap on a photo card in a two column window zooms it into a full page. A button slides a glass panel in from the right with a budget, a segmented control, two steppers and two switches, and the budget rolls as the number of travelers changes. A drag down shrinks the page back into its card.*
 
 ```dart
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -64,12 +62,10 @@ class _TripsPageState() extends State<TripsPage> {
     _columns.show(GlassSplitViewColumn.secondary);
   }
 
-  void _open(Trip trip) => unawaited(
-    Navigator.of(context, rootNavigator: true).push(
-      GlassPageRoute<void>(
-        source: _sources[trip],
-        builder: (context) => TripPage(trip),
-      ),
+  void _open(Trip trip) => Navigator.of(context, rootNavigator: true).push(
+    GlassPageRoute<void>(
+      source: _sources[trip],
+      builder: (context) => TripPage(trip),
     ),
   );
 
@@ -457,12 +453,10 @@ the root navigator, above the split view, so it grows out of the card over the w
 [`apps/trips.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/apps/trips.dart)
 
 ```dart
-void _open(Trip trip) => unawaited(
-  Navigator.of(context, rootNavigator: true).push(
-    GlassPageRoute<void>(
-      source: _sources[trip],
-      builder: (context) => TripPage(trip),
-    ),
+void _open(Trip trip) => Navigator.of(context, rootNavigator: true).push(
+  GlassPageRoute<void>(
+    source: _sources[trip],
+    builder: (context) => TripPage(trip),
   ),
 );
 ```

@@ -126,12 +126,10 @@ var _page = 0;
 
 bool get _last => _page == _steps.length - 1;
 
-void _turnTo(int page) => unawaited(
-  _pages.animateToPage(
-    page,
-    duration: GlassPageScrollPhysics.turnFromCodeDuration,
-    curve: GlassPageScrollPhysics.turnFromCodeCurve,
-  ),
+void _turnTo(int page) => _pages.animateToPage(
+  page,
+  duration: GlassPageScrollPhysics.turnFromCodeDuration,
+  curve: GlassPageScrollPhysics.turnFromCodeCurve,
 );
 
 Widget _tour() => GlassPageView(

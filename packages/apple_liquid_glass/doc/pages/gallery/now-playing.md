@@ -23,7 +23,7 @@ class const Track(
   final Photo art,
   final Color tint,
   final int seconds,
-) {}
+);
 
 /// What plays. The seconds are a notifier of their own, so a second that
 /// passes rebuilds a slider and two labels, and no page.
@@ -135,13 +135,11 @@ class const MiniPlayer(final Player player, {super.key})
 class _MiniPlayerState() extends State<MiniPlayer> {
   final _source = MotionSource();
 
-  void _open() => unawaited(
-    Navigator.of(context).push(
-      GlassPageRoute<void>(
-        source: _source,
-        title: 'Now playing',
-        builder: (context) => PlayerPage(widget.player),
-      ),
+  void _open() => Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: _source,
+      title: 'Now playing',
+      builder: (context) => PlayerPage(widget.player),
     ),
   );
 
@@ -432,13 +430,11 @@ class const MiniPlayer(final Player player, {super.key})
 class _MiniPlayerState() extends State<MiniPlayer> {
   final _source = MotionSource();
 
-  void _open() => unawaited(
-    Navigator.of(context).push(
-      GlassPageRoute<void>(
-        source: _source,
-        title: 'Now playing',
-        builder: (context) => PlayerPage(widget.player),
-      ),
+  void _open() => Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: _source,
+      title: 'Now playing',
+      builder: (context) => PlayerPage(widget.player),
     ),
   );
 

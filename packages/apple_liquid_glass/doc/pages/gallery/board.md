@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 
 /// What a card says. Cards are told apart as objects, so two may have the same
 /// title.
-class Chore(final String title, final Bed bed, {final Photo? photo}) {}
+class Chore(final String title, final Bed bed, {final Photo? photo});
 
 enum Bed(final String label, final GlassDynamicColor color) {
   glasshouse('Glasshouse', GlassColors.systemGreen),
@@ -24,7 +24,7 @@ enum Bed(final String label, final GlassDynamicColor color) {
   pond('Pond', GlassColors.systemCyan),
 }
 
-class BoardColumn(final String name, var List<Chore> chores) {}
+class BoardColumn(final String name, var List<Chore> chores);
 
 class const BoardPage({super.key}) extends StatefulWidget {
   @override

@@ -11,8 +11,6 @@ Pushes pages that slide in under one shared bar, follow a finger back, or zoom o
 *Recording: A tap on a trip card pushes its page. The add button leaves the bar, the More button stays, a back button and a toolbar appear. Then a finger drags the page back from the left edge and the bar turns back with it.*
 
 ```dart
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -48,12 +46,10 @@ class const TripsPage({super.key}) extends StatelessWidget {
         children: [
           for (final (photo, name) in _trips)
             GestureDetector(
-              onTap: () => unawaited(
-                Navigator.of(context).push(
-                  GlassPageRoute<void>(
-                    title: name,
-                    builder: (context) => TripPage(photo, name),
-                  ),
+              onTap: () => Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  title: name,
+                  builder: (context) => TripPage(photo, name),
                 ),
               ),
               child: TripCard(photo, name),
@@ -357,12 +353,10 @@ static const _corners = BorderRadius.all(Radius.circular(20));
 
 final _sources = {for (final photo in Photo.values) photo: MotionSource()};
 
-void _open(Photo photo) => unawaited(
-  Navigator.of(context).push(
-    GlassPageRoute<void>(
-      source: _sources[photo],
-      builder: (context) => PhotoPage(photo),
-    ),
+void _open(Photo photo) => Navigator.of(context).push(
+  GlassPageRoute<void>(
+    source: _sources[photo],
+    builder: (context) => PhotoPage(photo),
   ),
 );
 
@@ -534,12 +528,10 @@ GlassBarItem _composeItem() => GlassBarItem.prominent(
   icon: const Icon(CupertinoIcons.square_pencil),
   semanticLabel: 'New entry',
   zoomSource: _compose,
-  onPressed: () => unawaited(
-    Navigator.of(context).push(
-      GlassPageRoute<void>(
-        source: _compose,
-        builder: (context) => const EntryPage(),
-      ),
+  onPressed: () => Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: _compose,
+      builder: (context) => const EntryPage(),
     ),
   ),
 );

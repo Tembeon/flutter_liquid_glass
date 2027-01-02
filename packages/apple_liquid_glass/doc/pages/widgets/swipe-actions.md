@@ -281,7 +281,7 @@ class _SnoozeRowState() extends State<SnoozeRow> {
       return _until != null;
     }
     _menu.open();
-    return (_asked = Completer()).future;
+    return await (_asked = Completer()).future;
   }
 
   void _closed() {

@@ -69,12 +69,10 @@ class _AssistantPageState() extends State<AssistantPage> {
     });
   }
 
-  void _toEnd() => unawaited(
-    _scroll.animateTo(
-      _scroll.position.maxScrollExtent,
-      duration: const Duration(milliseconds: 350),
-      curve: Curves.easeOutCubic,
-    ),
+  void _toEnd() => _scroll.animateTo(
+    _scroll.position.maxScrollExtent,
+    duration: const Duration(milliseconds: 350),
+    curve: Curves.easeOutCubic,
   );
 
   bool _scrolled(ScrollMetrics metrics) {

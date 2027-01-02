@@ -154,7 +154,7 @@ class _PadsPageState()
 
   void _ring(int pad) {
     _floor.add(_rectOf(pad).center, _pads[pad].color);
-    if (!_ticker.isActive) unawaited(_ticker.start());
+    if (!_ticker.isActive) _ticker.start();
   }
 
   void _touch(PointerEvent event) {

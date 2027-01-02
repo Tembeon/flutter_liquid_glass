@@ -22,7 +22,7 @@ class Chat(
   final String last,
   final String time, {
   var int unread = 0,
-}) {}
+});
 
 class const InboxPage({super.key}) extends StatefulWidget {
   @override

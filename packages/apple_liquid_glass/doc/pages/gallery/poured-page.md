@@ -36,7 +36,7 @@ Path _plate(Size size) => cut(Offset.zero & size);
 /// Everything in the app moves on this.
 const _spring = Spring(duration: 0.55, bounce: 0.3, reduced: Spring.smooth);
 
-enum const Habit(final String title, final Color color, final int days) {
+enum Habit(final String title, final Color color, final int days) {
   read('READ', Color(0xFFF2C230), 5),
   run('RUN', Color(0xFFFF6A2B), 21),
   swim('SWIM', Color(0xFF4FC3A1), 9),

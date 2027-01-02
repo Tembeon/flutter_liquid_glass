@@ -24,7 +24,7 @@ class const Command(
   final IconData icon,
   final VoidCallback run, {
   final String keys = '',
-}) {}
+});
 
 /// Opens [commands] over the window, and runs the picked one as it leaves.
 Future<void> showCommandPalette(

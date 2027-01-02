@@ -83,7 +83,7 @@ class const Mode(
   final IconData icon,
   final String title,
   final Color color,
-) {}
+);
 
 /// A selector of an app's own: tall tiles of an icon over a name, and a lens
 /// that changes color on its way from one to the next, under icons that grow

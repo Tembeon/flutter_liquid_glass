@@ -131,7 +131,7 @@ final class KnobMotion(final int _start) extends Motion {
 }
 
 final class const StepEvent({required super.time, required super.source})
-    extends InteractionEvent {}
+    extends InteractionEvent;
 
 final class KnobInteraction({
   required final KnobMotion knob,
@@ -768,7 +768,7 @@ A change of step becomes an event of its own, a class beside the others:
 
 ```dart
 final class const StepEvent({required super.time, required super.source})
-    extends InteractionEvent {}
+    extends InteractionEvent;
 ```
 
 The input answers with it. These lines take the place of the last two of `handle`:

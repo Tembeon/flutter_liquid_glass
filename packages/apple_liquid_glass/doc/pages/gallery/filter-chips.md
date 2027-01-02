@@ -26,7 +26,7 @@ class const Cabin(
   final Photo photo,
   final int price,
   final Set<Wish> has,
-) {}
+);
 
 const cabins = [
   Cabin('Pine hut', Photo.alpine, 90, {Wish.pets, Wish.lake}),

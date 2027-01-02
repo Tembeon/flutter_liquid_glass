@@ -18,13 +18,13 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 /// What a page has of its data.
-sealed class const Load<T>() {}
+sealed class const Load<T>();
 
-final class const Loading<T>() extends Load<T> {}
+final class const Loading<T>() extends Load<T>;
 
-final class const Loaded<T>(final T value) extends Load<T> {}
+final class const Loaded<T>(final T value) extends Load<T>;
 
-final class const Failed<T>() extends Load<T> {}
+final class const Failed<T>() extends Load<T>;
 
 class const Order(
   final String title,
@@ -32,7 +32,7 @@ class const Order(
   final String price,
   final IconData icon,
   final Color color,
-) {}
+);
 
 class const OrdersPage({
   required final Future<List<Order>> Function() fetch,

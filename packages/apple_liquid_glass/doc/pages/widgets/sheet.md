@@ -312,16 +312,18 @@ that detent, so the page and the sheet are both live. A map with its place card 
 void _show(Hut hut) {
   _shown.value = hut;
   if (_sheet.isAttached) return;
-  showGlassSheet<void>(
-    context: context,
-    controller: _sheet,
-    detents: const [GlassSheetDetent.height(196), GlassSheetDetent.large],
-    largestUndimmedDetent: const GlassSheetDetent.height(196),
-    showDragHandle: true,
-    semanticLabel: 'Hut',
-    builder: (context) => ValueListenableBuilder(
-      valueListenable: _shown,
-      builder: (context, hut, _) => HutDetails(hut),
+  unawaited(
+    showGlassSheet<void>(
+      context: context,
+      controller: _sheet,
+      detents: const [GlassSheetDetent.height(196), GlassSheetDetent.large],
+      largestUndimmedDetent: const GlassSheetDetent.height(196),
+      showDragHandle: true,
+      semanticLabel: 'Hut',
+      builder: (context) => ValueListenableBuilder(
+        valueListenable: _shown,
+        builder: (context, hut, _) => HutDetails(hut),
+      ),
     ),
   );
 }
