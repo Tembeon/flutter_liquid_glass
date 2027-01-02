@@ -127,13 +127,15 @@ class _CabinsPageState() extends State<CabinsPage> {
               GlassPopUpItem(value: 100, title: 'Up to 100'),
               GlassPopUpItem(value: 150, title: 'Up to 150'),
             ],
-            builder: (context, details) => GlassButton(
-              style: _chip,
-              isSelected: _most != null,
-              onPressed: details.onPressed,
-              statesController: details.statesController,
-              focusNode: details.focusNode,
-              child: details.label,
+            style: GlassPopUpButtonStyle(
+              builder: (context, details) => GlassButton(
+                style: _chip,
+                isSelected: _most != null,
+                onPressed: details.onPressed,
+                statesController: details.statesController,
+                focusNode: details.focusNode,
+                child: details.label,
+              ),
             ),
           ),
           for (final wish in Wish.values)
@@ -234,13 +236,15 @@ Widget _chips() {
             GlassPopUpItem(value: 100, title: 'Up to 100'),
             GlassPopUpItem(value: 150, title: 'Up to 150'),
           ],
-          builder: (context, details) => GlassButton(
-            style: _chip,
-            isSelected: _most != null,
-            onPressed: details.onPressed,
-            statesController: details.statesController,
-            focusNode: details.focusNode,
-            child: details.label,
+          style: GlassPopUpButtonStyle(
+            builder: (context, details) => GlassButton(
+              style: _chip,
+              isSelected: _most != null,
+              onPressed: details.onPressed,
+              statesController: details.statesController,
+              focusNode: details.focusNode,
+              child: details.label,
+            ),
           ),
         ),
         for (final wish in Wish.values)
@@ -271,8 +275,8 @@ static final _chip = GlassButton.styleFrom(
 );
 ```
 
-The price is a `GlassPopUpButton`. Its `builder` returns the same small button, and passes on what the
-menu needs. The clear chip is in the row only while there is something to clear. `MotionLayout` slides
+The price is a `GlassPopUpButton`. The `builder` of its style returns the same small button,
+and passes on what the menu needs. The clear chip is in the row only while there is something to clear. `MotionLayout` slides
 the others aside for it.
 
 The chips keep their order. A chosen chip that jumped to the front would move the next one away from a
