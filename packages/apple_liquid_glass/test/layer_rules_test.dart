@@ -987,8 +987,7 @@ const _pastTheDoor = {
       'the overlay tells the compact picker, which tells the app',
   'lib/src/widgets/presentations/full_screen.dart':
       "what a Presentation's onDismissAttempt and onDismissed call",
-  'lib/src/raw/menu_inputs.dart':
-      "a menu's own input tells its host",
+  'lib/src/raw/menu_inputs.dart': "a menu's own input tells its host",
 };
 
 /// The motion libraries' bans.

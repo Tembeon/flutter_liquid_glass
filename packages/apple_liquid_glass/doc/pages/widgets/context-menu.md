@@ -1,7 +1,7 @@
 ---
 title: Context menu
 words: CupertinoContextMenu, long press menu, right click, ContextMenuAction, CupertinoContextMenuAction
-names: GlassContextMenu, GlassMenuAccessoryAlignment, GlassMenuOrder
+names: GlassContextMenu, GlassMenuAccessoryAlignment, GlassMenuOrder, RawGlassContextMenu, RawGlassContextMenuHeldBuilder, RawGlassContextMenuHeldDetails, RawGlassContextMenuSourceBuilder, RawGlassContextMenuSourceDetails
 ---
 
 # Context menu
@@ -400,6 +400,32 @@ sidebar the focused tab is that stop. In the open menu the keys are those of a [
 style reaches both. The hold keeps its timing: `holdDelay` in `GlassMenuMotionStyle` is only for menus
 that open from a button.
 
+For a menu with no glass at all take `RawGlassContextMenu` from `package:apple_liquid_glass/raw.dart`. It is the
+hold, the lift and the menu's behavior, and asks for the same builders and `layout` as
+[`RawGlassMenuAnchor`](widgets/menu#a-menu-of-your-own). The lifted view is your `child` either way. Here
+`Sticker` is a painter of your own that follows the menu's shape:
+
+```dart
+RawGlassContextMenu(
+  menuChildren: [
+    GlassMenuItem(title: 'Move to the porch', onPressed: () {}),
+    GlassMenuItem(title: 'Give away', onPressed: () {}),
+  ],
+  dimmingColor: const Color(0x661F1B2E),
+  rowBuilder: (context, details) => switch (details.entry) {
+    GlassMenuItem(:final title) => Center(child: Text(title)),
+    _ => const SizedBox.shrink(),
+  },
+  backgroundBuilder: (context, details) =>
+      CustomPaint(painter: Sticker(details.frame)),
+  child: const PlantCard(),
+)
+```
+
+It dims nothing until you give it a `dimmingColor`, and shows no focus and no hover on the view until
+`heldBuilder` draws them from its `states`. To let a page zoom out of the preview, return a `GlassZoomSource` from
+`previewSourceBuilder`.
+
 To open and close from code, pass a `GlassMenuController`. `onOpen` runs as the menu starts to show
 and `onClose` when it has gone.
 
@@ -435,3 +461,48 @@ Parameters of `GlassContextMenu`:
 - `onPreviewPressed`: `ValueChanged<MotionSource>?`. Called with the open preview as a source when a tap lands on it, as UIKit calls `willPerformPreviewActionForMenuWith`; null leaves a tap there closing the menu.
 - `statesController`: `WidgetStatesController?`. Receives the states of the held view's region: hovered, focused and pressed as input sets them, and any an app sets itself, such as selected, which input leaves; null for the menu's own.
 - `focusNode`: `FocusNode?`. The held view's focus: a Tab stop where the context menu key opens the menu; null for the menu's own, which steps aside from traversal while `child` holds a stop of its own.
+
+### RawGlassContextMenu
+
+Parameters of `RawGlassContextMenu`:
+
+- `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries.
+- `child`: `Widget`, required. What is held.
+- `rowBuilder`: `RawGlassMenuRowBuilder`, required. Builds a row or a cell: an item, one of the app's own or a submenu.
+- `backgroundBuilder`: `RawGlassMenuBackgroundBuilder`, required. Builds what the menu and the cards of its submenus lie on.
+- `headerBuilder`: `RawGlassMenuHeaderBuilder?`. Builds the header of a section with a title; null leaves its place empty.
+- `submenuHeaderBuilder`: `RawGlassMenuSubmenuHeaderBuilder?`. Builds the header of a submenu's card, which a tap on goes back; null leaves its place empty.
+- `separatorBuilder`: `RawGlassMenuElementBuilder?`. Builds what stands between two groups of rows; null leaves it empty.
+- `loadingBuilder`: `RawGlassMenuElementBuilder?`. Builds the row that stands for a `GlassMenuDeferred` that loads; null leaves it empty.
+- `highlightBuilder`: `RawGlassMenuHighlightBuilder?`. Builds what marks the row under a finger, the keys or the pointer, under the rows; null marks none.
+- `scrollbarBuilder`: `RawGlassMenuScrollbarBuilder?`. Builds the scroll indicator of a card with no room for all of its rows, around them; null shows none.
+- `layout`: `GlassMenuLayoutDelegate`, by default `const GlassMenuRowsLayout()`. Where the entries stand and how large the menu is.
+- `motion`: `GlassMenuMotionStyle?`. The springs the menu moves on in place of the measured ones.
+- `textStyle`: `TextStyle?`. What the texts of the rows and the headers inherit, grown with the text size; null for the body of the theme in its label color.
+- `layerBuilder`: `RawGlassMenuLayerBuilder?`. Wraps all that the menu shows on the overlay, the preview and the accessory too, for what its parts inherit there; null adds nothing.
+- `dimmingColor`: `Color?`. What the page is dimmed with under the open menu, alpha included; null dims nothing.
+- `heldBuilder`: `RawGlassContextMenuHeldBuilder?`. Builds the held view around `child`, for what shows it hovered and with the keyboard focus; null shows `child` alone.
+- `previewSourceBuilder`: `RawGlassContextMenuSourceBuilder?`. Builds what a page that `onPreviewPressed` opens grows out of, around the preview and around the held view, such as a `GlassZoomSource`; null puts the source on the box of each by itself (`MotionSourceBox`).
+- `borderRadius`: `BorderRadiusGeometry`, by default `BorderRadius.zero`. The corners of `child`, as `GlassContextMenu.borderRadius` gives them.
+- `previewBuilder`: `WidgetBuilder?`. Builds the preview shown while the menu is open, or null for a copy of `child` at 1.15 times its size, as `GlassContextMenu.previewBuilder`.
+- `previewBorderRadius`: `BorderRadius`, by default `const BorderRadius.all(Radius.circular(32))`. The corners of `previewBuilder`'s preview at its own size, which shrink with it as it is fitted.
+- `accessoryBuilder`: `WidgetBuilder?`. Builds a view shown above the open preview while the menu is, or null for none, as `GlassContextMenu.accessoryBuilder`.
+- `accessoryAlignment`: `GlassMenuAccessoryAlignment`, by default `GlassMenuAccessoryAlignment.start`. Which edge of the open preview the accessory stands on.
+- `controller`: `GlassMenuController?`. Opens and closes the menu from code.
+- `onOpen`: `VoidCallback?`. Called when the menu starts to show.
+- `onClose`: `VoidCallback?`. Called when the menu has gone.
+- `enabled`: `bool`, by default `true`. Whether a hold opens the menu.
+- `semanticLabel`: `String?`. What accessibility reads for the menu.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens above the preview: in their own order by default.
+- `onPreviewPressed`: `ValueChanged<MotionSource>?`. Called with the open preview as a source when a tap lands on it; null leaves a tap there closing the menu, as `GlassContextMenu` tells.
+- `statesController`: `WidgetStatesController?`. Receives the states of the held view's region: hovered, focused and pressed as input sets them, and any an app sets itself; null for the menu's own.
+- `focusNode`: `FocusNode?`. The held view's focus: a Tab stop where the context menu key opens the menu; null for the menu's own, which steps aside from traversal while `child` holds a stop of its own.
+
+- GlassContextMenu: Shows a menu beside a lifted preview of `child` when it is held, as an iOS 27 context menu does.
+- GlassMenuAccessoryAlignment: The edge of a context menu's preview its accessory stands on (`GlassContextMenu.accessoryBuilder`).
+- GlassMenuOrder: The order of a menu's entries relative to its button or preview: `preferredMenuElementOrder`.
+- RawGlassContextMenu: The behaviour of a menu beside a lifted preview of `child`, without a look: the hold, the lift, its motion, its input, keys and semantics, around the rows `rowBuilder` draws and the background `backgroundBuilder` draws, where `layout` puts them.
+- RawGlassContextMenuHeldBuilder: Builds the held view of a context menu from `details`.
+- RawGlassContextMenuHeldDetails: What a `RawGlassContextMenuHeldBuilder` builds the held view from.
+- RawGlassContextMenuSourceBuilder: Builds what a page grows out of from `details`.
+- RawGlassContextMenuSourceDetails: What a `RawGlassContextMenuSourceBuilder` builds the source of a page from.
