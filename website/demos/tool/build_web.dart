@@ -45,7 +45,7 @@ Future<void> main(List<String> arguments) async {
   final build = p.join(root, 'build', 'web');
   final watch = Stopwatch()..start();
   final run = await Process.start(
-    p.join(root, 'tool', 'slot.sh'),
+    p.join(ciTools, 'slot.sh'),
     [
       ...['web', '1', 'flutter', 'build', 'web', '--no-pub'],
       ...['-t', 'lib/main_web.dart', '--wasm', '--release'],

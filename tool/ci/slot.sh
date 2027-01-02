@@ -3,23 +3,24 @@
 #
 # Runs the command when one of the pool's n slots is free, and gives the slot
 # back when it ends. Those who wait are served in the order they came, the
-# short jobs, run with GLASS_DOCS_SHORT=1, first. The command finds the slot's
-# number in GLASS_DOCS_SLOT and in place of {slot} in its words. With
-# GLASS_DOCS_WITH_PARENT=1 it stops waiting when who asked is gone.
+# short jobs, run with GLASS_SLOT_SHORT=1, first. The command finds the slot's
+# number in GLASS_SLOT and in place of {slot} in its words. With
+# GLASS_SLOT_WITH_PARENT=1 it stops waiting when who asked is gone.
 #
-# A slot is a folder under GLASS_DOCS_SLOTS (/tmp/glass-docs-slots) that holds
+# A slot is a folder under GLASS_SLOTS (/tmp/glass-slots) that holds
 # the pid of its owner; one whose owner is dead is taken over.
 set -u
 pool=$1
 count=$2
 shift 2
-root=${GLASS_DOCS_SLOTS:-/tmp/glass-docs-slots}
+root=${GLASS_SLOTS:-/tmp/glass-slots}
 line=$root/$pool.line
 mkdir -p "$line"
 
 held=
 child=
-ticket=$line/$([ -n "${GLASS_DOCS_SHORT:-}" ] && echo 0)$(date +%s).$$
+waits=
+ticket=$line/$([ -n "${GLASS_SLOT_SHORT:-}" ] && echo 0)$(date +%s).$$
 : >"$ticket"
 
 give_back() {
@@ -27,6 +28,8 @@ give_back() {
   rmdir "$1" 2>/dev/null
 }
 
+# The trap below runs it, which shellcheck does not see.
+# shellcheck disable=SC2329
 release() {
   unlink "$ticket" 2>/dev/null
   if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null; fi
@@ -67,7 +70,7 @@ is_near_the_front() {
 }
 
 while [ -z "$held" ]; do
-  if [ -n "${GLASS_DOCS_WITH_PARENT:-}" ] && ! kill -0 "$PPID" 2>/dev/null; then
+  if [ -n "${GLASS_SLOT_WITH_PARENT:-}" ] && ! kill -0 "$PPID" 2>/dev/null; then
     exit 1
   fi
   if is_near_the_front; then
@@ -78,11 +81,16 @@ while [ -z "$held" ]; do
       fi
     done
   fi
-  [ -n "$held" ] || sleep "0.$((RANDOM % 6 + 3))"
+  [ -z "$held" ] || break
+  if [ -z "$waits" ]; then
+    waits=true
+    echo "Waiting for a slot of '$pool', which $count may have at once: $*" >&2
+  fi
+  sleep "0.$((RANDOM % 6 + 3))"
 done
 unlink "$ticket" 2>/dev/null
 
-export GLASS_DOCS_SLOT=$slot
+export GLASS_SLOT=$slot
 command=()
 for word in "$@"; do command+=("${word//\{slot\}/$slot}"); done
 "${command[@]}" <&0 &

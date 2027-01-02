@@ -2,16 +2,17 @@
 # record.sh <what to record>
 #
 # Records demos: see record.dart for the arguments. On a Mac the clips need no
-# tester. What does waits here for one of the machine's three, where waiting
-# costs no memory, and only then starts Dart; sheets and stills go ahead of
-# clips.
+# tester, and each run of the app waits for its own turn. What does need one
+# waits here, for one of the machine's three, or on a Mac for the one turn that
+# all heavy work shares (tool/ci/heavy.sh). Waiting costs no memory so, and only
+# then does Dart start; sheets and stills go ahead of clips.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
 words=" $* "
 case $words in
   *' --watch '* | *' --check '* | *' --again '* | *' --sweep '*) exec dart tool/record.dart "$@" ;;
-  *' --sheet '* | *' --still '*) export GLASS_DOCS_SHORT=1 ;;
+  *' --sheet '* | *' --still '*) export GLASS_SLOT_SHORT=1 ;;
   *' --force '*) ;;
   *)
     watcher=$(cat build/record/watcher.pid 2>/dev/null)
@@ -27,5 +28,8 @@ if [ "$(uname)" = Darwin ]; then
     *' --sheet '* | *' --still '* | *' --tester '*) ;;
     *) exec dart tool/record.dart "$@" ;;
   esac
+  if [ -z "${GITHUB_ACTIONS:-}" ]; then
+    exec ../../tool/ci/heavy.sh dart tool/record.dart "$@"
+  fi
 fi
-exec tool/slot.sh tester 3 dart tool/record.dart "$@"
+exec ../../tool/ci/slot.sh tester 3 dart tool/record.dart "$@"

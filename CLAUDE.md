@@ -87,7 +87,9 @@ melos run test-without-impeller
 melos run test:changed
 melos run analyze:changed
 
-# Update golden test images (on macOS 27.2.1 or 27.0.1, see Testing > Golden Tests)
+# Run the goldens and the macOS pixel tests of some packages (macOS 27), or draw
+# the goldens again (macOS 27.2.1 or 27.0.1, see Testing > Golden Tests)
+MELOS_PACKAGES=apple_liquid_glass melos run goldens:select --no-select
 melos run update-goldens
 
 # Generate coverage for all packages
@@ -298,6 +300,30 @@ They run behind the apps in use: a build from `integration_test/` never comes to
 and draws with its window unseen (`RUNS_UNSEEN` in `macos/Runner/Configs/AppInfo.xcconfig`),
 so `Failed to foreground app` in their log is expected. The benchmark's window stays on the
 screen.
+
+### On a Mac someone works at
+
+flutter_tester draws every frame on the processor, on a Mac too, so host tests and goldens take
+cores and memory and no GPU; the device tests and the recorder of the demos take the GPU.
+`flutter test` alone would start a process for every two cores. So, by hand:
+
+- a plain `flutter test` runs one file at a time (`on_os` in the root `dart_test.yaml`, which each
+  package's includes) and draws on four threads (`SwiftShader.ini` beside it);
+- the melos scripts, `tool/ci/test.sh`, the device tests and the recorder go through
+  `tool/ci/heavy.sh`: one at a time on the machine whatever clone asked, the rest in line, at a low
+  priority, and only if the machine's own `~/.config/liquid_glass/before_heavy` agrees, where there
+  is one. Start what is heavy through them;
+- `GLASS_AT_ONCE=4` before one of them lets four, for a Mac nobody is at.
+
+What a pull request needs of a Mac goes by what it changes; the rest is Linux's and GitHub's:
+
+| Changed | By hand on a Mac |
+| --- | --- |
+| Tests, tools, docs, motion and behavior that no golden shows | nothing |
+| What a widget or the glass draws, a shader, the work of a frame | `goldens:select` of the packages that draw it |
+| How glass reads or composites its backdrop | that, and the device test of it |
+| `src/` in Objective-C, UIKit or AppKit | a build, and the tests of what it reaches |
+| A demo or its script | its recording, before the site is published |
 
 ### What CI runs, and what it leaves to this Mac
 

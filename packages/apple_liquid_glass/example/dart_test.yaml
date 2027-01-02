@@ -1,3 +1,5 @@
+include: ../../../dart_test.yaml
+
 tags:
   macos_pixels:
     description: "Glass compared frame by frame within tolerances measured on macOS; the macOS pixel job runs them"

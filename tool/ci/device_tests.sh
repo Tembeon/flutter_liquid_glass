@@ -6,7 +6,10 @@
 # so it ends well where a `setUpAll` or a plain `test` failed. The log counts every failure, in
 # each line after it (`+77 -1: `), at the latest in that of `tearDownAll`. What comes after that
 # line, "Some tests failed." too, is lost where the driver stops the app first.
+#
+# Each waits for its turn among what else is heavy on this Mac (heavy.sh).
 set -uo pipefail
+ci=$(cd "$(dirname "$0")" && pwd)
 
 if [ $# = 0 ]; then
   for target in integration_test/*_test.dart; do
@@ -20,7 +23,7 @@ passed='[0-9]:[0-9][0-9] \+[0-9]+( ~[0-9]+)?'
 result=0
 for target; do
   echo "::group::$target"
-  flutter drive --driver=test_driver/backdrop_seed_driver.dart --target="$target" -d macos \
+  "$ci/heavy.sh" flutter drive --driver=test_driver/backdrop_seed_driver.dart --target="$target" -d macos \
     --enable-impeller --enable-flutter-gpu 2>&1 | tee "$log"
   status=$?
   echo "::endgroup::"

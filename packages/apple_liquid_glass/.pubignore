@@ -37,8 +37,10 @@ example/tool/
 # their recordings and goldens outweigh the library.
 /test/
 /dart_test.yaml
+/SwiftShader.ini
 example/test/
 example/dart_test.yaml
+example/SwiftShader.ini
 example/integration_test/
 
 # What generates the bindings and packs the tests' recordings.
