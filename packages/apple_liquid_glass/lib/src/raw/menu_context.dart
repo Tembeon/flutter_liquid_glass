@@ -176,6 +176,13 @@ class const RawGlassContextMenu({
           defaultValue: null,
         ),
       )
+      ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
       ..add(ColorProperty('dimmingColor', dimmingColor, defaultValue: null))
       ..add(
         DiagnosticsProperty<BorderRadiusGeometry>(

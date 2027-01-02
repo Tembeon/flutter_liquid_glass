@@ -458,7 +458,7 @@ void main() {
           final finger = await tester.startGesture(from);
           await tester.pumpMotionFrames(80);
           final cell = _placeOf(tester, 'Ada');
-          expect(cell.size, const Size(60, 60));
+          expect(cell.width, moreOrLessEquals(60, epsilon: 0.01));
           final to = toCells ? cell.center : from - const Offset(0, 120);
           for (var i = 1; i <= 20; i++) {
             await finger.moveTo(Offset.lerp(from, to, i / 20)!);

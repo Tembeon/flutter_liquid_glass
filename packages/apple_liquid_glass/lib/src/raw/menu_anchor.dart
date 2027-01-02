@@ -208,6 +208,13 @@ class const RawGlassMenuAnchor({
         ),
       )
       ..add(
+        DiagnosticsProperty<TextStyle>(
+          'textStyle',
+          textStyle,
+          defaultValue: null,
+        ),
+      )
+      ..add(
         ObjectFlagProperty<GlassMenuAnchorChildBuilder>.has('builder', builder),
       )
       ..add(
