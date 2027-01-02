@@ -36,6 +36,15 @@ class _SplitViewPageState() extends State<SplitViewPage> {
     _half = false;
   });
 
+  void _open(_Level level) => unawaited(
+    Navigator.of(context, rootNavigator: true).push(
+      GlassPageRoute<void>(
+        builder: (context) =>
+            _Mail(level: level, resizable: _resizable, half: _half),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => BenchPage<_Level>(
     name: 'GlassSplitView',
@@ -99,17 +108,7 @@ class _SplitViewPageState() extends State<SplitViewPage> {
           alignment: Alignment.centerLeft,
           child: Builder(
             builder: (context) => GlassButton.prominent(
-              onPressed: () => unawaited(
-                Navigator.of(context, rootNavigator: true).push(
-                  GlassPageRoute<void>(
-                    builder: (_) => _Mail(
-                      level: BenchPage.levelOf<_Level>(context),
-                      resizable: _resizable,
-                      half: _half,
-                    ),
-                  ),
-                ),
-              ),
+              onPressed: () => _open(BenchPage.levelOf<_Level>(context)),
               child: const Text('Open the mail'),
             ),
           ),
