@@ -690,6 +690,12 @@ Windows and Linux, and in flat glass on the web.
   and actions as `GlassTabSidebarEntry`s, their keys, menus and semantics, and how
   far the width has folded it into a rail. `MotionLayout.wayLeftOf` says how far a
   row that slides has to go.
+- **A tooltip of your own:** `RawGlassTooltip` in `raw.dart` is the tooltip without
+  its look, and `GlassTooltip` is built on it: the wait, the place beside a child
+  or a region of it, and the name for screen readers. Its details say in `anchor`
+  where the child lies from the panel, so a bubble's tail stays on it.
+  `GlassTooltipPanel` is the stock panel, which a `GlassTooltipStyle.builder` may
+  put something around.
 - **A menu on a background of your own:** `GlassMenuStyle.backgroundBuilder`
   draws what a menu and its submenus' cards lie on in place of glass, such as
   paper, and `submenuHeaderBuilder` the title over a submenu's rows. Both get
@@ -707,12 +713,6 @@ Windows and Linux, and in flat glass on the web.
   the button, of its menu and the `builder`, on one button or on the theme. A
   label of your own gets the title by itself (`GlassPopUpButtonDetails.title`)
   and keeps the chevrons (`GlassPopUpButtonChevrons`).
-- **A tooltip of your own:** `RawGlassTooltip` in `raw.dart` is the tooltip without
-  its look, and `GlassTooltip` is built on it: the wait, the place beside a child
-  or a region of it, and the name for screen readers. Its details say in `anchor`
-  where the child lies from the panel, so a bubble's tail stays on it.
-  `GlassTooltipPanel` is the stock panel, which a `GlassTooltipStyle.builder` may
-  put something around.
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,
