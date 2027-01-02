@@ -115,6 +115,17 @@ class const MotionLayout({
   static ValueListenable<LayoutItem>? maybeItemOf(BuildContext context) =>
       LayoutItemScope.of(context);
 
+  /// How far the nearest child of a [MotionLayout] around [context] still has
+  /// to slide to where layout put it, zero once it rests and outside one.
+  ///
+  /// What takes input for a child from outside it adds this to where the child
+  /// is drawn, such as the `frameOf` of an `InputZones` over rows that slide:
+  /// the row takes a touch where it will stand, as [hitPolicy] has it. It is
+  /// read as it is now, and [context] is not built again as it changes.
+  static Offset wayLeftOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<LayoutItemScope>()?.entry.wayLeft ??
+      Offset.zero;
+
   /// Tells the probe of the nearest child of a [MotionLayout] that [context]
   /// draws the item itself, as a glass surface takes its frame from the item at
   /// paint: while any descendant adopts it, the probe adds no transform,

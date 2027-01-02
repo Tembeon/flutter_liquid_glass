@@ -1,7 +1,7 @@
 ---
 title: Tabs and sidebar
 words: CupertinoTabScaffold, NavigationRail, NavigationDrawer, Drawer, sidebar, TabView, CupertinoTabView, NavigationDestination
-names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabGroup, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack, GlassTabs
+names: GlassSelectTabIntent, GlassTab, GlassTabController, GlassTabGroup, GlassTabLayout, GlassTabLayoutPolicy, GlassTabLayoutState, GlassTabPlacement, GlassTabScaffold, GlassTabSidebar, GlassTabSidebarBuilder, GlassTabSidebarDetails, GlassTabSidebarEntry, GlassTabSidebarPanel, GlassTabSidebarRow, GlassTabSidebarRowBuilder, GlassTabSidebarRowDetails, GlassTabSidebarStyle, GlassTabStack, GlassTabs, RawGlassTabSidebar
 ---
 
 # Tabs and sidebar
@@ -580,6 +580,9 @@ stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or st
 A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
 has the group in `group`, `isCollapsed` and no `index` either.
 
+For rows of more kinds than these, or a sidebar laid out another way, take
+[the sidebar without its look](#a-sidebar-of-your-own).
+
 ## Stand your own panel around the tabs
 
 *Recording: A narrow window with three tabs in a glass bar is dragged wider. The bar gives way to a panel at the left with a photo for each of six tabs; a tap on the photo Lakes shows the page Lakes beside it.*
@@ -702,6 +705,116 @@ In a narrow window your shell shows a [`GlassTabBar`](widgets/tab-bar) instead, 
 [`GlassFloatingTabBar`](widgets/floating-tab-bar). The two take the same destinations and the same index,
 and the bar leaves out those with `sidebarOnly`. They can also have a list each: pass the bar a null
 `selectedIndex` while the page you show has no tab in it.
+
+### A sidebar of your own
+
+*Recording: A binder of cream paper with a dark spine, whose rows are dividers. The one of the page is of its paper and runs into it. A group of them closes and opens, and the spine folds into a narrow rail of glyphs and back.*
+
+```dart
+child: RawGlassTabSidebar<String>(
+  railWidth: 72,
+  minWidth: 250,
+  entries: [
+    GlassTabSidebarEntry.action(
+      id: 'fold',
+      semanticLabel: _folded ? 'Open the binder' : 'Fold the binder',
+      onPressed: () => setState(() => _folded = !_folded),
+    ),
+    for (final name in _loose.keys) _tab(name),
+    GlassTabSidebarEntry.header(
+      id: 'garden',
+      semanticLabel: 'Garden',
+      expanded: _open,
+      onExpandedChanged: (open) => withSpring(
+        Spring.smooth,
+        () => setState(() => _open = open),
+      ),
+    ),
+    if (_open)
+      for (final name in _garden.keys) _tab(name),
+  ],
+  builder: (context, details) {
+    Widget flag(String id, String title, Widget glyph) => details.row(
+      id,
+      child: Flag(
+        title: title,
+        glyph: glyph,
+        selected: id == _page,
+        open: details.open,
+        states: details.states(id),
+      ),
+    );
+    return details.rows(
+      child: ListView(
+        padding: const EdgeInsets.symmetric(vertical: 18),
+        children: [
+          MotionLayout(
+            layoutBuilder: (context, children) =>
+                Column(children: children),
+            children: [
+              flag(
+                'fold',
+                'My binder',
+                const Icon(CupertinoIcons.book_fill),
+              ),
+              for (final MapEntry(:key, :value) in _loose.entries)
+                flag(key, key, Icon(value)),
+              flag(
+                'garden',
+                'Garden',
+                MotionPosed(
+                  pose: MotionPose(rotation: _open ? math.pi / 2 : 0),
+                  child: const Icon(CupertinoIcons.chevron_right),
+                ),
+              ),
+              if (_open)
+                for (final MapEntry(:key, :value) in _garden.entries)
+                  flag(key, key, Icon(value)),
+            ],
+          ),
+        ],
+      ),
+    );
+  },
+),
+```
+
+The whole demo: [`tab_scaffold/binder.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/binder.dart).
+
+`RawGlassTabSidebar` is the sidebar without its look: the rows are one Tab stop with the arrows across
+them, groups open and close, a row can have a context menu, and the width folds it into a rail.
+`GlassTabSidebar` is this core with iOS's glass and its button on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+In a `GlassTabScaffold` it stands in the [`chromeBuilder`](#stand-your-own-panel-around-the-tabs), with a
+row for each tab of `GlassTabs.of`.
+
+Say first what the rows are, in the order the arrow keys go through them:
+
+| `GlassTabSidebarEntry` | What the row is |
+| --- | --- |
+| `.tab` | One choice of the tabs. An arrow key that comes to it chooses it |
+| `.header` | The header of the tabs after it, which shows and hides them. Leave the entries of hidden tabs out |
+| `.action` | A button among the rows: a new album, or what folds the sidebar. The arrows come to it and do not press it |
+
+Then draw them in `builder`. Give the widget that holds all rows to `details.rows`, a `ListView` in most
+sidebars, and each row in it to `details.row` with the id of its entry. Anything can stand between the
+rows, and a button over them goes around what `rows` returns. A screen reader reads the `semanticLabel` of an entry
+and not your widget, unless you set `excludeChildSemantics` to false for a row with a control of its own:
+
+Fields of `GlassTabSidebarDetails`:
+
+- `constraints`: `BoxConstraints`. The box the sidebar is laid out in.
+- `open`: `double`. How far the sidebar stands open: 0 on the rail, 1 from `RawGlassTabSidebar.minWidth` up, and between them while its width goes from one to the other.
+
+The row of a tab is yours to draw: build it by your own selected tab, and let what follows a finger or the
+mouse listen to `details.states`. A `GlassHighlightPaint` takes them as its `statesListenable`. Around
+rows that slide as a group opens put a [`MotionLayout`](motion/layout): a row on its way takes a touch
+where it will stand.
+
+The sidebar fills the box you give it, and `details.open` says where the width of the box stands between
+`railWidth` and `minWidth`. The width is yours to spring, as the demo does with a
+[`MotionValueBuilder`](motion/values).
 
 ## Keyboard, pointer and screen reader
 
@@ -858,6 +971,28 @@ Parameters of `GlassTabSidebar`:
 - `panel`: `GlassTabSidebarPanel?`, by default `GlassTabSidebarPanel.glass`. What the sidebar stands on, filling its box, or null for nothing: a floating panel's corners are concentric with the window's (`GlassEnvironment.windowCornerRadius`) at `GlassTabLayout.defaultSidebarMargin` from its edges, where they are known.
 - `besideContent`: `bool`, by default `false`. Whether the sidebar stands beside the content, as a `GlassTabScaffold`'s does in a wide window, rather than over it: its button at the top then stands 10 points from its trailing side instead of 16.
 
+### RawGlassTabSidebar
+
+Parameters of `RawGlassTabSidebar`:
+
+- `entries`: `List<GlassTabSidebarEntry<T>>`, required. The rows a hand, a key or a screen reader reaches, in the order the arrow keys go through them.
+- `builder`: `GlassTabSidebarBuilder<T>`, required. Builds the sidebar: its look, and the rows in it.
+- `railWidth`: `double`, required. The width at which, and below which, the sidebar is a rail.
+- `minWidth`: `double`, required. The width from which the sidebar stands open.
+- `focusNode`: `FocusNode?`. A focus node that hands the focus to the row Tab enters at, or null for none.
+
+### GlassTabSidebarEntry
+
+Fields of `GlassTabSidebarEntry`:
+
+- `id`: `T`. What tells the row apart as the rows come, go and change places.
+- `semanticLabel`: `String?`. What a screen reader reads for the row. A row without one is a button with no name.
+- `semanticValue`: `String?`. What a screen reader reads after `semanticLabel`, such as what a badge counts.
+- `isSelected`: `bool?`. Whether the row is the tab that shows; null on a header and an action.
+- `expanded`: `bool?`. Whether the rows of the group show; null on a tab and an action.
+- `onPressed`: `VoidCallback?`. What a tap does on a tab and an action; null disables the row.
+- `onExpandedChanged`: `ValueChanged<bool>?`. Called with whether a group should show its rows, as a tap or a key on its header asks for it; null disables the header.
+
 - GlassSelectTabIntent: Selects a tab of the closest `GlassTabScaffold`, as a tap on its bar or its sidebar row does, but a selected tab stays as it is: the tab `tab`, or with `GlassSelectTabIntent.at` the tab at a position.
 - GlassTab: A tab of a `GlassTabScaffold`: what its bar and sidebar show and the page it starts from.
 - GlassTabController: The selected tab and the stack of pages on each tab of a `GlassTabScaffold`.
@@ -868,6 +1003,9 @@ Parameters of `GlassTabSidebar`:
 - GlassTabPlacement: Where a `GlassTabScaffold` puts its tabs.
 - GlassTabScaffold: An iOS 27 app of tabs: a tab bar over the selected tab's stack of pages, which lays itself out for the width it is given.
 - GlassTabSidebar: The tab sidebar of a `GlassTabScaffold` as a block of its own, for an app that lays out its own shell: its button at the top, then a row per destination, the selected one a tint pill with its content in the color that reads on it (`GlassThemeData.primaryContrastingColor`).
+- GlassTabSidebarBuilder: Builds a `RawGlassTabSidebar` from its `details`.
+- GlassTabSidebarDetails: What a `RawGlassTabSidebar` gives its builder: how far it stands open, and what makes rows of an app's widgets.
+- GlassTabSidebarEntry: A row of a `RawGlassTabSidebar` as a finger, the keys and a screen reader know it: a tab, the header of a group of tabs, or an action.
 - GlassTabSidebarPanel: What a `GlassTabScaffold`'s tab sidebar stands on.
 - GlassTabSidebarRow: The row a `GlassTabSidebar` draws by default for `details`.
 - GlassTabSidebarRowBuilder: Builds a row of a `GlassTabSidebar` from its `details`.
@@ -875,3 +1013,4 @@ Parameters of `GlassTabSidebar`:
 - GlassTabSidebarStyle: The look of a `GlassTabSidebar`'s panel and rows, like Flutter's `ButtonStyle`.
 - GlassTabStack: The stack of a tab of a `GlassTabScaffold` as a page on it sees it.
 - GlassTabs: The tabs of a `GlassTabScaffold` as a widget in it sees them.
+- RawGlassTabSidebar: A sidebar of tabs with the behavior of iOS's and no look of its own: rows that are one choice, groups that open and close, and a width that folds it into a rail. The `builder` draws it and lays it out.

@@ -677,6 +677,11 @@ Windows and Linux, and in flat glass on the web.
   it minimizes into, a circle beside it and an accessory above it, each drawn by
   a builder. `GlassTabBarAccessory` is the stock strip of an accessory, and
   `GlassSelectorDetails.minimized` says how far the bar is on its way.
+- **A sidebar of your own:** `RawGlassTabSidebar` in `raw.dart` is the sidebar
+  without its look, and `GlassTabSidebar` is built on it: tabs, headers of groups
+  and actions as `GlassTabSidebarEntry`s, their keys, menus and semantics, and how
+  far the width has folded it into a rail. `MotionLayout.wayLeftOf` says how far a
+  row that slides has to go.
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,

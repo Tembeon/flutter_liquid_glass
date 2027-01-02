@@ -8,8 +8,10 @@
 /// the details each gives its builder, and those of the loupe a text field
 /// raises (`GlassTextLoupeDetails`); `RawGlassTabBar`, the tabs of a
 /// `RawGlassSelector` that minimize into a circle, with a circle beside them
-/// and an accessory above; `RawGlassPopover`, the popover's layout and motion
-/// around the glass its builder draws, and the `GlassAnchor` it points at;
+/// and an accessory above; `RawGlassTabSidebar`, the rows of a sidebar of tabs
+/// and the width that folds it into a rail; `RawGlassPopover`, the popover's
+/// layout and motion around the glass its builder draws, and the `GlassAnchor`
+/// it points at;
 /// `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
 /// detents, stack and placement around the background, drag handle and content
 /// its builders draw, with the `GlassSheet` its content reads, the
@@ -201,6 +203,12 @@ export 'src/raw/tab_bar_values.dart'
         GlassTabBarGroupDetails,
         GlassTabBarTrailingBuilder,
         GlassTabBarTrailingDetails;
+export 'src/raw/tab_sidebar.dart'
+    show
+        GlassTabSidebarBuilder,
+        GlassTabSidebarDetails,
+        GlassTabSidebarEntry,
+        RawGlassTabSidebar;
 export 'src/raw/text_field.dart'
     show GlassTextFieldBuilder, GlassTextFieldDetails, RawGlassTextField;
 export 'src/raw/text_loupe.dart'

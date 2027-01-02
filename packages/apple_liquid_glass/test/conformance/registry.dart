@@ -661,6 +661,62 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'RawGlassTabSidebar',
+    covers: const ['RawGlassTabSidebar', 'GlassTabSidebarEntry'],
+    look: Look.builder,
+    kind: Kind.selection,
+    arrowAxis: Axis.vertical,
+    part: find.text('Library'),
+    width: 280,
+    height: 400,
+    bounded: _sidebarBounds,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => RawGlassTabSidebar<String>(
+        railWidth: 80,
+        minWidth: 240,
+        entries: [
+          for (final (i, name) in const ['Home', 'Library', 'Search'].indexed)
+            .tab(
+              id: name,
+              semanticLabel: name,
+              isSelected: i == value,
+              onPressed: enabled ? () => set(i) : null,
+            ),
+        ],
+        builder: (context, details) => details.rows(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              for (final name in const ['Home', 'Library', 'Search'])
+                details.row(
+                  name,
+                  child: ValueListenableBuilder<Set<WidgetState>>(
+                    valueListenable: details.states(name),
+                    builder: (context, states, child) {
+                      if (name == 'Library') probe.states = states;
+                      return child!;
+                    },
+                    child: SizedBox(
+                      height: 52,
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: GlassDefaultTextStyle(
+                          role: GlassTextRole.body,
+                          child: Text(name),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  ),
+  Entry(
     'GlassTabSidebar',
     covers: const ['GlassTabSidebar', 'GlassTabSidebarRow'],
     exempt: _sidebarContrast,

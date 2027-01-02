@@ -1142,6 +1142,34 @@ void main() {
     expect(layout(null, const LayoutPlanner.flip()), isA<MotionLayout>());
   });
 
+  testWidgets(
+    'wayLeftOf says how far a child has to slide, and nothing once it '
+    'rests or outside a layout',
+    (tester) async {
+      await tester.pumpWidget(const _Rows(ids: ['a', 'b']));
+      Offset left() => MotionLayout.wayLeftOf(
+        tester.element(find.byKey(const ValueKey('b'))),
+      );
+      expect(left(), Offset.zero);
+      final rows = tester.state<_RowsState>(find.byType(_Rows));
+      withSpring(_spring, () => rows.change(['b']));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(frame);
+        expect(left().dy, lessThan(0));
+        expect(
+          _top(tester, 'b') + left().dy,
+          moreOrLessEquals(0, epsilon: 1e-6),
+        );
+      }
+      await tester.pumpAndSettle();
+      expect(left(), Offset.zero);
+      expect(
+        MotionLayout.wayLeftOf(tester.element(find.byType(_Rows))),
+        Offset.zero,
+      );
+    },
+  );
+
   testWidgets('a MotionLayout, its host and each child describe what they '
       'lay out', (tester) async {
     expect(

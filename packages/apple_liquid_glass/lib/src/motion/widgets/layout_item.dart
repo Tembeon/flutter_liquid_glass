@@ -37,6 +37,12 @@ final class LayoutItemEntry(
   /// Where the layout last put the item, or null before it has.
   Rect? get laidOut => _motion.hostLaidOut(id);
 
+  /// How far the item is drawn from where the layout last put it.
+  Offset get wayLeft => switch (laidOut) {
+    final stands? => stands.center - _motion.hostItem(id).rect.center,
+    null => Offset.zero,
+  };
+
   /// The probe's key, which keeps the item's element through moves.
   final GlobalKey key = GlobalKey();
 
