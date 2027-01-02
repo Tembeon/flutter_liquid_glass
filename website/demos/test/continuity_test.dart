@@ -175,6 +175,7 @@ const Map<String, String> _cuts = {
   'alert/text_field': '_AlertButton',
   'pop_up_button/groups': 'GlassMenuRow|GlassMenuCheckmark|_MenuElement',
   'tab_scaffold/basic': 'RenderImage|_ScrollAway|_BarIslands|_BarItem',
+  'tab_scaffold/own_panel': 'RenderImage|_ScrollAway',
   'refresh/basic': 'GlassListRow|_LiftShadow',
 };
 

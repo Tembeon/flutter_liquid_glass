@@ -22,6 +22,11 @@ enum GlassTabPlacement() {
   /// A tab sidebar, which folds into a rail of icons and hides to leave its
   /// button alone, as its [GlassTabLayout] allows.
   sidebar,
+
+  /// Nowhere: the scaffold shows the selected tab and draws neither a bar nor
+  /// a sidebar, for an app whose own stands around the tabs
+  /// ([GlassTabScaffold.chromeBuilder]).
+  none,
 }
 
 /// What a [GlassTabScaffold]'s tab sidebar stands on.
@@ -68,7 +73,7 @@ final class GlassTabLayout {
   const GlassTabLayout.bottom({
     GlassSplitViewMode list = GlassSplitViewMode.stacked,
     GlassWidthRange listWidth = defaultListWidth,
-  }) : this._bar(
+  }) : this._plain(
          GlassTabPlacement.bottom,
          list: list,
          listWidth: listWidth,
@@ -83,15 +88,27 @@ final class GlassTabLayout {
   const GlassTabLayout.column({
     GlassSplitViewMode list = GlassSplitViewMode.stacked,
     GlassWidthRange listWidth = defaultListWidth,
-  }) : this._bar(
+  }) : this._plain(
          GlassTabPlacement.column,
          list: list,
          listWidth: listWidth,
        );
 
-  // Tabs in a bar, whose sidebar is the one a layout with a sidebar has by
-  // default.
-  const GlassTabLayout._bar(
+  /// No bar and no sidebar of the scaffold's: what
+  /// [GlassTabScaffold.chromeBuilder] builds stands around the tabs, or they
+  /// fill the scaffold alone. A list tab shows its list as [list] says,
+  /// [listWidth] wide while it stands beside its pages.
+  const GlassTabLayout.none({
+    GlassSplitViewMode list = GlassSplitViewMode.stacked,
+    GlassWidthRange listWidth = defaultListWidth,
+  }) : this._plain(
+         GlassTabPlacement.none,
+         list: list,
+         listWidth: listWidth,
+       );
+
+  // Tabs in no sidebar, with the one a layout with a sidebar has by default.
+  const GlassTabLayout._plain(
     this.placement, {
     required this.list,
     required this.listWidth,
@@ -236,6 +253,7 @@ final class GlassTabLayout {
   String toString() => switch (placement) {
     GlassTabPlacement.bottom => 'GlassTabLayout.bottom(list: ${list.name})',
     GlassTabPlacement.column => 'GlassTabLayout.column(list: ${list.name})',
+    GlassTabPlacement.none => 'GlassTabLayout.none(list: ${list.name})',
     GlassTabPlacement.sidebar =>
       'GlassTabLayout.sidebar(beside: $sidebarBeside, hides: $sidebarHides, '
           'folds: $sidebarFolds, '

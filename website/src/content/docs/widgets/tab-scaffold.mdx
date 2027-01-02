@@ -208,7 +208,9 @@ GlassTabScaffold(
 
 `GlassTabLayout.bottom` is the bar. `GlassTabLayout.column` is the column of an iPhone Duo, and the bar
 in a window without one. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or over it. Over
-the content it dims what it covers, and a tap there hides it. The rest are sizes and what a hand may do:
+the content it dims what it covers, and a tap there hides it. `GlassTabLayout.none` draws neither, for
+[a bar or a sidebar of your own](#stand-your-own-panel-around-the-tabs). The rest are sizes and what a hand
+may do:
 
 <Fields of="GlassTabLayout" />
 
@@ -415,6 +417,41 @@ keys and its semantics. A `GlassTabSidebarRowBuilder` gets `GlassTabSidebarRowDe
 stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or stack something over it.
 A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
 has the group in `group`, `isCollapsed` and no `index` either.
+
+## Stand your own panel around the tabs
+
+<Demo
+  id="tab_scaffold/own_panel"
+  region="look"
+  alt="A narrow window with three tabs in a glass bar is dragged wider. The bar gives way to a panel at the left with a photo for each of six tabs; a tap on the photo Lakes shows the page Lakes beside it."
+/>
+
+Some apps want what neither the bar nor the sidebar can be: a wall of covers, a tree of folders, a dock. Where
+the layout is `GlassTabLayout.none`, the scaffold draws no bar and no sidebar, and `chromeBuilder` builds what
+stands there instead. Put `child`, the page of the selected tab, in it once. Without a `chromeBuilder` the
+page fills the scaffold.
+
+The tabs are the scaffold's as before. Each keeps its state and its pages while the window moves between the
+stock bar and your panel, and [`GlassTabs.of`](#find-the-tabs-from-a-widget) gives your panel the tabs, the
+selected one and `select`.
+
+What your panel covers, the pages have to know:
+
+- **Beside the page.** Wrap both sides in a [`GlassPane`](/widgets/arrangement/), as above. The panel then
+  takes the safe area of its side of the window, and the page that of the others.
+- **Over the page.** Give the `GlassPane` around `child` the width of the panel as `covered`. Backgrounds run on
+  under the panel, and bars and lists keep clear of it.
+- **Over the foot of the page.** A [`GlassFloatingTabBar`](/widgets/floating-tab-bar/) around `child` floats your bar over
+  the pages, which clear its height, and takes it away under a page with `hidesTabBar`.
+
+`GlassTabs.controller` holds the state a sidebar has: `GlassTabController.showsSidebar`,
+`GlassTabController.sidebarWidth`, `GlassTabController.showsSidebarAsRail` and
+`GlassTabController.collapsedGroups`. Draw your panel by them, and the
+[saved layout](#let-the-user-size-the-sidebar) keeps them.
+
+The page of `searchBuilder` has its field in its navigation bar, as beside the stock sidebar. Open it with
+`GlassSearchController.openView`. The `action` and the `bottomAccessory` are yours to draw. The keys that
+toggle the sidebar send a `GlassToggleSidebarIntent`: handle it with an `Actions` in your `chromeBuilder`.
 
 ### A sidebar without the scaffold
 

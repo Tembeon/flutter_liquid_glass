@@ -314,6 +314,8 @@ Windows and Linux, and in flat glass on the web.
   give the `GlassScope` or the `GlassApp`
   `barColumnBehavior: GlassBarColumnBehavior.disabled`.
   `GlassTabPlacement` has a `column`, which a `switch` over it needs a case for.
+- `GlassTabPlacement` has a `none` too, for tabs with a bar or a sidebar of the
+  app's own around them: a `switch` over it needs a case for that as well.
 - A `SelectorLayout` answers how tall a control is with `heightOf(count)`, where
   it had a `height`: tabs one under another are as tall as they are many.
 - `SheetMotion` and `MenuMotion` tell their events to an `onEvent`, as every
@@ -631,6 +633,9 @@ Windows and Linux, and in flat glass on the web.
 - `GlassTabs.of(context)` is every tab of the `GlassTabScaffold` around a
   widget, with their groups, and the selected one. Its `select` does what a tap
   on a tab's row does.
+- `GlassTabLayout.none` has a `GlassTabScaffold` draw neither its bar nor its
+  sidebar, and `chromeBuilder` builds what stands around the tabs instead. They
+  keep their state and their pages from the one to the other.
 - `GlassTabScaffold.sidebarToggleIcon` is an app's icon for the button that
   shows and hides the sidebar.
 - **The column of an iPhone Duo:** the buttons of a page's bars stand down the
