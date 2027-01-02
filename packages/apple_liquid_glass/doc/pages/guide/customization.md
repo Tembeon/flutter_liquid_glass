@@ -368,8 +368,8 @@ or of the `show` function. A dash means the level isn't there.
 | --- | --- | --- |
 | `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens`; `itemBuilder`: `GlassTabBarItem`; `accessoryBuilder`\*: `GlassTabBarAccessory` | `RawGlassTabBar` |
 | `GlassTabSidebar`, `GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | `RawGlassTabSidebar` |
-| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
-| `GlassToolbar`, `GlassToolbarStyle` | `itemStyle.builder`; `GlassBarCustomItem` for one item | - |
+| `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemStyle.builder`, the back button's too; `capsuleBuilder`: `GlassBarCapsule`; `backgroundBuilder`: `GlassBarBackground`; `GlassBarCustomItem` for one item | - |
+| `GlassToolbar`, `GlassToolbarStyle` | `itemStyle.builder`; `capsuleBuilder`: `GlassBarCapsule`; `backgroundBuilder`: `GlassBarBackground`; `GlassBarCustomItem` for one item | - |
 | `GlassSplitView`, `GlassSplitViewStyle` | `sidebarButtonBuilder`\* | - |
 | `GlassColumnDivider`, `GlassColumnDividerStyle` | `builder` | - |
 
@@ -389,6 +389,9 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 | `GlassTooltip`, `GlassTooltipStyle` | `builder`: `GlassTooltipPanel` | `RawGlassTooltip` |
 | `GlassToast`, `GlassToastStyle` | `builder`: `GlassToastBackground`, `GlassToastContent`; `toast`\* of `showGlassToast` for one toast | `RawGlassToaster` |
 
-The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at
+The navigation bar and the toolbar have no raw core. Each is one bar that all the pages of a navigator
+share, not a control that could stand alone. With an `itemStyle.builder`, a `capsuleBuilder` and a
+`backgroundBuilder`, all you see of them [is yours](widgets/navigation-bar#draw-the-capsules-and-the-background)
+and they still turn from page to page. `GlassSafeAreaBar` holds a bar of your own at
 an edge of the page, with the scroll edge effect under it. For glass that isn't one of these
 components at all, start from a [GlassSurface](glass/surface).

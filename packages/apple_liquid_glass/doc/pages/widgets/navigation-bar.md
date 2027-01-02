@@ -1,7 +1,7 @@
 ---
 title: Navigation bar
 words: AppBar, SliverAppBar, CupertinoNavigationBar, large title, header, BackButton, CupertinoNavigationBarBackButton, SliverNavigationBar, CupertinoSliverNavigationBar, previousPageTitle
-names: GlassBackChevron, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, GlassNavigationSearchPlacement, debugGlassBarItemOf
+names: GlassBackChevron, GlassBarBackground, GlassBarBackgroundBuilder, GlassBarBackgroundDetails, GlassBarCapsule, GlassBarCapsuleBuilder, GlassBarCapsuleDetails, GlassBarMetrics, GlassNavigationBar, GlassNavigationBarStyle, GlassNavigationSearchPlacement, debugGlassBarItemOf
 ---
 
 # Navigation bar
@@ -74,8 +74,9 @@ Icons next to each other share one capsule of glass, and a text button has one o
 list changes, the capsules change with it: they split, merge and stretch, and an item that stays moves
 to its new place. You rebuild with the new list and the bar works out the rest.
 
-The bar has no background. Its page scrolls under it, and the page draws an edge effect there that keeps
-the title readable, and folds the large title as the content scrolls.
+The bar has no background unless you [give it one](#draw-the-capsules-and-the-background). Its page scrolls
+under it, and the page draws an edge effect there that keeps the title readable, and folds the large title
+as the content scrolls.
 
 ## Pick a title
 
@@ -564,12 +565,14 @@ Fields of `GlassNavigationBarStyle`:
 
 - `brightness`: `Brightness?`. Whether the bar draws as it does in light or in dark, whatever its page does: its titles, its items and their glass, its search field and its menus (SwiftUI `toolbarColorScheme`); the page's by default.
 - `backgroundColor`: `Color?`. A fill behind the bar (UIKit `backgroundColor` of the bar's appearance), which in a `GlassPageScaffold` reaches the top of the page, under the status bar; none by default, as iOS 27's bar shows the content under it through its edge effect.
+- `backgroundBuilder`: `GlassBarBackgroundBuilder?`. Draws the background of the bar, over the content and under the capsules and the titles; null draws `backgroundColor`, a `GlassBarBackground`.
 - `foregroundColor`: `Color?`. The color of the titles; the label of `GlassTheme.colorsOf` by default.
 - `titleTextStyle`: `TextStyle?`. The inline title's style: 17 points semibold by default.
 - `largeTitleTextStyle`: `TextStyle?`. The large title's style: 34 points bold by default.
 - `itemStyle`: `GlassBarItemStyle?`. The look of the bar's items.
 - `metrics`: `GlassBarMetrics?`. The geometry of the bar's capsules and buttons; null for the window's, `GlassBarMetrics.navigation` or iPhone Duo's `GlassBarMetrics.tallNavigation` (`GlassNavigationBar.metricsOf`).
 - `glass`: `Glass?`. The glass of the bar's capsules; regular by default. Its tint fills every capsule; a prominent item's capsule keeps its own tint on the same glass.
+- `capsuleBuilder`: `GlassBarCapsuleBuilder?`. Draws the body of each capsule in the place of its glass; null draws `glass`, a `GlassBarCapsule`.
 
 `brightness` draws the bar dark or light on its own, for a page whose top is a dark photo. If the
 page under it is light, give it a `backgroundColor` too, which reaches up under the status bar. The
@@ -597,6 +600,146 @@ styles. A bar's own style wins over it.
 For a bar with nothing in common with this one, pass any `PreferredSizeWidget` to the scaffold's
 `navigationBar`.
 
+### Draw the capsules and the background
+
+*Recording: Seed packets under a bar on cream paper, whose buttons lie on paper plates with an ink edge and a hard shadow. As the list scrolls, an ink line grows under the bar. A tap on Beetroot pushes its page: the plates turn into the back button and a heart, and a finger swipes back while they lean toward the plates they were.*
+
+```dart
+const _paper = Color(0xFFF7F0E1);
+const _ink = Color(0xFF21302A);
+const _clay = Color(0xFFE0603A);
+
+Widget _plate(BuildContext context, GlassBarCapsuleDetails details) =>
+    CustomPaint(painter: _Plate(details.frame, details.glass.tint));
+
+class _Plate(final ValueListenable<GlassFrame> frame, final Color? tint)
+    extends CustomPainter {
+  this : super(repaint: frame.inFrame);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final frame = this.frame.value;
+    final edge = GlassBody.of(frame, size).edgeInBox;
+    final fill = Color.alphaBlend(
+      frame.tint ?? tint ?? _paper.withValues(alpha: 0),
+      _paper,
+    );
+    canvas
+      ..saveLayer(
+        edge.getBounds().inflate(6),
+        Paint()..color = _paper.withValues(alpha: frame.opacity),
+      )
+      ..drawPath(edge.shift(const Offset(2, 3)), Paint()..color = _ink)
+      ..drawPath(edge, Paint()..color = fill)
+      ..drawPath(
+        edge,
+        Paint()
+          ..color = _ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5,
+      )
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_Plate oldDelegate) =>
+      oldDelegate.frame != frame || oldDelegate.tint != tint;
+}
+
+Widget _strip(BuildContext context, GlassBarBackgroundDetails details) =>
+    CustomPaint(painter: _Strip(details.scrolledUnder, details.edge));
+
+class _Strip(
+  final ValueListenable<double> scrolledUnder,
+  final AxisDirection edge,
+) extends CustomPainter {
+  this : super(repaint: scrolledUnder.inFrame);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final under = scrolledUnder.value;
+    final y = edge == AxisDirection.up ? size.height - 1 : 1.0;
+    final inset = lerpDouble(size.width / 2, 0, under)!;
+    canvas
+      ..drawRect(Offset.zero & size, Paint()..color = _paper)
+      ..drawLine(
+        Offset(inset, y),
+        Offset(size.width - inset, y),
+        Paint()
+          ..color = _ink
+          ..strokeWidth = 2,
+      );
+  }
+
+  @override
+  bool shouldRepaint(_Strip oldDelegate) =>
+      oldDelegate.scrolledUnder != scrolledUnder || oldDelegate.edge != edge;
+}
+
+final _print = GlassThemeData(
+  styles: [
+    GlassNavigationBar.styleFrom(
+      foregroundColor: _ink,
+      prominentColor: _clay,
+      capsuleBuilder: _plate,
+      backgroundBuilder: _strip,
+      metrics: GlassBarMetrics.navigation.copyWith(capsuleCornerRadius: 10),
+    ),
+    GlassToolbar.styleFrom(
+      foregroundColor: _ink,
+      prominentColor: _clay,
+      capsuleBuilder: _plate,
+      backgroundBuilder: _strip,
+      metrics: GlassBarMetrics.toolbar.copyWith(capsuleCornerRadius: 10),
+    ),
+  ],
+);
+```
+
+The whole demo: [`navigation_bar/plates.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/navigation_bar/plates.dart).
+
+`capsuleBuilder` draws what lies under the items that stand together, in place of the glass.
+`backgroundBuilder` draws what lies under the whole bar. Both are fields of the style, and the
+[toolbar's](widgets/toolbar#make-it-yours) has them too, so one theme redraws the bars of an app.
+
+The bar still does all it does with the glass. The capsules lean with a swipe back, merge, split and change
+their width from page to page, go into the menu of what has no room, open into a menu, a page or a sheet
+and come back from it. A search, the column of an iPhone Duo, the focus ring, right to left and Reduce
+Motion need nothing from you.
+
+The builder runs when a capsule comes or changes what it holds. What moves is `frame`, a listenable of the
+capsule's body: draw the path of `GlassBody.of(frame, size)`, from `foundation.dart`, as present as
+`GlassFrame.opacity` says, or cut a widget to it with `GlassClip.live`, from `surfaces.dart`. The box you
+draw in holds the whole bar, so nothing of yours may fill it.
+
+- The color of a prominent capsule is the `tint` of the frame, and that of the `glass` where the frame has
+  none. It mixes as a prominent capsule turns into a plain one, where `isProminent` changes at once.
+- `capsuleCornerRadius` of the [metrics](#sizes) gives the plates their corners, and with them the focus
+  ring, the light under a pointer and the menu that grows out of one. The stock bar has round ends.
+- Two pieces of glass run together where they come close. Two plates lie over each other there.
+
+To draw something over the glass instead of replacing it, build a `GlassBarCapsule` and put yours on top.
+Each capsule is then glass of its own, and stays apart from its neighbor.
+
+Fields of `GlassBarCapsuleDetails`:
+
+- `frame`: `ValueListenable<GlassFrame>`. The body now, in the box the builder's widget is laid out in: its place, its shape, the glow under a finger and how much of it shows.
+- `glass`: `Glass`. The glass the bar draws the capsule of: the style's, tinted in the prominent color under a prominent item, and in the disabled one while that item is disabled.
+- `isProminent`: `bool`. Whether the capsule holds a prominent item, which stands alone in it.
+- `isSearchField`: `bool`. Whether the capsule is the search field of a toolbar.
+
+The background is a box as wide as the page, from its edge to the far side of the bar. Under a large title
+it is as tall as the title makes it and gets lower as that scrolls away, and it slides with its page on a push
+and a swipe back. The page draws no edge effect under a bar with a builder: `scrolledUnder` goes from 0 to 1
+as the content comes under the bar, for a line or a shadow of yours. `backgroundColor` alone fills the same
+box with a color, and `GlassBarBackground` is that fill, as a part to keep.
+
+Fields of `GlassBarBackgroundDetails`:
+
+- `edge`: `AxisDirection`. The edge of the page the bar stands at: [`AxisDirection.up`](https://api.flutter.dev/flutter/painting/AxisDirection.html#up) for a navigation bar and [`AxisDirection.down`](https://api.flutter.dev/flutter/painting/AxisDirection.html#down) for a toolbar.
+- `color`: `Color?`. The style's background color, resolved in the bar's look, or null where it has none.
+- `scrolledUnder`: `ValueListenable<double>`. How far the page's content is under the bar, from 0, where it ends short of it, to 1: it moves on a short fade as the content passes the bar's far side, as the scroll edge effect does.
+
 ### Sizes
 
 *Recording: A navigation bar and a toolbar with their sizes drawn on: capsules, gaps, side insets and distances from the edges.*
@@ -620,6 +763,7 @@ Fields of `GlassBarMetrics`:
 - `labelPadding`: `double`. The space on each side of a button's label.
 - `iconPadding`: `double`. The space on each side of a button's icon.
 - `iconSize`: `double`. The box icons are laid out in: a lone icon's capsule is round, the button `iconSize` plus twice `iconPadding` wide.
+- `capsuleCornerRadius`: `double?`. The corner radius of a capsule of items, or null for a capsule, round by half its height.
 - `groupGap`: `double`. The space between two capsules of one run.
 - `backChevronInset`: `double`. The space between a back button's leading edge and its chevron.
 - `backChevronWidth`: `double`. The width of the back chevron.
@@ -728,6 +872,12 @@ Parameters of `GlassNavigationBar`:
 - `style`: `GlassNavigationBarStyle?`. The look, over the theme's.
 
 - GlassBackChevron: The chevron of a back button as a bar item's icon, in the icon theme's color and pointing to the leading edge, for an item that goes back where the bar gives no back button, such as the first page of a column's navigator:
+- GlassBarBackground: The background of a bar, the default one and a part a `GlassBarBackgroundBuilder` may keep: `GlassBarBackgroundDetails.color` over its box, or nothing where there is none.
+- GlassBarBackgroundBuilder: Builds the background of a bar from `details`; it runs when the bar builds, not as the page scrolls.
+- GlassBarBackgroundDetails: What a `GlassBarBackgroundBuilder` builds the background of a navigation bar or a toolbar from: what lies under the whole bar, over the page's content.
+- GlassBarCapsule: The body of a bar's capsule, the default one and a part a `GlassBarCapsuleBuilder` may keep: glass at `GlassBarCapsuleDetails.frame`.
+- GlassBarCapsuleBuilder: Builds the body of a capsule of a bar from `details`; it runs when the capsule comes or changes what it is, not as it moves.
+- GlassBarCapsuleDetails: What a `GlassBarCapsuleBuilder` builds the body of a capsule from: what a navigation bar or a toolbar draws under the items that stand together.
 - GlassBarMetrics: The geometry of a bar's glass buttons, in points.
 - GlassNavigationBar: An iOS 27 navigation bar: a title and glass capsules of buttons at the top of a page, with an optional large title.
 - GlassNavigationBarStyle: The look of a `GlassNavigationBar`.

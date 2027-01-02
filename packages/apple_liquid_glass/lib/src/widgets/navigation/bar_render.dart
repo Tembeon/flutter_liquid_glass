@@ -416,6 +416,7 @@ class _RenderBarItems(
           opacity: frame.presence * share,
           blur: share > 0 ? GlassFrame.visibleBlur(frame.blur / 2) : 0,
           body: body,
+          shape: bar.metricsOf(id).buttonShape,
           highlight: _shown[id],
         ),
       );
@@ -509,7 +510,9 @@ class _RenderBarItems(
       ),
       height: body.height,
     ),
-    Radius.circular(body.height / 2),
+    Radius.circular(
+      math.min(body.height / 2, bar.metricsOf(frame.id).buttonCornerRadius),
+    ),
   );
 
   // Whether the item is wider than its box is by now, or longer in a column.
@@ -533,7 +536,9 @@ class _RenderBarItems(
     );
     return RRect.fromRectAndRadius(
       rect,
-      Radius.circular(rect.shortestSide / 2),
+      Radius.circular(
+        bar.metricsOf(frame.id).cornerRadiusOf(capsule.size) / frame.scale,
+      ),
     );
   }
 
@@ -586,7 +591,7 @@ class _RenderBarItems(
       context.paintChild(item.box, Offset.zero);
       item.highlight?.paint(
         context.canvas,
-        shape: LiquidShape.capsule,
+        shape: item.shape,
         body: item.body,
       );
     }, Offset.zero);
@@ -1059,6 +1064,7 @@ class const _DrawnItem(
   required final double opacity,
   required final double blur,
   required final Rect body,
+  required final LiquidShape shape,
   required final GlassHighlight? highlight,
 }) {
   int get _alpha => Color.getAlphaFromOpacity(opacity);

@@ -110,14 +110,7 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     const orange = Color(0xFFFF8D28);
     const style = GlassNavigationBarStyle(backgroundColor: orange);
-    Finder fill() => find
-        .ancestor(
-          of: find.text('A'),
-          matching: find.byWidgetPredicate(
-            (widget) => widget is CustomPaint && widget.painter != null,
-          ),
-        )
-        .first;
+    final fill = find.byType(GlassBarBackground);
     await tester.pumpWidget(
       _app(
         const GlassPageScaffold(
@@ -127,10 +120,11 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(tester.getRect(fill), const Rect.fromLTRB(0, 0, 402, 62 + 54));
     expect(
-      fill(),
+      fill,
       paints..rect(
-        rect: const Rect.fromLTRB(0, -62, 402, 54),
+        rect: const Rect.fromLTRB(0, 0, 402, 62 + 54),
         color: orange,
       ),
     );
@@ -144,8 +138,9 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(tester.getRect(fill), const Rect.fromLTRB(0, 0, 402, 54));
     expect(
-      fill(),
+      fill,
       paints..rect(rect: const Rect.fromLTRB(0, 0, 402, 54), color: orange),
     );
   });

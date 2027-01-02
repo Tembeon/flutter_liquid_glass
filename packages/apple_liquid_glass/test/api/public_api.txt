@@ -774,6 +774,23 @@ final class GlassBadgeStyle extends GlassStyle<GlassBadgeStyle>
   final double? indicatorSize
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassBarBackground extends StatelessWidget
+  const GlassBarBackground({
+    required GlassBarBackgroundDetails details,
+    Key? key,
+  })
+  final GlassBarBackgroundDetails details
+  overrides: build, debugFillProperties
+typedef GlassBarBackgroundBuilder = Widget Function(BuildContext, GlassBarBackgroundDetails)
+final class GlassBarBackgroundDetails
+  const GlassBarBackgroundDetails({
+    required AxisDirection edge,
+    required Color? color,
+    required ValueListenable<double> scrolledUnder,
+  })
+  final Color? color
+  final AxisDirection edge
+  final ValueListenable<double> scrolledUnder
 final class GlassBarButton extends GlassBarItem
   const GlassBarButton({
     LocalKey? key,
@@ -830,6 +847,22 @@ final class GlassBarButton extends GlassBarItem
   final Color? tint
   final String? tooltip
   final MotionSource? zoomSource
+class GlassBarCapsule extends StatelessWidget
+  const GlassBarCapsule({required GlassBarCapsuleDetails details, Key? key})
+  final GlassBarCapsuleDetails details
+  overrides: build, debugFillProperties
+typedef GlassBarCapsuleBuilder = Widget Function(BuildContext, GlassBarCapsuleDetails)
+final class GlassBarCapsuleDetails
+  const GlassBarCapsuleDetails({
+    required ValueListenable<GlassFrame> frame,
+    required Glass glass,
+    bool isProminent = ...,
+    bool isSearchField = ...,
+  })
+  final ValueListenable<GlassFrame> frame
+  final Glass glass
+  final bool isProminent
+  final bool isSearchField
 final class GlassBarColumn
   const GlassBarColumn({
     required GlassBarColumnSide side,
@@ -981,6 +1014,7 @@ final class GlassBarMetrics with Diagnosticable
     required double labelPadding,
     required double iconPadding,
     required double iconSize,
+    double? capsuleCornerRadius,
     double groupGap = ...,
     double backChevronInset = ...,
     double backChevronWidth = ...,
@@ -999,6 +1033,7 @@ final class GlassBarMetrics with Diagnosticable
   final Offset badgeOffset
   final double buttonGap
   final double buttonHeight
+  final double? capsuleCornerRadius
   final double capsuleHeight
   final double capsulePadding
   static const GlassBarMetrics compactToolbar
@@ -1010,6 +1045,7 @@ final class GlassBarMetrics with Diagnosticable
     double? labelPadding,
     double? iconPadding,
     double? iconSize,
+    double? capsuleCornerRadius,
     double? groupGap,
     double? backChevronInset,
     double? backChevronWidth,
@@ -1039,6 +1075,7 @@ enum GlassBarScrollEdge
   navigation,
   floating,
   floatingBare,
+  filled,
   plain,
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({
@@ -2879,6 +2916,7 @@ class GlassMenuAnchor extends StatefulWidget
     MenuSource? Function(RenderBox)? sourceOf,
     Widget? sourceLook,
     MotionSource? heldSource,
+    Widget Function(BuildContext, ValueListenable<GlassFrame>)? sourceGlassBuilder,
     bool scalesOnTouch = ...,
     GlassMenuSelection<Object?>? selection,
     Key? key,
@@ -2895,6 +2933,7 @@ class GlassMenuAnchor extends StatefulWidget
   final bool scalesOnTouch
   final GlassMenuSelection<Object?>? selection
   final String? semanticLabel
+  final Widget Function(BuildContext, ValueListenable<GlassFrame>)? sourceGlassBuilder
   final Widget? sourceLook
   final MenuSource? Function(RenderBox)? sourceOf
   final GlassMenuStyle? style
@@ -3414,6 +3453,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   static GlassNavigationBarStyle styleFrom({
     Brightness? brightness,
     Color? backgroundColor,
+    Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder,
     Color? foregroundColor,
     Color? disabledForegroundColor,
     Color? prominentColor,
@@ -3424,6 +3464,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
+    Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder,
     GlassBarMetrics? metrics,
   })
   final Widget? subtitle
@@ -3437,24 +3478,30 @@ final class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Brightness? brightness,
     Color? backgroundColor,
+    Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder,
     Color? foregroundColor,
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
+    Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder,
   })
+  final Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder
   final Color? backgroundColor
   final Brightness? brightness
+  final Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder
   GlassNavigationBarStyle copyWith({
     Brightness? brightness,
     Color? backgroundColor,
+    Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder,
     Color? foregroundColor,
     TextStyle? titleTextStyle,
     TextStyle? largeTitleTextStyle,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
+    Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder,
   })
   final Color? foregroundColor
   final Glass? glass
@@ -7139,6 +7186,8 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   final GlassToolbarStyle? style
   static GlassToolbarStyle styleFrom({
     Brightness? brightness,
+    Color? backgroundColor,
+    Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder,
     Color? foregroundColor,
     Color? disabledForegroundColor,
     Color? prominentColor,
@@ -7147,22 +7196,32 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
+    Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder,
     GlassBarMetrics? metrics,
   })
   overrides: createState, debugFillProperties, extentOf, preferredSize, scrollEdge, scrolledUnderAfterOf
 final class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     Brightness? brightness,
+    Color? backgroundColor,
+    Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
+    Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder,
   })
+  final Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder
+  final Color? backgroundColor
   final Brightness? brightness
+  final Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder
   GlassToolbarStyle copyWith({
     Brightness? brightness,
+    Color? backgroundColor,
+    Widget Function(BuildContext, GlassBarBackgroundDetails)? backgroundBuilder,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
+    Widget Function(BuildContext, GlassBarCapsuleDetails)? capsuleBuilder,
   })
   final Glass? glass
   final GlassBarItemStyle? itemStyle
@@ -12030,6 +12089,7 @@ final class MenuCapsuleSource extends MenuSource
     required Rect capsule,
     required Rect item,
     required double height,
+    double? radius,
     required bool alone,
     Axis axis = ...,
     Size? laidOutSize,
@@ -15159,7 +15219,13 @@ enum GlassBackButtonDisplayMode (see package:apple_liquid_glass/apple_liquid_gla
 class GlassBackChevron (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBadgeStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassBarBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassBarCapsuleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarCapsuleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCustomItem (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarEntry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItem (see package:apple_liquid_glass/apple_liquid_glass.dart)

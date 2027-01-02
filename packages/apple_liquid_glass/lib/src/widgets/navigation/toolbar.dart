@@ -1,10 +1,13 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
@@ -29,6 +32,26 @@ final class const GlassToolbarStyle({
   /// (SwiftUI `toolbarColorScheme`); the page's by default.
   final Brightness? brightness,
 
+  /// A fill behind the toolbar, from the bottom of the page to 10 points above
+  /// its capsules (UIKit `backgroundColor` of the toolbar's appearance); none
+  /// by default, as iOS 27's toolbar floats over the content.
+  ///
+  /// The toolbar is that much taller with a background, and the page pads its
+  /// content by it. Where its items all stand in iPhone Duo's column of bars it
+  /// draws none.
+  ///
+  /// NEAR: how far it reaches above the capsules is iOS 27's layout of the
+  /// toolbar, and not read from a filled one.
+  final Color? backgroundColor,
+
+  /// Draws the background of the toolbar, over the content and under the
+  /// capsules; null draws [backgroundColor], a [GlassBarBackground].
+  ///
+  /// The box it is given is that of [backgroundColor].
+  /// [GlassBarBackgroundDetails.scrolledUnder] tells the builder whether the
+  /// content goes on under the toolbar.
+  final GlassBarBackgroundBuilder? backgroundBuilder,
+
   /// The look of the toolbar's items and of its search's close button.
   final GlassBarItemStyle? itemStyle,
 
@@ -46,6 +69,14 @@ final class const GlassToolbarStyle({
   /// every capsule, as SwiftUI's `toolbarBackground` does; a prominent
   /// item's capsule keeps its own tint on the same glass.
   final Glass? glass,
+
+  /// Draws the body of each capsule in the place of its glass; null draws
+  /// [glass], a [GlassBarCapsule].
+  ///
+  /// The toolbar moves the body as it moves its glass, and
+  /// [GlassBarMetrics.capsuleCornerRadius] of [metrics] gives its corners. An
+  /// item that stands on no glass ([GlassBarItem.sharesBackground]) gets none.
+  final GlassBarCapsuleBuilder? capsuleBuilder,
 }) extends GlassStyle<GlassToolbarStyle> with _$GlassToolbarStyle {
   /// Creates a style.
   this;
@@ -144,10 +175,13 @@ class const GlassToolbar({
   this;
 
   /// A style from plain values: the toolbar's [GlassToolbarStyle.brightness],
-  /// the items' colors and text as [GlassBarItem.styleFrom] takes them, the
-  /// capsules' [GlassToolbarStyle.glass] and the [GlassToolbarStyle.metrics].
+  /// its background, the items' colors and text as [GlassBarItem.styleFrom]
+  /// takes them, the capsules' [GlassToolbarStyle.glass] or what draws them in
+  /// its place, and the [GlassToolbarStyle.metrics].
   static GlassToolbarStyle styleFrom({
     Brightness? brightness,
+    Color? backgroundColor,
+    GlassBarBackgroundBuilder? backgroundBuilder,
     Color? foregroundColor,
     Color? disabledForegroundColor,
     Color? prominentColor,
@@ -156,9 +190,12 @@ class const GlassToolbar({
     GlassBarItemBuilder? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
+    GlassBarCapsuleBuilder? capsuleBuilder,
     GlassBarMetrics? metrics,
   }) => GlassToolbarStyle(
     brightness: brightness,
+    backgroundColor: backgroundColor,
+    backgroundBuilder: backgroundBuilder,
     itemStyle: GlassBarItem.styleFrom(
       foregroundColor: foregroundColor,
       disabledForegroundColor: disabledForegroundColor,
@@ -169,6 +206,7 @@ class const GlassToolbar({
       transition: itemTransition,
     ),
     glass: glass,
+    capsuleBuilder: capsuleBuilder,
     metrics: metrics,
   );
 
@@ -253,8 +291,10 @@ class const GlassToolbar({
   /// The height of the items at [context], their [style]'s metrics over the
   /// theme's ([heightOf] without a style), above their inset from the
   /// screen's bottom ([bottomInsetOf]), or above what the system takes there
-  /// where that is more. Beside iPhone Duo's column of bars, which has the
-  /// buttons with an icon, it is 0, or 58 points with any item left.
+  /// where that is more; 10 points more with a background
+  /// ([GlassToolbarStyle.backgroundColor]). Beside iPhone Duo's column of bars,
+  /// which has the buttons with an icon, it is 0, or 58 points and the
+  /// background's 10 with any item left.
   ///
   /// Measured on the iOS 27.2 simulator (fold passport, "Tabs of navigation
   /// controllers"), the column's.
@@ -263,9 +303,11 @@ class const GlassToolbar({
       extentBeside(context, GlassPageBarLink.columnOf(context));
 
   /// [GlassBarScrollEdge.floating], or with an item that stands on no glass
-  /// ([GlassBarItem.sharesBackground]) [GlassBarScrollEdge.floatingBare].
+  /// ([GlassBarItem.sharesBackground]) and no background in [style]
+  /// [GlassBarScrollEdge.floatingBare]; a [GlassPageScaffold] reads the theme's
+  /// style too.
   @override
-  GlassBarScrollEdge get scrollEdge => scrollEdgeBeside(null);
+  GlassBarScrollEdge get scrollEdge => _scrollEdgeOf(items, style);
 
   /// 0: a toolbar scrolls nothing away.
   @override
@@ -310,20 +352,29 @@ extension GlassToolbarInternal on GlassToolbar {
       GlassTheme.styleOf<GlassToolbarStyle>(context)?.metrics ??
       GlassBarMetrics.toolbar;
 
-  /// [GlassToolbar.scrollEdge] of a page that has [column], whose items are
-  /// none of the bar's at the bottom.
-  GlassBarScrollEdge scrollEdgeBeside(BarColumn? column) =>
-      items.any(
-        (entry) =>
-            entry is GlassBarItem &&
-            !entry.sharesBackground &&
-            (column == null || !glassBarEntryGoesInColumn(entry)),
-      )
-      ? GlassBarScrollEdge.floatingBare
-      : GlassBarScrollEdge.floating;
+  /// [GlassToolbar.scrollEdge] of the page at [context] that has [column],
+  /// whose items are none of the bar's at the bottom.
+  GlassBarScrollEdge scrollEdgeBeside(
+    BuildContext context,
+    BarColumn? column,
+  ) => _scrollEdgeOf(
+    column == null
+        ? items
+        : items.where((entry) => !glassBarEntryGoesInColumn(entry)),
+    GlassTheme.givenStyle(context, style),
+  );
 
   /// [GlassToolbar.extentOf] of a page that has [column].
   double extentBeside(BuildContext context, BarColumn? column) {
+    final extent = itemsExtentBeside(context, column);
+    return extent > 0 && _hasBackground(GlassTheme.givenStyle(context, style))
+        ? extent + _backgroundReach
+        : extent;
+  }
+
+  /// How far the items reach above the page's bottom in a page that has
+  /// [column], with no background around them.
+  double itemsExtentBeside(BuildContext context, BarColumn? column) {
     if (column == null) {
       return BarRoom.bottomOf(
             context,
@@ -340,6 +391,46 @@ extension GlassToolbarInternal on GlassToolbar {
               column.foot -
               glassColumnInset;
   }
+}
+
+GlassBarScrollEdge _scrollEdgeOf(
+  Iterable<GlassBarEntry> items,
+  GlassToolbarStyle? style,
+) =>
+    !_hasBackground(style) &&
+        items.any((entry) => entry is GlassBarItem && !entry.sharesBackground)
+    ? GlassBarScrollEdge.floatingBare
+    : GlassBarScrollEdge.floating;
+
+bool _hasBackground(GlassToolbarStyle? style) =>
+    style?.backgroundColor != null || style?.backgroundBuilder != null;
+
+// How far a background reaches above the capsules (bars passport, "Hard band
+// (thin film): fully explained"): the bar's length in UIKit's layout past
+// them. NEAR: read from the edge effect, not from a filled toolbar.
+const double _backgroundReach = 10;
+
+// A toolbar's background, from the page's bottom to [_extent] in, or as much
+// farther as the search field stands above the row.
+@immutable
+class _ToolbarReach(
+  final double _extent,
+  final ValueListenable<double> _searchRise,
+) extends HeardThrough implements ValueListenable<BarReach> {
+  @override
+  BarReach get value => (outer: 0, inner: _extent + _searchRise.value);
+
+  @override
+  Iterable<Listenable> get sources => [_searchRise];
+
+  @override
+  bool operator ==(Object other) =>
+      other is _ToolbarReach &&
+      other._extent == _extent &&
+      other._searchRise == _searchRise;
+
+  @override
+  int get hashCode => Object.hash(_extent, _searchRise);
 }
 
 class _GlassToolbarState() extends State<GlassToolbar> {
@@ -384,6 +475,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       style.itemStyle,
       metrics,
       glass: style.glass,
+      capsuleBuilder: style.capsuleBuilder,
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
@@ -413,21 +505,37 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       );
     }
     final standalone = _bar.standalone;
-    if (standalone == null) {
-      return SizedBox(height: widget.extentOf(context));
-    }
-    // The bar's box reaches above its row while its search stands away.
-    return GlassBarView(
-      host: standalone,
-      kind: GlassBarKind.toolbar,
-      bottom: BarRoom.bottomOf(
-        context,
-        inset: GlassToolbar.bottomInsetOf(context),
-      ),
-      sides: BarRoom.itemSidesOf(
-        context,
-        inset: GlassToolbar.sideInsetOf(context),
-      ),
+    final extent = widget.extentOf(context);
+    final backed = extent > 0 && _hasBackground(style);
+    final color = style.backgroundColor;
+    return BackedBar(
+      edge: AxisDirection.down,
+      color: !backed || color == null
+          ? null
+          : GlassDynamicColor.resolve(color, context),
+      builder: backed ? style.backgroundBuilder : null,
+      reach: _ToolbarReach(extent, link.searchRise),
+      child: standalone == null
+          ? SizedBox(height: extent)
+          : Padding(
+              padding: EdgeInsets.only(
+                top: backed ? _backgroundReach : 0,
+              ),
+              // The bar's box reaches above its row while its search stands
+              // away.
+              child: GlassBarView(
+                host: standalone,
+                kind: GlassBarKind.toolbar,
+                bottom: BarRoom.bottomOf(
+                  context,
+                  inset: GlassToolbar.bottomInsetOf(context),
+                ),
+                sides: BarRoom.itemSidesOf(
+                  context,
+                  inset: GlassToolbar.sideInsetOf(context),
+                ),
+              ),
+            ),
     );
   }
 }

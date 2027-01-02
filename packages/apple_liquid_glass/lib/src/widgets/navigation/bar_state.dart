@@ -657,6 +657,36 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     };
   }
 
+  /// The metrics of the page [item] is of, whose glass its capsule is of too.
+  GlassBarMetrics metricsOf(Object item) => _lookIn(item)?.metrics ?? metrics;
+
+  // The corner radius of [item]'s capsule, [size] large in the bar, drawn over
+  // [rect].
+  double _cornerRadiusIn(Rect rect, Object item, Size size) => size.isEmpty
+      ? rect.shortestSide / 2
+      : metricsOf(item).cornerRadiusOf(size) *
+            rect.shortestSide /
+            size.shortestSide;
+
+  /// What draws the body of [item]'s capsule in the place of its glass, or
+  /// null for the glass.
+  _CapsuleBody? bodyOf(BuildContext context, Object item) {
+    final look = _lookIn(item);
+    return switch (look?.capsuleBuilder) {
+      final builder? => _CapsuleBody(
+        builder,
+        look: look!,
+        glass: glassOf(context, item),
+        isProminent: switch (buttons[item]?.item) {
+          GlassBarButton(:final prominent) => prominent,
+          _ => false,
+        },
+        isSearchField: buttons[item]?.item is GlassBarSearchItem,
+      ),
+      null => null,
+    };
+  }
+
   /// Whether the menu of [item] shows.
   bool menuShows(Object item) => zones?.isSourceHidden(item) ?? false;
 
@@ -707,11 +737,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       );
     }
 
+    final shape = place(capsule.rect.shift(Offset(0, rowTop)));
     return MenuCapsuleSource(
-      capsule: place(capsule.rect.shift(Offset(0, rowTop))),
+      capsule: shape,
       item: place(zone),
       laidOutSize: capsule.laidOutSize,
       height: metrics.buttonHeight,
+      radius: metricsOf(item).capsuleCornerRadius == null
+          ? null
+          : _cornerRadiusIn(shape, item, capsule.rect.size),
       alone:
           capsuleItems(item)
               .where(
@@ -735,7 +769,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final rect = global(capsule.rect.shift(Offset(0, rowTop)));
     return SourceGeometry(
       rect: rect,
-      borderRadius: BorderRadius.circular(rect.shortestSide / 2),
+      borderRadius: BorderRadius.circular(
+        _cornerRadiusIn(rect, item, capsule.rect.size),
+      ),
       laidOutSize: capsule.rect.size,
       opacity: opacity,
     );
@@ -790,7 +826,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       rect,
       opacity: frame.presence * (fade?.value ?? 1),
       interactive: !frame.leaving,
-      borderRadius: BorderRadius.circular(metrics.capsuleHeight / 2),
+      borderRadius: BorderRadius.circular(
+        metricsOf(item).cornerRadiusOf(Size.square(metrics.capsuleHeight)),
+      ),
     );
   }
 
@@ -1712,6 +1750,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     if (islandsView case final view? when view.mounted) view.markNeedsBuild();
   }
 
+  /// The look the islands were last built in.
+  GlassBarLook? islandsLook;
+
+  /// Builds the islands again where the shown page has an app draw its
+  /// capsules in another way: a build of the view alone leaves them as they
+  /// are, and what only draws them moves none.
+  void drawCapsulesAnew() {
+    final was = islandsLook;
+    final now = look;
+    final drawn = was?.capsuleBuilder != null || now?.capsuleBuilder != null;
+    if (drawn &&
+        (was?.capsuleBuilder != now?.capsuleBuilder ||
+            was?.theme != now?.theme ||
+            was?.renderer != now?.renderer)) {
+      _rebuildIslands();
+    }
+  }
+
   /// The capsules the bar's islands stand at.
   List<GlassBarCapsuleLayout> islandLayout = const [];
 
@@ -2544,6 +2600,27 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
   }
 
+  // A page whose search stands open under another keeps what it was told last.
+  void _tellSearchRise() {
+    final page = host._shown;
+    if (page == null) return;
+    final rise = switch (page._search) {
+      null || _PageSearch(stand: _SearchAtRest()) => 0.0,
+      _PageSearch(slot: _SearchSlotState(:final widget)) => math.max<double>(
+        0,
+        -(_capsuleOf(widget.id)?.rect.top ?? 0),
+      ),
+      _ => page._searchRise.value,
+    };
+    if (rise == page._searchRise.value) return;
+    void tell() => page._searchRise.write(motion.clock.now, rise);
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      return runInResolve(tell);
+    }
+    tell();
+  }
+
   void publish() {
     _loseLifts();
     final held = _heldItemsNow();
@@ -2591,6 +2668,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     }
     items?.moved();
     frames.notify();
+    if (kind == GlassBarKind.toolbar) _tellSearchRise();
     if (letGo) {
       _leaveAtOnce();
       _islandsCut();

@@ -36,6 +36,21 @@ extension BarEdgeScroll on MotionScroll {
   // When a scroll that frames had shown on its way came to its end.
   static final _ended = Expando<double>('BarEdgeScroll.ended');
 
+  // Whether content lies beyond the edge of a bar, by the edge.
+  static final _under = Expando<({Presence top, Presence bottom})>(
+    'BarEdgeScroll.under',
+  );
+
+  /// Tells the bars of what shows content under them: [top] under the one at
+  /// the top, and [bottom] under the one at the bottom.
+  void tellUnderBars({required Presence top, required Presence bottom}) =>
+      _under[this] = (top: top, bottom: bottom);
+
+  /// How present content is under the bar at [edge], or null of a scroll that
+  /// no [GlassContentScroll] follows.
+  Presence? underBarAt(AxisDirection edge) =>
+      edge == AxisDirection.up ? _under[this]?.top : _under[this]?.bottom;
+
   /// Follows [notification] ([MotionScroll.handle]), and knows a scroll that
   /// comes to rest from content that jumps: both are over as what stands at
   /// the edge hears of them, but only of the first did a frame hear before.
@@ -322,6 +337,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     super.initState();
     _clock = MotionClockScope.of(context);
     _metrics = _scroll.select((s) => s.metrics)..addRenderListener(_scrolled);
+    _scroll.tellUnderBars(top: _top, bottom: _bottom);
     FocusManager.instance.addListener(_focusMoved);
   }
 
@@ -537,18 +553,26 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   /// The band [style] draws over [bar], or behind the header at the [rim] of
   /// floating glass: none, or whether it is hard and how far it reaches past
   /// the bar's extent.
+  ///
+  /// A bar with a background of its own has one only where headers [pin] at it,
+  /// which shows behind them alone ([_PinnedPresence]).
   static ({bool hard, double past})? _band(
     GlassScrollEdgeEffect style,
     GlassBarScrollEdge? bar, {
     bool rim = false,
+    bool pin = false,
   }) => switch ((style, bar)) {
     (GlassScrollEdgeEffect.hidden, _) => null,
     (GlassScrollEdgeEffect.automatic, GlassBarScrollEdge.floating) => null,
+    (GlassScrollEdgeEffect.automatic, GlassBarScrollEdge.filled) when !pin =>
+      null,
     (GlassScrollEdgeEffect.soft, _) => (hard: false, past: _pastOf(bar)),
     (GlassScrollEdgeEffect.hard, _) ||
     (
       _,
-      GlassBarScrollEdge.navigation || GlassBarScrollEdge.floatingBare,
+      GlassBarScrollEdge.navigation ||
+          GlassBarScrollEdge.filled ||
+          GlassBarScrollEdge.floatingBare,
     ) => (hard: true, past: _pastOf(bar)),
     (_, GlassBarScrollEdge.plain || null) => (hard: rim, past: 0),
   };
@@ -839,6 +863,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
       widget.edgeEffects.top,
       edges?.top,
       rim: topRim,
+      pin: true,
     );
     final bottom = _band(
       widget.edgeEffects.bottom,
@@ -870,6 +895,10 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final atRim = topRim ? headed?.headers.last : null;
     final pinned = atRim ?? headed?.headers ?? _pinned;
     final rowEdge = _rowEdge;
+    final presence = rowEdge?.presence ?? _top.progressListenable;
+    final behindHeaders =
+        edges?.top == GlassBarScrollEdge.filled &&
+        widget.edgeEffects.top == GlassScrollEdgeEffect.automatic;
     final topBand = _follows && top != null && (topExtent > 0 || atRim != null)
         ? renderer.buildScrollEdge(
             context,
@@ -881,7 +910,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                 edges?.topSystemExtent ?? topExtent,
                 covered,
               ),
-              presence: rowEdge?.presence ?? _top.progressListenable,
+              presence: behindHeaders
+                  ? _PinnedPresence(presence, pinned)
+                  : presence,
               strength: rowEdge?.strength,
               background: background,
               reach: rowEdge == null
@@ -1017,6 +1048,29 @@ class _RowEdgeReach(
 
   @override
   int get hashCode => Object.hash(_rowAway, _pinned);
+}
+
+// How present it is under a bar with a background of its own: only while
+// headers are pinned there.
+@immutable
+class _PinnedPresence(
+  final ValueListenable<double> _presence,
+  final ValueListenable<double> _pinned,
+) extends HeardThrough implements ValueListenable<double> {
+  @override
+  double get value => _pinned.value > 0 ? _presence.value : 0;
+
+  @override
+  Iterable<Listenable> get sources => [_presence, _pinned];
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PinnedPresence &&
+      other._presence == _presence &&
+      other._pinned == _pinned;
+
+  @override
+  int get hashCode => Object.hash(_presence, _pinned);
 }
 
 typedef _RowEdge = ({

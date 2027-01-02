@@ -118,7 +118,7 @@ export const topics = [
         title: 'Bars and pages',
         pages: [
           { slug: 'widgets/page-scaffold', title: 'Page scaffold', api: ['apple:widgets/navigation/chrome_page_scaffold.dart', 'apple:widgets/navigation/chrome_content_scroll.dart', 'apple:widgets/navigation/pinned_headers.dart'] },
-          { slug: 'widgets/navigation-bar', title: 'Navigation bar', api: ['apple:widgets/navigation/navigation_bar.dart', 'apple:widgets/navigation/navigation_bar_style.dart', 'apple:widgets/navigation/bar.dart', 'apple:foundation/bar_metrics.dart'] },
+          { slug: 'widgets/navigation-bar', title: 'Navigation bar', api: ['apple:widgets/navigation/navigation_bar.dart', 'apple:widgets/navigation/navigation_bar_style.dart', 'apple:widgets/navigation/bar.dart', 'apple:widgets/navigation/bar_parts.dart', 'apple:foundation/bar_metrics.dart'] },
           { slug: 'widgets/toolbar', foot: true, title: 'Toolbar', api: ['apple:widgets/navigation/toolbar.dart'] },
           { slug: 'widgets/bar-items', title: 'Bar items', api: ['apple:widgets/navigation/bar_entry.dart'] },
           { slug: 'widgets/tab-bar', foot: true, title: 'Tab bar', api: ['apple:widgets/navigation/tab_bar.dart', 'apple:foundation/tab_bar_minimize_behavior.dart', 'apple:raw/tab_bar.dart', 'apple:raw/tab_bar_values.dart'] },
