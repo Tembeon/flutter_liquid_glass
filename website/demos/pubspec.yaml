@@ -31,7 +31,7 @@ dependencies:
 dev_dependencies:
   apple_liquid_glass_test:
     path: ../../packages/apple_liquid_glass_test
-  lintervention: ^0.3.1
+  very_good_analysis: ^11.0.0
 
 dependency_overrides:
   apple_liquid_glass:

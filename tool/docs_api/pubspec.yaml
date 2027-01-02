@@ -18,5 +18,5 @@ dependencies:
   path: ^1.9.0
 
 dev_dependencies:
-  lintervention: ^0.3.1
   test: any
+  very_good_analysis: ^11.0.0
