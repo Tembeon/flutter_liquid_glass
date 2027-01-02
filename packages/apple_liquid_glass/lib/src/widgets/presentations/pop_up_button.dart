@@ -114,6 +114,14 @@ final class const GlassPopUpButtonStyle({
 ///     ),
 ///   ],
 ///   onChanged: (value) => setState(() => sort = value),
+///   style: GlassPopUpButtonStyle(
+///     builder: (context, details) => GlassButton.gray(
+///       onPressed: details.onPressed,
+///       statesController: details.statesController,
+///       focusNode: details.focusNode,
+///       child: details.label,
+///     ),
+///   ),
 /// )
 /// ```
 ///
@@ -130,8 +138,8 @@ final class const GlassPopUpButtonStyle({
 /// an `id` for the label to outlast the next build. A tap opens a
 /// [GlassMenuAnchor] menu with the option of [value] checked, and an option
 /// chosen calls [onChanged]. The button is a glass [GlassButton], or what
-/// [GlassPopUpButtonStyle.builder] gives, such as UIKit's gray one. A null
-/// [onChanged] disables it.
+/// [GlassPopUpButtonStyle.builder] gives: the sample above builds UIKit's gray
+/// one. A null [onChanged] disables it.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the chevrons' box, ink and
 /// place, on gray and glass pop-up buttons (button passport, "Pop-up
