@@ -309,23 +309,6 @@ class const GlassToolbar({
   @override
   GlassBarScrollEdge get scrollEdge => _scrollEdgeOf(items, style);
 
-  static GlassBarScrollEdge _scrollEdgeOf(
-    Iterable<GlassBarEntry> items,
-    GlassToolbarStyle? style,
-  ) =>
-      !_hasBackground(style) &&
-          items.any((entry) => entry is GlassBarItem && !entry.sharesBackground)
-      ? GlassBarScrollEdge.floatingBare
-      : GlassBarScrollEdge.floating;
-
-  static bool _hasBackground(GlassToolbarStyle? style) =>
-      style?.backgroundColor != null || style?.backgroundBuilder != null;
-
-  // How far a background reaches above the capsules (bars passport, "Hard band
-  // (thin film): fully explained"): the bar's length in UIKit's layout past
-  // them. NEAR: read from the edge effect, not from a filled toolbar.
-  static const double _backgroundReach = 10;
-
   /// 0: a toolbar scrolls nothing away.
   @override
   double scrolledUnderAfterOf(BuildContext context) => 0;
@@ -374,7 +357,7 @@ extension GlassToolbarInternal on GlassToolbar {
   GlassBarScrollEdge scrollEdgeBeside(
     BuildContext context,
     BarColumn? column,
-  ) => GlassToolbar._scrollEdgeOf(
+  ) => _scrollEdgeOf(
     column == null
         ? items
         : items.where((entry) => !glassBarEntryGoesInColumn(entry)),
@@ -384,9 +367,8 @@ extension GlassToolbarInternal on GlassToolbar {
   /// [GlassToolbar.extentOf] of a page that has [column].
   double extentBeside(BuildContext context, BarColumn? column) {
     final extent = itemsExtentBeside(context, column);
-    return extent > 0 &&
-            GlassToolbar._hasBackground(GlassTheme.givenStyle(context, style))
-        ? extent + GlassToolbar._backgroundReach
+    return extent > 0 && _hasBackground(GlassTheme.givenStyle(context, style))
+        ? extent + _backgroundReach
         : extent;
   }
 
@@ -410,6 +392,23 @@ extension GlassToolbarInternal on GlassToolbar {
               glassColumnInset;
   }
 }
+
+GlassBarScrollEdge _scrollEdgeOf(
+  Iterable<GlassBarEntry> items,
+  GlassToolbarStyle? style,
+) =>
+    !_hasBackground(style) &&
+        items.any((entry) => entry is GlassBarItem && !entry.sharesBackground)
+    ? GlassBarScrollEdge.floatingBare
+    : GlassBarScrollEdge.floating;
+
+bool _hasBackground(GlassToolbarStyle? style) =>
+    style?.backgroundColor != null || style?.backgroundBuilder != null;
+
+// How far a background reaches above the capsules (bars passport, "Hard band
+// (thin film): fully explained"): the bar's length in UIKit's layout past
+// them. NEAR: read from the edge effect, not from a filled toolbar.
+const double _backgroundReach = 10;
 
 // A toolbar's background, from the page's bottom to [_extent] in, or as much
 // farther as the search field stands above the row.
@@ -507,7 +506,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
     }
     final standalone = _bar.standalone;
     final extent = widget.extentOf(context);
-    final backed = extent > 0 && GlassToolbar._hasBackground(style);
+    final backed = extent > 0 && _hasBackground(style);
     final color = style.backgroundColor;
     return BackedBar(
       edge: AxisDirection.down,
@@ -520,7 +519,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
           ? SizedBox(height: extent)
           : Padding(
               padding: EdgeInsets.only(
-                top: backed ? GlassToolbar._backgroundReach : 0,
+                top: backed ? _backgroundReach : 0,
               ),
               // The bar's box reaches above its row while its search stands
               // away.

@@ -1313,14 +1313,14 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                 child: _Lean(
                   bar: bar,
                   item: item,
-                  child: GlassIslandInternal.drawn(
+                  child: GlassIsland(
                     id: identity,
                     namespace: namespace,
                     union: unionOf(capsule, item),
                     shape: bar.metricsOf(item).capsuleShape,
                     glass: bar.glassOf(context, item),
-                    body: bar.bodyOf(context, item),
-                    controller: bar.inputOf(item).island,
+                    controller: bar.inputOf(item).island
+                      ..unionBody = bar.bodyOf(context, item),
                     child: const SizedBox.expand(),
                   ),
                 ),

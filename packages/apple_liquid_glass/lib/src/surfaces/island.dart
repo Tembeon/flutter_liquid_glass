@@ -3004,7 +3004,7 @@ class _GlassContainerState()
           this,
           key.$2,
           island.widget.glass,
-          body: island.widget._drawnBody,
+          body: island._drawnBody,
         );
       });
       if (!slot.members.contains(island)) slot.members.add(island);
@@ -3187,8 +3187,8 @@ class _GlassContainerState()
         slot.glass = first.widget.glass;
         _underDirty = true;
       }
-      if (slot.body != first.widget._drawnBody) _underDirty = true;
-      slot.body = first.widget._drawnBody;
+      if (slot.body != first._drawnBody) _underDirty = true;
+      slot.body = first._drawnBody;
       final bounds = shown.values.reduce(
         (bounds, rect) => bounds.expandToInclude(rect),
       );
@@ -5614,10 +5614,6 @@ class const GlassIsland._({
   /// lies over the body whole, as the items of a selector that move by
   /// themselves. An island of a [union] always carries its child.
   final bool carriesChild = true,
-
-  // What draws the one body of the island's [union] in the place of its glass
-  // ([GlassIslandInternal.drawn]), or null for the glass.
-  final GlassIslandBody? _drawnBody,
   super.key,
 }) extends StatefulWidget {
   /// Draws [child] on a glass island.
@@ -5785,31 +5781,6 @@ abstract class const GlassIslandBody() {
   /// Builds what draws the body at [frame], in the box it is laid out in: the
   /// container's.
   Widget build(BuildContext context, ValueListenable<GlassFrame> frame);
-}
-
-/// Islands whose body their owner draws.
-@internal
-extension GlassIslandInternal on GlassIsland {
-  /// An island of the [union] whose body [body] draws, or glass for null.
-  static GlassIsland drawn({
-    required GlassIslandBody? body,
-    required Widget child,
-    required Object id,
-    required MotionNamespace? namespace,
-    required Object union,
-    required LiquidShape shape,
-    required Glass glass,
-    required GlassIslandController controller,
-  }) => GlassIsland._(
-    id: id,
-    namespace: namespace,
-    union: union,
-    shape: shape,
-    glass: glass,
-    controller: controller,
-    drawnBody: body,
-    child: child,
-  );
 }
 
 class _GlassIslandState() extends State<GlassIsland> {
@@ -6274,17 +6245,20 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (_slot case final slot?) _container?._restyle(slot, widget.glass);
     // A union's body takes its first member's shape and glass in the
     // container's resolve.
-    if (_unionSlot != null &&
-        (widget.shape != oldWidget.shape ||
-            widget.glass != oldWidget.glass ||
-            widget._drawnBody != oldWidget._drawnBody)) {
-      _container?._host?.scheduleResolve();
+    if (widget.shape != oldWidget.shape || widget.glass != oldWidget.glass) {
+      _redrawUnion();
     }
     if (widget.controller != oldWidget.controller) {
       (oldWidget.controller ?? _ownController)?._detach(this);
       _controller._attach(this);
       _follow = [FollowInteraction(_controller.press)];
     }
+  }
+
+  GlassIslandBody? get _drawnBody => widget.controller?._unionBody;
+
+  void _redrawUnion() {
+    if (_unionSlot != null) _container?._host?.scheduleResolve();
   }
 
   // An island taken out of the tree leaves its container's islands in that
@@ -6860,6 +6834,8 @@ final class GlassIslandController() {
     _driven.write(_driven.clock.now, island);
   }
 
+  GlassIslandBody? _unionBody;
+
   late final _press = _IslandPress(this);
 
   /// Feeds a touch to the body the island draws: its own, or its union's
@@ -6960,6 +6936,14 @@ final class GlassIslandController() {
 /// Package-internal members of [GlassIslandController].
 @internal
 extension GlassIslandControllerInternal on GlassIslandController {
+  /// What draws the one body of the island's [GlassIsland.union] in the place
+  /// of its glass while the island is the union's first; null for the glass.
+  set unionBody(GlassIslandBody? value) {
+    if (value == _unionBody) return;
+    _unionBody = value;
+    _island?._redrawUnion();
+  }
+
   /// Whether glass elsewhere holds the identity of the island, which then
   /// draws none; so does one no island has taken yet. An island whose body has
   /// still to come in, held for a change's delay, is not elsewhere.
