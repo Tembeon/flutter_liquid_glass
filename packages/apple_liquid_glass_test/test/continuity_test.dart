@@ -3008,6 +3008,49 @@ void main() {
     expect(probe.takeJumps().map((jump) => jump.value), contains('vanishes'));
   });
 
+  testWidgets("a press that dims a button of an alert at once is no jump, a "
+      'button that moves is', (tester) async {
+    Widget alert({double left = 40}) => GlassTestApp(
+      home: Stack(
+        children: [
+          Positioned(
+            left: left,
+            top: 100,
+            width: 280,
+            child: GlassAlertActions<bool>(
+              actions: const [
+                GlassAlertAction(
+                  value: true,
+                  isDefaultAction: true,
+                  child: Text('Keep'),
+                ),
+              ],
+              onChosen: (_) {},
+            ),
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(alert());
+    await tester.settleMotion();
+    final probe = GlassContinuityProbe(tester);
+    await probe.pump(3);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Keep')),
+    );
+    await probe.pump(8);
+    await finger.up();
+    await probe.pump(30);
+    expect(probe.takeJumps(), isEmpty);
+    await tester.pumpWidget(alert(left: 90));
+    probe.sample();
+    await probe.pump(4);
+    expect(
+      probe.takeJumps().map((jump) => jump.value),
+      containsAll(['left', 'right']),
+    );
+  });
+
   testWidgets('a day marked at once is no jump, a calendar that moves is', (
     tester,
   ) async {

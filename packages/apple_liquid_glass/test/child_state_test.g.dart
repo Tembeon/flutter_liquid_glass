@@ -5773,6 +5773,43 @@ final Map<String, Map<String, _Change>> _written = {
       child: _child,
     ),
   },
+  'RawGlassAlert, child': {
+    'anchorPoint': ({required on}) => RawGlassAlert(
+      motion: AlertMotion(),
+      child: _child,
+      anchorPoint: on ? const Offset(300, 100) : null,
+    ),
+    'margin': ({required on}) => on
+        ? RawGlassAlert(
+            motion: AlertMotion(),
+            child: _child,
+            margin: const EdgeInsets.all(3),
+          )
+        : RawGlassAlert(
+            motion: AlertMotion(),
+            child: _child,
+          ),
+    'alignment': ({required on}) => on
+        ? RawGlassAlert(
+            motion: AlertMotion(),
+            child: _child,
+            alignment: Alignment.topLeft,
+          )
+        : RawGlassAlert(
+            motion: AlertMotion(),
+            child: _child,
+          ),
+    'pivot': ({required on}) => on
+        ? RawGlassAlert(
+            motion: AlertMotion(),
+            child: _child,
+            pivot: Alignment.topLeft,
+          )
+        : RawGlassAlert(
+            motion: AlertMotion(),
+            child: _child,
+          ),
+  },
   'RawGlassButton, child': {
     'autorepeat': ({required on}) => RawGlassButton(
       onPressed: () {},

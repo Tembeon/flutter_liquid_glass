@@ -383,6 +383,17 @@ class Bar extends _AppPage {
 # lib/src/motion_laws/island_motion.dart
 late List<Widget> items;
 
+# lib/src/raw/alert.dart
+class LeaveCard extends _AppPage {
+  const LeaveCard();
+}
+
+class WoodenButton extends _AppPage {
+  const WoodenButton(this.label);
+
+  final String label;
+}
+
 # lib/src/raw/button.dart
 void save() {}
 

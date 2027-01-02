@@ -1,61 +1,5 @@
 part of 'alert.dart';
 
-/// An action's body and label. Its zone of the alert's [InputZones]
-/// takes its input and speaks for it to assistive technology, so a label
-/// that is plain text is not read twice.
-class const _AlertButton({
-  required final GlassAlertAction<Object> action,
-  required final ValueListenable<Set<WidgetState>> states,
-  required final GlassHighlight highlight,
-  required final TextStyle label,
-  required final Color fill,
-  required final double height,
-  required final double textInset,
-  required final GlassTextScale scale,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final wraps = scale.isAccessibilitySize;
-    final line = GlassTextRole.body.lineHeightFor(scale.scaler);
-    return CustomPaint(
-      painter: _ButtonPainter(states: states, highlight: highlight, fill: fill),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          minHeight: height,
-          maxHeight: wraps ? double.infinity : height,
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: textInset,
-            vertical: wraps ? math.max(0, (height - line) / 2) : 0,
-          ),
-          child: Center(
-            heightFactor: 1,
-            child: ExcludeSemantics(
-              excluding: glassLabelTextOf(action.child) != null,
-              child: DefaultTextStyle(
-                style: label,
-                maxLines: wraps ? null : 1,
-                overflow: wraps ? TextOverflow.clip : TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                textHeightBehavior: scale.inRow.lineBehavior,
-                child: switch (action.child) {
-                  final Text text when !wraps => LargeTextFit(
-                    scale: scale,
-                    least: _AlertLook.leastLabelScale,
-                    child: text,
-                  ),
-                  final child => child,
-                },
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// An action's body: its fill at [_AlertLook.pressedFillOpacity] of
 /// itself while pressed, and at [GlassHighlights.hoverDimOf] it
 /// under the pointer, and the focus ring outside it. The hover look is an
@@ -149,6 +93,37 @@ abstract final class _AlertLook() {
   /// button taller by its own height.
   static double buttonGrowth(double bodySize) =>
       1 + math.max(0, (bodySize - 17) / (40 - 17)) * (72 / 48 - 1);
+
+  /// How far past the card's edge a screen reader finds its buttons: as far as
+  /// any text goes. The content is one child of the card's scroll view, laid
+  /// out whole, which a list would yet read only to its cache's end.
+  static const double readExtent = 1000000;
+
+  /// How tall a button of one line is at the text size of [scale], in the
+  /// geometry of [metrics]: the actions' role is the body's.
+  static double buttonHeight(GlassAlertMetrics metrics, GlassTextScale scale) =>
+      metrics.buttonHeight *
+      buttonGrowth(scale.scaler.scale(GlassTextRole.body.size));
+
+  /// The label of [action] in [look] at [scale], over [base], the theme's body
+  /// style, in whatever color it is drawn.
+  static TextStyle labelStyle(
+    GlassAlertAction<Object> action, {
+    required GlassAlertStyle look,
+    required GlassTextScale scale,
+    required TextStyle base,
+  }) => scale.resolve(
+    base
+        .merge(
+          TextStyle(
+            height: GlassTextRole.body.height,
+            fontWeight: action.isDefaultAction
+                ? preferredWeight
+                : FontWeight.w500,
+          ),
+        )
+        .merge(look.actionTextStyle),
+  );
 
   /// The opacity of a pressed button's fill, relative to its normal fill.
   static const double pressedFillOpacity = 0.4;

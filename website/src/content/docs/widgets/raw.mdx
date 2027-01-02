@@ -283,6 +283,7 @@ A fader is a slider in a `RotatedBox`:
 | `RawGlassSliverRefreshControl` | [Pull to refresh](/widgets/refresh/) | `reveal`, `spin` |
 | `RawGlassSheet` | [Sheet](/widgets/sheet/) | Builders for the background, the drag handle and the content |
 | `RawGlassPopover` | [Popover](/widgets/popover/) | The outline with its arrow, for the glass behind your content |
+| `RawGlassAlert`, `RawGlassAlertActions` | [Alert and action sheet](/widgets/alert/#an-alert-of-your-own) | `button` and `states`, which make the buttons of your widgets |
 | `RawGlassMenuAnchor`, `RawGlassContextMenu` | [Menu](/widgets/menu/#a-menu-of-your-own), [Context menu](/widgets/context-menu/#make-it-yours) | One builder each for the entries, the background, the titles, the lines and the highlight, and a `layout` that says where they stand |
 | `RawGlassTooltip` | [Tooltip](/widgets/tooltip/#a-tooltip-of-your-own) | `message`, `shortcut`, and `anchor`, where the thing it names lies from the panel |
 | `RawGlassToaster`, `RawGlassToastAction` | [Toast](/widgets/toast/#toasts-of-your-own) | The toasts are your widgets. `layoutBuilder` gets them to lay out, the newest first |
@@ -290,15 +291,14 @@ A fader is a slider in a `RotatedBox`:
 Every page in the middle column has a raw demo, and explains its details field by field. A design
 system that shouldn't see the glass widgets imports `raw.dart` alone.
 
-`RawGlassSheet` and `RawGlassPopover` are not widgets to put on a page. They stand in a route or an
-overlay that you show, and take the motion that opens and closes them: a `SheetMotion` and a
-`PopoverMotion`. For a sheet of your own look you rarely need that, since `GlassSheetStyle` takes the
-same two builders.
+`RawGlassSheet`, `RawGlassPopover` and `RawGlassAlert` are not widgets to put on a page. They stand in a
+route or an overlay that you show, and take the motion that opens and closes them: a `SheetMotion`, a
+`PopoverMotion` and an `AlertMotion`. For a sheet of your own look you rarely need that, since
+`GlassSheetStyle` takes the same two builders.
 
-Alerts, navigation bars and toolbars have no core. An alert's style takes a builder for the
-panel, and a bar places any widget you put on it. Two raw pieces
-connect your controls to menus and tooltips: a [source](/widgets/raw-source/), so a menu can grow out of a button you
-drew, and a [tooltip scope](/widgets/tooltip/#write-another-tooltip), so a tooltip can name it.
+Navigation bars and toolbars have no core: a bar places any widget you put on it. Two raw pieces
+connect your controls to menus and tooltips: a [source](/widgets/raw-source/), so a menu can grow out of a
+button you drew, and a [tooltip scope](/widgets/tooltip/#write-another-tooltip), so a tooltip can name it.
 
 If what you want to build is no iOS control at all, start from
 [the parts the cores are made of](/motion/own-control/).
@@ -324,6 +324,7 @@ silent for keys and screen readers. The wheel alone ticks for its keys too:
 | `RawGlassSwipeActions` | None. It reads each action's title | A light impact when a full swipe takes over, a tick when it lets go |
 | `RawGlassSectionIndex` | None. It reads the titles | A tick for each title |
 | `RawGlassSliverRefreshControl` | None | A light impact as the refresh starts |
+| `RawGlassAlertActions` | None for a text. It reads the `child` of each action | A tick as a finger slides to another button |
 | `RawGlassMenuAnchor`, `RawGlassContextMenu` | None. It reads each entry's title and its state. `semanticLabel` names the menu itself | A tick for each entry a finger slides to, and a heavy impact as a hold lifts a view |
 | `RawGlassTooltip` | `message`, which names the control under it | None |
 | `RawGlassToaster` | None. Each toast is read as it shows | None |

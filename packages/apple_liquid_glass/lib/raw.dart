@@ -21,9 +21,11 @@
 /// `GlassSheetController` that moves it and the `GlassKeyboardGuide` it
 /// rises on; `RawGlassTooltip`, the hint of a mouse, which tells its panel
 /// where the thing it names lies; `RawGlassToaster`, where toasts of any look
-/// stack, leave on time and by a swipe, and keep clear of the bars; and
-/// `GlassSource`, through which a control describes its body to a presentation
-/// that grows out of it.
+/// stack, leave on time and by a swipe, and keep clear of the bars;
+/// `RawGlassAlert`, the place and the motion of an alert, and
+/// `RawGlassAlertActions`, the slide, the keys and the focus of its buttons;
+/// and `GlassSource`, through which a control describes its body to a
+/// presentation that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
 /// of their own. The main import, `apple_liquid_glass.dart`, leaves it out:
@@ -38,6 +40,17 @@
 /// A core has no look of its own.
 library;
 
+export 'src/raw/alert.dart'
+    show
+        AlertMotion,
+        GlassAlertAction,
+        GlassAlertCancel,
+        GlassAlertCommand,
+        InputZoneArrows,
+        RawGlassAlert,
+        RawGlassAlertActions,
+        RawGlassAlertActionsBuilder,
+        RawGlassAlertActionsDetails;
 export 'src/raw/anchor.dart' show GlassAnchor, MotionSource;
 export 'src/raw/button.dart'
     show

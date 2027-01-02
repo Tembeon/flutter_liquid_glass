@@ -201,6 +201,11 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   'GlassSplitView.sidebarButton': _press,
   'GlassSplitView.sidebarButtonBuilder': _press,
   'GlassSplitView.stacked': _push,
+  'RawGlassAlert': HeldBy(
+    'test/raw_alert_test.dart',
+    'Reduce Motion stands at it',
+  ),
+  'RawGlassAlertActions': _still,
   'showGlassAlert': _alert,
   'showGlassConfirmation': _alert,
   'showGlassActionSheet': _alert,

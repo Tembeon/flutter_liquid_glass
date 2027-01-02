@@ -446,7 +446,7 @@ const _glassBans = [
     allowedIn: {
       'lib/src/foundation/',
       'lib/src/raw/popover.dart',
-      'lib/src/widgets/presentations/alert_view.dart',
+      'lib/src/raw/alert.dart',
       'lib/src/widgets/presentations/date_picker_overlay.dart',
     },
   ),
