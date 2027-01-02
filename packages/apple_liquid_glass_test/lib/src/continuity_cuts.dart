@@ -80,7 +80,7 @@ bool _packageCuts(
                   .abs() <
               0.01 ||
       what == 'opacity' &&
-          of('_AlertButton') &&
+          of('GlassAlertActionButton') &&
           (math.min(jump.from, jump.to) - 0.4).abs() < 0.01 ||
       // A calendar marks the day that is picked at once, and its arrows show at
       // once whether a month lies there.
@@ -243,5 +243,5 @@ bool _packageCuts(
       // another side or as large as other content. It has no scale there, which
       // one on its way as the setting is switched keeps from where it set out.
       reduced && of('RawGlassPopover') && !scaled ||
-      reduced && of('_AlertButton');
+      reduced && of('GlassAlertActionButton');
 }

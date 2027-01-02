@@ -57,7 +57,13 @@ GlassActivityIndicatorSpokes
 GlassActivityIndicatorStyle
 GlassAlert
 GlassAlertAction
+GlassAlertActionBuilder
+GlassAlertActionButton
+GlassAlertActionDetails
 GlassAlertActions
+GlassAlertBackground
+GlassAlertBackgroundBuilder
+GlassAlertBackgroundDetails
 GlassAlertBuilder
 GlassAlertCancel
 GlassAlertCommand
@@ -791,6 +797,10 @@ ProjectionExit
 PulledOpen
 PulseSymbolEffect
 Ramp
+RawGlassAlert
+RawGlassAlertActions
+RawGlassAlertActionsBuilder
+RawGlassAlertActionsDetails
 RawGlassButton
 RawGlassContextMenu
 RawGlassContextMenuHeldBuilder

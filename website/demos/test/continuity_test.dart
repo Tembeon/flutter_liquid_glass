@@ -148,7 +148,7 @@ const Map<String, String> _cuts = {
   'segmented_control/momentary': 'GlassSelectorLens',
   'switch/on_off_labels': 'GlassSwitchLabels',
   'tab_scaffold/binder':
-      '^(appears|vanishes|red|green|blue): fill .*_RowPlace|_Page',
+      '^(appears|vanishes|red|green|blue): fill .*_SlotPlace|_Page',
   'tab_scaffold/groups': '^opacity: .*GlassTabSidebarRow',
   'traits/appearance': 'GlassSelectorLens',
   // Digits that roll and rows of a wheel, which the probe takes for one
@@ -178,7 +178,7 @@ const Map<String, String> _cuts = {
   'apps/chat': '_RowActionsScope|_Reaction|GlassButton|RenderDecoratedBox|RenderImage|_Bubble',
   'apps/reader': 'GlassSlider|RenderMotionNumericText|_IslandContent|_SegmentLabel|GlassSelector|_Paragraph|RenderParagraph',
   'apps/timer': '$_painted|RenderMotionNumericText|_IslandContent',
-  'alert/text_field': '_AlertButton',
+  'alert/text_field': 'GlassAlertActionButton',
   'pop_up_button/groups': 'GlassMenuRow|GlassMenuCheckmark|_MenuElement',
   'tab_scaffold/basic': 'RenderImage|_ScrollAway|_BarIslands|_BarItem',
   'tab_scaffold/own_panel': 'RenderImage|_ScrollAway',

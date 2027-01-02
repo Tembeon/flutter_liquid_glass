@@ -11,6 +11,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     if (other == null) return self;
     return GlassAlertStyle(
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
       dimmingColor: self.dimmingColor ?? other.dimmingColor,
       motion: self.motion?.merge(other.motion) ?? other.motion,
       titleTextStyle:
@@ -30,6 +31,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       defaultActionFillColor:
           self.defaultActionFillColor ?? other.defaultActionFillColor,
       metrics: self.metrics ?? other.metrics,
+      actionBuilder: self.actionBuilder ?? other.actionBuilder,
       builder: self.builder ?? other.builder,
     );
   }
@@ -37,6 +39,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   /// A copy of this style with the given fields replaced.
   GlassAlertStyle copyWith({
     Color? backgroundColor,
+    GlassAlertBackgroundBuilder? backgroundBuilder,
     Color? dimmingColor,
     GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
@@ -48,11 +51,13 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     Color? actionFillColor,
     Color? defaultActionFillColor,
     GlassAlertMetrics? metrics,
+    GlassAlertActionBuilder? actionBuilder,
     GlassAlertBuilder? builder,
   }) {
     final self = _self;
     return GlassAlertStyle(
       backgroundColor: backgroundColor ?? self.backgroundColor,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
       dimmingColor: dimmingColor ?? self.dimmingColor,
       motion: motion ?? self.motion,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
@@ -66,6 +71,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       defaultActionFillColor:
           defaultActionFillColor ?? self.defaultActionFillColor,
       metrics: metrics ?? self.metrics,
+      actionBuilder: actionBuilder ?? self.actionBuilder,
       builder: builder ?? self.builder,
     );
   }
@@ -80,6 +86,9 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         other.backgroundColor,
         t,
       ),
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
       dimmingColor: GlassDynamicColor.lerp(
         self.dimmingColor,
         other.dimmingColor,
@@ -131,6 +140,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         other.metrics,
         t,
       ),
+      actionBuilder: t < 0.5 ? self.actionBuilder : other.actionBuilder,
       builder: t < 0.5 ? self.builder : other.builder,
     );
   }
@@ -141,6 +151,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     return other is GlassAlertStyle &&
         other.backgroundColor == self.backgroundColor &&
+        other.backgroundBuilder == self.backgroundBuilder &&
         other.dimmingColor == self.dimmingColor &&
         other.motion == self.motion &&
         other.titleTextStyle == self.titleTextStyle &&
@@ -152,6 +163,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         other.actionFillColor == self.actionFillColor &&
         other.defaultActionFillColor == self.defaultActionFillColor &&
         other.metrics == self.metrics &&
+        other.actionBuilder == self.actionBuilder &&
         other.builder == self.builder;
   }
 
@@ -160,6 +172,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     return Object.hash(
       self.backgroundColor,
+      self.backgroundBuilder,
       self.dimmingColor,
       self.motion,
       self.titleTextStyle,
@@ -171,6 +184,7 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       self.actionFillColor,
       self.defaultActionFillColor,
       self.metrics,
+      self.actionBuilder,
       self.builder,
     );
   }
@@ -184,6 +198,12 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         'backgroundColor',
         self.backgroundColor,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassAlertBackgroundBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
       ),
     );
     properties.add(
@@ -261,6 +281,12 @@ base mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         'metrics',
         self.metrics,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassAlertActionBuilder>.has(
+        'actionBuilder',
+        self.actionBuilder,
       ),
     );
     properties.add(

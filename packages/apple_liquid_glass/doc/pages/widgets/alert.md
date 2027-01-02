@@ -1,7 +1,7 @@
 ---
 title: Alert and action sheet
 words: showDialog, AlertDialog, CupertinoAlertDialog, dialog, CupertinoActionSheet, action sheet, confirm, DialogAction, CupertinoDialogAction, ActionSheetAction, CupertinoActionSheetAction, SimpleDialog
-names: GlassAlert, GlassAlertAction, GlassAlertActions, GlassAlertBuilder, GlassAlertCancel, GlassAlertCommand, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert, showGlassConfirmation
+names: GlassAlert, GlassAlertAction, GlassAlertActionBuilder, GlassAlertActionButton, GlassAlertActionDetails, GlassAlertActions, GlassAlertBackground, GlassAlertBackgroundBuilder, GlassAlertBackgroundDetails, GlassAlertBuilder, GlassAlertCancel, GlassAlertCommand, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, RawGlassAlert, RawGlassAlertActions, RawGlassAlertActionsBuilder, RawGlassAlertActionsDetails, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert, showGlassConfirmation
 ---
 
 # Alert and action sheet
@@ -374,9 +374,70 @@ void _ring(BuildContext context) => showGlassAlert(
 );
 ```
 
+Raw:
+
+```dart
+/// A signpost that swings down on its chains and asks where to go: true for the
+/// summit, false for the valley, null for the way back.
+Route<bool> crossroads() => PresentationRoute(
+  presentation: Presentation<bool, AlertMotion>(
+    motion: (environment) => AlertMotion(
+      clock: environment.clock,
+      openAnimation: const Spring.response(0.6, dampingRatio: 0.55),
+      look: (progress) => MotionPose(
+        offsetFraction: Offset(0, 1.2 * (progress - 1)),
+        rotation: 0.16 * (1 - progress),
+      ),
+    ),
+    dim: (motion) => 0.35 * motion.dimming,
+    dismiss: DismissPolicy.allButOutside,
+    semanticLabel: 'Crossroads',
+    builder: (context, motion) => RawGlassAlert(
+      motion: motion,
+      alignment: Alignment.topCenter,
+      pivot: Alignment.topCenter,
+      child: RawGlassAlertActions<bool>(
+        actions: const [
+          GlassAlertAction(
+            value: true,
+            isDefaultAction: true,
+            child: Text('Summit'),
+          ),
+          GlassAlertAction(value: false, child: Text('Valley')),
+          GlassAlertCancel(child: Text('Turn back')),
+        ],
+        onChosen: (action) => Navigator.of(context).pop(action.value),
+        builder: (context, details) => CustomPaint(
+          painter: const _Chains(),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 64),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 10,
+              children: [
+                details.button(
+                  0,
+                  child: Plank('Summit', details.states(0), points: 1),
+                ),
+                details.button(
+                  1,
+                  child: Plank('Valley', details.states(1), points: -1),
+                ),
+                details.button(2, child: Plank('Turn back', details.states(2))),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+```
+
 Fields of `GlassAlertStyle`:
 
 - `backgroundColor`: `Color?`. The tint of the platter's glass, or of the popover's for an action sheet that shows as one; null for untinted glass, the default.
+- `backgroundBuilder`: `GlassAlertBackgroundBuilder?`. Draws what the alert stands on, or null for the default glass, a `GlassAlertBackground`, which it may keep with something around it.
 - `dimmingColor`: `Color?`. What the alert or the action sheet dims the page with at its full strength, alpha included; the theme's `GlassColorScheme.dimming` by default, else black at `GlassColors.dimmingOpacityOf`, 0.2 in light mode and 0.48 in dark.
 - `motion`: `GlassPresentationMotionStyle?`. How the alert or the action sheet comes and goes in place of the measured fade and the shrink from 1.2 of its size; null for that.
 - `titleTextStyle`: `TextStyle?`. The title, over the theme's headline style, 17 points in label, semibold above a message and regular alone.
@@ -388,6 +449,7 @@ Fields of `GlassAlertStyle`:
 - `actionFillColor`: `Color?`. The capsule behind an action; tertiarySystemFill by default.
 - `defaultActionFillColor`: `Color?`. The capsule behind the default action; the theme's primary color, then systemBlue, by default.
 - `metrics`: `GlassAlertMetrics?`. The geometry of the platter, its text, fields and buttons, and of its place on the screen; null leaves it to the theme, then `GlassAlertMetrics.ios`.
+- `actionBuilder`: `GlassAlertActionBuilder?`. Draws an action's button, or null for the default capsule, a `GlassAlertActionButton`.
 - `builder`: `GlassAlertBuilder?`. Builds the body in place of `GlassAlert`, or null for `GlassAlert`.
 
 Pass it as `style` for one alert, or put it in `GlassThemeData.styles` and every alert and action sheet
@@ -429,6 +491,47 @@ const GlassAlertStyle(
 
 The page dims with the alert's progress either way, and under Reduce Motion the alert fades in its place.
 
+### Your own buttons and background
+
+Two builders each take a part of the alert and leave the rest as it is. `actionBuilder` draws a button
+and `backgroundBuilder` what the alert stands on. In the theme they draw every alert and action sheet of
+the app:
+
+```dart
+GlassAlertStyle(
+  backgroundBuilder: (context, details) => MotionTransition(
+    opacity: details.opacity,
+    child: const PaperCard(),
+  ),
+  actionBuilder: (context, details) => details.action.isCancel
+      ? GlassAlertActionButton(details: details)
+      : Stamp(states: details.statesListenable, child: details.action.child),
+)
+```
+
+The alert still decides where a button stands, how wide it is and what a touch on it does. Two stand side
+by side when their labels would fit in the style's text, and each is as tall as what you return. A button
+gets these:
+
+Fields of `GlassAlertActionDetails`:
+
+- `action`: `GlassAlertAction<Object>`. The action the button chooses, with its label, `GlassAlertAction.child`, and whether it can be chosen now, `GlassAlertAction.isEnabled`.
+- `statesListenable`: `ValueListenable<Set<WidgetState>>`. The button's states as they change: pressed, hovered, focused, disabled.
+- `style`: `GlassAlertStyle`. The look the alert draws with: its own style over the theme's and the defaults.
+
+The background fades by itself, since glass fades in its own way, and the text and the buttons fade
+without it:
+
+Fields of `GlassAlertBackgroundDetails`:
+
+- `opacity`: `MotionSelection<double>`. How present the alert is, from 0 before it shows and once it has gone to 1, as it changes.
+- `style`: `GlassAlertStyle`. The look the alert draws with: its own style over the theme's and the defaults, every field but the builders and the colors without a default set.
+- `popoverShape`: `PopoverShape?`. The outline of the popover and its arrow as one body, in the background's box, for an action sheet that shows as a popover; null for an alert, whose background is its whole box in the corners of `GlassAlertMetrics.cornerRadius`.
+
+An action sheet with an `anchor` stands in a popover. Its background is the popover's whole body, and
+`popoverShape` has the outline with the arrow. `GlassAlertBackground` draws the stock glass for both, and
+`GlassAlertActionButton` the stock button. Each takes a `style` for a look other than its alert's.
+
 ### A body of your own
 
 `GlassAlertStyle.builder` replaces everything inside the alert. The dimming, the place on the screen, the
@@ -456,6 +559,91 @@ Values of `GlassAlertForm`:
 - `alert`: An alert: two actions whose labels fit stand side by side, the cancel action first; more, or longer ones, stand in a column, the cancel action last.
 - `actionSheet`: An action sheet without an anchor: its actions stand in a column, the cancel action last.
 - `popover`: An action sheet in a popover: its actions stand in a column without the cancel action, which a tap outside the popover chooses, and the body draws no platter and does not lift, since the popover is its glass.
+
+### An alert of your own
+
+*Recording: A tap on Walk on dims a mountain lake, and a signpost swings down from the top on two chains: a board that points right, Summit, one that points left, Valley, and Turn back. A finger slides up from the last board to the first, each tipping under it, and lifts. The sign swings up and the button reads Up to the summit.*
+
+```dart
+/// A signpost that swings down on its chains and asks where to go: true for the
+/// summit, false for the valley, null for the way back.
+Route<bool> crossroads() => PresentationRoute(
+  presentation: Presentation<bool, AlertMotion>(
+    motion: (environment) => AlertMotion(
+      clock: environment.clock,
+      openAnimation: const Spring.response(0.6, dampingRatio: 0.55),
+      look: (progress) => MotionPose(
+        offsetFraction: Offset(0, 1.2 * (progress - 1)),
+        rotation: 0.16 * (1 - progress),
+      ),
+    ),
+    dim: (motion) => 0.35 * motion.dimming,
+    dismiss: DismissPolicy.allButOutside,
+    semanticLabel: 'Crossroads',
+    builder: (context, motion) => RawGlassAlert(
+      motion: motion,
+      alignment: Alignment.topCenter,
+      pivot: Alignment.topCenter,
+      child: RawGlassAlertActions<bool>(
+        actions: const [
+          GlassAlertAction(
+            value: true,
+            isDefaultAction: true,
+            child: Text('Summit'),
+          ),
+          GlassAlertAction(value: false, child: Text('Valley')),
+          GlassAlertCancel(child: Text('Turn back')),
+        ],
+        onChosen: (action) => Navigator.of(context).pop(action.value),
+        builder: (context, details) => CustomPaint(
+          painter: const _Chains(),
+          child: Padding(
+            padding: const EdgeInsets.only(top: 64),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 10,
+              children: [
+                details.button(
+                  0,
+                  child: Plank('Summit', details.states(0), points: 1),
+                ),
+                details.button(
+                  1,
+                  child: Plank('Valley', details.states(1), points: -1),
+                ),
+                details.button(2, child: Plank('Turn back', details.states(2))),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+```
+
+The whole demo: [`alert/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/alert/raw.dart).
+
+Two cores in `package:apple_liquid_glass/raw.dart` are the alert without its look. Each works without
+the other.
+
+`RawGlassAlert` is the place and the motion. It stands your body in the middle of the safe area, above
+the keyboard and on one side of a fold, and moves it as an `AlertMotion` says: the measured fade and
+settle, or a `look` of your own for each step of the way. Show it in a
+[`Presentation`](motion/presentations), which dims the page and keeps its touches. Your body fades itself by
+`motion.pose.opacity`, unless it comes from outside the screen, as the sign does.
+
+`RawGlassAlertActions` is the input of the buttons. Its builder draws the whole body and puts a widget of
+yours in the place of each action with `details.button`:
+
+- One touch slides between them, over whatever stands between, with a tick at each change.
+- Tab and the arrows go through them in the order of `actions`, and Return and Space choose. Set `arrows`
+  to match a row. The default action has the focus from the start, unless `autofocus` is off.
+- A screen reader reads the text of the action, where the button stands in the body.
+- `details.states` says what each should show: pressed, hovered, focused or disabled.
+
+It doesn't order the actions or close anything. `onChosen` gets the action, and the rest is yours, the
+action's `onPressed` included. In a card on a page it works as well as in an alert.
 
 ### In a page
 
@@ -600,12 +788,40 @@ Parameters of `GlassAlertCommand`:
 - `statesController`: `WidgetStatesController?`. The button's states as it shows, for the app to follow: pressed while a finger holds it, hovered, focused while focus shows, and disabled while it takes no taps.
 - `focusNode`: `FocusNode?`. The node the button takes focus with; null for one of the alert's own.
 
+### RawGlassAlert
+
+Parameters of `RawGlassAlert`:
+
+- `motion`: `AlertMotion`, required. What moves the alert, which the presentation around it drives.
+- `child`: `Widget`, required. The body, as large as it likes in the room it is given.
+- `anchorPoint`: `Offset?`. The point, in global coordinates, whose part of a split view the alert stands on, or null for the left part or the lower one.
+- `margin`: `EdgeInsets`, by default `EdgeInsets.zero`. The space between the alert and the edges of the safe area, or the keyboard.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. Where the alert stands in the room it is given.
+- `pivot`: `AlignmentGeometry`, by default `Alignment.center`. The point of the body its motion scales and turns it about.
+
+### RawGlassAlertActions
+
+Parameters of `RawGlassAlertActions`:
+
+- `actions`: `List<GlassAlertAction<T>>`, required. The actions in the order Tab and the arrows go through their buttons.
+- `onChosen`: `ValueChanged<GlassAlertAction<T>>`, required. Called with the action the user chooses; never with one that is not enabled.
+- `builder`: `RawGlassAlertActionsBuilder`, required. Draws the body and the buttons in it.
+- `arrows`: `InputZoneArrows`, by default `InputZoneArrows.vertical`. Which arrow keys go from a button to the next: up and down by default, for buttons in a column.
+- `autofocus`: `bool`, by default `true`. Whether the enabled default action takes the focus when it is first built; off for a body with text fields, whose first takes it.
+- `scrollPadding`: `EdgeInsets`, by default `EdgeInsets.zero`. The space kept around a button that scrolls into view.
+
 `glassAlertRoute` and `glassActionSheetRoute` give the same two as routes, for a router or for
 `Navigator.restorablePush`.
 
 - GlassAlert: The body of an iOS 27 alert or action sheet: the platter with the title, the message, the text fields and the actions, without the presentation around it.
 - GlassAlertAction: One button of an alert or an action sheet, and the `value` it answers with.
+- GlassAlertActionBuilder: Draws the button of an action from `GlassAlertActionDetails`.
+- GlassAlertActionButton: The button of an action of an alert or an action sheet, the default look and a part a `GlassAlertStyle.actionBuilder` may keep: a capsule with the action's label.
+- GlassAlertActionDetails: What an alert or an action sheet gives `GlassAlertStyle.actionBuilder`.
 - GlassAlertActions: The buttons of an alert or an action sheet, ordered, stood and answering as iOS 27's do.
+- GlassAlertBackground: The glass of an alert or an action sheet, the default background and a part a `GlassAlertStyle.backgroundBuilder` may keep: a platter in the corners of `GlassAlertMetrics.cornerRadius`, or a popover with its arrow.
+- GlassAlertBackgroundBuilder: Draws what an alert stands on from `GlassAlertBackgroundDetails`.
+- GlassAlertBackgroundDetails: What an alert or an action sheet gives `GlassAlertStyle.backgroundBuilder`.
 - GlassAlertBuilder: Builds the body of an alert or an action sheet from `GlassAlertDetails`.
 - GlassAlertCancel: The way out of an alert or an action sheet, which answers null.
 - GlassAlertCommand: A button of an alert or an action sheet that only acts: its `onPressed` runs once the alert has gone, and the alert answers null, as it does when it is cancelled.
@@ -615,6 +831,10 @@ Parameters of `GlassAlertCommand`:
 - GlassAlertMetrics: The geometry of an iOS 27 alert and action sheet: the platter, its text, its text fields and its buttons; iOS's by default.
 - GlassAlertStyle: The look of alerts and action sheets; a null field leaves it to the theme's style, then the default.
 - GlassAlertTextField: A text field of an alert: one row of the group of fields under the message.
+- RawGlassAlert: The place and the motion of an iOS 27 alert around `child`, a body of the app's own: in the middle of the screen above the keyboard, coming in and leaving as `motion` runs.
+- RawGlassAlertActions: The buttons of an alert or an action sheet with the behavior of iOS's and no look of its own: one touch that slides from a button to another, the keys and a screen reader.
+- RawGlassAlertActionsBuilder: Builds what the buttons of a `RawGlassAlertActions` stand in.
+- RawGlassAlertActionsDetails: What a `RawGlassAlertActions` gives its builder: what makes the buttons of an app's widgets.
 - glassActionSheetRoute: The route `showGlassActionSheet` pushes, for a navigator that restores it: build it in the static builder `Navigator.restorablePush` takes, as `glassAlertRoute` is built, and the action sheet comes back after the app is restarted.
 - glassAlertRoute: The route `showGlassAlert` pushes, for a navigator that restores it: build it in the static builder `Navigator.restorablePush` takes, and the alert comes back after the app is restarted.
 - showGlassActionSheet: Shows an iOS 27 action sheet and completes with the value of the action chosen.
