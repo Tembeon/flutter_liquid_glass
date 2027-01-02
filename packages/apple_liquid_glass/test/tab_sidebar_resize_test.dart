@@ -58,6 +58,24 @@ final class _Refusing() extends GlassTabController {
   set sidebarWidth(double? value) {}
 }
 
+// The page of an app that holds the controller of its tabs.
+class const _Owner(final GlassTabController controller, final Widget child)
+    extends StatefulWidget {
+  @override
+  State<_Owner> createState() => _OwnerState();
+}
+
+class _OwnerState() extends State<_Owner> {
+  @override
+  void dispose() {
+    widget.controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class const _Probe(final String name) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -110,6 +128,7 @@ Future<void> _pump(
   GlassFormFactor? formFactor,
   FakeViewPadding padding = const FakeViewPadding(top: 64, bottom: 40),
   bool leading = false,
+  Widget Function(GlassTabController controller, Widget child)? within,
 }) async {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -129,30 +148,33 @@ Future<void> _pump(
             formFactor: formFactor,
             windowControls: windowControls,
             windowCornerRadius: windowCornerRadius,
-            child: GlassTabScaffold(
-              controller: controller,
-              resizable: resizable,
-              layout: layout ?? _overInPortrait(),
-              sidebarStyle: sidebarStyle,
-              tabs: [
-                GlassTab(
-                  id: 'one',
-                  icon: const SizedBox.square(dimension: 24),
-                  label: const Text('One'),
-                  badge: const GlassBadge.count(3),
-                  builder: (context) => _Page('One', leading: leading),
-                  detailPlaceholderBuilder: list
-                      ? (context) => const Text('Nothing open')
-                      : null,
-                  showsListButton: showsListButton,
-                ),
-                GlassTab(
-                  id: 'two',
-                  icon: const SizedBox.square(dimension: 24),
-                  label: const Text('Two'),
-                  builder: (context) => const _Page('Two'),
-                ),
-              ],
+            child: (within ?? (_, child) => child)(
+              controller,
+              GlassTabScaffold(
+                controller: controller,
+                resizable: resizable,
+                layout: layout ?? _overInPortrait(),
+                sidebarStyle: sidebarStyle,
+                tabs: [
+                  GlassTab(
+                    id: 'one',
+                    icon: const SizedBox.square(dimension: 24),
+                    label: const Text('One'),
+                    badge: const GlassBadge.count(3),
+                    builder: (context) => _Page('One', leading: leading),
+                    detailPlaceholderBuilder: list
+                        ? (context) => const Text('Nothing open')
+                        : null,
+                    showsListButton: showsListButton,
+                  ),
+                  GlassTab(
+                    id: 'two',
+                    icon: const SizedBox.square(dimension: 24),
+                    label: const Text('Two'),
+                    builder: (context) => const _Page('Two'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -385,6 +407,52 @@ void main() {
       before = glass;
     }
     expect(_edge(tester), 280);
+  });
+
+  testWidgets('a hand whose edge goes as the window turns leaves the sidebar '
+      'at the width it gave it', (tester) async {
+    const onItsSide = Size(874, 402);
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      onItsSide,
+      layout: const GlassTabLayoutPolicy.desktop(),
+    );
+    final hand = await _grab(tester, kind: PointerDeviceKind.touch);
+    await _move(tester, hand, -41);
+    expect(_edge(tester), 240);
+
+    tester.view.physicalSize = onItsSide.flipped * 2;
+    await tester.pump();
+    expect(_sidebar, findsNothing);
+    expect(controller.sidebarWidth, 240);
+
+    tester.view.physicalSize = onItsSide * 2;
+    await tester.pump();
+    expect(_edge(tester), 240, reason: 'from the first frame');
+    await _move(tester, hand, 50);
+    await hand.up();
+    await tester.settleMotion();
+    expect(_edge(tester), 240, reason: 'the hand let go as the window turned');
+  });
+
+  testWidgets('a hand whose scaffold goes with its controller writes no more', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      GlassTabController(),
+      _iPadPro11Landscape,
+      within: _Owner.new,
+    );
+    final hand = await _grab(tester, kind: PointerDeviceKind.touch);
+    await _move(tester, hand, -41);
+    expect(_edge(tester), 240);
+    await tester.pumpWidget(const SizedBox());
+    await hand.up();
+    await tester.pump();
   });
 
   testWidgets('a width the app does not take goes back when the hand lets '
