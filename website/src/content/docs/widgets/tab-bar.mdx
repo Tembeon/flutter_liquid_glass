@@ -340,6 +340,22 @@ What `trailing` takes, all of them a `GlassTabBarTrailing`:
 its glyph takes the tint and the lens in the bar fades out over 0.25 s. One tab can be prominent, and
 a bar with one has no search and no action.
 
+## Open a menu from a held tab
+
+<Demo
+  id="tab_bar/held"
+  region="look"
+  alt="A finger holds the Library tab. The tab lifts off the bar and a menu with Dunes, Lakes and Coast opens over it; a tap on Lakes opens that page."
+/>
+
+`GlassTabBarStyle.itemBuilder` builds each tab, and a `GlassTabBarItem` in it is the tab as the bar draws it.
+Put a [`GlassContextMenu`](/widgets/context-menu/) around the one that should have a menu and return the
+others as they are. In the demo the menu lists the tabs the bar leaves out (`sidebarOnly`), which
+[`GlassTabs.of`](/widgets/tab-scaffold/#find-the-tabs-from-a-widget) knows.
+
+A tap still selects the tab, and a finger that slides still carries the lens. The menu also opens with a right click,
+with the context menu key on the focused tab and from a screen reader, and in a minimized bar on a held circle.
+
 ## Change the tabs
 
 Give every destination an `id` and change the list inside `withSpring`. The tabs, the lens and the
@@ -461,7 +477,26 @@ The bar still draws the tabs, their badges and the accessory. When it minimizes,
 the box of the whole bar while the `rect` of `body` shrinks to the circle, so draw your surface in
 that rectangle and not across the box. Null stands for the whole box.
 
-For a bar that draws its own tabs too, take `RawGlassSelector` with a `TabBarSelectorLayout`. It lays
+`GlassTabBarStyle.itemBuilder` draws the tabs, one at a time. A `GlassTabBarItem` is the stock one, in a
+`style` of its own or with a `child` in place of its glyph, title and badge:
+
+```dart
+GlassTabBarStyle(
+  itemBuilder: (context, details) => GlassTabBarItem(
+    details: details,
+    child: details.destination.id == 'account' ? const Avatar() : null,
+  ),
+)
+```
+
+Any other widget fills the tab's place too, and the bar still hears the finger and the keys and tells a screen reader
+what the tab is. The builder is a `GlassTabBarItemBuilder` and gets `GlassTabBarItemDetails`. It runs twice for each
+tab, as it stands in the bar and as the lens shows it. A tab with `prominent` is the exception: it runs once there, and
+the item is the whole circle, glass and press included. A circle you build yourself calls `details.onPressed`.
+
+<Fields of="GlassTabBarItemDetails" />
+
+For a bar with a behavior of its own too, take `RawGlassSelector` with a `TabBarSelectorLayout`. It lays
 out, tracks the finger, moves the lens and reports the selection, and draws nothing.
 
 ### Another size

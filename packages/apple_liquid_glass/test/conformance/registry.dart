@@ -1841,6 +1841,13 @@ const Map<String, String> nonInteractive = {
   'GlassTextLoupe':
       'the loupe a text field raises over its caret; it draws and takes no '
       'input, text_loupe_test holds its parts and the fields that raise it',
+  'GlassTabBarItem':
+      "a tab's look, drawn from the bar's details; the bar takes the input, "
+      "and a prominent tab's circle is a button that tab_bar_item_test and "
+      'tab_bar_prominent_test hold',
+  'GlassTabBarItemDetails':
+      "what a tab bar's item builder takes; the GlassTabBar entry checks the "
+      'tabs',
   'GlassStepperPlatter':
       "a part of a stepper's look, drawn from the raw stepper's details; "
       "the "

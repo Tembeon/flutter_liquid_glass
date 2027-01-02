@@ -334,6 +334,8 @@ final List<_Subject<_Style>> _subjects = [
                 : GlassTabBarMetrics.wide.copyWith(height: n * 2),
           ),
           'builder': (c, n) => GlassTabBarStyle(builder: (_, _) => _box(c)),
+          'itemBuilder': (c, n) =>
+              GlassTabBarStyle(itemBuilder: (_, _) => _box(c)),
         },
       _At.focus: {'focusColor': (c, n) => GlassTabBarStyle(focusColor: c)},
       _At.hover: {'hoverColor': (c, n) => GlassTabBarStyle(hoverColor: c)},

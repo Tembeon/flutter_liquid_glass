@@ -416,57 +416,59 @@ class const _ActionCircle({
 /// tinted while the tab is selected and in the label color otherwise, on
 /// the search circle's glass, as UIKit 27.2 draws it.
 class const _ProminentCircle({
-  required final GlassTabDestination destination,
-  required final bool selected,
-  required final GlassTabBarMetrics metrics,
-  required final VoidCallback? onPressed,
+  required final GlassTabBarItemDetails details,
+
+  /// What stands in the circle in place of the glyph and the badge, or null.
+  required final Widget? child,
 }) extends StatelessWidget {
   // A disabled tab draws as an enabled one, as UIKit draws a disabled
   // item (tab bar passport, "Disabled item"): only its taps stop.
   @override
   Widget build(BuildContext context) {
+    final GlassTabBarItemDetails(:destination, :metrics, :states) = details;
+    final selected = states.contains(WidgetState.selected);
     final badge = destination.badge;
-    return destination._held(
-      MergeSemantics(
-        child: Semantics(
-          selected: selected,
-          value: destination.valueAt(context),
-          child: RawGlassButton(
-            onPressed: destination.enabled ? onPressed : null,
-            semanticLabel: destination.reading,
-            builder: (context, details) => GlassIsland.live(
-              id: _BarIsland.circle,
-              role: GlassRole.bar,
-              frame: details.body,
-              statesListenable: details.statesListenable,
-              child: TabContentShown.around(context, details.label),
-            ),
-            child: Builder(
-              builder: (context) => IconTheme.merge(
-                data: IconThemeData(
-                  size: metrics.glyphSize,
-                  color: selected
-                      ? GlassTheme.tintOf(context)
-                      : GlassTheme.colorsOf(context).label,
-                ),
-                child: CustomMultiChildLayout(
-                  delegate: _CircleBadgeLayout(
-                    metrics: metrics,
-                    rtl: Directionality.of(context) == TextDirection.rtl,
-                  ),
-                  children: [
-                    LayoutId(
-                      id: _CirclePart.glyph,
-                      child: destination.glyphOf(selected: selected),
-                    ),
-                    if (badge != null)
-                      LayoutId(
-                        id: _CirclePart.badge,
-                        child: ExcludeSemantics(child: badge),
-                      ),
-                  ],
-                ),
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        value: destination.valueAt(context),
+        child: RawGlassButton(
+          onPressed: details.onPressed,
+          semanticLabel: destination.reading,
+          builder: (context, details) => GlassIsland.live(
+            id: _BarIsland.circle,
+            role: GlassRole.bar,
+            frame: details.body,
+            statesListenable: details.statesListenable,
+            child: TabContentShown.around(context, details.label),
+          ),
+          child: Builder(
+            builder: (context) => IconTheme.merge(
+              data: IconThemeData(
+                size: metrics.glyphSize,
+                color: selected
+                    ? GlassTheme.tintOf(context)
+                    : GlassTheme.colorsOf(context).label,
               ),
+              child:
+                  child ??
+                  CustomMultiChildLayout(
+                    delegate: _CircleBadgeLayout(
+                      metrics: metrics,
+                      rtl: Directionality.of(context) == TextDirection.rtl,
+                    ),
+                    children: [
+                      LayoutId(
+                        id: _CirclePart.glyph,
+                        child: destination.glyphOf(selected: selected),
+                      ),
+                      if (badge != null)
+                        LayoutId(
+                          id: _CirclePart.badge,
+                          child: ExcludeSemantics(child: badge),
+                        ),
+                    ],
+                  ),
             ),
           ),
         ),

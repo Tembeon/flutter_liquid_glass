@@ -36,6 +36,13 @@ class PlacesApp extends StatelessWidget {
   Widget build(BuildContext context) => const SizedBox();
 }
 
+class Avatar extends StatelessWidget {
+  const Avatar({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox();
+}
+
 class UploadRing extends StatelessWidget {
   const UploadRing({required this.progress, required this.shrunk, super.key});
 

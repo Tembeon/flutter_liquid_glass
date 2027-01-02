@@ -570,6 +570,9 @@ void setState(VoidCallback fn) {}
 late List<GlassTab> tabs;
 void send() {}
 
+# lib/src/widgets/navigation/tab_bar_look.dart
+late List<GlassMenuEntry> albums;
+
 # lib/src/widgets/navigation/tab_scaffold.dart
 late List<GlassTab> tabs;
 

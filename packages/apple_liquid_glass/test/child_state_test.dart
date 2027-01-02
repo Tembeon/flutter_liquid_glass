@@ -755,6 +755,10 @@ const Map<String, String> _given = {
   'GlassSliverRefreshControl.onRefresh!': '() async {}',
   // A row without actions does not open.
   'GlassSwipeActions.trailing!': 'heldActions',
+  'GlassTabBarItem.details!':
+      'const GlassTabBarItemDetails(index: 0, states: {}, '
+      "destination: GlassTabDestination(icon: heldOther, label: Text('a')), "
+      'metrics: GlassTabBarMetrics.compact)',
   'GlassTabSidebar.onToggle!': '() {}',
   'GlassZoomSource.openRoute': '_route',
   'MotionDragSource.carries': "() => const ['a', 'b']",
