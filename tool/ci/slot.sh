@@ -28,6 +28,8 @@ give_back() {
   rmdir "$1" 2>/dev/null
 }
 
+# The trap below runs it, which shellcheck does not see.
+# shellcheck disable=SC2329
 release() {
   unlink "$ticket" 2>/dev/null
   if [ -n "$child" ]; then kill -TERM "$child" 2>/dev/null; fi
