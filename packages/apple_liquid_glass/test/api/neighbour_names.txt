@@ -1,4 +1,4 @@
-# package:flutter/material.dart (Flutter 3.50.4)
+# package:flutter/material.dart (Flutter 3.50.3)
 AboutDialog
 AboutListTile
 AbsorbPointer
@@ -1875,7 +1875,7 @@ textDirectionToAxisDirection
 visibleForTesting
 widgetFactory
 
-# package:flutter/cupertino.dart (Flutter 3.50.4)
+# package:flutter/cupertino.dart (Flutter 3.50.3)
 AbsorbPointer
 AbstractLayoutBuilder
 AccessibilityServiceExtensions
@@ -3349,7 +3349,7 @@ textDirectionToAxisDirection
 visibleForTesting
 widgetFactory
 
-# package:flutter/widgets.dart (Flutter 3.50.4)
+# package:flutter/widgets.dart (Flutter 3.50.3)
 AbsorbPointer
 AbstractLayoutBuilder
 AccessibilityServiceExtensions
@@ -4700,7 +4700,7 @@ textDirectionToAxisDirection
 visibleForTesting
 widgetFactory
 
-# package:flutter_test/flutter_test.dart (Flutter 3.50.4)
+# package:flutter_test/flutter_test.dart (Flutter 3.50.3)
 AccessibilityGuideline
 AllMessagesHandler
 AnimationSheetBuilder
