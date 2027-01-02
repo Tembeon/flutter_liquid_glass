@@ -51,7 +51,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_layout.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';

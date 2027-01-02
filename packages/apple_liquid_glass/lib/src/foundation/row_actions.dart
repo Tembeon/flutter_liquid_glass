@@ -1,3 +1,6 @@
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -16,6 +19,10 @@ typedef _Offered = ({
 /// While none does, they stay on the node this stands in; beside one that
 /// does, they stay there only while that node reads something, such as the
 /// text of a card with a button.
+///
+/// In what a control builds in one of its zones they are the zone's
+/// ([ZoneActions]), which has the node, and a second build of it offers
+/// nothing.
 @internal
 class const RowActions({
   /// The actions a screen reader lists, or null for none.
@@ -36,9 +43,20 @@ class _RowActionsState()
     extends State<RowActions>
     with RowActionsClaim<RowActions> {
   final _claims = ValueNotifier<int>(0);
+  ZoneActions? _zone;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final zone = MotionCopy.of(context) ? null : ZoneActions.maybeOf(context);
+    if (identical(zone, _zone)) return;
+    _zone?._offer(this, null);
+    _zone = zone;
+  }
 
   @override
   void dispose() {
+    _zone?._offer(this, null);
     _claims.dispose();
     super.dispose();
   }
@@ -49,14 +67,17 @@ class _RowActionsState()
       actions: {...?rowActions, ...?widget.actions},
       onLongPress: widget.onLongPress ?? onRowLongPress,
     );
+    _zone?._offer(this, offered);
     return _RowActionsScope(
       offered: offered,
       claims: _claims,
-      child: _Unclaimed(
-        offered: offered,
-        claims: _claims,
-        child: widget.child,
-      ),
+      child: _zone == null
+          ? _Unclaimed(
+              offered: offered,
+              claims: _claims,
+              child: widget.child,
+            )
+          : widget.child,
     );
   }
 }
@@ -99,6 +120,84 @@ mixin RowActionsClaim<T extends StatefulWidget> on State<T> {
     _claimed = null;
     super.deactivate();
   }
+}
+
+/// What the [RowActions] in the content of a zone offer, for the zone of an
+/// `InputZones` to have: it is the zone that has the focus and the node, and
+/// what it stands for has neither.
+///
+/// It notifies as an action comes or goes, never in a build; what an action
+/// does is asked as it runs.
+@internal
+class ZoneActions({
+  /// Whether what shows of the content is the second build of it, as the lens
+  /// of a selector draws the item in it; null where the zone builds its content
+  /// once.
+  final bool Function()? showsCopy,
+}) extends ChangeNotifier {
+  // By who offers them, the innermost last, whose offer holds those around it.
+  final _offers = <Object, _Offered>{};
+  Map<CustomSemanticsAction, VoidCallback> _actions = const {};
+  bool _holds = false;
+  final _shared = <Type, Object>{};
+  bool _disposed = false;
+
+  /// What both builds of the content have as one, made by the first that asks.
+  T shared<T extends Object>(T Function() make) {
+    return (_shared[T] ??= make()) as T;
+  }
+
+  /// The actions a screen reader lists for the zone.
+  Map<CustomSemanticsAction, VoidCallback> get actions => _actions;
+
+  /// What a long press on the zone does, as the context menu key does: it opens
+  /// the menu around its content. Null for nothing.
+  VoidCallback? get onLongPress => _holds ? _hold : null;
+
+  /// The zone whose content [context] is in, or null outside one.
+  static ZoneActions? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<ZoneActionsScope>()?.zone;
+
+  /// The context menu key, for the zone to hear while it has an [onLongPress].
+  late final Interaction menuKey = CommandInteraction(
+    onContextMenu: (_) => _hold(),
+  );
+
+  void _hold() => _offers.values.lastOrNull?.onLongPress?.call();
+
+  void _offer(Object by, _Offered? offered) {
+    offered == null ? _offers.remove(by) : _offers[by] = offered;
+    final now = _offers.values.lastOrNull;
+    final names = now?.actions.keys ?? const <CustomSemanticsAction>[];
+    final holds = now?.onLongPress != null;
+    if (holds == _holds && listEquals([...names], [..._actions.keys])) return;
+    _holds = holds;
+    _actions = {
+      for (final name in names)
+        name: () => _offers.values.lastOrNull?.actions[name]?.call(),
+    };
+    tellApp(() {
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// The content of a zone, whose [RowActions] are [zone]'s.
+@internal
+class const ZoneActionsScope({
+  required final ZoneActions zone,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(ZoneActionsScope oldWidget) =>
+      !identical(zone, oldWidget.zone);
 }
 
 /// The states of a menu around a row that shows the pointer over it itself.

@@ -12,6 +12,38 @@ final class _ItemPress(final VoidCallback onActivate) extends PressInteraction {
   }
 }
 
+/// What the zone of the item [_key] goes by: its press, and what the menu
+/// around the item offers it.
+final class _ItemZone(
+  final _RawGlassSelectorState _owner,
+  final Object _key,
+) {
+  late final ZoneActions _offers = ZoneActions(
+    showsCopy: () => _owner._showsCopy(_key),
+  )..addListener(_owner._offered);
+
+  late final List<Interaction> _press = [
+    _ItemPress(() => _owner._activate(_key)),
+  ];
+
+  List<Interaction> get interactions =>
+      _offers.onLongPress == null ? _press : [..._press, _offers.menuKey];
+
+  VoidCallback? get onLongPress => _offers.onLongPress;
+
+  /// The item's own actions after those [around] the selector, or null for
+  /// none.
+  Map<CustomSemanticsAction, VoidCallback>? actionsAfter(
+    Map<CustomSemanticsAction, VoidCallback>? around,
+  ) => _offers.actions.isEmpty ? around : {...?around, ..._offers.actions};
+
+  /// [content], a look of the item, whose actions are the zone's.
+  Widget around(Widget content) =>
+      ZoneActionsScope(zone: _offers, child: content);
+
+  void dispose() => _offers.dispose();
+}
+
 /// A selector's touch: the lens follows it from its first event, and it
 /// takes the touch from the items once it moves, which holds it against a
 /// scroll.

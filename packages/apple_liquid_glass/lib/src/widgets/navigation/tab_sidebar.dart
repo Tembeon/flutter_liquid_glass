@@ -472,7 +472,10 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _host = GlobalKey(debugLabel: 'sidebar rows');
   final _rows = <_RowId, GlobalKey>{};
   final _presses = <_RowId, List<Interaction>>{};
-  final _menus = <_RowId, _SideMenu>{};
+  final _offers = <_RowId, ZoneActions>{};
+  // The rows that have had a menu, which keep it, and with it the state of what
+  // it is around.
+  final _menus = <_RowId>{};
   final _slots = <Object, GlobalKey>{};
   // The rows that come and go under the headers. They stand on the glass of the
   // sidebar, with no ground of their own.
@@ -496,7 +499,12 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     };
     _rows.removeWhere((id, _) => !rows.contains(id));
     _presses.removeWhere((id, _) => !rows.contains(id));
-    _menus.removeWhere((id, _) => !rows.contains(id));
+    _menus.retainAll(rows);
+    _offers.removeWhere((id, offers) {
+      if (rows.contains(id)) return false;
+      offers.dispose();
+      return true;
+    });
     if (setEquals(oldWidget.collapsedGroups, widget.collapsedGroups)) return;
     if (MotionTransaction.layoutAnimation == null) {
       withSpring(ListRowPlannerInternal.listSpring, () {});
@@ -558,6 +566,9 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     _zones.dispose();
     _scroll.dispose();
     _layouts.dispose();
+    for (final offers in _offers.values) {
+      offers.dispose();
+    }
     _ownActionStates?.dispose();
     super.dispose();
   }
@@ -609,20 +620,20 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     return stands.center - _groups.item(key).rect.center;
   }
 
-  // The menu of a row: one that has had entries keeps it, and with it the state
-  // of what it draws.
-  _SideMenu? _menuOf(_SideRow row) => row.menuChildren.isEmpty
-      ? _menus[row.id]
-      : _menus[row.id] ??= _SideMenu();
-
   Widget _withMenu(_SideRow row, Widget child) {
-    final menu = _menuOf(row);
-    if (menu == null) return child;
-    return _SideRowMenu(
-      entries: row.menuChildren,
-      menu: row.acts ? menu : null,
-      row: child,
-    );
+    if (row.menuChildren.isNotEmpty) _menus.add(row.id);
+    return _menus.contains(row.id)
+        ? _SideRowMenu(entries: row.menuChildren, row: child)
+        : child;
+  }
+
+  // What the menus around a row, the tab's and those of an app's own row, offer
+  // its zone.
+  ZoneActions _offersOf(_RowId id) =>
+      _offers[id] ??= ZoneActions()..addListener(_offered);
+
+  void _offered() {
+    if (mounted) setState(() {});
   }
 
   List<Interaction> _pressOf(_RowId id) => _presses[id] ??= [
@@ -638,16 +649,14 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   ];
 
   InputZone<_RowId> _zone(_SideRow row) {
-    final _SideRow(:id, :menuChildren) = row;
-    final menu = menuChildren.isEmpty ? null : _menuOf(row);
-    final interactions = [..._pressOf(id), ?menu?.keys];
-    final actions = menu == null
-        ? null
-        : menuActions(
-            menuChildren,
-            localizations: GlassLocalizations.of(context),
-          );
-    final onLongPress = menu?.controller.open;
+    final id = row.id;
+    final offers = _offersOf(id);
+    final onLongPress = offers.onLongPress;
+    final interactions = [
+      ..._pressOf(id),
+      if (onLongPress != null) offers.menuKey,
+    ];
+    final actions = offers.actions.isEmpty ? null : offers.actions;
     return switch (row) {
       _TabRow(:final index, :final destination) => InputZone(
         id: id,
@@ -753,28 +762,28 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
       'the ids of the destinations differ',
     );
     final rowBuilder = widget.rowBuilder ?? _defaultRow;
-    Widget keyed(_RowId id, Widget row) => Semantics(
-      key: _rowKey(id),
+    Widget keyed(_SideRow row, Widget shown) => Semantics(
+      key: _rowKey(row.id),
       container: true,
-      traversalParentIdentifier: _rowKey(id),
-      child: row,
+      traversalParentIdentifier: _rowKey(row.id),
+      child: ZoneActionsScope(
+        zone: _offersOf(row.id),
+        child: _withMenu(row, shown),
+      ),
     );
     Widget tab(_TabRow row) => keyed(
-      row.id,
-      _withMenu(
-        row,
-        rowBuilder(
-          context,
-          GlassTabSidebarRowDetails(
-            destination: row.destination,
-            index: row.index,
-            isSelected: row.index == widget.selectedIndex,
-            quietSelection: widget.quietSelection,
-            statesListenable: _zones.states(row.id),
-            open: open,
-            openWidth: openWidth,
-            style: look,
-          ),
+      row,
+      rowBuilder(
+        context,
+        GlassTabSidebarRowDetails(
+          destination: row.destination,
+          index: row.index,
+          isSelected: row.index == widget.selectedIndex,
+          quietSelection: widget.quietSelection,
+          statesListenable: _zones.states(row.id),
+          open: open,
+          openWidth: openWidth,
+          style: look,
         ),
       ),
     );
@@ -802,7 +811,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
       return Padding(
         padding: EdgeInsets.only(top: under ? look.spacing : 0),
         child: row.acts
-            ? keyed(id, _withMenu(row, header))
+            ? keyed(row, header)
             : _tabbed(
                 order,
                 _withMenu(
