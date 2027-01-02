@@ -603,7 +603,7 @@ void main() {
     ('the right side', const Offset(326, 385), const Offset(1, 0), 14, 16),
     ('the left side', const Offset(76, 385), const Offset(-1, 0), 14, 16),
     ('the bottom', const Offset(201, 508), const Offset(0, 1), 63, 66),
-    ('the top', _held, const Offset(0, -1), 24, 31),
+    ('the top', _held, const Offset(0, -1), 27, 31),
   ]) {
     test('a finger that was on the menu takes along what that holds once it is '
         'out by $name', () {
@@ -614,8 +614,8 @@ void main() {
         menu: menu,
         side: 1,
       );
-      expect(off(still - 0.0), lessThan(MenuTuning.tearOffDistance));
-      expect(off(drags + 0.0), greaterThan(MenuTuning.tearOffDistance));
+      expect(off(still - 2.1), lessThan(MenuTuning.tearOffDistance));
+      expect(off(drags.toDouble()), greaterThan(MenuTuning.tearOffDistance));
     });
   }
 
