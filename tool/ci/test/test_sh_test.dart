@@ -70,11 +70,25 @@ void main() {
     expect(runTest(['--tags=golden']), 255);
   });
 
+  List<String> atOnce() => [
+    for (final argument in File('${package.path}/ran').readAsLinesSync())
+      if (argument.startsWith('--concurrency')) argument,
+  ];
+
   test('tests as many files at once as it is told', () {
     expect(runTest([], {'GLASS_AT_ONCE': '3'}), 0);
-    expect(
-      File('${package.path}/ran').readAsLinesSync(),
-      contains('--concurrency=3'),
-    );
+    expect(atOnce(), ['--concurrency=3']);
+  });
+
+  test("leaves a Mac's limit to dart_test.yaml, but not on GitHub", () {
+    for (final (name, says) in [('uname', 'Darwin'), ('nproc', '6')]) {
+      final file = File('${package.path}/bin/$name')
+        ..writeAsStringSync('#!/usr/bin/env bash\necho $says\n');
+      Process.runSync('chmod', ['+x', file.path]);
+    }
+    expect(runTest([]), 0);
+    expect(atOnce(), isEmpty);
+    expect(runTest([], {'GITHUB_ACTIONS': 'true'}), 0);
+    expect(atOnce(), ['--concurrency=3']);
   });
 }

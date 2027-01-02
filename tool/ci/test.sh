@@ -26,7 +26,8 @@
 # the start, so they take all four. Coverage keeps to two, for the memory it takes.
 #
 # On a Mac by hand it waits for its turn and runs behind all else (heavy.sh), one file at a time as
-# each dart_test.yaml has it, or as many as GLASS_AT_ONCE says.
+# each dart_test.yaml has it, or as many as GLASS_AT_ONCE says. A Mac of GitHub's has nobody at it,
+# and tests as many as `flutter test` would by itself, half its cores.
 set -euo pipefail
 ci=$(cd "$(dirname "$0")" && pwd)
 
@@ -38,8 +39,12 @@ options=()
 if [ -n "${GITHUB_ACTIONS:-}" ]; then options+=(--reporter=expanded); fi
 if [ -n "${GLASS_AT_ONCE:-}" ]; then
   options+=(--concurrency="$GLASS_AT_ONCE")
-elif [ "$(uname)" = Linux ] && [[ " $* " != *" --coverage "* ]]; then
-  if [ "$together" = true ] && ((cores <= 4)); then
+elif [[ " $* " != *" --coverage "* ]]; then
+  if [ "$(uname)" != Linux ]; then
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      options+=(--concurrency=$((cores > 2 ? cores / 2 : 1)))
+    fi
+  elif [ "$together" = true ] && ((cores <= 4)); then
     options+=(--concurrency="$cores")
   elif [ -n "${GITHUB_ACTIONS:-}" ] && ((cores > 2)); then
     options+=(--concurrency=$((cores - 1)))
