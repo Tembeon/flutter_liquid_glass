@@ -1423,6 +1423,7 @@ class _Item({
         if (name.startsWith('_FlatGroup')) return;
         if (key.isNotEmpty ||
             name.contains('Glass') ||
+            name == 'MenuBackground' ||
             name.startsWith('_') ||
             names.length == 1) {
           names.add('$name$key');

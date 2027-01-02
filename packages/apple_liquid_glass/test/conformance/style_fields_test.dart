@@ -1392,7 +1392,7 @@ void main() {
 /// them.
 const _heldElsewhere = {
   // menu/motion_style_widget_test.dart, presentations/dimming_test.dart
-  // and menu/parts_widget_test.dart
+  // and menu/own_background_widget_test.dart
   'GlassMenuStyle': {'motion', 'dimmingColor', 'submenuHeaderBuilder'},
   // page_transition_test.dart
   'GlassPageStyle': {'motion'},
