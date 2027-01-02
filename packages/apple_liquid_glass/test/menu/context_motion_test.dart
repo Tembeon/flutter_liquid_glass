@@ -440,7 +440,8 @@ void main() {
     expect(inside, greaterThan(5));
   });
 
-  test('the finger that holds the menu open leaves it still and unlit', () {
+  test('the finger that holds the menu open leaves it still and unlit until '
+      'it moves on it', () {
     final motion = _motion(const Size(120, 80));
     motion.holdOpen(0, _held);
     motion.advance(2);
