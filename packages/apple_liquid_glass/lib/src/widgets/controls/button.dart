@@ -8,9 +8,11 @@ import 'package:apple_liquid_glass/src/foundation/kept_child.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart'
     show GlassThemeInternal;
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass/src/motion_laws/pressed_label_motion.dart';
 import 'package:apple_liquid_glass/src/raw/button.dart'
     show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -131,7 +133,8 @@ enum GlassControlSize(
 /// `GlassScope` is above, draws a translucent fill with a hairline rim and
 /// a soft shadow, reads nothing behind it and does not glow.
 ///
-/// A touch lifts, leans and lights the body as [RawGlassButton] does. A
+/// A touch lifts, leans and lights the body as [RawGlassButton] does, and dims
+/// the label of a button that is neither prominent nor selected. A
 /// prominent button draws its label in the color that reads on whichever
 /// tint its style gives it ([GlassThemeData.primaryContrastingColor]). A
 /// disabled regular button keeps its glass, a disabled prominent one is
@@ -147,7 +150,9 @@ enum GlassControlSize(
 /// `UIButton.Configuration` gives it under Mac Catalyst (glass button passport,
 /// "Prominent title on a light tint"). Measured on the iOS 27.2 simulator: the
 /// label's text and insets at each [GlassControlSize] (button passport,
-/// "Sizes"). The icon size is not measured.
+/// "Sizes"). Measured on the iOS 27.3 simulator: the label under a finger, at
+/// 0.67 of its opacity on regular glass and 0.57 on clear, the same under
+/// Reduce Motion. The icon size is not measured.
 ///
 /// See also:
 ///
@@ -792,7 +797,22 @@ class GlassButton extends StatelessWidget {
       statesListenable: details.statesListenable,
       focusColor: look.focusColor,
       hoverColor: look.hoverColor,
-      child: _label(context, look, states, details.label),
+      child: _label(
+        context,
+        look,
+        states,
+        details.labelIn(
+          (label) => PressDim(
+            dims: !_prominent && !states.contains(WidgetState.selected),
+            pressed: details.labelDim,
+            statesListenable: details.statesListenable,
+            opacity: _clear
+                ? PressedLabelMotion.clearOpacity
+                : PressedLabelMotion.glassOpacity,
+            child: label,
+          ),
+        ),
+      ),
     );
   }
 
@@ -1097,9 +1117,11 @@ class const GlassButtonLabel({
   this;
 
   // A button that a menu or a zoom grows out of marks its label as the
-  // content of its glass.
-  static bool _isIcon(Widget label) => switch (label) {
-    Icon() || GlassSourceContent(child: Icon()) => true,
+  // content of its glass, and one of glass dims it under a finger.
+  static bool _isIcon(Widget? label) => switch (label) {
+    Icon() => true,
+    GlassSourceContent(:final Widget? child) ||
+    PressDim(:final child) => _isIcon(child),
     _ => false,
   };
 

@@ -599,6 +599,7 @@ class _RenderBarItems(
 /// An item's source under its menu anchor: its own tap.
 class const _ItemSource({
   required final VoidCallback onPressed,
+  required final _ItemInput input,
   required final Widget child,
 }) extends StatefulWidget {
   @override
@@ -608,6 +609,8 @@ class const _ItemSource({
 class _ItemSourceState() extends State<_ItemSource> {
   late final List<Interaction> _tap = [
     PressInteraction(
+      onHighlightChanged: (t, {required highlighted}) =>
+          widget.input.highlightGlyph(t, highlighted: highlighted),
       onTap: (_) => widget.onPressed(),
     ),
   ];

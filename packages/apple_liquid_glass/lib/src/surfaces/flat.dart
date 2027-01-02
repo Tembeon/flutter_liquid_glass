@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/in_place.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
+import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -398,7 +399,8 @@ class RenderFlatGlass({
   required var FlatGlassLook _look,
   required var _FlatJoins _joins,
 }) extends RenderProxyBox
-    with RenderMotionFollowMixin, RenderGlassBodyContent, _FlatLayer {
+    with RenderMotionFollowMixin, RenderGlassBodyContent, _FlatLayer
+    implements PressDimBody {
   /// Creates a body that follows [frame].
   this {
     _hear();
@@ -440,12 +442,34 @@ class RenderFlatGlass({
 
   void _hear() => motionFollow.hear([(_frame, _framed)]);
 
-  // Whether its frame moves, fades or blurs it. A lens stands off its box at
-  // rest too, and moves in the layer of its control.
+  int _dimsHeld = 0;
+
+  @override
+  void holdForDim() {
+    _dimsHeld++;
+    _relayer();
+  }
+
+  @override
+  void letGoOfDim() {
+    _dimsHeld--;
+    _relayer();
+  }
+
+  void _relayer() {
+    _takeLayer();
+    _drawer?._takeLayer();
+    _markPaint();
+  }
+
+  // Whether its frame moves, lights, fades or blurs it, or what it holds is
+  // dimmed. A lens stands off its box at rest too, and moves in the layer of
+  // its control.
   bool get _moves {
+    if (_dimsHeld > 0) return true;
     final frame = _frame.value;
     final stands = frame.rect == null && frame.scaleX == 1 && frame.scaleY == 1;
-    return !stands && _look.liftRim == null ||
+    return (!stands || frame.glow != null) && _look.liftRim == null ||
         frame.opacity < 1 ||
         GlassFrame.visibleBlur(frame.blur) > 0 ||
         GlassFrame.visibleBlur(frame.contentBlur) > 0;
@@ -456,9 +480,7 @@ class RenderFlatGlass({
       _moves || (identical(_drawer, this) && _shared!.moves);
 
   void _framed() {
-    _takeLayer();
-    _drawer?._takeLayer();
-    _markPaint();
+    _relayer();
     bodyFramed();
   }
 

@@ -53,7 +53,6 @@ const Map<String, String> _cuts = {
   'laws/sidebar': _painted,
   'laws/sky_switch': _painted,
   'laws/stops': _painted,
-  'looks/breathing_leaves': _painted,
   'looks/hold_button': _painted,
   'looks/leaf_dots': _painted,
   'looks/moon_day': _painted,
@@ -108,6 +107,11 @@ const Map<String, String> _cuts = {
   'navigation_bar/search': 'GlassListRow',
   'navigation_bar/titles':
       'RenderImage|GlassListRow|_SectionLabel|_LiftShadow|GlassBarTitleNode',
+  // The button's icon gives its place to the leaves as it is let go of.
+  'looks/breathing_leaves': '$_painted|^vanishes: .*GlassButtonLabel',
+  // The card says the words of its button itself, whole from the start, where a
+  // finger had dimmed them.
+  'motion_presentations/card': '^opacity: "Lake path"',
   'progress/timer': 'Sending to Ines|Dinner on Friday',
   'scope/settings': '.',
   'search_field/toolbar': '_ScrollAway',

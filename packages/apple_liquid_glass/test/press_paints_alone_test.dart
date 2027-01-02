@@ -130,6 +130,29 @@ void main() {
         expect(tester.getRect(label), body);
         expect(paints(), turns, reason: 'it came to rest');
       });
+
+      testWidgets('$name of $renderer leaves the page around it as it was '
+          'painted through a press under Reduce Motion', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final paints = await pumpPage(
+          tester,
+          FittedBox(fit: BoxFit.none, child: control),
+          renderer: renderer,
+        );
+        await tester.settleMotion();
+        final label = find.text('Add');
+        paints();
+        final finger = await tester.startGesture(tester.getCenter(label));
+        await tester.pumpMotionFrames(40);
+        expect(paints(), turns, reason: 'pressed');
+        await finger.up();
+        await tester.settleMotion();
+        expect(paints(), turns, reason: 'it came to rest');
+      });
     }
   }
 

@@ -1820,7 +1820,7 @@ final _inMenu = RegExp('GlassMenuRow|_KeptReading');
 
 bool _dims(GlassJump jump) =>
     (math.min(jump.from, jump.to) / math.max(jump.from, jump.to) -
-            PressDim.pressedOpacity)
+            PressDim.rowOpacity)
         .abs() <
     0.01;
 
