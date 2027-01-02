@@ -475,18 +475,17 @@ class _RegularChromeState() extends State<_RegularChrome> {
   // Writes the sidebar's width where the hand let it go, unless it came
   // back to the width it had, and sends the side to what the scaffold then
   // has: where the hand left it, or back where the app does not take that.
+  // A hand whose edge goes with the layout, as a phone turns, lets go too.
   void _released() {
     final fold = _fold;
-    if (fold == null || !mounted) return;
-    setState(() {
-      _fold = null;
-      _sized = _side.settledAt(_clock.now);
-    });
+    if (fold == null) return;
+    _fold = null;
+    if (mounted) setState(() => _sized = _side.settledAt(_clock.now));
     if (fold.form == fold.forms.length - 1 &&
         fold.width != fold.forms.last.width) {
       widget.onSidebarWidth(fold.width);
     }
-    _aimSide(widget.sideNow());
+    if (mounted) _aimSide(widget.sideNow());
   }
 
   ColumnFoldStep _stepped(double by) =>
