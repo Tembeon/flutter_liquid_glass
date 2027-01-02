@@ -393,6 +393,11 @@ Windows and Linux, and in flat glass on the web.
   the navigation bar's does; `dart fix` renames it.
 - `GlassBarEdge` is `GlassBarScrollEdge`, and `GlassScaffoldBar.edge` is
   `scrollEdge`. `dart fix` renames them but for the getter of a bar of your own.
+- `GlassBarScrollEdge` has a `filled`, for a bar that draws a background of its
+  own: a `switch` over it needs a case for that.
+- The `backgroundColor` of a `GlassNavigationBarStyle` ends with the bar as a
+  large title or a search field scrolls away, where it stayed as tall as with
+  them and covered the content under the row.
 - `GlassTabBarMinimizeBehavior.automatic` and `GlassBackButtonDisplayMode.generic`
   are gone, as each did what the value beside it does: write `never` and
   `minimal`.
@@ -685,6 +690,17 @@ Windows and Linux, and in flat glass on the web.
   it minimizes into, a circle beside it and an accessory above it, each drawn by
   a builder. `GlassTabBarAccessory` is the stock strip of an accessory, and
   `GlassSelectorDetails.minimized` says how far the bar is on its way.
+- **Bars in a design of your own:** `capsuleBuilder` of a
+  `GlassNavigationBarStyle` and a `GlassToolbarStyle` draws the capsules of
+  their items in place of the glass, and `backgroundBuilder` what lies under the
+  whole bar. The bar moves them as it moves its own: with a swipe back, as they
+  merge, split and change width from page to page, into a menu or a page and
+  back, in a search and in the column of an iPhone Duo.
+  `GlassBarMetrics.capsuleCornerRadius` gives them corners, and a
+  `GlassToolbarStyle` has a `backgroundColor` too. `GlassBarCapsule` and
+  `GlassBarBackground` are the stock parts to keep.
+- `GlassMenuAnchor.sourceGlassBuilder` draws the body of a control that is no
+  glass as its menu takes it along.
 - **A sidebar of your own:** `RawGlassTabSidebar` in `raw.dart` is the sidebar
   without its look, and `GlassTabSidebar` is built on it: tabs, headers of groups
   and actions as `GlassTabSidebarEntry`s, their keys, menus and semantics, and how
