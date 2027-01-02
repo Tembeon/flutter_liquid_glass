@@ -811,7 +811,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   /// The input of [item], kept across builds by its identity.
   _ItemInput inputOf(Object item) =>
-      _inputs.putIfAbsent(item, () => _ItemInput(item));
+      _inputs.putIfAbsent(item, () => _ItemInput(item, clock: motion.clock));
 
   /// The page of the bar's items gives the bar to another, and their menus go
   /// with it: one that stands open at once, its capsule back in the bar before

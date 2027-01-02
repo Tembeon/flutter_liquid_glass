@@ -345,8 +345,8 @@ final class const GlassBarItemDetails({
   /// The color the bar draws the button's glyph and label in.
   required final Color foregroundColor,
 
-  /// The content the bar draws by default: the glyph or label, with the
-  /// selection and the badge.
+  /// The content the bar draws by default: the glyph or label, which dims under
+  /// a finger, with the selection and the badge.
   required final Widget child,
 
   /// Whether this is a navigation bar's back button.
@@ -455,9 +455,8 @@ final class GlassBarButton extends GlassBarItem {
   /// The whole capsule this button stands in morphs, whatever else shares it:
   /// its glyphs ride the shrinking shape and blur out, and the menu grows from
   /// this button and lands with its top on the capsule's top. Where it lands
-  /// does not depend on which button of the capsule opened it. NEAR: the
-  /// pressed glyph's dimming is left out, and a custom view in the capsule
-  /// hides without riding the shape.
+  /// does not depend on which button of the capsule opened it. NEAR: a custom
+  /// view in the capsule hides without riding the shape.
   ///
   /// Measured on an iPhone 16 Pro (menu button passport, "Bar item menu as
   /// primary action").

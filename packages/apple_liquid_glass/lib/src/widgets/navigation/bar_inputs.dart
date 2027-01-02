@@ -3,7 +3,7 @@ part of 'bar.dart';
 /// One item's input: a press that lifts its capsule under the finger and
 /// calls the item, or, for an item with a menu, the lift alone (the menu's
 /// source takes the touch) and the keys that open the menu.
-final class _ItemInput(final Object id) {
+final class _ItemInput(final Object id, {required final MotionClock _clock}) {
   /// What a tap, Space or Enter calls; for an item with a menu, null opens
   /// the menu.
   VoidCallback? onPressed;
@@ -17,6 +17,16 @@ final class _ItemInput(final Object id) {
 
   /// Drives the item's island: a touch on the item lifts its capsule's body.
   final island = GlassIslandController();
+
+  /// Dims the item's glyph under a finger.
+  late final _label = PressedLabelMotion.barItem(clock: _clock);
+
+  /// How far the item's glyph has dimmed, 0 to 1.
+  late final MotionSelection<double> dim = _label.select((m) => m.dim);
+
+  /// The item is pressed at [t], or no longer.
+  void highlightGlyph(double t, {required bool highlighted}) =>
+      _label.press(t, pressed: highlighted);
 
   /// Brings up the large content of the item, and of those the finger slides on
   /// to, on the stage of the band that shows the item.
@@ -41,7 +51,10 @@ final class _ItemInput(final Object id) {
 
   late final List<Interaction> press = [
     largeContent,
-    PressInteraction(onTap: (_) => onPressed?.call()),
+    PressInteraction(
+      onHighlightChanged: highlightGlyph,
+      onTap: (_) => onPressed?.call(),
+    ),
     FollowInteraction(island.press),
   ];
 

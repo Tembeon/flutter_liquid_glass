@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
@@ -7,6 +8,7 @@ import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart'
     show GlassPressInternal;
 import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/pressed_label_motion.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -85,6 +87,7 @@ final class const _ButtonDetails({
   super.statesListenable,
   super.role,
   required final bool _returned,
+  required final ValueListenable<double> _labelDim,
 }) extends GlassButtonDetails;
 
 /// Package-internal members of [GlassButtonDetails].
@@ -95,6 +98,22 @@ extension GlassButtonDetailsInternal on GlassButtonDetails {
   bool get returned => switch (this) {
     _ButtonDetails(:final _returned) => _returned,
     _ => false,
+  };
+
+  /// How far a finger on the button has dimmed its label, 0 to 1; null for
+  /// details an app made.
+  ValueListenable<double>? get labelDim => switch (this) {
+    _ButtonDetails(:final _labelDim) => _labelDim,
+    _ => null,
+  };
+
+  /// The button's label in what [around] makes of it, also as a presentation
+  /// that grows out of the button draws it.
+  Widget labelIn(Widget Function(Widget label) around) => switch (label) {
+    GlassSourceContent(:final child) => GlassSourceContent(
+      child: around(child),
+    ),
+    final label => around(label),
   };
 }
 
@@ -114,8 +133,8 @@ extension GlassButtonDetailsInternal on GlassButtonDetails {
 /// `WidgetsApp`) and the accessibility tap press it too. A finger takes it
 /// within a 44 by 44 point area around a smaller body, where the button's
 /// parent leaves that room; the body does not grow. Under Reduce Motion
-/// (`MotionTraits`) the body glows but never lifts or leans (an
-/// approximation, not measured).
+/// (`MotionTraits`) the body glows but never lifts or leans, as measured on the
+/// iOS 27.3 simulator.
 ///
 /// Inside a `GlassMenuAnchor` (under a [GlassSourceScope] that
 /// [GlassSourceScope.presses]) the button keeps its touches, keys, focus,
@@ -268,6 +287,8 @@ class _RawGlassButtonState()
   late final GlassPressMotion _press = GlassPressMotion(
     clock: MotionClockScope.of(context),
   );
+  late final _label = PressedLabelMotion.button(clock: _press.clock);
+  late final MotionSelection<double> _labelDim = _label.select((m) => m.dim);
   late final _repeat = _HoldRepeat(
     repeats: () => widget.autorepeat,
     onRepeat: () => tellApp(() => widget.onPressed?.call()),
@@ -276,8 +297,10 @@ class _RawGlassButtonState()
     onDown: () {
       if (_zooms) MenuFusion.warmUp();
     },
-    onHighlightChanged: (t, {required highlighted}) =>
-        _repeat.inside = highlighted,
+    onHighlightChanged: (t, {required highlighted}) {
+      _repeat.inside = highlighted;
+      _label.press(t, pressed: highlighted);
+    },
     onTap: (t) {
       if (!_repeat.repeated) tellApp(() => widget.onPressed?.call());
     },
@@ -359,6 +382,7 @@ class _RawGlassButtonState()
                   statesListenable: widgetStates,
                   role: widget.role,
                   returned: _tap.returned,
+                  labelDim: _labelDim,
                   label: source
                       ? GlassSourceContent(child: widget.child)
                       : widget.child,

@@ -603,18 +603,23 @@ final class SelectorMotion._({
   /// and out, when the selection leaves the bar for its prominent tab, and
   /// back when it returns, as UIKit fades its lens. A momentary segmented
   /// control's lens shows only while it flashes
-  /// ([SelectorMotionInternal.flash]).
+  /// ([SelectorMotionInternal.flash]). Under Reduce Motion a segmented
+  /// control's lens fades in over 0.2 s where it was sent, gone from where it
+  /// was in one frame.
   ///
   /// Measured on the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
-  /// prominence and badges").
-  double get lensShown => _lensShown.valueAt(now).clamp(0.0, 1.0);
+  /// prominence and badges"); on the iOS 27.3 simulator, under Reduce Motion.
+  double get lensShown =>
+      _lensShown.valueAt(now).clamp(0.0, 1.0) * (_lens?.arrival ?? 1);
   late final _lensShown = own(MotionValue<double>(1));
   static const _lensFade = TimingCurve(duration: 0.25);
 
   /// How much a momentary segmented control's flashing lens has grown
-  /// ([SelectorMotionInternal.flash]): 1 once it has, and for every other
+  /// ([SelectorMotionInternal.flash]), and under Reduce Motion the lens that
+  /// fades in ([lensShown]), from 0.88: 1 once it has, and for every other
   /// selector.
-  double get lensScale => _lensScale.valueAt(now);
+  double get lensScale =>
+      _lensScale.valueAt(now) * lerpDouble(_lensFrom, 1, _lens?.arrival ?? 1)!;
   late final _lensScale = own(MotionValue<double>(1));
 
   // A momentary flash's appear, fitted to the samples of [lensShown] and
@@ -625,7 +630,7 @@ final class SelectorMotion._({
     curve: _EaseOutQuadratic(),
   );
   static const _flashGone = TimingCurve(duration: 0);
-  static const double _flashFrom = 0.88;
+  static const double _lensFrom = 0.88;
   static const double _flashFor = 0.2;
 
   /// The lens shows or goes at time [t]: over [_lensFade] when [animated].
@@ -934,7 +939,7 @@ extension SelectorMotionInternal on SelectorMotion {
       animation: SelectorMotion._flashGone,
       delay: SelectorMotion._flashFor,
     );
-    _lensScale.snap(t, SelectorMotion._flashFrom);
+    _lensScale.snap(t, SelectorMotion._lensFrom);
     _lensScale.animate(t, 1, animation: SelectorMotion._flashAppear);
   }
 

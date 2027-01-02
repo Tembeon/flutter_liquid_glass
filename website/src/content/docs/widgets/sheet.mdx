@@ -437,7 +437,8 @@ over the growing sheet, and corners cut inside it would stretch along.
 A drag down on such a sheet shrinks it under the finger, and letting go sends it to where the source is
 now. Keep the `MotionSource` in a `State`, so both sides hold the same one across rebuilds. A sheet with a
 `backgroundBuilder` of its own zooms as a card from a glass button too. Under Reduce Motion a sheet with a
-source fades in and out in place, and still shrinks under a finger that drags it down.
+source stands in its place at once, as on iOS, and fades out there. It still shrinks under a finger that
+drags it down.
 
 The source may change places while the sheet is up. Give it to another widget as `showGlassSheet` completes, and the
 sheet goes there: [a draft that folds](/gallery/draft/) pours its sheet into a pill of the toolbar.
@@ -643,8 +644,8 @@ back. The demo above is a whole one.
 - **Keys.** Tab reaches the grabber. The arrows and Page Up and Page Down go one detent, Home and End to the
   smallest and the largest. Escape closes the sheet while the focus is in it. At a detent that doesn't
   dim the page, a tap into a field there takes the focus along.
-- **Reduce Motion.** A sheet with a source fades in and out in place while the source stays in sight, and
-  zooms only under a finger. One without still slides, on the stock spring.
+- **Reduce Motion.** A sheet with a source comes at once and fades out in place while the source stays in
+  sight, and zooms only under a finger. One without still slides, on the stock spring.
 - **Reduce Transparency.** The glass keeps a wide blur and a nearly flat face.
 
 The words come from `GlassLocalizations`.

@@ -27,6 +27,7 @@ import 'package:apple_liquid_glass/src/raw/source.dart'
     show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/raw/window_corners.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
+import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart'
     show drawnPartOf, drawnTintOf;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -865,7 +866,10 @@ class _ZoomSourceLookState() extends State<ZoomSourceLook> {
               placed: widget.placed,
               moves: widget.moves,
               key: ValueKey(shown.turn),
-              child: shown.place?.wrap(picture) ?? picture,
+              child: PressDimCopy(
+                pressed: _labelDimOf(widget.source),
+                child: shown.place?.wrap(picture) ?? picture,
+              ),
             ),
           );
         },
@@ -953,6 +957,14 @@ _GlassBody? _glassBodyIn(
     inner: inner,
   );
 }
+
+// How far a finger has dimmed the label of the glass control [source] shows
+// ([_glassBodyOf]).
+ValueListenable<double>? _labelDimOf(MotionSource source) =>
+    switch (_glassBodyOf(source)?.content.widget) {
+      GlassSourceContent(child: PressDim(:final pressed)) => pressed,
+      _ => null,
+    };
 
 // Where a press draws what [source] shows, for a zoom that asks in every frame.
 // The glass control there is looked for as the zoom starts and as it turns, and

@@ -229,7 +229,8 @@ first. To tint the button itself, pass `GlassColors.systemRed` as its `backgroun
 
 A touch lifts the glass before anything is decided. The body swells, by 16 points along the longer
 side of a small button and by less as buttons get larger, a glow follows the finger, and a drag
-stretches the button toward it. All of it springs back when the finger leaves.
+stretches the button toward it. The label dims meanwhile, unless the button is prominent or selected.
+All of it springs back when the finger leaves.
 
 - **Slide away.** A release within 70 points of the button still presses it. Farther out it presses
   nothing, unless the finger comes back first.
@@ -684,7 +685,7 @@ RawGlassButton(
 - **Mouse.** Hovering lights the glass half as much as a press, and dims a button without glass half
   as much. A `hoverColor` washes over the button instead.
 - **Text size.** The label grows along iOS's curve for its text style, and the button with it.
-- **Reduce Motion.** The glass glows under a finger and holds still.
+- **Reduce Motion.** The glass glows and the label dims under a finger, and nothing moves.
 - **Reduce Transparency and Increase Contrast.** The glass follows both, as every
   [`GlassSurface`](glass/surface) does.
 

@@ -396,8 +396,8 @@ void _cases() {
     return (motion.zoom?.opacity ?? 1, motion.entry);
   }
 
-  testWidgets('under Reduce Motion it fades in and out where it rests, the '
-      'dimming with it, the source showing', (tester) async {
+  testWidgets('under Reduce Motion it stands where it rests from its first '
+      'frame and fades out there, the source showing', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
@@ -405,33 +405,29 @@ void _cases() {
       _app(link, (c) => _show(c, link), reduceMotion: true),
     );
     await tester.tap(find.byKey(_card));
-    await tester.pump();
-    var (opacity, entry) = shows(tester);
-    expect((opacity, entry), (0, 0));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-      final next = shows(tester);
-      expect(next.$1, greaterThanOrEqualTo(opacity), reason: 'frame $i');
-      expect(next.$2, closeTo(next.$1, 0.01), reason: 'frame $i');
-      if (i == 4) expect(next.$1, inExclusiveRange(0.1, 0.9));
-      (opacity, entry) = next;
+      await tester.pump(i == 0 ? Duration.zero : glassPumpStep);
+      expect(shows(tester), (1, 1), reason: 'frame $i');
       expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
-      expect(sheetMotion(tester).zoom?.look ?? 0, 0);
+      expect(sheetMotion(tester).zoom, isNull);
       expect(link.isHidden, isFalse);
     }
-    await tester.settleMotion();
-    expect(shows(tester), (1, 1));
-    expect(sheetMotion(tester).zoom, isNull);
 
     Navigator.of(tester.element(find.byKey(_sheet))).pop();
-    (opacity, entry) = (1, 1);
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(glassPumpStep);
-      final next = shows(tester);
-      expect(next.$1, lessThanOrEqualTo(opacity), reason: 'frame $i');
-      expect(next.$2, closeTo(next.$1, 0.01), reason: 'frame $i');
-      if (i == 4) expect(next.$1, inExclusiveRange(0.1, 0.9));
-      (opacity, entry) = next;
+    await tester.pump();
+    expect(shows(tester), (1, 1));
+    for (final (step, opacity, entry) in const [
+      (33, 0.82, 0.92),
+      (34, 0.56, 0.66),
+      (33, 0.31, 0.47),
+      (33, 0.16, 0.29),
+      (34, 0.06, 0.18),
+      (50, 0.02, 0.08),
+    ]) {
+      await tester.pump(Duration(milliseconds: step));
+      final shown = shows(tester);
+      expect(shown.$1, closeTo(opacity, 0.03), reason: 'the sheet');
+      expect(shown.$2, closeTo(entry, 0.05), reason: 'the dimming');
       expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
       expect(link.isHidden, isFalse);
     }
@@ -480,8 +476,8 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
-  testWidgets('under Reduce Motion one that fades in goes back as it came from '
-      'code, and a finger takes it as a zoom with no jump', (tester) async {
+  testWidgets('under Reduce Motion one just opened fades out from code, and a '
+      'finger takes it as a zoom with no jump', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     for (final byFinger in [false, true]) {
@@ -491,18 +487,16 @@ void _cases() {
       );
       await tester.tap(find.byKey(_card));
       await tester.pumpMotionFrames(5);
-      final (before, _) = shows(tester);
-      expect(before, inExclusiveRange(0.1, 0.9));
       if (byFinger) {
         var (gesture, time) = await _drag(
           tester,
           resting.topCenter + const Offset(0, 20),
           [const Offset(0, 24)],
         );
+        expect(shows(tester).$1, 1);
         expect(
-          shows(tester).$1,
-          inExclusiveRange(before, 1),
-          reason: 'it goes on coming in',
+          _drawn(tester).width,
+          inExclusiveRange(resting.width - 20, resting.width),
         );
         expect(link.isHidden, isTrue);
         for (final move in _hold) {
@@ -518,12 +512,12 @@ void _cases() {
       } else {
         Navigator.of(tester.element(find.byKey(_sheet))).pop();
         await tester.pump();
-        expect(shows(tester).$1, closeTo(before, 0.02));
+        expect(shows(tester).$1, 1);
         for (var i = 0; i < 8; i++) {
           await tester.pump(glassPumpStep);
           expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
         }
-        expect(shows(tester).$1, lessThan(before));
+        expect(shows(tester).$1, lessThan(0.3));
       }
       await tester.settleMotion();
       expect(find.byKey(_sheet), findsNothing);
