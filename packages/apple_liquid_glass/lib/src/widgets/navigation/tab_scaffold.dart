@@ -1404,6 +1404,13 @@ class _GlassTabScaffoldState()
     );
   }
 
+  // The hand on the sidebar's edge let go, which it also does as the edge goes
+  // from under it: with the layout, whose width stays, or with the scaffold,
+  // whose controller may be gone as well.
+  void _resized(double width) {
+    if (mounted) _controller.sidebarWidth = width;
+  }
+
   Widget _regular({
     required Size size,
     required GlassTabLayout layout,
@@ -1509,7 +1516,7 @@ class _GlassTabScaffoldState()
         sideNow: sideNow,
         hides: layout.sidebarHides,
         folds: layout.sidebarFolds,
-        onSidebarWidth: (value) => controller.sidebarWidth = value,
+        onSidebarWidth: _resized,
         onSidebarReset: controller._resetSidebar,
         resizable: widget.resizable,
         margin: margin,
