@@ -476,6 +476,35 @@ void main() {
       );
     }
 
+    testWidgets("the app's own background and cells stretch after the finger "
+        'that was on them, and what is held stays', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(app(layout: const _Grid()));
+      final card = find.byKey(const Key('card'));
+      final finger = await tester.startGesture(tester.getCenter(card));
+      await tester.pumpMotionFrames(120);
+      final home = tester.getRect(card.last);
+      final cell = _placeOf(tester, 'Ada');
+      final menu = _backgrounds[false]!.value.rect!;
+      await finger.moveTo(cell.center);
+      await tester.pumpMotionFrames(3);
+      await finger.moveTo(menu.centerRight + const Offset(150, 0));
+      await tester.pumpMotionFrames(60);
+      final stretched = _backgrounds[false]!.value.rect!;
+      expect(stretched.right - menu.right, greaterThan(3));
+      expect(_placeOf(tester, 'Ada').left, greaterThan(cell.left + 1));
+      expect(
+        tester.getRect(card.last),
+        rectMoreOrLessEquals(home, epsilon: 0.1),
+      );
+      await finger.up();
+      await tester.settleMotion();
+      expect(
+        _backgrounds[false]!.value.rect,
+        rectMoreOrLessEquals(menu, epsilon: 0.1),
+      );
+    });
+
     testWidgets('dims the page in the color it is given, and without one not '
         'at all', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

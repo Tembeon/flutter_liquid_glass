@@ -62,6 +62,19 @@ MenuMotion _motion(Size size, {double height = 208, Offset at = _held}) {
   );
 }
 
+/// Takes the finger on [motion] along [way] from time [t] on, and returns when
+/// it is there.
+double _go(MenuMotion motion, double t, List<Offset> way) {
+  var now = t;
+  for (var leg = 1; leg < way.length; leg++) {
+    for (var i = 1; i <= 40; i++) {
+      now += _frame;
+      motion.pointerMove(now, Offset.lerp(way[leg - 1], way[leg], i / 40)!);
+    }
+  }
+  return now;
+}
+
 /// The rms error of [device] samples (`(t, value)`) against [ours] at the
 /// best placement of our zero within 0.25 s before the first device
 /// sample.
@@ -427,7 +440,8 @@ void main() {
     expect(inside, greaterThan(5));
   });
 
-  test('the finger that holds the menu open leaves it still and unlit', () {
+  test('the finger that holds the menu open leaves it still and unlit until '
+      'it moves on it', () {
     final motion = _motion(const Size(120, 80));
     motion.holdOpen(0, _held);
     motion.advance(2);
@@ -503,39 +517,129 @@ void main() {
   }
 
   // Measured on the iOS 27.3 simulator: where the preview stands once the
-  // finger rests, which went down over the menu first, beside it and under it.
+  // finger rests beside the menu and under it. The finger went over the menu
+  // there, where ours lets go of the preview for good; here it goes around.
   for (final (finger, pulled) in [
     (const Offset(380, 480), 8.4),
     (const Offset(385, 385), 10.1),
     (const Offset(260, 640), 2.16),
   ]) {
-    test('a finger that went over the menu to $finger pulls the preview as far '
-        'as on the simulator', () {
+    test('a finger that went around the menu to $finger pulls the preview as '
+        'far as on the simulator', () {
       final motion = _motion(const Size(120, 80), height: 146);
       motion.holdOpen(0, _held);
       motion.advance(1);
-      var t = 1.0;
-      void go(Offset from, Offset to) {
-        for (var i = 1; i <= 40; i++) {
-          motion.pointerMove(t += _frame, Offset.lerp(from, to, i / 40)!);
-        }
-        motion.advance(t += 1);
-      }
-
-      final over = _held + const Offset(0, 85);
-      go(_held, over);
-      expect(motion.menuRect.contains(over), isTrue);
-      expect(motion.previewPull, Offset.zero);
-      go(over, finger);
-      expect(motion.menuRect.contains(finger), isFalse);
+      const beside = Offset(390, 312);
+      final t = _go(motion, 1, [
+        _held,
+        _held + const Offset(0, 12),
+        beside,
+        Offset(beside.dx, finger.dy),
+        finger,
+      ]);
+      motion.advance(t + 1);
       expect(motion.previewPull.dx, closeTo(pulled, 0.1));
       expect(motion.previewPull.dy, 0);
-      final still = motion.previewPull;
-      motion.pointerMove(t, const Offset(300, 480));
-      motion.advance(t += 1);
-      expect((motion.previewPull - still).distance, lessThan(0.01));
+      expect(motion.contentStretch, const Offset(1, 1));
     });
   }
+
+  for (final (where, at) in [
+    ('below', _held),
+    ('above', const Offset(201, 700)),
+  ]) {
+    for (final byHold in [true, false]) {
+      final finger = byHold
+          ? 'the finger that holds the menu open'
+          : 'a new finger on the preview';
+      test('once $finger has come onto the menu $where, it leaves the preview '
+          'where that is and stretches the menu as one that landed there', () {
+        final motion = _motion(const Size(120, 80), at: at);
+        final button = _motion(const Size(120, 80), at: at);
+        button.open(0);
+        if (byHold) {
+          motion.holdOpen(0, at);
+        } else {
+          motion.open(0);
+          motion.advance(1);
+          motion.pointerDown(1, at);
+        }
+        motion.advance(2);
+        button.advance(2);
+        final rest = motion.menuRect;
+        var t = _go(motion, 2, [at, at + const Offset(70, 0)]);
+        motion.advance(t += 1);
+        final pulled = motion.previewPull;
+        expect(pulled.dx, greaterThan(4));
+
+        final onto = rest.center;
+        motion.pointerMove(t, onto);
+        button.pointerDown(t, onto);
+        final far = motion.opensDown ? 1.0 : -1.0;
+        for (final to in [
+          rest.centerRight + const Offset(50, 0),
+          rest.center + Offset(0, far * (rest.height / 2 + 120)),
+          rest.centerLeft - const Offset(60, 0),
+          at,
+          rest.center + const Offset(30, 20),
+        ]) {
+          for (var i = 1; i <= 30; i++) {
+            final next = Offset.lerp(onto, to, i / 30)!;
+            motion.pointerMove(t += _frame, next);
+            button.pointerMove(t, next);
+            expect(motion.menuBlob.rect, button.menuBlob.rect, reason: '$to');
+            expect(motion.contentStretch, button.contentStretch);
+            expect((motion.previewPull - pulled).distance, lessThan(0.01));
+            expect(motion.touchGlow, isNull);
+          }
+          for (var i = 0; i < 60; i++) {
+            motion.advance(t += _frame);
+          }
+          button.advance(t);
+          final stretched = motion.menuBlob.rect;
+          if (rest.contains(to)) {
+            expect(stretched, rectMoreOrLessEquals(rest, epsilon: 1));
+          } else {
+            final way = to - rest.center;
+            final across = way.dx.abs() > rest.width / 2;
+            final side = across
+                ? Alignment(way.dx.sign, 0)
+                : Alignment(0, way.dy.sign);
+            final moved = side.withinRect(stretched) - side.withinRect(rest);
+            expect(
+              across ? moved.dx * way.dx.sign : moved.dy * way.dy.sign,
+              greaterThan(1),
+              reason: '$to',
+            );
+          }
+        }
+        motion.pointerUp(t);
+        for (var i = 0; i < 240; i++) {
+          motion.advance(t += _frame);
+        }
+        expect(motion.menuBlob.rect, rectMoreOrLessEquals(rest, epsilon: 0.01));
+        expect(motion.previewPull.distance, lessThan(0.01));
+        expect(motion.isOpen, isTrue);
+      });
+    }
+  }
+
+  test('under Reduce Motion a finger that has been on the menu moves neither '
+      'it nor the preview', () {
+    final motion = _motion(const Size(120, 80))
+      ..traits = const MotionTraits(reduceMotion: true);
+    motion.holdOpen(0, _held);
+    motion.advance(2);
+    final rest = motion.menuRect;
+    final t = _go(motion, 2, [
+      _held,
+      rest.center,
+      rest.centerRight + const Offset(70, 0),
+    ]);
+    motion.advance(t + 1);
+    expect(motion.menuBlob.rect, rectMoreOrLessEquals(rest, epsilon: 0.01));
+    expect(motion.previewPull.distance, lessThan(0.01));
+  });
 
   // Measured on the iOS 27.3 simulator, a card 120 x 80 and its menu of
   // 250 x 146, 62 points below the finger unless said: how far the finger had
@@ -630,7 +734,7 @@ void main() {
       motion.advance(1);
       expect(motion.opensDown, away.dy < 0);
       motion.pointerMove(1, at - away * 20);
-      motion.pointerMove(1.1, at - away * 90);
+      motion.pointerMove(1.1, at - away * 50);
       motion.advance(2);
       expect(motion.previewPull, Offset.zero);
       motion.pointerMove(2, at + away * 90);

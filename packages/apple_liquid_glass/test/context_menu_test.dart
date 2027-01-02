@@ -658,9 +658,8 @@ void main() {
 
   for (final (where, y) in [('below', -0.5), ('above', 0.8)]) {
     testWidgets('the lifted view stays where it is while the finger that holds '
-        'is over the menu $where it, and follows it past its side', (
-      tester,
-    ) async {
+        'has been on the menu $where it, which stretches after it past its '
+        'side', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final log = <String>[];
       await tester.pumpWidget(_app(log: log, alignment: Alignment(0, y)));
@@ -689,22 +688,112 @@ void main() {
       await go(held, menu.center);
       await across(home);
 
-      // Past the side it pulls again, and back over the menu it leaves the view
-      // where that is by then.
-      final beside = menu.centerRight + const Offset(40, 0);
+      final row = tester.getRect(find.text('Copy'));
+      final beside = menu.centerRight + const Offset(60, 0);
       await go(menu.center, beside);
-      await tester.pumpMotionFrames(40);
-      final pulled = view();
-      expect(pulled.left - home.left, inInclusiveRange(4, 12));
-      await gesture.moveTo(menu.centerRight - const Offset(10, 0));
-      await tester.pumpMotionFrames(3);
-      await across(pulled);
+      await tester.pumpMotionFrames(60);
+      expect(view(), rectMoreOrLessEquals(home, epsilon: 0.1));
+      final stretched = menuPanels(tester).firstOrNull!;
+      expect(stretched.rect!.right - menu.right, inInclusiveRange(3, 6));
+      expect(stretched.rect!.left, greaterThan(menu.left + 1));
+      expect(stretched.glow, isNull);
+      expect(tester.getRect(find.text('Copy')).left, greaterThan(row.left + 1));
+
+      await go(beside, menu.centerRight - const Offset(10, 0));
+      await across(home);
 
       await gesture.up();
       await tester.settleMotion();
       expect(log, hasLength(1));
     });
   }
+
+  testWidgets('a held finger that has opened a submenu stretches the menu past '
+      'its side and chooses in the card once it is back', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Align(
+          alignment: const Alignment(0, -0.5),
+          child: GlassContextMenu(
+            menuChildren: [
+              const GlassMenuItem(title: 'Copy'),
+              GlassSubmenu(
+                title: 'Sort by',
+                children: [
+                  for (final title in ['Date', 'Name'])
+                    GlassMenuItem(
+                      title: title,
+                      onPressed: () => log.add(title),
+                    ),
+                ],
+              ),
+            ],
+            child: const SizedBox(
+              key: _held,
+              width: 120,
+              height: 80,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_held)),
+    );
+    await tester.pumpMotionFrames(120);
+    final home = tester.getRect(find.byKey(_held).last);
+    await gesture.moveTo(tester.getCenter(find.text('Sort by')));
+    await tester.pumpMotionFrames(120);
+    final name = tester.getCenter(find.text('Name'));
+    await gesture.moveTo(name);
+    await tester.pumpMotionFrames(60);
+    final menu = menuPanels(tester).firstOrNull!.rect!;
+    await gesture.moveTo(menu.centerLeft - const Offset(60, 0));
+    await tester.pumpMotionFrames(60);
+    expect(
+      menu.left - menuPanels(tester).firstOrNull!.rect!.left,
+      inInclusiveRange(2, 6),
+    );
+    expect(tester.getCenter(find.text('Name')).dx, lessThan(name.dx - 1));
+    expect(
+      tester.getRect(find.byKey(_held).last),
+      rectMoreOrLessEquals(home, epsilon: 0.1),
+    );
+    await gesture.moveTo(name);
+    await tester.pumpMotionFrames(10);
+    await gesture.up();
+    await tester.settleMotion();
+    expect(log, ['Name']);
+  });
+
+  testWidgets('a menu that a finger stretched is at rest again once that lifts '
+      'beside it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(log: log));
+    final held = tester.getCenter(find.byKey(_held));
+    final gesture = await tester.startGesture(held);
+    await tester.pumpMotionFrames(120);
+    final menu = menuPanels(tester).firstOrNull!.rect!;
+    await gesture.moveTo(menu.center);
+    await tester.pumpMotionFrames(3);
+    await gesture.moveTo(menu.bottomCenter + const Offset(0, 120));
+    await tester.pumpMotionFrames(60);
+    expect(
+      menuPanels(tester).firstOrNull!.rect!.bottom,
+      greaterThan(menu.bottom + 3),
+    );
+    await gesture.up();
+    await tester.settleMotion();
+    expect(
+      menuPanels(tester).firstOrNull!.rect,
+      rectMoreOrLessEquals(menu, epsilon: 0.1),
+    );
+    expect(log, isEmpty);
+  });
 
   testWidgets('a new finger drags the open preview without closing the menu '
       'and chooses the row it slides onto; a tap there closes it', (

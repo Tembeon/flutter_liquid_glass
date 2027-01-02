@@ -11,8 +11,10 @@ class _Pointer({
   required var Offset position,
 
   /// Whether the touch started on the top list, and so stretches and lights
-  /// it. A touch elsewhere does neither wherever it goes (an iPhone 16 Pro);
-  /// a touch from before the menu showed is on the list wherever it rests.
+  /// it. A touch elsewhere lights nothing wherever it goes (an iPhone 16 Pro),
+  /// and stretches the menu only once it has left the preview for it
+  /// ([cameOntoMenu]); a touch from before the menu showed is on the list
+  /// wherever it rests.
   final bool touchesTopList = true,
 
   /// Whether the touch pulls a context menu's preview.
@@ -23,6 +25,13 @@ class _Pointer({
 
   /// When this finger, down on the button, opens the menu by holding it.
   double? holdsAt;
+
+  /// Whether this finger, which pulled a context menu's preview, has come onto
+  /// the menu: from there on it stretches the menu and leaves the preview where
+  /// that is, wherever it goes.
+  ///
+  /// Not as on iOS 27, by choice ([MenuMotion.previewPull]).
+  bool cameOntoMenu = false;
 
   /// The flex this finger stretches, once it does.
   MenuFlex? flex;

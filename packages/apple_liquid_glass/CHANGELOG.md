@@ -678,6 +678,10 @@ Windows and Linux, and in flat glass on the web.
   view of the app's own above the lifted one, on the edge
   `accessoryAlignment` names. It comes and goes with the menu, which then
   always stands below, also for a right click.
+- **A finger on a context menu:** the one that opened it slides onto the rows,
+  and once it has been there it stretches the menu past its edge, as it does a
+  button's menu, while the lifted view stays where it is. iOS 27 moves the view
+  there and leaves the menu still: the package differs on purpose.
 - **A held view with round corners:** `GlassContextMenu.borderRadius` says what
   they are. The page that `onPreviewPressed` opens grows out of them and goes
   back into them, and the focus ring and the hover have them.
