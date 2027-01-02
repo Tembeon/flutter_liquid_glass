@@ -17,6 +17,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
@@ -409,6 +410,7 @@ class const GlassNavigationBar({
     GlassBarItemBuilder? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
+    GlassBarCapsuleBuilder? capsuleBuilder,
     GlassBarMetrics? metrics,
   }) => GlassNavigationBarStyle(
     brightness: brightness,
@@ -426,6 +428,7 @@ class const GlassNavigationBar({
       transition: itemTransition,
     ),
     glass: glass,
+    capsuleBuilder: capsuleBuilder,
     metrics: metrics,
   );
 
@@ -1428,6 +1431,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
         look.itemStyle,
         metrics,
         glass: look.glass,
+        capsuleBuilder: look.capsuleBuilder,
       );
       link.host.declare(
         link,

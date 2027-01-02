@@ -22,6 +22,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       metrics: self.metrics ?? other.metrics,
       glass: self.glass ?? other.glass,
+      capsuleBuilder: self.capsuleBuilder ?? other.capsuleBuilder,
     );
   }
 
@@ -35,6 +36,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
+    GlassBarCapsuleBuilder? capsuleBuilder,
   }) {
     final self = _self;
     return GlassNavigationBarStyle(
@@ -46,6 +48,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       itemStyle: itemStyle ?? self.itemStyle,
       metrics: metrics ?? self.metrics,
       glass: glass ?? self.glass,
+      capsuleBuilder: capsuleBuilder ?? self.capsuleBuilder,
     );
   }
 
@@ -82,6 +85,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         t,
       ),
       glass: GlassStyle.lerpNullable(Glass.lerp)(self.glass, other.glass, t),
+      capsuleBuilder: t < 0.5 ? self.capsuleBuilder : other.capsuleBuilder,
     );
   }
 
@@ -97,7 +101,8 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
         other.largeTitleTextStyle == self.largeTitleTextStyle &&
         other.itemStyle == self.itemStyle &&
         other.metrics == self.metrics &&
-        other.glass == self.glass;
+        other.glass == self.glass &&
+        other.capsuleBuilder == self.capsuleBuilder;
   }
 
   @override
@@ -112,6 +117,7 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
       self.itemStyle,
       self.metrics,
       self.glass,
+      self.capsuleBuilder,
     );
   }
 
@@ -170,6 +176,12 @@ base mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     );
     properties.add(
       DiagnosticsProperty<Glass>('glass', self.glass, defaultValue: null),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassBarCapsuleBuilder>.has(
+        'capsuleBuilder',
+        self.capsuleBuilder,
+      ),
     );
   }
 }

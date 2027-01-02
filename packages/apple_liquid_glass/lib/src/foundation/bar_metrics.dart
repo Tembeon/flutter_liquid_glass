@@ -1,6 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/src/foundation/theme.dart' show GlassStyle;
 import 'package:flutter/foundation.dart';
+import 'package:liquid_glass_renderer/painting.dart' show LiquidShape;
 
 part 'package:apple_liquid_glass/src/foundation/bar_metrics.style.g.dart';
 
@@ -39,6 +42,14 @@ final class const GlassBarMetrics({
   /// The box icons are laid out in: a lone icon's capsule is round, the
   /// button [iconSize] plus twice [iconPadding] wide.
   required final double iconSize,
+
+  /// The corner radius of a capsule of items, or null for a capsule, round by
+  /// half its height.
+  ///
+  /// What the bar draws with the capsule follows it: the light under a pointer
+  /// and the focus ring, the clip over its items, and the menu, page or sheet
+  /// that grows out of it. iOS has capsules alone.
+  final double? capsuleCornerRadius,
 
   /// The space between two capsules of one run.
   final double groupGap = 12,
@@ -93,8 +104,9 @@ final class const GlassBarMetrics({
   /// The narrowest a button gets: as wide as a lone icon's.
   double get minButtonWidth => iconSize + 2 * iconPadding;
 
-  /// The metrics between [a] and [b] at [t]; a null end, and whether a lone
-  /// icon hugs its glyph, jump to the other at the middle.
+  /// The metrics between [a] and [b] at [t]; a null end, a corner radius that
+  /// one of them leaves to the capsule, and whether a lone icon hugs its glyph
+  /// jump to the other at the middle.
   static GlassBarMetrics? lerp(
     GlassBarMetrics? a,
     GlassBarMetrics? b,
@@ -166,6 +178,34 @@ final class const GlassBarMetrics({
     iconPadding: 8,
     iconSize: 22,
   );
+}
+
+/// The outlines of a bar's capsules and of the buttons in them.
+@internal
+extension GlassBarMetricsInternal on GlassBarMetrics {
+  /// The outline of a capsule of items.
+  LiquidShape get capsuleShape => switch (capsuleCornerRadius) {
+    final radius? => LiquidShape.roundedSuperellipse(radius: radius),
+    null => LiquidShape.capsule,
+  };
+
+  /// The corner radius of a capsule [size] large.
+  double cornerRadiusOf(Size size) {
+    final round = size.shortestSide / 2;
+    return math.min(capsuleCornerRadius ?? round, round);
+  }
+
+  /// The corner radius of a button in its capsule, concentric with it.
+  double get buttonCornerRadius => math.max(
+    0,
+    cornerRadiusOf(Size.square(capsuleHeight)) -
+        (capsuleHeight - buttonHeight) / 2,
+  );
+
+  /// The outline of a button in its capsule.
+  LiquidShape get buttonShape => capsuleCornerRadius == null
+      ? LiquidShape.capsule
+      : LiquidShape.roundedSuperellipse(radius: buttonCornerRadius);
 }
 
 /// The height of a bottom search toolbar's field, its close button and its

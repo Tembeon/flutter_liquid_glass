@@ -14,6 +14,7 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       metrics: self.metrics ?? other.metrics,
       glass: self.glass ?? other.glass,
+      capsuleBuilder: self.capsuleBuilder ?? other.capsuleBuilder,
     );
   }
 
@@ -23,6 +24,7 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
+    GlassBarCapsuleBuilder? capsuleBuilder,
   }) {
     final self = _self;
     return GlassToolbarStyle(
@@ -30,6 +32,7 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
       itemStyle: itemStyle ?? self.itemStyle,
       metrics: metrics ?? self.metrics,
       glass: glass ?? self.glass,
+      capsuleBuilder: capsuleBuilder ?? self.capsuleBuilder,
     );
   }
 
@@ -46,6 +49,7 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
         t,
       ),
       glass: GlassStyle.lerpNullable(Glass.lerp)(self.glass, other.glass, t),
+      capsuleBuilder: t < 0.5 ? self.capsuleBuilder : other.capsuleBuilder,
     );
   }
 
@@ -57,7 +61,8 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
         other.brightness == self.brightness &&
         other.itemStyle == self.itemStyle &&
         other.metrics == self.metrics &&
-        other.glass == self.glass;
+        other.glass == self.glass &&
+        other.capsuleBuilder == self.capsuleBuilder;
   }
 
   @override
@@ -68,6 +73,7 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
       self.itemStyle,
       self.metrics,
       self.glass,
+      self.capsuleBuilder,
     );
   }
 
@@ -98,6 +104,12 @@ base mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     );
     properties.add(
       DiagnosticsProperty<Glass>('glass', self.glass, defaultValue: null),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassBarCapsuleBuilder>.has(
+        'capsuleBuilder',
+        self.capsuleBuilder,
+      ),
     );
   }
 }

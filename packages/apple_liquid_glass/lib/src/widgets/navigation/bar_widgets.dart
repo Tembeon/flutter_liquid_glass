@@ -1311,11 +1311,13 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                 child: _Lean(
                   bar: bar,
                   item: item,
-                  child: GlassIsland(
+                  child: GlassIslandInternal.drawn(
                     id: identity,
                     namespace: namespace,
                     union: unionOf(capsule, item),
+                    shape: bar.metricsOf(item).capsuleShape,
                     glass: bar.glassOf(context, item),
+                    body: bar.bodyOf(context, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -1326,6 +1328,49 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The body of a capsule as the app draws it with [builder], in the traits, the
+/// theme and the renderer of the page its items are of.
+@immutable
+class const _CapsuleBody(
+  final GlassBarCapsuleBuilder builder, {
+  required final GlassBarLook look,
+  required final Glass glass,
+  required final bool isProminent,
+  required final bool isSearchField,
+}) extends GlassIslandBody {
+  @override
+  Widget build(BuildContext context, ValueListenable<GlassFrame> frame) =>
+      _asAtPage(
+        context,
+        look,
+        Builder(
+          builder: (context) => builder(
+            context,
+            GlassBarCapsuleDetails(
+              frame: frame,
+              glass: glass,
+              isProminent: isProminent,
+              isSearchField: isSearchField,
+            ),
+          ),
+        ),
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CapsuleBody &&
+      other.builder == builder &&
+      other.glass == glass &&
+      other.isProminent == isProminent &&
+      other.isSearchField == isSearchField &&
+      other.look.traits == look.traits &&
+      other.look.theme == look.theme &&
+      other.look.renderer == look.renderer;
+
+  @override
+  int get hashCode => Object.hash(builder, glass, isProminent, isSearchField);
 }
 
 /// The union the islands of a capsule draw: the capsule's id, in the bar's
@@ -1525,6 +1570,7 @@ class const _BarItem({
             id,
             of: beside,
             glass: bar.glassOf(context, id),
+            body: bar.bodyOf(context, id),
           ),
         ),
         by: id,
@@ -1559,6 +1605,7 @@ class const _BarItem({
               sourceOf: (overlay) => bar.menuSource(id, overlay),
               heldSource: zones.sourceOf(id),
               sourceLook: _capsuleLook(context, id),
+              sourceGlassBuilder: bar.bodyOf(context, id)?.build,
               child: menu == null
                   ? found
                   : _ItemSource(
@@ -1586,16 +1633,19 @@ class const _BarItem({
 
   // The capsule [id] stands in, as a presentation that holds it draws it in
   // the bar's place: the glyphs of its items, those [of] the ones given where
-  // any are, over its [glass] where the presentation draws no glass of its own.
+  // any are, over its [glass], or what draws it, [body], where the presentation
+  // draws no glass of its own.
   Widget _capsuleLook(
     BuildContext context,
     Object id, {
     Set<Object>? of,
     Glass? glass,
+    _CapsuleBody? body,
   }) => _CapsuleLook(
     bar: bar,
     item: id,
     glass: glass,
+    body: body,
     glyphs: {
       for (final MapEntry(key: id, value: button) in bar.buttons.entries)
         if (of?.contains(id) ?? true)
@@ -1875,6 +1925,9 @@ class const _CapsuleLook({
   required final Object item,
   required final Map<Object, Widget> glyphs,
   final Glass? glass,
+
+  /// What draws the capsule in the place of its [glass], or null for the glass.
+  final _CapsuleBody? body,
 }) extends StatelessWidget implements MenuFadingLook {
   @override
   double get presence => switch (bar._capsuleOf(item)) {
@@ -1904,7 +1957,19 @@ class const _CapsuleLook({
         children: [
           if (glass case final glass?)
             Positioned.fill(
-              child: GlassSurface(glass: glass, child: const SizedBox.expand()),
+              child: switch (body) {
+                final body? => body.build(
+                  context,
+                  StillGlassFrame(
+                    GlassFrame(shape: bar.metricsOf(item).capsuleShape),
+                  ),
+                ),
+                null => GlassSurface(
+                  glass: glass,
+                  shape: bar.metricsOf(item).capsuleShape,
+                  child: const SizedBox.expand(),
+                ),
+              },
             ),
           Positioned.fill(
             child: _CapsuleFlow(

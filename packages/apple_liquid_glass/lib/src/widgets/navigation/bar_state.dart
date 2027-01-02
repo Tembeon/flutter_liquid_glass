@@ -657,6 +657,36 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     };
   }
 
+  /// The metrics of the page [item] is of, whose glass its capsule is of too.
+  GlassBarMetrics metricsOf(Object item) => _lookIn(item)?.metrics ?? metrics;
+
+  // The corner radius of [item]'s capsule, [size] large in the bar, drawn over
+  // [rect].
+  double _cornerRadiusIn(Rect rect, Object item, Size size) => size.isEmpty
+      ? rect.shortestSide / 2
+      : metricsOf(item).cornerRadiusOf(size) *
+            rect.shortestSide /
+            size.shortestSide;
+
+  /// What draws the body of [item]'s capsule in the place of its glass, or
+  /// null for the glass.
+  _CapsuleBody? bodyOf(BuildContext context, Object item) {
+    final look = _lookIn(item);
+    return switch (look?.capsuleBuilder) {
+      final builder? => _CapsuleBody(
+        builder,
+        look: look!,
+        glass: glassOf(context, item),
+        isProminent: switch (buttons[item]?.item) {
+          GlassBarButton(:final prominent) => prominent,
+          _ => false,
+        },
+        isSearchField: buttons[item]?.item is GlassBarSearchItem,
+      ),
+      null => null,
+    };
+  }
+
   /// Whether the menu of [item] shows.
   bool menuShows(Object item) => zones?.isSourceHidden(item) ?? false;
 
@@ -707,11 +737,15 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       );
     }
 
+    final shape = place(capsule.rect.shift(Offset(0, rowTop)));
     return MenuCapsuleSource(
-      capsule: place(capsule.rect.shift(Offset(0, rowTop))),
+      capsule: shape,
       item: place(zone),
       laidOutSize: capsule.laidOutSize,
       height: metrics.buttonHeight,
+      radius: metricsOf(item).capsuleCornerRadius == null
+          ? null
+          : _cornerRadiusIn(shape, item, capsule.rect.size),
       alone:
           capsuleItems(item)
               .where(
@@ -735,7 +769,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     final rect = global(capsule.rect.shift(Offset(0, rowTop)));
     return SourceGeometry(
       rect: rect,
-      borderRadius: BorderRadius.circular(rect.shortestSide / 2),
+      borderRadius: BorderRadius.circular(
+        _cornerRadiusIn(rect, item, capsule.rect.size),
+      ),
       laidOutSize: capsule.rect.size,
       opacity: opacity,
     );
@@ -790,7 +826,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       rect,
       opacity: frame.presence * (fade?.value ?? 1),
       interactive: !frame.leaving,
-      borderRadius: BorderRadius.circular(metrics.capsuleHeight / 2),
+      borderRadius: BorderRadius.circular(
+        metricsOf(item).cornerRadiusOf(Size.square(metrics.capsuleHeight)),
+      ),
     );
   }
 

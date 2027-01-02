@@ -14,6 +14,7 @@ mixin _$GlassBarMetrics on Diagnosticable {
     double? labelPadding,
     double? iconPadding,
     double? iconSize,
+    double? capsuleCornerRadius,
     double? groupGap,
     double? backChevronInset,
     double? backChevronWidth,
@@ -34,6 +35,7 @@ mixin _$GlassBarMetrics on Diagnosticable {
       labelPadding: labelPadding ?? self.labelPadding,
       iconPadding: iconPadding ?? self.iconPadding,
       iconSize: iconSize ?? self.iconSize,
+      capsuleCornerRadius: capsuleCornerRadius ?? self.capsuleCornerRadius,
       groupGap: groupGap ?? self.groupGap,
       backChevronInset: backChevronInset ?? self.backChevronInset,
       backChevronWidth: backChevronWidth ?? self.backChevronWidth,
@@ -61,6 +63,7 @@ mixin _$GlassBarMetrics on Diagnosticable {
         other.labelPadding == self.labelPadding &&
         other.iconPadding == self.iconPadding &&
         other.iconSize == self.iconSize &&
+        other.capsuleCornerRadius == self.capsuleCornerRadius &&
         other.groupGap == self.groupGap &&
         other.backChevronInset == self.backChevronInset &&
         other.backChevronWidth == self.backChevronWidth &&
@@ -84,6 +87,7 @@ mixin _$GlassBarMetrics on Diagnosticable {
       self.labelPadding,
       self.iconPadding,
       self.iconSize,
+      self.capsuleCornerRadius,
       self.groupGap,
       self.backChevronInset,
       self.backChevronWidth,
@@ -121,6 +125,13 @@ mixin _$GlassBarMetrics on Diagnosticable {
     );
     properties.add(
       DoubleProperty('iconSize', self.iconSize, defaultValue: null),
+    );
+    properties.add(
+      DoubleProperty(
+        'capsuleCornerRadius',
+        self.capsuleCornerRadius,
+        defaultValue: null,
+      ),
     );
     properties.add(
       DoubleProperty('groupGap', self.groupGap, defaultValue: null),
@@ -202,6 +213,11 @@ GlassBarMetrics? _$lerpGlassBarMetrics(
     labelPadding: lerpDouble(a.labelPadding, b.labelPadding, t)!,
     iconPadding: lerpDouble(a.iconPadding, b.iconPadding, t)!,
     iconSize: lerpDouble(a.iconSize, b.iconSize, t)!,
+    capsuleCornerRadius: GlassStyle.lerpNullable(lerpDouble)(
+      a.capsuleCornerRadius,
+      b.capsuleCornerRadius,
+      t,
+    ),
     groupGap: lerpDouble(a.groupGap, b.groupGap, t)!,
     backChevronInset: lerpDouble(a.backChevronInset, b.backChevronInset, t)!,
     backChevronWidth: lerpDouble(a.backChevronWidth, b.backChevronWidth, t)!,

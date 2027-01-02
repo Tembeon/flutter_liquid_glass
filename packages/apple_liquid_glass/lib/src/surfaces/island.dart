@@ -802,8 +802,10 @@ final class _UnionSlot(
   // [GlassIsland.union] of its members, null for a body taken over from
   // another container.
   final Object? id,
-  var Glass glass,
-) {
+  var Glass glass, {
+  // What draws the body in the place of its glass, or null for the glass.
+  var GlassIslandBody? body,
+}) {
   this : motion = _container._motions.take(GlassUnionMotion());
 
   final members = <_GlassIslandState>[];
@@ -1689,7 +1691,8 @@ class _GlassContainerState()
       final body = unions[union];
       if (union == null || body == null || animation == null) return null;
       return adopted.putIfAbsent(union, () {
-        final slot = _UnionSlot(this, null, union.glass)..shape = union.shape;
+        final slot = _UnionSlot(this, null, union.glass, body: union.body)
+          ..shape = union.shape;
         slot.motion.goOnFrom(
           now,
           body.from,
@@ -2986,7 +2989,12 @@ class _GlassContainerState()
     if (key != null) {
       final slot = _unions.putIfAbsent(key, () {
         _underDirty = true;
-        return _UnionSlot(this, key.$2, island.widget.glass);
+        return _UnionSlot(
+          this,
+          key.$2,
+          island.widget.glass,
+          body: island.widget._drawnBody,
+        );
       });
       if (!slot.members.contains(island)) slot.members.add(island);
     }
@@ -3168,6 +3176,8 @@ class _GlassContainerState()
         slot.glass = first.widget.glass;
         _underDirty = true;
       }
+      if (slot.body != first.widget._drawnBody) _underDirty = true;
+      slot.body = first.widget._drawnBody;
       final bounds = shown.values.reduce(
         (bounds, rect) => bounds.expandToInclude(rect),
       );
@@ -4454,12 +4464,18 @@ class _GlassContainerState()
       fit: StackFit.expand,
       children: [
         for (final slot in _builtUnions)
-          GlassSurface.live(
-            key: ObjectKey(slot),
-            frame: slot.frame,
-            glass: slot.glass,
-            child: const SizedBox.expand(),
-          ),
+          if (slot.body case final body?)
+            Builder(
+              key: ObjectKey(slot),
+              builder: (context) => body.build(context, slot.frame),
+            )
+          else
+            GlassSurface.live(
+              key: ObjectKey(slot),
+              frame: slot.frame,
+              glass: slot.glass,
+              child: const SizedBox.expand(),
+            ),
         _MemberLeavesView(_leavingMembers),
       ],
     );
@@ -5582,6 +5598,10 @@ class const GlassIsland._({
   /// lies over the body whole, as the items of a selector that move by
   /// themselves. An island of a [union] always carries its child.
   final bool carriesChild = true,
+
+  // What draws the one body of the island's [union] in the place of its glass
+  // ([GlassIslandInternal.drawn]), or null for the glass.
+  final GlassIslandBody? _drawnBody,
   super.key,
 }) extends StatefulWidget {
   /// Draws [child] on a glass island.
@@ -5734,6 +5754,46 @@ class const GlassIsland._({
         ),
       );
   }
+}
+
+/// What draws the body of a union's islands in the place of its glass.
+///
+/// The container moves it as it moves the glass: it comes, goes, slides,
+/// stretches and lifts by the same frames. It is no glass of the container, so
+/// it runs together with no neighbour.
+///
+/// A container builds the body again where this differs by `==`.
+@internal
+@immutable
+abstract class const GlassIslandBody() {
+  /// Builds what draws the body at [frame], in the box it is laid out in: the
+  /// container's.
+  Widget build(BuildContext context, ValueListenable<GlassFrame> frame);
+}
+
+/// Islands whose body their owner draws.
+@internal
+extension GlassIslandInternal on GlassIsland {
+  /// An island of the [union] whose body [body] draws, or glass for null.
+  static GlassIsland drawn({
+    required GlassIslandBody? body,
+    required Widget child,
+    required Object id,
+    required MotionNamespace? namespace,
+    required Object union,
+    required LiquidShape shape,
+    required Glass glass,
+    required GlassIslandController controller,
+  }) => GlassIsland._(
+    id: id,
+    namespace: namespace,
+    union: union,
+    shape: shape,
+    glass: glass,
+    controller: controller,
+    drawnBody: body,
+    child: child,
+  );
 }
 
 class _GlassIslandState() extends State<GlassIsland> {
@@ -6199,7 +6259,9 @@ class _GlassIslandState() extends State<GlassIsland> {
     // A union's body takes its first member's shape and glass in the
     // container's resolve.
     if (_unionSlot != null &&
-        (widget.shape != oldWidget.shape || widget.glass != oldWidget.glass)) {
+        (widget.shape != oldWidget.shape ||
+            widget.glass != oldWidget.glass ||
+            widget._drawnBody != oldWidget._drawnBody)) {
       _container?._host?.scheduleResolve();
     }
     if (widget.controller != oldWidget.controller) {

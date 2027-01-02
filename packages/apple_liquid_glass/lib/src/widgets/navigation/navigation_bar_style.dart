@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -72,6 +73,19 @@ final class const GlassNavigationBarStyle({
   /// every capsule; a prominent item's capsule keeps its own tint on the same
   /// glass.
   final Glass? glass,
+
+  /// Draws the body of each capsule in the place of its glass; null draws
+  /// [glass], a [GlassBarCapsule].
+  ///
+  /// The bar moves the body as it moves its glass, and
+  /// [GlassBarMetrics.capsuleCornerRadius] of [metrics] gives its corners. An
+  /// item that stands on no glass ([GlassBarItem.sharesBackground]) gets none.
+  /// The pages of a navigator share one bar, and each page's capsules are drawn
+  /// as its own bar says.
+  ///
+  /// In iPhone Duo's column of bars the capsules stand at the theme's
+  /// `GlassToolbarStyle.metrics`, their corners among them.
+  final GlassBarCapsuleBuilder? capsuleBuilder,
 }) extends GlassStyle<GlassNavigationBarStyle> with _$GlassNavigationBarStyle {
   /// Creates a style.
   this;

@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
@@ -46,6 +47,14 @@ final class const GlassToolbarStyle({
   /// every capsule, as SwiftUI's `toolbarBackground` does; a prominent
   /// item's capsule keeps its own tint on the same glass.
   final Glass? glass,
+
+  /// Draws the body of each capsule in the place of its glass; null draws
+  /// [glass], a [GlassBarCapsule].
+  ///
+  /// The toolbar moves the body as it moves its glass, and
+  /// [GlassBarMetrics.capsuleCornerRadius] of [metrics] gives its corners. An
+  /// item that stands on no glass ([GlassBarItem.sharesBackground]) gets none.
+  final GlassBarCapsuleBuilder? capsuleBuilder,
 }) extends GlassStyle<GlassToolbarStyle> with _$GlassToolbarStyle {
   /// Creates a style.
   this;
@@ -145,7 +154,8 @@ class const GlassToolbar({
 
   /// A style from plain values: the toolbar's [GlassToolbarStyle.brightness],
   /// the items' colors and text as [GlassBarItem.styleFrom] takes them, the
-  /// capsules' [GlassToolbarStyle.glass] and the [GlassToolbarStyle.metrics].
+  /// capsules' [GlassToolbarStyle.glass] or what draws them in its place, and
+  /// the [GlassToolbarStyle.metrics].
   static GlassToolbarStyle styleFrom({
     Brightness? brightness,
     Color? foregroundColor,
@@ -156,6 +166,7 @@ class const GlassToolbar({
     GlassBarItemBuilder? itemBuilder,
     ContentTransition? itemTransition,
     Glass? glass,
+    GlassBarCapsuleBuilder? capsuleBuilder,
     GlassBarMetrics? metrics,
   }) => GlassToolbarStyle(
     brightness: brightness,
@@ -169,6 +180,7 @@ class const GlassToolbar({
       transition: itemTransition,
     ),
     glass: glass,
+    capsuleBuilder: capsuleBuilder,
     metrics: metrics,
   );
 
@@ -384,6 +396,7 @@ class _GlassToolbarState() extends State<GlassToolbar> {
       style.itemStyle,
       metrics,
       glass: style.glass,
+      capsuleBuilder: style.capsuleBuilder,
     );
     assert(
       items.whereType<GlassBarSearchItem>().length <= 1,
