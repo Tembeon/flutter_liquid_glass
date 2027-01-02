@@ -86,7 +86,8 @@ final class const GlassPopUpButtonStyle({
   /// buttons, such as [GlassButton.gray], or a control of the app's own.
   ///
   /// It runs as the pop-up button builds. What it returns opens the menu with
-  /// [GlassPopUpButtonDetails.onPressed]; the menu grows out of it.
+  /// [GlassPopUpButtonDetails.onPressed]; the menu grows out of it. A label of
+  /// its own keeps [GlassPopUpButtonChevrons] beside the title.
   ///
   /// Null leaves it to the theme's builder, then the default.
   final GlassPopUpButtonBuilder? builder,
