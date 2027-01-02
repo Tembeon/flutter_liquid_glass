@@ -64,6 +64,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | `showModalBottomSheet` | `showGlassSheet` | `widgets/sheet` |
 | `showDialog`, an action sheet | `showGlassConfirmation` for yes or no, `showGlassAlert`, `showGlassActionSheet` | `widgets/alert` |
 | `PopupMenuButton`, a long press menu | `GlassMenuAnchor`, `GlassContextMenu` | `widgets/menu`, `widgets/context-menu` |
+| a menu that looks nothing like iOS's, entries in a grid | `RawGlassMenuAnchor`, `RawGlassContextMenu` | `widgets/menu#a-menu-of-your-own` |
 | `DropdownMenu` | `GlassPopUpButton` | `widgets/pop-up-button` |
 | `SnackBar` | `showGlassToast` | `widgets/toast` |
 | a button of any kind | `GlassButton` (`.prominent`, `.tinted`, `.filled`, `.plain`) | `widgets/button` |

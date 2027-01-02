@@ -1916,7 +1916,7 @@ transforms:
     date: 2026-12-15
     element:
       uris:
-        ['foundation.dart', 'motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       class: 'MenuMetrics'
     changes:
       - kind: 'rename'
@@ -2651,7 +2651,7 @@ transforms:
     date: 2026-12-24
     element:
       uris:
-        ['foundation.dart', 'motion_laws.dart', 'widgets.dart', 'apple_liquid_glass.dart']
+        ['foundation.dart', 'motion_laws.dart', 'raw.dart', 'widgets.dart', 'apple_liquid_glass.dart']
       field: 'standard'
       inClass: 'GlassMenuMetrics'
       static: true

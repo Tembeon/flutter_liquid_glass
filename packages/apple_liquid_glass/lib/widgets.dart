@@ -375,6 +375,7 @@ export 'src/widgets/presentations/alert.dart'
         showGlassActionSheet,
         showGlassAlert,
         showGlassConfirmation;
+export 'src/widgets/presentations/context_menu.dart' show GlassContextMenu;
 export 'src/widgets/presentations/date_picker.dart'
     show GlassCompactDatePicker, GlassDatePickerMode;
 export 'src/widgets/presentations/edit_menu.dart' show GlassEditMenu;
@@ -389,14 +390,10 @@ export 'src/widgets/presentations/large_content.dart'
     show GlassLargeContentViewer;
 export 'src/widgets/presentations/menu_anchor.dart'
     show
-        GlassContextMenu,
+        GlassMenuAccessoryAlignment,
         GlassMenuAnchor,
         GlassMenuAnchorChildBuilder,
         GlassMenuController,
-        MenuSource;
-export 'src/widgets/presentations/menu_entries.dart'
-    show
-        GlassMenuAccessoryAlignment,
         GlassMenuDeferred,
         GlassMenuDivider,
         GlassMenuElementSize,
@@ -409,7 +406,8 @@ export 'src/widgets/presentations/menu_entries.dart'
         GlassMenuWidget,
         GlassPopUpItem,
         GlassSubmenu,
-        KeyShortcut;
+        KeyShortcut,
+        MenuSource;
 export 'src/widgets/presentations/menu_parts.dart'
     show
         GlassMenuBackground,
@@ -429,7 +427,13 @@ export 'src/widgets/presentations/menu_parts.dart'
         GlassMenuSubmenuHeaderBuilder,
         GlassMenuSubmenuHeaderDetails,
         GlassMenuSubmenuHeaderFrame,
-        MenuPlaced;
+        MenuPlaced,
+        RawGlassMenuBackgroundDetails,
+        RawGlassMenuElementDetails,
+        RawGlassMenuHeaderDetails,
+        RawGlassMenuHighlightDetails,
+        RawGlassMenuRowDetails,
+        RawGlassMenuSubmenuHeaderDetails;
 export 'src/widgets/presentations/menu_style.dart'
     show GlassMenuMotionStyle, GlassMenuStyle, Spring;
 export 'src/widgets/presentations/menu_submenu_header.dart'

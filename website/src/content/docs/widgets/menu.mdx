@@ -256,17 +256,19 @@ touches: the menu neither highlights the row nor closes for it.
 
 ## Make it yours
 
-A menu has no raw level. What it draws are builders you can replace, and its motion is one
-object, `MenuMotion`, described with the [motion laws](/motion/laws-presentations/).
+What a menu draws are builders you can replace, one part or all of them. Its motion is one object,
+`MenuMotion`, described with the [motion laws](/motion/laws-presentations/).
 
 <Levels
   stock="menu/basic"
   style="menu/style"
   parts="menu/paper"
+  raw="menu/faces"
   notes={{
     stock: 'Nothing to set',
     style: 'Colors and type, the rest stays',
     parts: 'Paper in place of glass, a band under a submenu\'s title',
+    raw: 'No rows at all: faces in a grid of their own',
   }}
 />
 
@@ -431,6 +433,43 @@ band of the paper menu does by `chevronTurn`.
 
 The [leaf menu](/gallery/leaf-menu/) in the gallery is drawn this way from top to bottom.
 
+### A menu of your own
+
+<Demo
+  id="menu/faces"
+  region="look"
+  alt="A white pill in a thick black outline reads Ada waters beside a drawn face. A finger holds it, and it grows into a card with six faces in two rows. The finger slides to Eva with a yellow spot under it and lifts, and the pill reads Eva waters. A tap opens the card again and Ada takes the turn back."
+/>
+
+`RawGlassMenuAnchor` is the menu without its look. It does all that the page above tells: a tap and a hold
+that open it, the finger that goes on to an entry, the way out of the control and back, submenus, keys and
+semantics. `GlassMenuAnchor` is this core with iOS's glass and rows on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+It takes the entries of a stock menu and has no style and no theme. You tell it three things:
+
+| What it asks for | What it is |
+| --- | --- |
+| `rowBuilder` | An entry, in the box the layout gives it. `details.entry` is yours: extend `GlassMenuItem` with what the row draws, as `PersonItem` does |
+| `backgroundBuilder` | What the menu and each submenu's card lie on, by `frame`, as in [Put it on paper](#put-it-on-paper) |
+| `layout` | Where the entries stand. `GlassMenuRowsLayout`, the default, is iOS's rows; for rows of another width and height give it other `metrics` |
+
+The other builders are optional. A section's title, a submenu's header, the line between groups, the loading
+row, the plate under the finger and the scroll indicator are not drawn until you draw them, and their place
+stays.
+
+A layout of your own extends `GlassMenuLayoutDelegate`. `layOut` gets a card's entries and answers with a
+`MenuPlaced` for each one that is drawn and a `MenuTarget` for each place that takes a touch. The menu takes it
+from there: it grows to that size and scrolls where the window is lower, the arrows go to the nearest entry
+in their direction, and a screen reader reads each entry where it stands. Lay out for
+`card.textDirection` yourself. `highlightOf` says where the plate stands on an entry, and `resolve` gives you the
+context as the menu opens, for a layout that follows the text size.
+
+<Fields of="GlassMenuCard" />
+
+The control is drawn live in the menu's shape until the background has come. Around a `GlassButton`, whose
+glass the menu doesn't draw twice, give a `sourceGlassBuilder` with a `GlassSurface.live` of the frame it gets.
+
 ### Another size
 
 <Demo
@@ -523,5 +562,9 @@ out of. The bars set them for you.
 ### GlassMenuWidget
 
 <Params of="GlassMenuWidget" />
+
+### RawGlassMenuAnchor
+
+<Params of="RawGlassMenuAnchor" />
 
 <ApiIndex />

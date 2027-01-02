@@ -1,6 +1,6 @@
-part of 'menu_anchor.dart';
+part of 'menu.dart';
 
-/// The open menu on the overlay: its glass, the source drawn live on it,
+/// The open menu on the overlay: its background, the source drawn live on it,
 /// its rows and the submenu cards over them, each following the motion's
 /// frames without a rebuild.
 ///
@@ -295,7 +295,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   @override
   Widget build(BuildContext context) {
     final structure = _built;
-    final style = _host._said.style;
+    final parts = _host._said.parts;
     final layouts = structure.layouts;
     final top = layouts.length - 1;
     final under = top == 0 ? layouts.length : top;
@@ -316,14 +316,14 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
               clipBehavior: Clip.none,
               children: [
                 for (var i = 0; i < under; i++)
-                  _cards.card(i, layouts[i], style),
+                  _cards.card(i, layouts[i], parts),
                 for (final card in structure.leaving)
-                  _cards.leaving(card, style),
+                  _cards.leaving(card, parts),
               ],
             ),
           ),
         ),
-        if (top > 0) _cards.card(top, layouts[top], style),
+        if (top > 0) _cards.card(top, layouts[top], parts),
       ],
     );
     final sourceLook = IgnorePointer(
@@ -357,8 +357,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     // A menu fading in place lies over its source, which fades on glass of
     // its own.
     final fades = motion.drawsSource && motion.fadesInPlace;
-    // Whether the menu is no glass its source's could turn into.
-    final ownBackground = style.backgroundBuilder != null;
+    final shares = _host._sharesGlass;
     final shown = structure.open ? layouts[structure.top] : null;
     _items.update([
       for (final (i, target)
@@ -403,9 +402,10 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
         fit: StackFit.expand,
         children: [
           ..._host._backdrop(this),
-          if (motion.drawsSource &&
-              (fades || ownBackground) &&
-              !_host._drawsSourceWhole)
+          if (_host._sourceGlassBuilder case final builder?
+              when motion.drawsSource &&
+                  (fades || !shares) &&
+                  !_host._drawsSourceWhole)
             MenuBackground(
               live: frames,
               frameOf: () => menuSourceFrame(
@@ -413,24 +413,22 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
                 sourceTint: _host._sourceTint,
                 sourceGlass: _host._sourceGlass,
               ),
-              builder: (context, frame) => GlassSurface.live(
-                role: GlassRole.panel,
-                frame: frame,
-                child: const SizedBox.expand(),
-              ),
+              builder: builder,
             ),
           if (fades) sourceLook,
           MenuBackground(
             live: frames,
             frameOf: () => menuFrame(
               motion,
-              sourceTint: ownBackground ? null : _host._sourceTint,
-              drawsSourceWhole: ownBackground || _host._drawsSourceWhole,
+              sourceTint: shares ? _host._sourceTint : null,
+              drawsSourceWhole: !shares || _host._drawsSourceWhole,
               sourceGlass: _host._sourceGlass,
               opacity: motion.glassOpacity,
             ),
-            builder: (context, frame) =>
-                style.background(context, frame, isSubmenu: false),
+            builder: (context, frame) => parts.background(
+              context,
+              RawGlassMenuBackgroundDetails(frame: frame, isSubmenu: false),
+            ),
           ),
           if (motion.drawsSource && !fades) sourceLook,
           _driven(

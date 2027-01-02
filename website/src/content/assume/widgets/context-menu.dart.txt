@@ -30,3 +30,22 @@ class LakeRow extends StatelessWidget {
 }
 
 final MotionSource source = MotionSource();
+
+class Sticker extends CustomPainter {
+  Sticker(this.frame);
+
+  final ValueListenable<GlassFrame> frame;
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(Sticker oldDelegate) => false;
+}
+
+class PlantCard extends StatelessWidget {
+  const PlantCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => child;
+}

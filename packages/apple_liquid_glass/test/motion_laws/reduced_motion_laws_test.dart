@@ -8,7 +8,7 @@ import 'dart:io';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+import 'package:apple_liquid_glass/src/raw/menu.dart';
 import 'package:flutter/painting.dart';
 
 import '../support/motion_record.dart';
@@ -220,7 +220,7 @@ MenuMotion _contextMenu(MotionTraits traits) {
     width: 282,
     height: 160,
   );
-  final lift = GlassContextMenuInternal.previewScale(held.size);
+  final lift = ContextPreview.scaleOf(held.size);
   return MenuMotion.context(
     source: MenuSource(held),
     bounds: const Size(402, 874),

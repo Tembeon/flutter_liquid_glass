@@ -114,10 +114,14 @@ GlassToolbar pressed 3 1 2 3 2
 GlassToolbar rest 3 1 3 2 1
 RawGlassButton pressed 3 1 3 3 1
 RawGlassButton rest 3 1 3 2 1
+RawGlassContextMenu rest 0 0 0 0 0
+RawGlassContextMenu shown 3 1 3 2 2
 RawGlassDatePicker pressed 0 0 0 0 0
 RawGlassDatePicker rest 0 0 0 0 0
 RawGlassListRow pressed 0 0 0 0 0
 RawGlassListRow rest 0 0 0 0 0
+RawGlassMenuAnchor rest 0 0 0 0 0
+RawGlassMenuAnchor shown 3 1 3 2 1
 RawGlassPageControl pressed 0 0 0 0 0
 RawGlassPageControl rest 0 0 0 0 0
 RawGlassSearchField pressed 0 0 0 0 0

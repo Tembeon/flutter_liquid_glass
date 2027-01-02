@@ -1,13 +1,14 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion.dart';
-import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
-import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layout_delegate.dart'
+    show MenuRowText;
+import 'package:apple_liquid_glass/src/raw/menu_motion_style.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_submenu_header.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
+export 'package:apple_liquid_glass/raw.dart' show GlassMenuMotionStyle;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.dart';
 
@@ -128,65 +129,6 @@ final class const GlassMenuStyle({
   this;
 }
 
-/// The springs and the hold a glass menu moves on in place of the measured
-/// iOS 27 ones; a null field leaves it to the theme's style, then the
-/// measured motion.
-///
-/// Each field replaces one spring or delay of the law the menu runs, a
-/// button's menu or a context menu, whose morphs differ. The rest of the
-/// law stays measured: the fades, kicks and blurs that follow the springs.
-/// Under Reduce Motion the menu opens and closes on the measured springs,
-/// whatever [open] and [close] say.
-///
-/// Fidelity. UIKit gives an app no say over a menu's motion, so a menu on
-/// other springs no longer moves as iOS's.
-///
-/// See also:
-///
-///  * [GlassMenuStyle.motion], which holds it.
-@immutable
-final class const GlassMenuMotionStyle({
-  /// The spring the menu opens on, out of its source, unless Reduce Motion
-  /// is on.
-  ///
-  /// Null keeps the measured one: the morph's eject spring, which differs
-  /// between a button's menu and a context menu.
-  final Spring? open,
-
-  /// The spring the menu closes on, back into its source, unless Reduce
-  /// Motion is on.
-  ///
-  /// Null keeps the measured one: the morph's absorb spring.
-  final Spring? close,
-
-  /// How long a finger rests on a menu's button before the menu opens under
-  /// it without a release; 220 milliseconds by default.
-  ///
-  /// A context menu opens as its preview lifts, which this leaves as
-  /// measured.
-  final Duration? holdDelay,
-
-  /// The spring a submenu card grows out of its row on and goes back into
-  /// it on, at every depth.
-  ///
-  /// Null keeps the measured ones, which differ between the push out of the
-  /// root menu, a push out of a card and the way back.
-  final Spring? submenu,
-
-  /// The spring the highlight slides on from one row to the next.
-  final Spring? highlight,
-}) with Diagnosticable, _$GlassMenuMotionStyle {
-  /// Creates a style.
-  this;
-
-  /// The style between [a] and [b] at [t].
-  static GlassMenuMotionStyle? lerp(
-    GlassMenuMotionStyle? a,
-    GlassMenuMotionStyle? b,
-    double t,
-  ) => _$lerpGlassMenuMotionStyle(a, b, t);
-}
-
 /// Package-internal members of [GlassMenuStyle].
 @internal
 extension GlassMenuStyleInternal on GlassMenuStyle {
@@ -210,7 +152,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       context,
       style,
       GlassMenuStyle(
-        textStyle: GlassTheme.textStyleOf(context, MenuLook.titleRole).merge(
+        textStyle: GlassTheme.textStyleOf(context, MenuRowText.titleRole).merge(
           TextStyle(
             color:
                 GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
@@ -251,41 +193,6 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
     return result;
   }
 
-  /// What a body of the menu lies on, drawn in [frame]: [backgroundBuilder]'s,
-  /// or the default one.
-  Widget background(
-    BuildContext context,
-    ValueListenable<GlassFrame> frame, {
-    required bool isSubmenu,
-  }) {
-    final details = GlassMenuBackgroundDetails(
-      frame: frame,
-      isSubmenu: isSubmenu,
-      style: this,
-    );
-    return backgroundBuilder?.call(context, details) ??
-        GlassMenuBackground(details: details);
-  }
-
-  /// The law a menu wearing this style runs: the measured button's menu, or
-  /// the context menu when [context], with the springs and the hold
-  /// [motion] sets in their place.
-  MenuTuning tuning({required bool context}) {
-    final base = context ? MenuTuning.context : MenuTuning.standard;
-    final motion = this.motion;
-    if (motion == null) return base;
-    return base.copyWith(
-      open: motion.open,
-      close: motion.close,
-      holdDuration: switch (motion.holdDelay) {
-        final delay? => delay.inClockSeconds,
-        null => null,
-      },
-      submenu: motion.submenu,
-      highlight: motion.highlight,
-    );
-  }
-
   static final _resolved = Expando<bool>('resolved menu style');
 }
 
@@ -295,22 +202,6 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
 /// otherwise (menu API passport, "Measured").
 @internal
 abstract final class MenuLook() {
-  /// The text role of a row's title: body, 17 points at the default text
-  /// size.
-  static const titleRole = GlassTextRole.body;
-
-  /// The text role of a row's subtitle and of a section header: footnote,
-  /// 13 points at the default text size.
-  static const subtitleRole = GlassTextRole.footnote;
-
-  /// The text role of the title in the header of a submenu's card: headline,
-  /// 17 points at the default text size.
-  static const headerRole = GlassTextRole.headline;
-
-  /// The style of that title where rows draw theirs in [row].
-  static TextStyle headerStyle(TextStyle row) =>
-      row.copyWith(fontWeight: headerRole.weight);
-
   /// The color of row titles: the label at 96 percent.
   static const titleColor = GlassDynamicColor.withBrightness(
     color: Color(0xF5000000),
@@ -348,9 +239,6 @@ abstract final class MenuLook() {
   /// Measured on the view tree of an iOS 27 menu.
   static const double rowIconSize = 20;
 
-  /// The room between a row's title and its keys. Not measured.
-  static const double shortcutGap = 16;
-
   /// The mixed-state dash bounds, beside a checkmark of 13.33 by 12.33.
   static const Size mixedSize = Size(12.67, 3.67);
 
@@ -363,15 +251,6 @@ abstract final class MenuLook() {
   /// Measured on the iOS 27.2 simulator (menu API passport, "Element size,
   /// title lines, image visibility, order, highlight handler").
   static const double smallTitleWidth = 38;
-
-  /// The horizontal inset of the highlight pill from the menu's sides.
-  ///
-  /// Measured on the iOS simulator (menu button passport, "How UIKit renders
-  /// it").
-  static const double highlightInset = 10;
-
-  /// The cell highlight radius; a rendering default, not measured.
-  static const double cellHighlightRadius = 12;
 
   /// The menu scroll indicator width; a rendering default, not measured.
   static const double scrollThickness = 3;

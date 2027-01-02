@@ -169,6 +169,71 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'RawGlassMenuAnchor',
+    covers: const ['RawGlassMenuAnchor', 'GlassMenuRowsLayout'],
+    look: Look.builder,
+    kind: Kind.opener,
+    marker: find.text('First item'),
+    inside: find.text('First item'),
+    build: (probe, {required enabled}) => RawGlassMenuAnchor(
+      enabled: enabled,
+      menuChildren: _menu(probe),
+      rowBuilder: _rawRow,
+      headerBuilder: _rawHeader,
+      submenuHeaderBuilder: _rawSubmenuHeader,
+      backgroundBuilder: _rawMenuBackground,
+      builder: (context, controller, child) => RawGlassButton(
+        onPressed: enabled ? controller.open : null,
+        semanticLabel: 'More',
+        builder: (context, details) {
+          probe.states = details.states;
+          return details.label;
+        },
+        child: const SizedBox(
+          width: 80,
+          height: 44,
+          child: Center(child: Text('More')),
+        ),
+      ),
+    ),
+  ),
+  Entry(
+    'RawGlassContextMenu',
+    covers: const ['RawGlassContextMenu'],
+    look: Look.builder,
+    kind: Kind.opener,
+    openGesture: OpenGesture.longPress,
+    contextMenu: true,
+    marker: find.text('First item'),
+    inside: find.text('First item'),
+    build: (probe, {required enabled}) => RawGlassContextMenu(
+      enabled: enabled,
+      menuChildren: _menu(probe),
+      rowBuilder: _rawRow,
+      headerBuilder: _rawHeader,
+      submenuHeaderBuilder: _rawSubmenuHeader,
+      backgroundBuilder: _rawMenuBackground,
+      heldBuilder: (context, details) => ValueListenableBuilder(
+        valueListenable: details.states,
+        builder: (context, states, child) {
+          probe.states = states;
+          return child!;
+        },
+        child: details.child,
+      ),
+      child: const SizedBox(
+        width: 120,
+        height: 80,
+        child: ColoredBox(
+          color: Color(0xFF3478F6),
+          child: Center(
+            child: Text('Photo', style: TextStyle(inherit: false)),
+          ),
+        ),
+      ),
+    ),
+  ),
+  Entry(
     'GlassSwitch',
     covers: const ['GlassSwitch'],
     kind: Kind.toggle,
@@ -1839,6 +1904,9 @@ const Map<String, String> nonInteractive = {
       "what a menu's row builder takes; the menu entries' entries check "
       "the "
       'rows',
+  'RawGlassMenuRowDetails':
+      "what a raw menu's row builder takes; the menu entries' entries check "
+      'the rows',
   'GlassSwipeActionButton':
       "an action's look inside a swiped row, whose zone takes its input; "
       'GlassSwipeActions covers it',
@@ -2223,6 +2291,27 @@ const _tabs = [
     label: Text('Settings'),
   ),
 ];
+
+Widget _rawRow(BuildContext context, RawGlassMenuRowDetails details) => Align(
+  alignment: AlignmentDirectional.centerStart,
+  child: Text(switch (details.entry) {
+    GlassMenuItem(:final title) || GlassSubmenu(:final title) => title,
+    _ => '',
+  }),
+);
+
+Widget _rawHeader(BuildContext context, RawGlassMenuHeaderDetails details) =>
+    Text(details.title);
+
+Widget _rawSubmenuHeader(
+  BuildContext context,
+  RawGlassMenuSubmenuHeaderDetails details,
+) => Text(details.entry.title);
+
+Widget _rawMenuBackground(
+  BuildContext context,
+  RawGlassMenuBackgroundDetails details,
+) => GlassSurface.live(frame: details.frame, child: const SizedBox.expand());
 
 List<GlassMenuEntry> _menu(Probe probe) => [
   GlassMenuItem(title: 'First item', onPressed: () => probe.add('inside')),

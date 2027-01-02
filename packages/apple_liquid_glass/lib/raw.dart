@@ -11,7 +11,10 @@
 /// and an accessory above; `RawGlassTabSidebar`, the rows of a sidebar of tabs
 /// and the width that folds it into a rail; `RawGlassPopover`, the popover's
 /// layout and motion around the glass its builder draws, and the `GlassAnchor`
-/// it points at;
+/// it points at; `RawGlassMenuAnchor` and `RawGlassContextMenu`, the menus
+/// around the rows and the background their builders draw, where a
+/// `GlassMenuLayoutDelegate` puts their `GlassMenuEntry`s, with the
+/// `GlassMenuController` that opens them;
 /// `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
 /// detents, stack and placement around the background, drag handle and content
 /// its builders draw, with the `GlassSheet` its content reads, the
@@ -66,6 +69,71 @@ export 'src/raw/list.dart'
         RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;
+export 'src/raw/menu.dart'
+    show
+        GlassMenuAnchorChildBuilder,
+        GlassMenuController,
+        MenuSource,
+        RawGlassContextMenu,
+        RawGlassMenuAnchor;
+export 'src/raw/menu_entries.dart'
+    show
+        GlassMenuAccessoryAlignment,
+        GlassMenuDeferred,
+        GlassMenuDivider,
+        GlassMenuElementSize,
+        GlassMenuEntry,
+        GlassMenuItem,
+        GlassMenuItemState,
+        GlassMenuOrder,
+        GlassMenuSection,
+        GlassMenuSelection,
+        GlassMenuWidget,
+        GlassPopUpItem,
+        GlassSubmenu,
+        KeyShortcut;
+export 'src/raw/menu_layout_delegate.dart'
+    show
+        GlassMenuCard,
+        GlassMenuLayoutDelegate,
+        GlassMenuMetrics,
+        GlassMenuRowsLayout,
+        MenuDividerSpec,
+        MenuLayout,
+        MenuLoadingSpec,
+        MenuPlaced,
+        MenuPlacedKind,
+        MenuRowSpec,
+        MenuSectionSpec,
+        MenuSpec,
+        MenuSpecSize,
+        MenuTarget,
+        MenuTargetKind,
+        MenuWidgetSpec;
+export 'src/raw/menu_motion_style.dart' show GlassMenuMotionStyle, Spring;
+export 'src/raw/menu_values.dart'
+    show
+        GlassMenuSubmenuHeaderFrame,
+        RawGlassContextMenuHeldBuilder,
+        RawGlassContextMenuHeldDetails,
+        RawGlassContextMenuSourceBuilder,
+        RawGlassContextMenuSourceDetails,
+        RawGlassMenuBackgroundBuilder,
+        RawGlassMenuBackgroundDetails,
+        RawGlassMenuElementBuilder,
+        RawGlassMenuElementDetails,
+        RawGlassMenuHeaderBuilder,
+        RawGlassMenuHeaderDetails,
+        RawGlassMenuHighlightBuilder,
+        RawGlassMenuHighlightDetails,
+        RawGlassMenuLayerBuilder,
+        RawGlassMenuRowBuilder,
+        RawGlassMenuRowDetails,
+        RawGlassMenuScrollbarBuilder,
+        RawGlassMenuScrollbarDetails,
+        RawGlassMenuSourceGlassBuilder,
+        RawGlassMenuSubmenuHeaderBuilder,
+        RawGlassMenuSubmenuHeaderDetails;
 export 'src/raw/page_control.dart'
     show
         GlassPageControlBackground,

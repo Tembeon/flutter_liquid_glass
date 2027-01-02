@@ -14,7 +14,7 @@ void main() {
   test('the host of a motion law takes every event the law tells it', () {
     const hosts = {
       'LensEvent': 'raw/selector.dart',
-      'MenuEvent': 'widgets/presentations/menu_anchor.dart',
+      'MenuEvent': 'raw/menu.dart',
       'PageControlEvent': 'raw/page_control.dart',
       'SheetEvent': 'raw/sheet_view.dart',
       'SliderEvent': 'raw/slider.dart',

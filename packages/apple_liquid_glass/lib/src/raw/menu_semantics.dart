@@ -2,10 +2,9 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart'
-    show GlassMenuController;
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu.dart' show GlassMenuController;
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';

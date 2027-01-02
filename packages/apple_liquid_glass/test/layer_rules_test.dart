@@ -67,7 +67,8 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// liquid, so no other library picks a renderer for the app; a core knows no
 /// surface. App lies above all of them and holds the app widget alone. Below
 /// widgets, a library reaches the motion libraries no higher than
-/// motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
+/// motion/widgets, but for raw, whose menus show themselves on an overlay and
+/// so stand on motion/presentation. Every library takes the renderer's values (its `painting.dart`): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
@@ -137,6 +138,7 @@ final _rules = LayerRules(
       'motion/animation',
       'motion/input',
       'motion/widgets',
+      'motion/presentation',
     },
     'widgets': {
       'foundation',
@@ -568,7 +570,7 @@ const _glassBans = [
       'lib/src/raw/button.dart',
       'lib/src/surfaces/highlight.dart',
       'lib/src/surfaces/island.dart',
-      'lib/src/widgets/presentations/menu_anchor.dart',
+      'lib/src/raw/menu.dart',
     },
   ),
   Ban(
@@ -763,8 +765,8 @@ const _glassBans = [
       'lib/src/app/app.dart',
       // The generated lerps of the app's own springs for a swiped row, a menu
       // and a sheet.
+      'lib/src/raw/menu_motion_style.style.g.dart',
       'lib/src/widgets/controls/swipe_actions.style.g.dart',
-      'lib/src/widgets/presentations/menu_style.style.g.dart',
       'lib/src/widgets/presentations/sheet.style.g.dart',
     },
   ),
@@ -794,7 +796,7 @@ const _glassBans = [
         'finger lifts, which are no glass, blur a shadow of '
         'their own.',
     allowedIn: {
-      'lib/src/surfaces/lift_shadow.dart',
+      'lib/src/foundation/lift_shadow.dart',
       'lib/src/widgets/navigation/page_route_card.dart',
       'lib/src/widgets/navigation/page_route_zoom.dart',
     },
@@ -985,8 +987,7 @@ const _pastTheDoor = {
       'the overlay tells the compact picker, which tells the app',
   'lib/src/widgets/presentations/full_screen.dart':
       "what a Presentation's onDismissAttempt and onDismissed call",
-  'lib/src/widgets/presentations/menu_anchor_inputs.dart':
-      "a menu's own input tells its host",
+  'lib/src/raw/menu_inputs.dart': "a menu's own input tells its host",
 };
 
 /// The motion libraries' bans.

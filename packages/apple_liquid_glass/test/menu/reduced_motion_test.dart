@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+import 'package:apple_liquid_glass/src/raw/menu.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,7 +46,7 @@ MenuMotion _contextMenu({required bool reduceMotion}) {
     width: 282,
     height: 160,
   );
-  final lift = GlassContextMenuInternal.previewScale(held.size);
+  final lift = ContextPreview.scaleOf(held.size);
   return MenuMotion.context(
     source: MenuSource(held),
     bounds: _screen,

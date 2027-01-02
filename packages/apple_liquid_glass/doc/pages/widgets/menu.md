@@ -1,7 +1,7 @@
 ---
 title: Menu
 words: PopupMenuButton, MenuAnchor, CupertinoMenuAnchor, menu background, menu background color, submenu, MenuButton, PopupMenuItem, CheckedPopupMenuItem, MenuItemButton, showMenu
-names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuBackground, GlassMenuBackgroundBuilder, GlassMenuBackgroundDetails, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuItem, GlassMenuItemState, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuSubmenuHeader, GlassMenuSubmenuHeaderBuilder, GlassMenuSubmenuHeaderDetails, GlassMenuSubmenuHeaderFrame, GlassMenuWidget, GlassPopUpItem, GlassSubmenu
+names: GlassMenuAnchor, GlassMenuAnchorChildBuilder, GlassMenuBackground, GlassMenuBackgroundBuilder, GlassMenuBackgroundDetails, GlassMenuCard, GlassMenuCheckmark, GlassMenuController, GlassMenuDeferred, GlassMenuDivider, GlassMenuElementSize, GlassMenuEntry, GlassMenuHeaderBuilder, GlassMenuHeaderDetails, GlassMenuHighlight, GlassMenuHighlightBuilder, GlassMenuHighlightDetails, GlassMenuItem, GlassMenuItemState, GlassMenuLayoutDelegate, GlassMenuMetrics, GlassMenuMotionStyle, GlassMenuRow, GlassMenuRowBuilder, GlassMenuRowDetails, GlassMenuRowsLayout, GlassMenuSection, GlassMenuSectionHeader, GlassMenuSelection, GlassMenuStyle, GlassMenuSubmenuHeader, GlassMenuSubmenuHeaderBuilder, GlassMenuSubmenuHeaderDetails, GlassMenuSubmenuHeaderFrame, GlassMenuWidget, GlassPopUpItem, GlassSubmenu, RawGlassMenuAnchor, RawGlassMenuBackgroundBuilder, RawGlassMenuBackgroundDetails, RawGlassMenuElementBuilder, RawGlassMenuElementDetails, RawGlassMenuHeaderBuilder, RawGlassMenuHeaderDetails, RawGlassMenuHighlightBuilder, RawGlassMenuHighlightDetails, RawGlassMenuLayerBuilder, RawGlassMenuRowBuilder, RawGlassMenuRowDetails, RawGlassMenuScrollbarBuilder, RawGlassMenuScrollbarDetails, RawGlassMenuSourceGlassBuilder, RawGlassMenuSubmenuHeaderBuilder, RawGlassMenuSubmenuHeaderDetails
 ---
 
 # Menu
@@ -512,8 +512,8 @@ The whole demo: [`menu/slider.dart`](https://github.com/Tembeon/flutter_liquid_g
 
 ## Make it yours
 
-A menu has no raw level. What it draws are builders you can replace, and its motion is one
-object, `MenuMotion`, described with the [motion laws](motion/laws-presentations).
+What a menu draws are builders you can replace, one part or all of them. Its motion is one object,
+`MenuMotion`, described with the [motion laws](motion/laws-presentations).
 
 As iOS draws it:
 
@@ -656,6 +656,124 @@ const _recipe = GlassMenuStyle(
 );
 ```
 
+Raw:
+
+```dart
+final class PersonItem(final Person person, {super.state, super.onPressed})
+    extends GlassMenuItem {
+  this : super(title: person.name);
+}
+
+class const WateringTurn({super.key}) extends StatefulWidget {
+  @override
+  State<WateringTurn> createState() => _WateringTurnState();
+}
+
+class _WateringTurnState() extends State<WateringTurn> {
+  var _turn = people.first;
+
+  @override
+  Widget build(BuildContext context) => RawGlassMenuAnchor(
+    menuChildren: [
+      for (final person in people)
+        PersonItem(
+          person,
+          state: person == _turn
+              ? GlassMenuItemState.on
+              : GlassMenuItemState.off,
+          onPressed: () => setState(() => _turn = person),
+        ),
+    ],
+    layout: const FacesLayout(),
+    rowBuilder: (context, details) => switch (details.entry) {
+      PersonItem(:final person) => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 4,
+        children: [Face(person, size: 52), Text(person.name)],
+      ),
+      _ => const SizedBox.shrink(),
+    },
+    highlightBuilder: (context, details) =>
+        CustomPaint(painter: Sun(details.rrect)),
+    backgroundBuilder: (context, details) =>
+        CustomPaint(painter: Sticker(details.frame)),
+    textStyle: const TextStyle(
+      color: ink,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    ),
+    builder: (context, controller, child) => RawGlassButton(
+      onPressed: controller.open,
+      semanticLabel: 'Watering today: ${_turn.name}',
+      builder: (context, details) => CustomPaint(
+        painter: Sticker(details.body),
+        child: details.label,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 18, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 10,
+          children: [Face(_turn, size: 36), Text('${_turn.name} waters')],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Three faces in a row, each in a cell of its own.
+class const FacesLayout() extends GlassMenuLayoutDelegate {
+  static const _perRow = 3;
+  static const _cell = Size(88, 96);
+  static const _inset = 10.0;
+
+  @override
+  GlassMenuMetrics get metrics =>
+      GlassMenuMetrics(width: _cell.width * _perRow + 2 * _inset);
+
+  @override
+  MenuLayout layOut(GlassMenuCard card) {
+    final faces = card.specs.whereType<MenuRowSpec>().toList();
+    final columns = card.textDirection == TextDirection.rtl
+        ? const [2, 1, 0]
+        : const [0, 1, 2];
+    Rect at(int i) =>
+        Offset(
+          _inset + _cell.width * columns[i % _perRow],
+          _inset + _cell.height * (i ~/ _perRow),
+        ) &
+        _cell;
+    return MenuLayout(
+      width: metrics.width,
+      height: _cell.height * (faces.length / _perRow).ceil() + 2 * _inset,
+      elements: [
+        for (final (i, face) in faces.indexed)
+          MenuPlaced(
+            kind: MenuPlacedKind.medium,
+            rect: at(i),
+            entry: face.entry,
+            target: i,
+          ),
+      ],
+      targets: [
+        for (final (i, face) in faces.indexed)
+          MenuTarget(rect: at(i), entry: face.entry, element: i),
+      ],
+    );
+  }
+
+  @override
+  RRect highlightOf(MenuTarget target, MenuPlaced? element) =>
+      RRect.fromRectAndRadius(
+        target.rect.deflate(4),
+        const Radius.circular(20),
+      );
+
+  @override
+  bool shouldRelayout(FacesLayout oldLayout) => false;
+}
+```
+
 Set a `GlassMenuStyle` on one anchor with `style`, or on every menu of the app through the theme. A brand
 usually needs three colors, each for light and dark: titles and icons, the plate under the finger, and what
 can't be undone.
@@ -795,8 +913,6 @@ stock glass, to draw something over.
 
 Fields of `GlassMenuBackgroundDetails`:
 
-- `frame`: `ValueListenable<GlassFrame>`. The body of the menu in each frame: where it is, its outline, the glow under a finger and how present it is.
-- `isSubmenu`: `bool`. Whether the body is a submenu's card rather than the menu itself.
 - `style`: `GlassMenuStyle`. The look the menu draws with: its own style over the theme's and the defaults.
 
 For sheets, alerts and popovers in the same material, write
@@ -917,12 +1033,6 @@ The whole demo: [`menu/shortcuts.dart`](https://github.com/Tembeon/flutter_liqui
 
 Fields of `GlassMenuRowDetails`:
 
-- `entry`: `GlassMenuEntry`. The entry the row draws: a `GlassMenuItem` or a `GlassSubmenu`.
-- `element`: `MenuPlaced`. The row as the menu laid it out: its kind (a row or a palette, small or medium cell), its frame and the columns of its mark, glyph and title from the leading edge.
-- `enabled`: `bool`. Whether the row can be chosen.
-- `highlighted`: `ValueListenable<bool>`. Whether the highlight shows on the row, as it moves under a finger, the keyboard or the pointer.
-- `metrics`: `GlassMenuMetrics`. The layout of the menu's inside, grown with the text size.
-- `textDirection`: `TextDirection`. The direction the menu was laid out in; `element`'s columns run from its leading edge.
 - `style`: `GlassMenuStyle`. The look the menu draws with: its own style over the theme's and the defaults, every field set.
 
 `element` is a `MenuPlaced`: where the entry stands and whether it is a row, a cell or a palette
@@ -943,6 +1053,167 @@ Fields of `GlassMenuSubmenuHeaderFrame`:
 - `separatorOpacity`: `double`. How present the separator under the header is, from 0 to 1.
 
 The [leaf menu](gallery/leaf-menu) in the gallery is drawn this way from top to bottom.
+
+### A menu of your own
+
+*Recording: A white pill in a thick black outline reads Ada waters beside a drawn face. A finger holds it, and it grows into a card with six faces in two rows. The finger slides to Eva with a yellow spot under it and lifts, and the pill reads Eva waters. A tap opens the card again and Ada takes the turn back.*
+
+```dart
+final class PersonItem(final Person person, {super.state, super.onPressed})
+    extends GlassMenuItem {
+  this : super(title: person.name);
+}
+
+class const WateringTurn({super.key}) extends StatefulWidget {
+  @override
+  State<WateringTurn> createState() => _WateringTurnState();
+}
+
+class _WateringTurnState() extends State<WateringTurn> {
+  var _turn = people.first;
+
+  @override
+  Widget build(BuildContext context) => RawGlassMenuAnchor(
+    menuChildren: [
+      for (final person in people)
+        PersonItem(
+          person,
+          state: person == _turn
+              ? GlassMenuItemState.on
+              : GlassMenuItemState.off,
+          onPressed: () => setState(() => _turn = person),
+        ),
+    ],
+    layout: const FacesLayout(),
+    rowBuilder: (context, details) => switch (details.entry) {
+      PersonItem(:final person) => Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 4,
+        children: [Face(person, size: 52), Text(person.name)],
+      ),
+      _ => const SizedBox.shrink(),
+    },
+    highlightBuilder: (context, details) =>
+        CustomPaint(painter: Sun(details.rrect)),
+    backgroundBuilder: (context, details) =>
+        CustomPaint(painter: Sticker(details.frame)),
+    textStyle: const TextStyle(
+      color: ink,
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    ),
+    builder: (context, controller, child) => RawGlassButton(
+      onPressed: controller.open,
+      semanticLabel: 'Watering today: ${_turn.name}',
+      builder: (context, details) => CustomPaint(
+        painter: Sticker(details.body),
+        child: details.label,
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(8, 6, 18, 6),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 10,
+          children: [Face(_turn, size: 36), Text('${_turn.name} waters')],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Three faces in a row, each in a cell of its own.
+class const FacesLayout() extends GlassMenuLayoutDelegate {
+  static const _perRow = 3;
+  static const _cell = Size(88, 96);
+  static const _inset = 10.0;
+
+  @override
+  GlassMenuMetrics get metrics =>
+      GlassMenuMetrics(width: _cell.width * _perRow + 2 * _inset);
+
+  @override
+  MenuLayout layOut(GlassMenuCard card) {
+    final faces = card.specs.whereType<MenuRowSpec>().toList();
+    final columns = card.textDirection == TextDirection.rtl
+        ? const [2, 1, 0]
+        : const [0, 1, 2];
+    Rect at(int i) =>
+        Offset(
+          _inset + _cell.width * columns[i % _perRow],
+          _inset + _cell.height * (i ~/ _perRow),
+        ) &
+        _cell;
+    return MenuLayout(
+      width: metrics.width,
+      height: _cell.height * (faces.length / _perRow).ceil() + 2 * _inset,
+      elements: [
+        for (final (i, face) in faces.indexed)
+          MenuPlaced(
+            kind: MenuPlacedKind.medium,
+            rect: at(i),
+            entry: face.entry,
+            target: i,
+          ),
+      ],
+      targets: [
+        for (final (i, face) in faces.indexed)
+          MenuTarget(rect: at(i), entry: face.entry, element: i),
+      ],
+    );
+  }
+
+  @override
+  RRect highlightOf(MenuTarget target, MenuPlaced? element) =>
+      RRect.fromRectAndRadius(
+        target.rect.deflate(4),
+        const Radius.circular(20),
+      );
+
+  @override
+  bool shouldRelayout(FacesLayout oldLayout) => false;
+}
+```
+
+The whole demo: [`menu/faces.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/faces.dart).
+
+[`Person`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/_faces.dart#L12), [`Face`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/_faces.dart#L56), [`Sun`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/_faces.dart#L133) and [`Sticker`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/menu/_faces.dart#L104) are in a file beside this one.
+
+`RawGlassMenuAnchor` is the menu without its look. It does all that the page above tells: a tap and a hold
+that open it, the finger that goes on to an entry, the way out of the control and back, submenus, keys and
+semantics. `GlassMenuAnchor` is this core with iOS's glass and rows on it. Import it from
+`package:apple_liquid_glass/raw.dart`.
+
+It takes the entries of a stock menu and has no style and no theme. You tell it three things:
+
+| What it asks for | What it is |
+| --- | --- |
+| `rowBuilder` | An entry, in the box the layout gives it. `details.entry` is yours: extend `GlassMenuItem` with what the row draws, as `PersonItem` does |
+| `backgroundBuilder` | What the menu and each submenu's card lie on, by `frame`, as in [Put it on paper](#put-it-on-paper) |
+| `layout` | Where the entries stand. `GlassMenuRowsLayout`, the default, is iOS's rows; for rows of another width and height give it other `metrics` |
+
+The other builders are optional. A section's title, a submenu's header, the line between groups, the loading
+row, the plate under the finger and the scroll indicator are not drawn until you draw them, and their place
+stays.
+
+A layout of your own extends `GlassMenuLayoutDelegate`. `layOut` gets a card's entries and answers with a
+`MenuPlaced` for each one that is drawn and a `MenuTarget` for each place that takes a touch. The menu takes it
+from there: it grows to that size and scrolls where the window is lower, the arrows go to the nearest entry
+in their direction, and a screen reader reads each entry where it stands. Lay out for
+`card.textDirection` yourself. `highlightOf` says where the plate stands on an entry, and `resolve` gives you the
+context as the menu opens, for a layout that follows the text size.
+
+Fields of `GlassMenuCard`:
+
+- `specs`: `List<MenuSpec>`. What the card lists, top to bottom: the entries that show, those of a deferred group in its place once they have loaded.
+- `heightOf`: `double? Function(Object key)`. The height a free-form row took when it was laid out last, by its `MenuWidgetSpec.key` or its place among them, or null before the first time.
+- `textDirection`: `TextDirection`. The direction to lay out in: the columns of a `MenuPlaced` run from its leading edge, and every frame is the one on the screen.
+- `isReversed`: `bool`. Whether the card's first entry stands nearest to what the menu grows out of, in a menu that opens upward: at the bottom.
+- `header`: `MenuRowSpec?`. The submenu whose card it is, for the header over its rows, or null for the menu itself.
+- `headerLines`: `int?`. The most lines the title of `header` wrapped to in its row, or null.
+- `tallest`: `double?`. The height a submenu's card may show at, which scrolls its rows under the header where they take more, or null for the menu itself, which may take `GlassMenuMetrics.maxHeight`.
+
+The control is drawn live in the menu's shape until the background has come. Around a `GlassButton`, whose
+glass the menu doesn't draw twice, give a `sourceGlassBuilder` with a `GlassSurface.live` of the frame it gets.
 
 ### Another size
 
@@ -1156,13 +1427,47 @@ Parameters of `GlassMenuWidget`:
 - `height`: `double?`. The height of the row; measured when null.
 - `id`: `Object?`. Tells the row from the menu's other free-form rows as they come and go, so that its measured height and what its content holds go along with it; its place among them when null.
 
+### RawGlassMenuAnchor
+
+Parameters of `RawGlassMenuAnchor`:
+
+- `menuChildren`: `List<GlassMenuEntry>`, required. The menu's entries; with none the control opens nothing.
+- `rowBuilder`: `RawGlassMenuRowBuilder`, required. Builds a row or a cell: an item, one of the app's own or a submenu.
+- `backgroundBuilder`: `RawGlassMenuBackgroundBuilder`, required. Builds what the menu and the cards of its submenus lie on.
+- `headerBuilder`: `RawGlassMenuHeaderBuilder?`. Builds the header of a section with a title; null leaves its place empty.
+- `submenuHeaderBuilder`: `RawGlassMenuSubmenuHeaderBuilder?`. Builds the header of a submenu's card, which a tap on goes back; null leaves its place empty.
+- `separatorBuilder`: `RawGlassMenuElementBuilder?`. Builds what stands between two groups of rows; null leaves it empty.
+- `loadingBuilder`: `RawGlassMenuElementBuilder?`. Builds the row that stands for a `GlassMenuDeferred` that loads, whose text is `MenuPlaced.title`; null leaves it empty.
+- `highlightBuilder`: `RawGlassMenuHighlightBuilder?`. Builds what marks the row under a finger, the keys or the pointer, under the rows; null marks none, for rows that do it themselves by `RawGlassMenuRowDetails.highlighted`.
+- `scrollbarBuilder`: `RawGlassMenuScrollbarBuilder?`. Builds the scroll indicator of a card with no room for all of its rows, around them; null shows none.
+- `layout`: `GlassMenuLayoutDelegate`, by default `const GlassMenuRowsLayout()`. Where the entries stand and how large the menu is.
+- `motion`: `GlassMenuMotionStyle?`. The springs and the hold the menu moves on in place of the measured ones.
+- `textStyle`: `TextStyle?`. What the texts of the rows and the headers inherit, grown with the text size; null for the body of the theme in its label color.
+- `layerBuilder`: `RawGlassMenuLayerBuilder?`. Wraps all that the menu shows on the overlay, for what its parts inherit there; null adds nothing.
+- `sourceGlassBuilder`: `RawGlassMenuSourceGlassBuilder?`. Builds the glass of a glass control while the menu grows out of it and closes into it, such as a `GlassSurface.live` of the frames it is given; null draws none, and the glass goes at once.
+- `sharesGlass`: `bool`, by default `false`. Whether `backgroundBuilder` draws the glass the control is made of, which then turns into the menu: its frames come in the control's tint and are whole from the first one. A background of any other kind comes as the control goes.
+- `builder`: `GlassMenuAnchorChildBuilder?`. Builds the control the menu grows out of; null shows `child`.
+- `child`: `Widget?`. What `builder` is given to place, or the control itself without a builder.
+- `controller`: `GlassMenuController?`. Opens and closes the menu from code; null for the anchor's own, which `builder` is given either way.
+- `onOpen`: `VoidCallback?`. Called when the menu starts to show.
+- `onClose`: `VoidCallback?`. Called when the menu has gone.
+- `enabled`: `bool`, by default `true`. Whether a hold and the controller open the menu.
+- `semanticLabel`: `String?`. What accessibility calls the menu; null names it after the control's `GlassSourceDescription.semanticLabel`, or the menu's default name.
+- `menuOrder`: `GlassMenuOrder`, by default `GlassMenuOrder.automatic`. How the rows order in a menu that opens upward.
+- `sourceOf`: `MenuSource? Function(RenderBox overlay)?`. What the menu grows out of, in the coordinates of the overlay it is given, when that is not the control, as `GlassMenuAnchor.sourceOf`.
+- `sourceLook`: `Widget?`. A picture of what `sourceOf` grows the menu out of, which the menu's shape carries as it grows out of it; null draws the control live.
+- `heldSource`: `MotionSource?`. What the open menu holds in place of the control, as `GlassMenuAnchor.heldSource`; null holds the control.
+- `scalesOnTouch`: `bool`, by default `true`. Whether the control scales under a finger; false when something around it already does.
+- `selection`: `GlassMenuSelection<Object?>?`. The value the menu's rows stand for and what a choice reports, as a pop-up button gives its menu; null for a menu of actions.
+
 - GlassMenuAnchor: Wraps a control, such as a `GlassButton`, whose glass grows into a menu of `menuChildren`, as a `UIButton` with a menu does on iOS 27.
 - GlassMenuAnchorChildBuilder: Builds the control a `GlassMenuAnchor` wraps, given the anchor's `controller` and its `child`.
 - GlassMenuBackground: A glass menu's background, the default one and a part a `GlassMenuStyle.backgroundBuilder` may keep: liquid glass in the body of `GlassMenuBackgroundDetails.frame`, tinted in the style's `GlassMenuStyle.backgroundColor`.
 - GlassMenuBackgroundBuilder: Builds the background of a glass menu or of a submenu's card from `details`; it runs when the menu builds its cards, not as they move.
 - GlassMenuBackgroundDetails: What a `GlassMenuBackgroundBuilder` builds the background of a menu or of a submenu's card from.
+- GlassMenuCard: One card of a menu for a `GlassMenuLayoutDelegate` to lay out: the menu itself, or the card of a submenu.
 - GlassMenuCheckmark: A glass menu row's selection mark, the default one and a part a `GlassMenuStyle.rowBuilder` may keep: a checkmark for `GlassMenuItemState.on`, a dash for `GlassMenuItemState.mixed`, nothing for `GlassMenuItemState.off`.
-- GlassMenuController: Opens and closes the menu of a `GlassMenuAnchor` or a `GlassContextMenu` from code.
+- GlassMenuController: Opens and closes the menu of a `GlassMenuAnchor` or a `GlassContextMenu`, or of a `RawGlassMenuAnchor` or a `RawGlassContextMenu`, from code.
 - GlassMenuDeferred: Entries that load when the menu opens: `UIDeferredMenuElement`.
 - GlassMenuDivider: A break between two groups of rows: a SwiftUI `Divider`.
 - GlassMenuElementSize: How a section lays out its rows: UIKit's `preferredElementSize`.
@@ -1174,11 +1479,13 @@ Parameters of `GlassMenuWidget`:
 - GlassMenuHighlightDetails: What a `GlassMenuHighlightBuilder` builds a card's highlight from.
 - GlassMenuItem: A row that runs an action: `UIAction` or a SwiftUI `Button`.
 - GlassMenuItemState: The selection mark of a `GlassMenuItem`: UIKit's `UIMenuElementState`.
+- GlassMenuLayoutDelegate: Where the elements of a menu stand, and how large the menu is: `RawGlassMenuAnchor.layout`.
 - GlassMenuMetrics: The measured layout of the inside of an iOS 27 menu, and its corners.
 - GlassMenuMotionStyle: The springs and the hold a glass menu moves on in place of the measured iOS 27 ones; a null field leaves it to the theme's style, then the measured motion.
 - GlassMenuRow: A glass menu's row or cell, the default look and a part a `GlassMenuStyle.rowBuilder` may keep: the selection mark, the glyph, the title and the subtitle of a row, and a submenu's chevron; or a palette, small or medium cell's glyph and title.
 - GlassMenuRowBuilder: Builds a row or a cell of a glass menu from `details`; it runs when the menu builds its rows, not as the menu moves or its highlight slides.
 - GlassMenuRowDetails: What a `GlassMenuRowBuilder` builds a menu's row or cell from.
+- GlassMenuRowsLayout: iOS's layout of a menu: full-width rows with the columns of their marks, glyphs and titles, sections with their headers and separators, and the cells of a palette or of a section of small or medium elements.
 - GlassMenuSection: A group of entries shown inline: `UIMenu` with `displayInline`, or a SwiftUI `Section`.
 - GlassMenuSectionHeader: A glass menu section's header, the default one and a part a `GlassMenuStyle.headerBuilder` may keep: the title in the footnote style and the secondary color, at the title's column.
 - GlassMenuSelection: The value a menu's rows stand for, and what a choice of one reports, as a pop-up button gives the menu of its anchor.
@@ -1190,3 +1497,20 @@ Parameters of `GlassMenuWidget`:
 - GlassMenuWidget: A free-form row built by the app, for content no native element covers (a slider, a stepper, a custom control).
 - GlassPopUpItem: A row that stands for a value: an option of a pop-up button's menu, the `UIAction` of a `.singleSelection` menu.
 - GlassSubmenu: A row that opens a nested menu as a card stacked over this one: a nested `UIMenu` or SwiftUI `Menu`.
+- RawGlassMenuAnchor: The behaviour of a menu that grows out of a control, without a look: how it opens, its motion, its input, keys and semantics, around the rows `rowBuilder` draws and the background `backgroundBuilder` draws, where `layout` puts them.
+- RawGlassMenuBackgroundBuilder: Builds what a menu or a submenu's card lies on from `details`; it runs when the menu builds its cards, not as they move.
+- RawGlassMenuBackgroundDetails: What a `RawGlassMenuBackgroundBuilder` builds the background of a menu or of a submenu's card from.
+- RawGlassMenuElementBuilder: Builds the line between two groups of a menu, or the row that stands for a group still loading, from `details`; it runs when the menu builds its rows.
+- RawGlassMenuElementDetails: What a builder of a `RawGlassMenuAnchor` or a `RawGlassContextMenu` builds an element of a menu from.
+- RawGlassMenuHeaderBuilder: Builds the header of a section of a menu from `details`; it runs when the menu builds its rows.
+- RawGlassMenuHeaderDetails: What a `RawGlassMenuHeaderBuilder` builds a menu section's header from.
+- RawGlassMenuHighlightBuilder: Builds the highlight of a menu's card from `details`; it runs when the menu builds the card, not as the highlight slides.
+- RawGlassMenuHighlightDetails: What a `RawGlassMenuHighlightBuilder` builds a card's highlight from.
+- RawGlassMenuLayerBuilder: Wraps `layer`, all that a menu shows on the overlay, in what its parts inherit there.
+- RawGlassMenuRowBuilder: Builds a row or a cell of a menu from `details`; it runs when the menu builds its rows, not as the menu moves or its highlight slides.
+- RawGlassMenuRowDetails: What a `RawGlassMenuRowBuilder` builds a menu's row or cell from.
+- RawGlassMenuScrollbarBuilder: Builds the scroll indicator of a menu's card around its rows from `details`; it runs when the menu builds the card, not as it scrolls.
+- RawGlassMenuScrollbarDetails: What a `RawGlassMenuScrollbarBuilder` builds a card's scroll indicator from.
+- RawGlassMenuSourceGlassBuilder: Builds the glass of the control a menu grows out of, in each `frame` until the menu's background has taken its place.
+- RawGlassMenuSubmenuHeaderBuilder: Builds the header of a submenu's card from `details`; it runs when the menu builds the card, not as the card opens.
+- RawGlassMenuSubmenuHeaderDetails: What a `RawGlassMenuSubmenuHeaderBuilder` builds the header of a submenu's card from.

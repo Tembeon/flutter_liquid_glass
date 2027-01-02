@@ -1,15 +1,15 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/type_selection.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scroll.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_zone_ids.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_scope.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_scroll.dart';
+import 'package:apple_liquid_glass/src/raw/menu_semantics.dart';
+import 'package:apple_liquid_glass/src/raw/menu_zone_ids.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
