@@ -30,10 +30,11 @@ const _none = <String, Set<String>>{
   // A drag across a stepper presses the half it lifts on or none.
   'GlassStepper': {'a drag'},
   'RawGlassStepper': {'a drag'},
-  // A drag down a sidebar scrolls it, and an arrow moves the focus alone.
-  'GlassTabSidebar': {'a drag', 'an arrow'},
-  'GlassTabSidebar.action': {'a drag', 'an arrow'},
-  'GlassTabSidebar.rowBuilder': {'a drag', 'an arrow'},
+  // A drag down a sidebar scrolls it.
+  'GlassTabSidebar': {'a drag'},
+  'GlassTabSidebar.action': {'a drag'},
+  'GlassTabSidebar.rowBuilder': {'a drag'},
+  'RawGlassTabSidebar': {'a drag'},
   // The first use takes the back button away; its controller is the one the
   // sidebar button's entries tell.
   'GlassSplitView.stacked': {'a tap', 'Space', 'a screen reader'},
