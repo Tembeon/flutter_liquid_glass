@@ -1821,7 +1821,8 @@ class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
 | `RawGlassSwitch` | [Switch](widgets/switch) | `thumb`, `progress` |
 | `RawGlassSlider` | [Slider](widgets/slider) | `track`, `fill`, `thumb`, and the places of the `ticks` |
 | `RawGlassStepper` | [Stepper](widgets/stepper) | The `pressed` half and whether each half can go on. Nothing moves. |
-| `RawGlassSelector` | [Segmented control](widgets/segmented-control), [Tab bar](widgets/tab-bar) | `lens`, `body`, and `items`, which lays the items out around the lens |
+| `RawGlassSelector` | [Segmented control](widgets/segmented-control) | `lens`, `body`, and `items`, which lays the items out around the lens |
+| `RawGlassTabBar` | [Tab bar](widgets/tab-bar#a-bar-of-your-own) | What a selector's gets, with `minimized` beside it, and builders for the circle at the end and the accessory above |
 | `RawGlassPageControl` | [Page control](widgets/page-control) | `pose`: every indicator's place and size |
 | `RawGlassWheel` | [Picker](widgets/picker), [Date and time pickers](widgets/date-picker) | It turns the rows you give it. `selectionBuilder` draws over the selected one, with the wheel's states. |
 | `RawGlassDatePicker` | [Date and time pickers](widgets/date-picker) | One builder each for the days, the title, the arrows, the weekdays and the month wheels |
@@ -1862,7 +1863,7 @@ silent for keys and screen readers. The wheel alone ticks for its keys too:
 | `RawGlassSwitch` | `semanticLabel` | A light impact when a touch flips it |
 | `RawGlassSlider` | `semanticLabel`, and `semanticFormatterCallback` where a percentage says little | A tick at each of its `ticks`, a light impact at an end |
 | `RawGlassStepper` | `semanticLabel`, and `semanticFormatterCallback` for a unit | None |
-| `RawGlassSelector` | `itemLabels`: an item without one has no name | None |
+| `RawGlassSelector`, `RawGlassTabBar` | `itemLabels`: an item without one has no name | None |
 | `RawGlassPageControl` | `semanticLabel`. It reads the page and the count itself | A tick for each page a finger slides to |
 | `RawGlassWheel` | `semanticLabel` and `rowLabel`: without `rowLabel` it reads no value | A tick for each row |
 | `RawGlassDatePicker` | None. It reads the dates | None |

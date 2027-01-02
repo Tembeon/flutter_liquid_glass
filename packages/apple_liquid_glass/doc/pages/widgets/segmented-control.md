@@ -480,6 +480,7 @@ Fields of `GlassSelectorDetails`:
 - `selectedIndex`: `int?`. The selected item, or null when none is and the lens is hidden.
 - `states`: `Set<WidgetState>`. The states the selector is in.
 - `lensContent`: `ValueNotifier<GlassLensContent?>?`. Where the renderer of the lens given to `items` reports how its lens shows the selected copies the selector draws over it, or null where the selector draws them as they are.
+- `minimized`: `ValueListenable<double>`. How far a `GlassSelectorCollapse` has turned the bar into its circle: 0 the bar, 1 the circle, past both as the spring overshoots; 0 in every other selector.
 
 Place `GlassSelectorDetails.items` exactly once, over whatever you draw for the track: it lays out
 the segments and gives the control its size. It takes the lens, because the lens lies between two

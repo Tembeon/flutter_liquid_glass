@@ -801,18 +801,18 @@ class _RawGlassSelectorState()
       (context, states) => Center(
         child: builder(
           context,
-          copy && _copiesPlain
-              ? GlassSelectorItemDetailsInternal.circled(
-                  index: index,
-                  states: states,
-                  lensShare: lensShare,
-                )
-              : GlassSelectorItemDetails(
-                  index: index,
-                  states: {if (copy) WidgetState.selected, ...states},
-                  lensShare: lensShare,
-                  opening: _frames.opening,
-                ),
+          GlassSelectorItemDetails(
+            index: index,
+            states: {
+              if (copy && !_copiesPlain) WidgetState.selected,
+              ...states,
+            },
+            lensShare: lensShare,
+            opening: _frames.opening,
+            minimized:
+                widget.collapse?.morph ?? const AlwaysStoppedAnimation(0),
+            isCopy: copy,
+          ),
         ),
       ),
     );
@@ -920,6 +920,7 @@ class _RawGlassSelectorState()
           selectedIndex: widget._selected,
           states: states,
           lensContent: _lensContent,
+          minimized: widget.collapse?.morph ?? const AlwaysStoppedAnimation(0),
         ),
       ),
     );

@@ -31,9 +31,9 @@ class const GlassTabColumn({
 
   /// How tall the tabs of [bar] and the circle under them are.
   static double heightOf(GlassTabBar bar) {
-    final _SplitTabs(:tabs, :prominent) = bar._split();
-    return _layout.heightOf(tabs.length) +
-        (prominent != null || bar.trailing != null
+    final tabs = bar._tabs;
+    return _layout.heightOf(tabs.shown.length) +
+        (tabs.prominent != null || bar.trailing != null
             ? _gap + glassColumnWidth
             : 0);
   }
@@ -63,7 +63,7 @@ class const GlassTabColumn({
         bar.style,
         GlassTabBar._defaults(context, metrics),
       );
-      final (:tabs, :places, :selected, :onSelected, :prominent) = bar._split();
+      final tabs = bar._tabs;
       final searches = switch (bar.trailing) {
         GlassTabBarSearch(:final controller) => controller.isOpen,
         _ => false,
@@ -74,10 +74,15 @@ class const GlassTabColumn({
           metrics: metrics,
         ),
         GlassTabBarSearch() => const SizedBox.shrink(),
-        _ when prominent != null => GlassTabBar._circleOf(
-          prominent,
-          look: look,
-          metrics: metrics,
+        _ when tabs.prominent != null => Builder(
+          builder: (context) => tabs.circle(
+            context,
+            look,
+            GlassTabBarTrailingDetails(
+              minimized: const AlwaysStoppedAnimation(0),
+              metrics: metrics,
+            ),
+          ),
         ),
         _ => null,
       };
@@ -85,25 +90,25 @@ class const GlassTabColumn({
         mainAxisSize: MainAxisSize.min,
         spacing: _gap,
         children: [
-          bar._selector(
-            context,
+          RawGlassSelector(
             layout: _layout,
-            tabs: tabs,
-            selected: searches ? null : selected,
-            onSelected: onSelected,
-            look: look,
-            contentOf: (item) => _TabSlot(
-              details: GlassTabBarItemDetails(
-                destination: tabs[item.index],
-                index: places[item.index],
-                states: item.states,
-                metrics: metrics,
-                style: look,
-                lensShare: item.lensShare,
-                opening: item.opening,
-                isCopy: item.isCopy,
-              ),
+            itemCount: tabs.shown.length,
+            itemKeys: tabs.keys,
+            selectedIndex: searches ? null : tabs.selected,
+            onChanged: tabs.onSelected,
+            onReselected: tabs.onSelected,
+            disabledItems: tabs.disabled,
+            itemLabels: tabs.labels,
+            itemValues: tabs.valuesAt(context),
+            largeContentBuilder: tabs.largeContent,
+            statesController: bar.statesController,
+            focusNode: bar.focusNode,
+            autofocus: bar.autofocus,
+            semanticLabel: bar.semanticLabel,
+            itemBuilder: (context, item) => _TabSlot(
+              details: tabs.detailsOf(item, metrics, look, inColumn: true),
             ),
+            builder: GlassTabBar._builderOf(look),
           ),
           if (circle != null)
             SizedBox.square(dimension: metrics.circleSize, child: circle),
@@ -161,19 +166,25 @@ class const GlassTabColumnAccessory({
   Widget build(BuildContext context) => _BarTraits(
     style: bar.style,
     builder: (context) {
-      final content = _accessoryContent(context, bar.bottomAccessory!);
+      final content = _AccessoryContent(child: bar.bottomAccessory!);
+      final metrics = GlassTabBar.metricsOf(context, style: bar.style);
       if (bar.accessoryBuilder case final builder?) {
         return LayoutBuilder(
-          builder: (context, constraints) => builder(
-            context,
-            GlassTabBarAccessoryDetails(
-              frame: StillGlassFrame(
-                GlassFrame(rect: Offset.zero & constraints.biggest),
+          builder: (context, constraints) {
+            final box = Offset.zero & constraints.biggest;
+            return builder(
+              context,
+              GlassTabBarAccessoryDetails(
+                frame: StillGlassFrame(GlassFrame(rect: box)),
+                place: AlwaysStoppedAnimation(box),
+                placement: const AlwaysStoppedAnimation(
+                  GlassTabAccessoryPlacement.expanded,
+                ),
+                metrics: metrics,
+                child: content,
               ),
-              placement: _expanded,
-              child: content,
-            ),
-          ),
+            );
+          },
         );
       }
       return Align(
@@ -186,10 +197,7 @@ class const GlassTabColumnAccessory({
               GlassTheme.givenStyle(context, bar.style),
             ),
             child: Padding(
-              padding: GlassTabBar.metricsOf(
-                context,
-                style: bar.style,
-              ).accessoryPadding,
+              padding: metrics.accessoryPadding,
               child: content,
             ),
           ),
@@ -198,5 +206,3 @@ class const GlassTabColumnAccessory({
     },
   );
 }
-
-final _expanded = ValueNotifier(GlassTabAccessoryPlacement.expanded);

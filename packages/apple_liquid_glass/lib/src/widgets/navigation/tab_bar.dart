@@ -11,9 +11,7 @@ import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_column.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
-import 'package:apple_liquid_glass/src/raw/scroll_from_top.dart';
-import 'package:apple_liquid_glass/src/raw/selector_values.dart'
-    show GlassSelectorItemDetailsInternal;
+import 'package:apple_liquid_glass/src/raw/tab_bar.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart'
     show StillGlassFrame;
@@ -25,7 +23,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/leaving.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show GlassZoomSource;
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
@@ -40,6 +37,13 @@ export 'package:apple_liquid_glass/foundation.dart'
     show GlassTabBarMinimizeBehavior;
 export 'package:apple_liquid_glass/motion/widgets.dart' show MotionDrop;
 export 'package:apple_liquid_glass/motion_laws.dart' show GlassTabBarMetrics;
+export 'package:apple_liquid_glass/src/raw/tab_bar_values.dart'
+    show
+        GlassTabAccessoryPlacement,
+        GlassTabBarAccessoryBuilder,
+        GlassTabBarAccessoryDetails,
+        GlassTabBarTrailingBuilder,
+        GlassTabBarTrailingDetails;
 export 'package:apple_liquid_glass/surfaces.dart' show GlassContainerSlot;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.style.g.dart';
@@ -49,7 +53,6 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_circle.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_column_search.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_look.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_minimize.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_render.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search_parts.dart';
@@ -447,18 +450,6 @@ final class const GlassTabBarStyle({
   this;
 }
 
-/// Where a tab bar's bottom accessory stands.
-///
-/// UIKit: `UITabAccessory.Environment`. SwiftUI:
-/// `TabViewBottomAccessoryPlacement`.
-enum GlassTabAccessoryPlacement() {
-  /// Above the expanded bar, across the bar group.
-  expanded,
-
-  /// Beside the minimized bar's circle.
-  inline,
-}
-
 /// What stands at the trailing end of a [GlassTabBar], beside the bar on one
 /// glass group ([GlassTabBar.trailing]).
 ///
@@ -480,48 +471,6 @@ final class const GlassTabBarCustomTrailing(
   /// Creates a trailing circle that [builder] builds.
   this;
 }
-
-/// Live geometry and motion state given to a [GlassTabBarCustomTrailing].
-@immutable
-final class const GlassTabBarTrailingDetails({
-  /// How far the bar has minimized into its circle: 0 expanded, 1 minimized.
-  required final ValueListenable<double> minimized,
-
-  /// The metrics the tab bar lays out by.
-  required final GlassTabBarMetrics metrics,
-}) {
-  /// Creates trailing slot details.
-  this;
-}
-
-/// Builds the circle of a [GlassTabBarCustomTrailing].
-typedef GlassTabBarTrailingBuilder = Widget Function(
-  BuildContext context,
-  GlassTabBarTrailingDetails details,
-);
-
-/// Live frame and placement given to [GlassTabBar.accessoryBuilder].
-@immutable
-final class const GlassTabBarAccessoryDetails({
-  /// The animated glass frame of the accessory (expanded above the bar or
-  /// inline beside the minimized circle).
-  required final ValueListenable<GlassFrame> frame,
-
-  /// Whether the accessory is currently heading for expanded or inline.
-  required final ValueListenable<GlassTabAccessoryPlacement> placement,
-
-  /// The [GlassTabBar.bottomAccessory] widget.
-  required final Widget child,
-}) {
-  /// Creates accessory slot details.
-  this;
-}
-
-/// Builds the surface/chrome of [GlassTabBar.bottomAccessory].
-typedef GlassTabBarAccessoryBuilder = Widget Function(
-  BuildContext context,
-  GlassTabBarAccessoryDetails details,
-);
 
 /// An iOS 27 tab bar: two to five tabs on a floating glass bar, the
 /// selected one under a lens.
@@ -743,10 +692,7 @@ class const GlassTabBar({
   static GlassTabAccessoryPlacement accessoryPlacementOf(
     BuildContext context,
   ) =>
-      context
-          .dependOnInheritedWidgetOfExactType<_AccessoryScope>()
-          ?.notifier
-          ?.value ??
+      TabBarAccessoryScope.maybeOf(context) ??
       GlassTabAccessoryPlacement.expanded;
 
   /// The height of the bar group laid out by [metrics]: the bar and, with
@@ -754,11 +700,7 @@ class const GlassTabBar({
   static double groupHeight(
     GlassTabBarMetrics metrics, {
     required bool accessory,
-  }) =>
-      metrics.height +
-      (accessory
-          ? TabBarLayout.accessoryGap + TabBarLayout.accessoryHeight
-          : 0);
+  }) => RawGlassTabBar.heightOf(metrics, accessory: accessory);
 
   /// A title under its glyph: 10 points, no text style's size, at every
   /// text size (tab bar passport, "Recheck").
@@ -892,147 +834,95 @@ class const GlassTabBar({
   );
 
   @override
-  Widget build(BuildContext context) => _TabBarRoot(bar: this);
-
-  // The bar's build under its root, whose [selector] key moves the selector,
-  // with its lens, focus and motion, between the hosts a change of the bar's
-  // accessory, minimize behavior or trailing picks; [accessoryKey] moves the
-  // accessory's content likewise.
-  Widget _build(
-    BuildContext context,
-    GlobalKey selector,
-    GlobalKey accessoryKey,
-  ) {
-    final metrics = metricsOf(context, style: style);
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      _defaults(context, metrics),
-    );
-    final trailing = this.trailing;
-    final (:tabs, :places, :selected, :onSelected, :prominent) = _split();
-    Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
-        _selector(
-          context,
-          key: selector,
-          layout: TabBarSelectorLayout(
-            spans: collapse != null,
-            host: host,
-            metrics: metrics,
-          ),
-          collapse: collapse,
-          tabs: tabs,
-          selected: selected,
-          onSelected: onSelected,
-          look: look,
-          contentOf: (item) => _TabSlot(
-            details: GlassTabBarItemDetails(
-              destination: tabs[item.index],
-              index: places[item.index],
-              states: item.states,
-              metrics: metrics,
+  Widget build(BuildContext context) => _BarTraits(
+    style: style,
+    builder: (context) {
+      final metrics = metricsOf(context, style: style);
+      final look = GlassTheme.resolveStyle(
+        context,
+        style,
+        _defaults(context, metrics),
+      );
+      final tabs = _tabs;
+      final trailing = this.trailing;
+      final accessory = bottomAccessory;
+      final search = trailing is GlassTabBarSearch ? trailing : null;
+      final follows = minimizeBehavior.minimizes;
+      return TabBarSearchStageScope(
+        stage: search == null
+            ? null
+            : TabBarSearchStage(
+                controller: search.controller,
+                builder: (context, details) => _SearchTabBar(
+                  search: search,
+                  metrics: metrics,
+                  stage: details,
+                ),
+              ),
+        child: RawGlassTabBar(
+          itemCount: tabs.shown.length,
+          itemKeys: tabs.keys,
+          selectedIndex: tabs.selected,
+          onChanged: tabs.onSelected,
+          onReselected: tabs.onSelected,
+          disabledItems: tabs.disabled,
+          itemLabels: tabs.labels,
+          itemValues: tabs.valuesAt(context),
+          largeContentBuilder: tabs.largeContent,
+          statesController: statesController,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          semanticLabel: semanticLabel,
+          metrics: metrics,
+          minimizeBehavior: minimizeBehavior,
+          scroll: follows ? GlassContentScroll.maybeFollowedOf(context) : null,
+          statusBarTaps: follows
+              ? GlassContentScroll.maybeStatusBarTapsOf(context)
+              : null,
+          itemBuilder: (context, item) =>
+              _TabSlot(details: tabs.detailsOf(item, metrics, look)),
+          builder: _builderOf(look),
+          trailingBuilder: switch (trailing) {
+            GlassTabBarCustomTrailing(:final builder) => (
+              context,
+              details,
+            ) => _BesideIslands(child: builder(context, details)),
+            final GlassTabBarAction action => (
+              context,
+              details,
+            ) => _ActionCircle(action: action, metrics: metrics),
+            GlassTabBarSearch() => null,
+            null when tabs.prominent != null => (
+              context,
+              details,
+            ) => tabs.circle(context, look, details),
+            null => null,
+          },
+          accessory: accessory == null
+              ? null
+              : _AccessoryContent(child: accessory),
+          accessoryBuilder: (context, details) => _BesideIslands(
+            child: _BarLook(
               style: look,
-              lensShare: item.lensShare,
-              minimized: collapse?.morph ?? _never,
-              isCopy: item.isCopy,
+              child: Builder(
+                builder: (context) =>
+                    accessoryBuilder?.call(context, details) ??
+                    GlassTabBarAccessory(details: details),
+              ),
             ),
           ),
-        );
-    final accessory = switch (bottomAccessory) {
-      final child? => KeyedSubtree(key: accessoryKey, child: child),
-      null => null,
-    };
-    final search = switch (trailing) {
-      final GlassTabBarSearch search => search,
-      _ => null,
-    };
-    final alone =
-        search == null && !minimizeBehavior.minimizes && accessory == null;
-    Widget? circleFor(
-      ValueListenable<double> minimized, [
-      GlassSelectorCollapse? collapse,
-    ]) => switch (trailing) {
-      GlassTabBarCustomTrailing(:final builder) => _BesideIslands(
-        child: Builder(
-          builder: (context) => builder(
-            context,
-            GlassTabBarTrailingDetails(minimized: minimized, metrics: metrics),
+          groupBuilder: (context, details) => _BarIslands(
+            hasCircle: details.hasTrailing,
+            child: details.child,
           ),
         ),
-      ),
-      final GlassTabBarAction action => _ActionCircle(
-        action: action,
-        metrics: metrics,
-      ),
-      GlassTabBarSearch() => null,
-      null when prominent != null => _circleOf(
-        prominent,
-        look: look,
-        metrics: metrics,
-        collapse: collapse,
-      ),
-      null => null,
-    };
-    return _StandingOrMinimizing(
-      alone: alone,
-      standing: () {
-        final circle = circleFor(_alwaysZero);
-        return _CircleTabBar(
-          circle: circle,
-          metrics: metrics,
-          bar: bar(
-            null,
-            host: circle == null ? TabBarHost.none : TabBarHost.circle,
-          ),
-        );
-      },
-      minimizing: (key) => _MinimizingBar(
-        key: key,
-        behavior: minimizeBehavior,
-        accessory: accessory,
-        accessoryBuilder: accessoryBuilder,
-        search: search,
-        circleBuilder: search == null && (trailing != null || prominent != null)
-            ? circleFor
-            : null,
-        metrics: metrics,
-        look: look,
-        bar: bar,
-      ),
-    );
-  }
-
-  // The circle of the prominent [tab]. Selected and minimized, as [collapse]
-  // says, it expands the bar and stays selected, as UIKit's.
-  static Widget _circleOf(
-    _ProminentTab tab, {
-    required GlassTabBarStyle look,
-    required GlassTabBarMetrics metrics,
-    GlassSelectorCollapse? collapse,
-  }) => Builder(
-    builder: GlassTabBarItemDetails(
-      destination: tab.tab,
-      index: tab.index,
-      states: {
-        if (tab.selected) WidgetState.selected,
-        if (!tab.tab.enabled) WidgetState.disabled,
-      },
-      metrics: metrics,
-      style: look,
-      minimized: collapse?.morph ?? _never,
-      onPressed: switch (tab.onSelected) {
-        final onSelected? when tab.tab.enabled =>
-          () => tab.selected && (collapse?.takesFinger ?? false)
-              ? collapse!.activate()
-              : onSelected(),
-        _ => null,
-      },
-    )._circled,
+      );
+    },
   );
 
   // The tabs of the bar as its selector has them, without those a sidebar alone
   // shows, and the prominent one, which stands in a circle of its own.
-  _SplitTabs _split() {
+  _BarTabs get _tabs {
     final shown = [
       for (final (at, tab) in destinations.indexed)
         if (!tab.sidebarOnly) at,
@@ -1056,8 +946,8 @@ class const GlassTabBar({
     };
     final place = places.indexWhere((at) => at == selected);
     final onSelected = onDestinationSelected;
-    return (
-      tabs: [for (final at in places) destinations[at]],
+    return _BarTabs(
+      shown: [for (final at in places) destinations[at]],
       places: places,
       selected: place < 0 ? null : place,
       onSelected: onSelected == null
@@ -1074,72 +964,31 @@ class const GlassTabBar({
     );
   }
 
-  // The bar's selector of [tabs], laid out by [layout], on the bar's glass.
-  Widget _selector(
-    BuildContext context, {
-    required SelectorLayout layout,
-    required List<GlassTabDestination> tabs,
-    required int? selected,
-    required ValueChanged<int>? onSelected,
-    required GlassTabBarStyle look,
-    required Widget Function(GlassSelectorItemDetails item) contentOf,
-    GlassSelectorCollapse? collapse,
-    Key? key,
-  }) => RawGlassSelector(
-    key: key,
-    layout: layout,
-    collapse: collapse,
-    itemCount: tabs.length,
-    itemKeys: [
-      for (final (i, destination) in tabs.indexed)
-        if (destination.id == null) (null, i) else (destination.id, null),
-    ],
-    selectedIndex: selected,
-    onChanged: onSelected,
-    onReselected: onSelected,
-    disabledItems: {
-      for (var i = 0; i < tabs.length; i++)
-        if (!tabs[i].enabled) i,
-    },
-    statesController: statesController,
-    focusNode: focusNode,
-    autofocus: autofocus,
-    semanticLabel: semanticLabel,
-    itemLabels: [
-      for (final destination in tabs) destination.reading,
-    ],
-    itemValues: [
-      for (final destination in tabs) destination.valueAt(context),
-    ],
-    largeContentBuilder: (context, index) => tabs[index].largeContent,
-    itemBuilder: (context, item) => contentOf(item),
-    builder: switch (look.builder) {
-      final builder? => (context, details) => _BesideIslands(
-        child: builder(context, details),
-      ),
-      null => (context, details) => GlassIsland.live(
-        id: _BarIsland.tabs,
-        role: GlassRole.bar,
-        glass: Glass.regular(
-          tint: look.backgroundColor?.resolve(details.states),
+  // What the tabs of a bar in [look] stand on, and their lens.
+  static GlassSelectorBuilder _builderOf(GlassTabBarStyle look) =>
+      switch (look.builder) {
+        final builder? => (context, details) => _BesideIslands(
+          child: builder(context, details),
         ),
-        frame: switch (collapse) {
-          final _SearchCollapse search => search.faded(details.body),
-          _ => details.body,
-        },
-        carriesChild: false,
-        child: TabContentShown.around(
-          context,
-          details.items(
-            lens: GlassSelectorLens(
-              details: details,
-              color: look.thumbColor?.resolve(details.states),
+        null => (context, details) => GlassIsland.live(
+          id: _BarIsland.tabs,
+          role: GlassRole.bar,
+          glass: Glass.regular(
+            tint: look.backgroundColor?.resolve(details.states),
+          ),
+          frame: _SearchFade.around(context, details.body),
+          carriesChild: false,
+          child: TabContentShown.around(
+            context,
+            details.items(
+              lens: GlassSelectorLens(
+                details: details,
+                color: look.thumbColor?.resolve(details.states),
+              ),
             ),
           ),
         ),
-      ),
-    },
-  );
+      };
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -1237,25 +1086,87 @@ abstract final class TabBarLook() {
   );
 }
 
-final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
-
-const ValueListenable<double> _never = AlwaysStoppedAnimation(0);
-
-// What [GlassTabBar._split] makes of a bar's tabs.
-typedef _SplitTabs = ({
-  List<GlassTabDestination> tabs,
-  List<int> places,
-  int? selected,
-  ValueChanged<int>? onSelected,
-  _ProminentTab? prominent,
-});
-
 typedef _ProminentTab = ({
   GlassTabDestination tab,
   int index,
   bool selected,
   VoidCallback? onSelected,
 });
+
+// The tabs of a bar or a column as their selector has them.
+final class const _BarTabs({
+  required final List<GlassTabDestination> shown,
+
+  // The position of each of [shown] among the bar's destinations.
+  required final List<int> places,
+  required final int? selected,
+  required final ValueChanged<int>? onSelected,
+  required final _ProminentTab? prominent,
+}) {
+  List<Object> get keys => [
+    for (final (i, tab) in shown.indexed)
+      if (tab.id == null) (null, i) else (tab.id, null),
+  ];
+
+  Set<int> get disabled => {
+    for (final (i, tab) in shown.indexed)
+      if (!tab.enabled) i,
+  };
+
+  List<String?> get labels => [for (final tab in shown) tab.reading];
+
+  List<String?> valuesAt(BuildContext context) => [
+    for (final tab in shown) tab.valueAt(context),
+  ];
+
+  Widget? largeContent(BuildContext context, int index) =>
+      shown[index].largeContent;
+
+  GlassTabBarItemDetails detailsOf(
+    GlassSelectorItemDetails item,
+    GlassTabBarMetrics metrics,
+    GlassTabBarStyle look, {
+    bool inColumn = false,
+  }) => GlassTabBarItemDetails(
+    destination: shown[item.index],
+    index: places[item.index],
+    states: item.states,
+    metrics: metrics,
+    style: look,
+    lensShare: item.lensShare,
+    minimized: item.minimized,
+    opening: inColumn ? item.opening : null,
+    isCopy: item.isCopy,
+  );
+
+  // The circle of the prominent tab. Selected and minimized, it expands the bar
+  // and stays selected, as UIKit's.
+  Widget circle(
+    BuildContext context,
+    GlassTabBarStyle look,
+    GlassTabBarTrailingDetails details,
+  ) {
+    final (:tab, :index, :selected, :onSelected) = prominent!;
+    return GlassTabBarItemDetails(
+      destination: tab,
+      index: index,
+      states: {
+        if (selected) WidgetState.selected,
+        if (!tab.enabled) WidgetState.disabled,
+      },
+      metrics: details.metrics,
+      style: look,
+      minimized: details.minimized,
+      onPressed: switch (onSelected) {
+        final onSelected? when tab.enabled => () {
+          if (selected && details.expand()) return;
+          onSelected();
+        },
+        _ => null,
+      },
+    )._circled(context);
+  }
+}
 
 // What a tab bar of [style] builds, in the brightness the style gives it.
 class const _BarTraits({
@@ -1268,22 +1179,5 @@ class const _BarTraits({
       brightness: GlassTheme.givenStyle(context, style)?.brightness,
     ),
     child: Builder(builder: builder),
-  );
-}
-
-class const _TabBarRoot({required final GlassTabBar bar})
-    extends StatefulWidget {
-  @override
-  State<_TabBarRoot> createState() => _TabBarRootState();
-}
-
-class _TabBarRootState() extends State<_TabBarRoot> {
-  final _selector = GlobalKey(debugLabel: 'GlassTabBar selector');
-  final _accessory = GlobalKey(debugLabel: 'GlassTabBar accessory');
-
-  @override
-  Widget build(BuildContext context) => _BarTraits(
-    style: widget.bar.style,
-    builder: (context) => widget.bar._build(context, _selector, _accessory),
   );
 }

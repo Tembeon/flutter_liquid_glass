@@ -228,6 +228,7 @@ final _unstyled = {
   'GlassLargeContentViewer':
       "iOS's card for the accessibility sizes, one look over every control",
   'GlassFloatingTabBar': "wears its tab bar's style",
+  'GlassTabBarAccessory': 'the strip its details place, of one kind of glass',
   'GlassToastAction': 'its child is the button of the app',
   'GlassToaster': "wears the theme's GlassToastStyle, which its toasts share",
   'GlassPageScaffold': 'one color, backgroundColor, else the scheme background',

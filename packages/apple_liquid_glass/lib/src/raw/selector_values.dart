@@ -112,33 +112,23 @@ final class const GlassSelectorItemDetails({
   /// shows its glyph alone has the room to show its title. It changes frame by
   /// frame and never builds the item, as [lensShare] does.
   final ValueListenable<double> opening = const AlwaysStoppedAnimation(0),
+
+  /// How far a [GlassSelectorCollapse] has turned the bar into its circle: 0
+  /// the bar, 1 the circle, past both as the spring overshoots; 0 in every
+  /// other selector.
+  ///
+  /// What the item shows travels with it: a glyph to the middle of the circle,
+  /// a title out of sight. It changes frame by frame and never builds the item,
+  /// as [lensShare] does.
+  final ValueListenable<double> minimized = const AlwaysStoppedAnimation(0),
+
+  /// Whether this is the look that the lens shows, and the circle a
+  /// [GlassSelectorCollapse] makes of the bar, and not the one in the row.
+  final bool isCopy = false,
 }) {
   /// Describes item [index] in [states].
   this;
 }
-
-/// Package-internal members of [GlassSelectorItemDetails].
-@internal
-extension GlassSelectorItemDetailsInternal on GlassSelectorItemDetails {
-  /// Describes the copy of item [index] a collapsed bar's circle shows while
-  /// the selection is elsewhere.
-  static GlassSelectorItemDetails circled({
-    required int index,
-    required Set<WidgetState> states,
-    required ValueListenable<double> lensShare,
-  }) => _CircledItemDetails(index: index, states: states, lensShare: lensShare);
-
-  /// Whether this describes the copy a circle shows, which the bar's lens
-  /// showed: the selected look's, or [circled].
-  bool get isCopy =>
-      this is _CircledItemDetails || states.contains(WidgetState.selected);
-}
-
-final class const _CircledItemDetails({
-  required super.index,
-  required super.states,
-  required super.lensShare,
-}) extends GlassSelectorItemDetails;
 
 /// {@template apple_liquid_glass.raw_builder}
 /// The builder runs when its core builds with new details (its states, or
@@ -187,6 +177,15 @@ final class const GlassSelectorDetails({
   /// `GlassSelectorLens` does: the renderer then bends the copies the way it
   /// bends what it shows through the lens.
   final ValueNotifier<GlassLensContent?>? lensContent,
+
+  /// How far a [GlassSelectorCollapse] has turned the bar into its circle: 0
+  /// the bar, 1 the circle, past both as the spring overshoots; 0 in every
+  /// other selector.
+  ///
+  /// [body] already goes where it says, and [lens] fades. Draw from it what
+  /// else should change on the way, such as the color of the circle. It changes
+  /// frame by frame and never runs the builder.
+  final ValueListenable<double> minimized = const AlwaysStoppedAnimation(0),
 }) {
   /// Describes a selector.
   this;

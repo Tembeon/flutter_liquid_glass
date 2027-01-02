@@ -138,6 +138,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'ScrollController': 'heldScroll',
     'ScrollPhysics': 'const ClampingScrollPhysics()',
     'Set<String>': "const {'a'}",
+    'Set<int>': 'const {0}',
     'Set<WidgetState>': 'const {WidgetState.pressed}',
     'ShapeBorder': 'const StadiumBorder()',
     'SingleChildRenderObjectWidget Function()':
@@ -156,6 +157,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'UndoHistoryController': 'heldUndo',
     'ValueListenable<GlassFrame>': 'heldFrame',
     'ValueListenable<MotionPose>': 'heldPose',
+    'ValueListenable<MotionScroll?>': 'ValueNotifier<MotionScroll?>(null)',
     'ValueListenable<Object?>': 'heldHalf',
     'ValueListenable<Offset>': 'heldOffset',
     'ValueListenable<Set<WidgetState>>': 'heldStates',
@@ -170,6 +172,7 @@ final class ChildStateCases(final List<ListedDeclaration> _listing) {
     'Widget Function(BuildContext, List<Widget>)':
         '(_, children) => Column(children: children)',
     'Widget Function(BuildContext, int)': '(_, _) => heldOther',
+    'Widget? Function(BuildContext, int)': '(_, _) => heldOther',
     'WidgetStatesController': 'heldStates',
     'bool': 'true',
     'bool Function()': '() => true',

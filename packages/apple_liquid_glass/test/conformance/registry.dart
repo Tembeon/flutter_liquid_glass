@@ -495,6 +495,35 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'RawGlassTabBar',
+    covers: const ['RawGlassTabBar'],
+    look: Look.builder,
+    kind: Kind.selection,
+    width: 402,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => RawGlassTabBar(
+        itemCount: 3,
+        selectedIndex: value,
+        semanticLabel: 'Pages',
+        itemLabels: const ['Today', 'Garden', 'Journal'],
+        onChanged: enabled ? set : null,
+        itemBuilder: (context, item) => Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: GlassDefaultTextStyle(
+            role: GlassTextRole.body,
+            child: Text(const ['Today', 'Garden', 'Journal'][item.index]),
+          ),
+        ),
+        builder: (context, details) {
+          probe.states = details.states;
+          return details.items();
+        },
+      ),
+    ),
+  ),
+  Entry(
     'GlassTabBar',
     covers: const ['GlassTabBar', 'GlassTabDestination'],
     exempt: const {
@@ -1828,6 +1857,9 @@ const Map<String, String> nonInteractive = {
       "a part of a page control's look, drawn from the raw page control's"
       " "
       'details; the page control takes the input',
+  'GlassTabBarAccessory':
+      "a part of a tab bar's look, the strip under the accessory; what stands "
+      'on it takes the input',
   'GlassSliderThumb':
       "a part of a slider's look, drawn from the raw slider's details; "
       "the "

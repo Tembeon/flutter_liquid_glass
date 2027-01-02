@@ -366,7 +366,7 @@ or of the `show` function. A dash means the level isn't there.
 
 | Component and style | Builder and parts | Raw |
 | --- | --- | --- |
-| `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens`; `itemBuilder`: `GlassTabBarItem` | `RawGlassSelector` with a `TabBarSelectorLayout` |
+| `GlassTabBar`, `GlassTabBarStyle` | `builder`: `GlassSelectorBody`, `GlassSelectorLens`; `itemBuilder`: `GlassTabBarItem`; `accessoryBuilder`\*: `GlassTabBarAccessory` | `RawGlassTabBar` |
 | `GlassTabSidebar`, `GlassTabSidebarStyle` | `rowBuilder`\*: `GlassTabSidebarRow` | - |
 | `GlassNavigationBar`, `GlassNavigationBarStyle` | `itemStyle.builder`, the back button's too; `GlassBarCustomItem` for one item | - |
 | `GlassToolbar`, `GlassToolbarStyle` | `itemStyle.builder`; `GlassBarCustomItem` for one item | - |

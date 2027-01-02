@@ -69,26 +69,13 @@ final class const GlassTabBarSearch({
   this;
 }
 
-/// Builds a tab bar's selector under [collapse], hosting [host].
-typedef _BarBuilder = Widget Function(
-  GlassSelectorCollapse collapse, {
-  required TabBarHost host,
-});
-
 /// A tab bar and its search tab, laid out over the screen's bottom, with
-/// the bottom accessory and the minimizing of the bar it carries under
-/// [minimize].
+/// the bottom accessory and the minimizing of the bar it carries on its
+/// [stage].
 class const _SearchTabBar({
   required final GlassTabBarSearch search,
   required final GlassTabBarMetrics metrics,
-  required final _MinimizeFrames minimize,
-  required final Widget? accessory,
-
-  /// Whether the app took [accessory] away, and it only fades.
-  required final bool accessoryLeaves,
-  required final GlassTabBarStyle look,
-  required final _BarBuilder bar,
-  final GlassTabBarAccessoryBuilder? accessoryBuilder,
+  required final TabBarSearchStageDetails stage,
 }) extends StatefulWidget {
   @override
   State<_SearchTabBar> createState() => _SearchTabBarState();
@@ -99,7 +86,7 @@ class const _SearchTabBar({
 /// on the collapsed circle lifts it and drags into tab scrubbing either way.
 final class _SearchCollapse(
   final SearchTabMotion motion,
-  final _MinimizeFrames minimize,
+  final TabBarCollapse minimize,
   final VoidCallback onClose,
 ) implements GlassSelectorCollapse {
   /// How much of the bar shows: it fades as the search types.
@@ -184,6 +171,25 @@ final class _SearchCollapse(
   }
 }
 
+/// Fades the glass of the bar under it as its search types.
+class const _SearchFade({
+  required final _SearchCollapse collapse,
+  required super.child,
+}) extends InheritedWidget {
+  static MotionSelection<GlassFrame> around(
+    BuildContext context,
+    MotionSelection<GlassFrame> body,
+  ) =>
+      context.dependOnInheritedWidgetOfExactType<_SearchFade>()?.collapse.faded(
+        body,
+      ) ??
+      body;
+
+  @override
+  bool updateShouldNotify(_SearchFade oldWidget) =>
+      !identical(collapse, oldWidget.collapse);
+}
+
 class _SearchTabBarState()
     extends State<_SearchTabBar>
     with SearchLaw, _SearchTabLaw<_SearchTabBar> {
@@ -193,7 +199,7 @@ class _SearchTabBarState()
     (m) => !m.isOpen || m.tabTakesTaps,
   );
   late final _open = _motion.select((m) => m.isOpen);
-  late final _collapse = _SearchCollapse(_motion, widget.minimize, () {
+  late final _collapse = _SearchCollapse(_motion, widget.stage.collapse, () {
     widget.search.controller.closeView();
   });
 
@@ -211,8 +217,7 @@ class _SearchTabBarState()
     final open = _motion.isOpen;
     final metrics = widget.metrics;
     final bottomInset = BarRoom.bottomOf(context, inset: metrics.bottomInset);
-    final minimize = widget.minimize;
-    final accessory = widget.accessory;
+    final minimize = widget.stage.collapse;
     final places = _BarSearchPlaces(
       minimized: minimize.searchCircleMorph,
       rtl: rtl,
@@ -228,39 +233,13 @@ class _SearchTabBarState()
             alignment: _groupCenter(constraints.biggest.height, bottomInset),
             child: Stack(
               children: [
-                if (accessory != null)
-                  Positioned.fill(
-                    child: LayoutBuilder(
-                      builder: (context, constraints) {
-                        final g = searchTabLayout(
-                          size: constraints.biggest,
-                          barWidth: 0,
-                          textDirection: rtl
-                              ? TextDirection.rtl
-                              : TextDirection.ltr,
-                          metrics: metrics,
-                          bottomInset: bottomInset,
-                        );
-                        return _BesideIslands(
-                          child: Leaving(
-                            leaving: widget.accessoryLeaves,
-                            child: _Accessory(
-                              body: minimize,
-                              places: (
-                                expanded: g.accessory,
-                                inline: g.inlineAccessory,
-                                searching: g.searchingAccessory,
-                              ),
-                              search: (morph: _q, open: _open),
-                              look: widget.look,
-                              builder: widget.accessoryBuilder,
-                              child: accessory,
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
+                if (_accessoryIn(
+                      constraints.biggest,
+                      rtl: rtl,
+                      bottomInset: bottomInset,
+                    )
+                    case final accessory?)
+                  Positioned.fill(child: accessory),
                 Positioned.fill(
                   // Holds the bar, and the open field after it, in place as
                   // an accessory comes or goes before them.
@@ -288,9 +267,9 @@ class _SearchTabBarState()
                                   child: MotionVisibility(
                                     visible: _barTakesInput,
                                     maintainPaint: true,
-                                    child: widget.bar(
-                                      _collapse,
-                                      host: TabBarHost.circle,
+                                    child: _SearchFade(
+                                      collapse: _collapse,
+                                      child: widget.stage.bar(_collapse),
                                     ),
                                   ),
                                 ),
@@ -314,6 +293,28 @@ class _SearchTabBarState()
     );
   }
 
+  Widget? _accessoryIn(
+    Size size, {
+    required bool rtl,
+    required double bottomInset,
+  }) {
+    final g = searchTabLayout(
+      size: size,
+      barWidth: 0,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
+      metrics: widget.metrics,
+      bottomInset: bottomInset,
+    );
+    return widget.stage.accessoryAt(
+      (
+        expanded: g.accessory,
+        inline: g.inlineAccessory,
+        searching: g.searchingAccessory,
+      ),
+      (morph: _q, open: _open),
+    );
+  }
+
   // The middle of the bar group, the accessory above the bar included, in a
   // box [height] tall whose bottom the group stands over: where the hint
   // scales it about.
@@ -322,7 +323,7 @@ class _SearchTabBarState()
     final bottom = height - bottomInset;
     final group = GlassTabBar.groupHeight(
       metrics,
-      accessory: widget.accessory != null,
+      accessory: widget.stage.hasAccessory,
     );
     if (height <= 0) return Alignment.center;
     return Alignment(0, (bottom - group / 2) / height * 2 - 1);

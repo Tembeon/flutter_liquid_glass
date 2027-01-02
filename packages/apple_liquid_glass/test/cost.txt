@@ -134,6 +134,8 @@ RawGlassSwipeActions pressed 3 1 2 3 1
 RawGlassSwipeActions rest 3 1 3 2 1
 RawGlassSwitch pressed 0 1 2 3 1
 RawGlassSwitch rest 3 1 3 2 1
+RawGlassTabBar pressed 0 0 0 0 0
+RawGlassTabBar rest 0 0 0 0 0
 RawGlassTextField pressed 0 0 0 0 0
 RawGlassTextField rest 0 0 0 0 0
 RawGlassWheel pressed 0 0 0 0 0
