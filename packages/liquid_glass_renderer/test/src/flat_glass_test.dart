@@ -303,7 +303,7 @@ void main() {
         ),
       );
       addTearDown(frame.dispose);
-      return pumpViewImage(
+      return await pumpViewImage(
         tester,
         _page(
           _layer([

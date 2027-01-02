@@ -62,9 +62,7 @@ Widget _page(
 );
 
 Future<void> _push(WidgetTester tester, Widget page) async {
-  unawaited(
-    _navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
-  );
+  _navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
   await tester.settleMotion();
 }
 
@@ -154,10 +152,8 @@ void main() {
       expect(last, moreOrLessEquals(to, epsilon: 0.01));
     }
 
-    unawaited(
-      _navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+    _navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await follow(from: alone, to: under);
     _navigator.currentState!.pop();
@@ -362,28 +358,25 @@ void main() {
     expect(_rect.bottom, greaterThan(tabBar.top - 30));
 
     final inner = tester.state<NavigatorState>(find.byType(Navigator).last);
-    unawaited(
-      inner.push(
-        GlassPageRoute<void>(builder: (_) => _page('Deep', hidesTabBar: true)),
-      ),
+
+    inner.push(
+      GlassPageRoute<void>(builder: (_) => _page('Deep', hidesTabBar: true)),
     );
     await tester.pumpMotionFrames(120);
     expect(_rect.bottom, greaterThan(tabBar.top + 10));
 
-    unawaited(
-      _navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => _page(
-            'Tools',
-            toolbar: GlassToolbar(
-              items: [
-                GlassBarItem(
-                  icon: const SizedBox.square(dimension: 20),
-                  semanticLabel: 'Share',
-                  onPressed: () {},
-                ),
-              ],
-            ),
+    _navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => _page(
+          'Tools',
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem(
+                icon: const SizedBox.square(dimension: 20),
+                semanticLabel: 'Share',
+                onPressed: () {},
+              ),
+            ],
           ),
         ),
       ),

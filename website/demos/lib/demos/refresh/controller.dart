@@ -31,12 +31,11 @@ class _DeparturesPageState() extends State<DeparturesPage> {
     _refresh.beginRefreshing();
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
-    unawaited(
-      _scroll.animateTo(
-        0,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeInOut,
-      ),
+
+    _scroll.animateTo(
+      0,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
     );
     await _load();
     if (mounted) _refresh.endRefreshing();

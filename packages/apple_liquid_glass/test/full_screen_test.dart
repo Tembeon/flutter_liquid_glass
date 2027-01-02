@@ -149,7 +149,7 @@ void main() {
     await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     expect(attempts, 0);
-    unawaited(Navigator.maybePop(tester.element(find.text('cover'))));
+    Navigator.maybePop(tester.element(find.text('cover')));
     await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     expect(attempts, 1);

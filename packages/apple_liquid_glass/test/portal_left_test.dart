@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -52,10 +50,8 @@ void main() {
 
   final leaves = <String, VoidCallback>{
     'a change of tab': () => shown.value = 1,
-    'a page pushed over it': () => unawaited(
-      navigators[0].currentState!.push(
-        GlassPageRoute<void>(builder: (context) => button('New')),
-      ),
+    'a page pushed over it': () => navigators[0].currentState!.push(
+      GlassPageRoute<void>(builder: (context) => button('New')),
     ),
   };
 

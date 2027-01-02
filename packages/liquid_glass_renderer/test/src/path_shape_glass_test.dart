@@ -590,7 +590,7 @@ void main() {
       LiquidGlassSettings settings = _settings,
     }) async {
       await tester.pumpWidget(const SizedBox());
-      return pumpViewImage(
+      return await pumpViewImage(
         tester,
         _page(
           LiquidGlassLayer(

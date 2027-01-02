@@ -2,7 +2,6 @@
 // cutting into the one before it, and random lists of pages an app gives: at
 // rest the navigator then stands as one that is built with the pages it ended
 // with, its glass and what a screen reader finds alike.
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -179,7 +178,7 @@ void main() {
             final next = page(_Kind.glass);
             log.add('push ${next.name}, then the system goes back');
             pages.add(next);
-            unawaited(navigator.push(next.route));
+            navigator.push(next.route);
             await tester.binding.handlePopRoute();
           case 19 when !only:
             log.add('the system goes back');
@@ -192,7 +191,7 @@ void main() {
             );
             log.add('push ${next.name}, ${next.kind.name}');
             pages.add(next);
-            unawaited(navigator.push(next.route));
+            navigator.push(next.route);
           case < 7 when !only:
             log.add('pop');
             navigator.pop();
@@ -203,7 +202,7 @@ void main() {
             final next = page(_Kind.glass);
             log.add('put ${next.name} in place of the top');
             pages.add(next);
-            unawaited(navigator.pushReplacement(next.route));
+            navigator.pushReplacement(next.route);
           case 9 when !only:
             log.add('remove ${at.name}');
             navigator.removeRoute(at.route);

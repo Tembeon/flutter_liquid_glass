@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPageRoute;
@@ -53,10 +51,8 @@ void main() {
       await pump(tester, route('Below', Alignment.topCenter));
       final at = height(tester, 'Below');
       for (final swipe in [false, true]) {
-        unawaited(
-          navigator.currentState!.push(
-            _glass('Above', Alignment.bottomCenter),
-          ),
+        navigator.currentState!.push(
+          _glass('Above', Alignment.bottomCenter),
         );
         await tester.settleMotion();
         if (swipe) {
@@ -82,10 +78,9 @@ void main() {
       'library over it, both ways', (tester) async {
     await pump(tester, _glass('Below', Alignment.topCenter));
     final at = height(tester, 'Below');
-    unawaited(
-      navigator.currentState!.push(
-        _cupertino('Above', Alignment.bottomCenter),
-      ),
+
+    navigator.currentState!.push(
+      _cupertino('Above', Alignment.bottomCenter),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 200));

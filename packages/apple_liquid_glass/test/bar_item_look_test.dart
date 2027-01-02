@@ -1,7 +1,6 @@
 // An item of the bar that two pages have under one identity and draw each in
 // its own way: the next look stands whole from the first frame, against the
 // leading edge of the capsule that stretches to it, and cut by it.
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -80,10 +79,8 @@ final class _Bars(final WidgetTester tester, final _Side side) {
     await tester.settleMotion();
   }
 
-  void push(GlassBarItem item) => unawaited(
-    navigator.currentState!.push(
-      GlassPageRoute<void>(builder: (_) => _page(side, [item])),
-    ),
+  void push(GlassBarItem item) => navigator.currentState!.push(
+    GlassPageRoute<void>(builder: (_) => _page(side, [item])),
   );
 
   bool get _left =>
@@ -128,7 +125,7 @@ final class _Bars(final WidgetTester tester, final _Side side) {
     for (var i = 0; i < count; i++)
       await () async {
         await tester.pump(glassPumpStep);
-        return frame();
+        return await frame();
       }(),
   ];
 }
@@ -271,21 +268,20 @@ void main() {
     final has = ValueNotifier(true);
     addTearDown(has.dispose);
     await bars.show(_custom(_red, 60));
-    unawaited(
-      bars.navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => ValueListenableBuilder(
-            valueListenable: has,
-            builder: (context, has, _) => _page(.trailing, [
-              if (has) _custom(_green, 120),
-              GlassBarItem(
-                key: const ValueKey('other'),
-                icon: _box(const Color(0xFF0000FF), 20),
-                semanticLabel: 'Other',
-                onPressed: () {},
-              ),
-            ]),
-          ),
+
+    bars.navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => ValueListenableBuilder(
+          valueListenable: has,
+          builder: (context, has, _) => _page(.trailing, [
+            if (has) _custom(_green, 120),
+            GlassBarItem(
+              key: const ValueKey('other'),
+              icon: _box(const Color(0xFF0000FF), 20),
+              semanticLabel: 'Other',
+              onPressed: () {},
+            ),
+          ]),
         ),
       ),
     );

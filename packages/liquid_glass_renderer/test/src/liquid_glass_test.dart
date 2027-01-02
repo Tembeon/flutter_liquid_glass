@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -383,99 +385,70 @@ void main() {
     );
 
     group('LiquidRoundedSuperellipse', () {
-      goldenTest(
-        'should render a rounded superellipse with different refraction '
-        'heights',
-        skip: skipGoldenTests,
-        fileName: 'rounded_superellipse_thicknesses',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            for (final height in [0.0, 5, 10, 15, 20, 40, 100])
-              GoldenTestScenario(
-                name: 'refraction height ${height.toStringAsFixed(0)}px',
-                child: buildWithGridPaper(
-                  RawGlassLayer(
-                    settings: settingsWithoutLighting.copyWith(
-                      refractionHeight: height.toDouble(),
-                    ),
-                    defaultAppearance: appearanceWithoutLighting,
-                    child: const RawGlass(
-                      shape: LiquidRoundedSuperellipse(
-                        radius: 100,
-                      ),
-                      child: SizedBox.square(
-                        dimension: 400,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      );
-
-      goldenTest(
-        'should render a rounded superellipse with different radii',
-        skip: skipGoldenTests,
-        fileName: 'rounded_superellipse_radii',
-        pumpBeforeTest: pumpOnce,
-        builder: () {
-          final radii = [0.0, 50.0, 100.0, 200.0];
-          return GoldenTestGroup(
+      unawaited(
+        goldenTest(
+          'should render a rounded superellipse with different refraction '
+          'heights',
+          skip: skipGoldenTests,
+          fileName: 'rounded_superellipse_thicknesses',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
             scenarioConstraints: testScenarioConstraints,
             children: [
-              for (final radius in radii)
+              for (final height in [0.0, 5, 10, 15, 20, 40, 100])
                 GoldenTestScenario(
-                  name: 'square shape radius ${radius.toStringAsFixed(0)}px',
+                  name: 'refraction height ${height.toStringAsFixed(0)}px',
                   child: buildWithGridPaper(
                     RawGlassLayer(
                       settings: settingsWithoutLighting.copyWith(
-                        refractionHeight: 2,
+                        refractionHeight: height.toDouble(),
                       ),
-                      defaultAppearance: GlassAppearance(
-                        tint: Colors.blue.withValues(alpha: 0.5),
-                        colorModel: unlitDirect,
-                      ),
-                      child: RawGlass(
+                      defaultAppearance: appearanceWithoutLighting,
+                      child: const RawGlass(
                         shape: LiquidRoundedSuperellipse(
-                          radius: radius,
+                          radius: 100,
                         ),
                         child: SizedBox.square(
                           dimension: 400,
-                          child: Container(
-                            decoration: ShapeDecoration(
-                              color: Colors.red.withValues(alpha: 0.5),
-                              shape: RoundedSuperellipseBorder(
-                                borderRadius: BorderRadius.circular(radius),
-                              ),
-                            ),
-                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              for (final radius in radii)
-                GoldenTestScenario(
-                  name: 'wide shape radius ${radius.toStringAsFixed(0)}px',
-                  child: buildWithGridPaper(
-                    RawGlassLayer(
-                      settings: settingsWithoutLighting.copyWith(
-                        refractionHeight: 2,
-                      ),
-                      defaultAppearance: GlassAppearance(
-                        tint: Colors.blue.withValues(alpha: 0.5),
-                        colorModel: unlitDirect,
-                      ),
-                      child: LiquidGlassBlendGroup(
+            ],
+          ),
+        ),
+      );
+
+      unawaited(
+        goldenTest(
+          'should render a rounded superellipse with different radii',
+          skip: skipGoldenTests,
+          fileName: 'rounded_superellipse_radii',
+          pumpBeforeTest: pumpOnce,
+          builder: () {
+            final radii = [0.0, 50.0, 100.0, 200.0];
+            return GoldenTestGroup(
+              scenarioConstraints: testScenarioConstraints,
+              children: [
+                for (final radius in radii)
+                  GoldenTestScenario(
+                    name: 'square shape radius ${radius.toStringAsFixed(0)}px',
+                    child: buildWithGridPaper(
+                      RawGlassLayer(
+                        settings: settingsWithoutLighting.copyWith(
+                          refractionHeight: 2,
+                        ),
+                        defaultAppearance: GlassAppearance(
+                          tint: Colors.blue.withValues(alpha: 0.5),
+                          colorModel: unlitDirect,
+                        ),
                         child: RawGlass(
                           shape: LiquidRoundedSuperellipse(
                             radius: radius,
                           ),
-                          child: SizedBox.fromSize(
-                            size: const Size(400, 200),
+                          child: SizedBox.square(
+                            dimension: 400,
                             child: Container(
                               decoration: ShapeDecoration(
                                 color: Colors.red.withValues(alpha: 0.5),
@@ -489,37 +462,165 @@ void main() {
                       ),
                     ),
                   ),
-                ),
-            ],
-          );
-        },
+                for (final radius in radii)
+                  GoldenTestScenario(
+                    name: 'wide shape radius ${radius.toStringAsFixed(0)}px',
+                    child: buildWithGridPaper(
+                      RawGlassLayer(
+                        settings: settingsWithoutLighting.copyWith(
+                          refractionHeight: 2,
+                        ),
+                        defaultAppearance: GlassAppearance(
+                          tint: Colors.blue.withValues(alpha: 0.5),
+                          colorModel: unlitDirect,
+                        ),
+                        child: LiquidGlassBlendGroup(
+                          child: RawGlass(
+                            shape: LiquidRoundedSuperellipse(
+                              radius: radius,
+                            ),
+                            child: SizedBox.fromSize(
+                              size: const Size(400, 200),
+                              child: Container(
+                                decoration: ShapeDecoration(
+                                  color: Colors.red.withValues(alpha: 0.5),
+                                  shape: RoundedSuperellipseBorder(
+                                    borderRadius: BorderRadius.circular(radius),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       );
     });
 
     group('merging', () {
-      goldenTest(
-        'cut-out individual shadows paint below blended shading',
-        skip: skipGoldenTests,
-        fileName: 'layer_owned_cutout_blend_shadows',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            for (final enabled in [false, true])
+      unawaited(
+        goldenTest(
+          'cut-out individual shadows paint below blended shading',
+          skip: skipGoldenTests,
+          fileName: 'layer_owned_cutout_blend_shadows',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
+              for (final enabled in [false, true])
+                for (final background in [Colors.black, Colors.white])
+                  GoldenTestScenario(
+                    name:
+                        '${enabled ? 'cutout shadow' : 'no shadow'} · '
+                        '${background == Colors.black ? 'black' : 'white'}',
+                    child: ColoredBox(
+                      color: background,
+                      child: Center(
+                        child: SizedBox(
+                          width: 340,
+                          height: 220,
+                          child: RawGlassLayer(
+                            settings: const GlassOptics.ios27Regular(
+                              blur: 0,
+                            ),
+                            child: LiquidGlassBlendGroup(
+                              blend: 36,
+                              child: Stack(
+                                children: [
+                                  Positioned(
+                                    left: 36,
+                                    top: 72,
+                                    child: RawGlass(
+                                      shadows: enabled
+                                          ? const [
+                                              ShapeShadow(
+                                                color: Color(0x08000000),
+                                                offset: Offset(0, 4),
+                                                blurRadius: 8,
+                                                spreadRadius: -1,
+                                              ),
+                                            ]
+                                          : const [],
+                                      shape: const LiquidOval(),
+                                      child: const SizedBox(
+                                        width: 140,
+                                        height: 100,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    left: 138,
+                                    top: 42,
+                                    child: RawGlass(
+                                      shadows: enabled
+                                          ? const [
+                                              ShapeShadow(
+                                                color: Color(0x08000000),
+                                                offset: Offset(0, 4),
+                                                blurRadius: 8,
+                                                spreadRadius: -1,
+                                              ),
+                                            ]
+                                          : const [],
+                                      shape: const LiquidRoundedSuperellipse(
+                                        radius: 38,
+                                      ),
+                                      child: const SizedBox(
+                                        width: 150,
+                                        height: 120,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
+      );
+
+      unawaited(
+        goldenTest(
+          'directional bevel follows smooth-union geometry',
+          skip: skipGoldenTests,
+          fileName: 'directional_bevel_blend_group',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
               for (final background in [Colors.black, Colors.white])
                 GoldenTestScenario(
-                  name:
-                      '${enabled ? 'cutout shadow' : 'no shadow'} · '
-                      '${background == Colors.black ? 'black' : 'white'}',
+                  name: background == Colors.black ? 'black' : 'white',
                   child: ColoredBox(
                     color: background,
-                    child: Center(
+                    child: const Center(
                       child: SizedBox(
                         width: 340,
                         height: 220,
                         child: RawGlassLayer(
-                          settings: const GlassOptics.ios27Regular(
+                          // Deliberately exaggerated, isolated material so the
+                          // golden proves that the directional bevel follows
+                          // the smooth-union SDF instead of a shape bounds box.
+                          settings: GlassOptics.ios27Regular(
                             blur: 0,
+                          ),
+                          defaultAppearance: GlassAppearance(
+                            colorModel: GlassColorModel.direct(
+                              brightness: Brightness.light,
+                              glintStrength: 0,
+                              contourStrength: 0,
+                              bevelShadowStrength: .12,
+                            ),
                           ),
                           child: LiquidGlassBlendGroup(
                             blend: 36,
@@ -529,44 +630,18 @@ void main() {
                                   left: 36,
                                   top: 72,
                                   child: RawGlass(
-                                    shadows: enabled
-                                        ? const [
-                                            ShapeShadow(
-                                              color: Color(0x08000000),
-                                              offset: Offset(0, 4),
-                                              blurRadius: 8,
-                                              spreadRadius: -1,
-                                            ),
-                                          ]
-                                        : const [],
-                                    shape: const LiquidOval(),
-                                    child: const SizedBox(
-                                      width: 140,
-                                      height: 100,
-                                    ),
+                                    shape: LiquidOval(),
+                                    child: SizedBox(width: 140, height: 100),
                                   ),
                                 ),
                                 Positioned(
                                   left: 138,
                                   top: 42,
                                   child: RawGlass(
-                                    shadows: enabled
-                                        ? const [
-                                            ShapeShadow(
-                                              color: Color(0x08000000),
-                                              offset: Offset(0, 4),
-                                              blurRadius: 8,
-                                              spreadRadius: -1,
-                                            ),
-                                          ]
-                                        : const [],
-                                    shape: const LiquidRoundedSuperellipse(
+                                    shape: LiquidRoundedSuperellipse(
                                       radius: 38,
                                     ),
-                                    child: const SizedBox(
-                                      width: 150,
-                                      height: 120,
-                                    ),
+                                    child: SizedBox(width: 160, height: 130),
                                   ),
                                 ),
                               ],
@@ -577,185 +652,126 @@ void main() {
                     ),
                   ),
                 ),
-          ],
+            ],
+          ),
         ),
       );
 
-      goldenTest(
-        'directional bevel follows smooth-union geometry',
-        skip: skipGoldenTests,
-        fileName: 'directional_bevel_blend_group',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            for (final background in [Colors.black, Colors.white])
-              GoldenTestScenario(
-                name: background == Colors.black ? 'black' : 'white',
-                child: ColoredBox(
-                  color: background,
-                  child: const Center(
-                    child: SizedBox(
-                      width: 340,
-                      height: 220,
-                      child: RawGlassLayer(
-                        // Deliberately exaggerated, isolated material so the
-                        // golden proves that the directional bevel follows
-                        // the smooth-union SDF instead of a shape bounds box.
-                        settings: GlassOptics.ios27Regular(
-                          blur: 0,
-                        ),
-                        defaultAppearance: GlassAppearance(
-                          colorModel: GlassColorModel.direct(
-                            brightness: Brightness.light,
-                            glintStrength: 0,
-                            contourStrength: 0,
-                            bevelShadowStrength: .12,
-                          ),
-                        ),
-                        child: LiquidGlassBlendGroup(
-                          blend: 36,
-                          child: Stack(
-                            children: [
-                              Positioned(
-                                left: 36,
-                                top: 72,
-                                child: RawGlass(
-                                  shape: LiquidOval(),
-                                  child: SizedBox(width: 140, height: 100),
-                                ),
+      unawaited(
+        goldenTest(
+          'blended shapes stay inside the box around each pair',
+          skip: skipGoldenTests,
+          fileName: 'blend_without_bulge',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: BoxConstraints.tight(const Size(360, 200)),
+            children: [
+              for (final gap in [-40.0, -20.0, 0.0, 12.0, 30.0])
+                GoldenTestScenario(
+                  name: 'equal rects, gap ${gap.toStringAsFixed(0)}',
+                  child: _blendPairScene(
+                    gap: gap,
+                    second: const LiquidRoundedSuperellipse(radius: 18),
+                    secondSize: const Size(120, 80),
+                  ),
+                ),
+              for (final gap in [-10.0, 6.0])
+                GoldenTestScenario(
+                  name: 'rect and circle, gap ${gap.toStringAsFixed(0)}',
+                  child: _blendPairScene(
+                    gap: gap,
+                    second: const LiquidOval(),
+                    secondSize: const Size.square(64),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+
+      unawaited(
+        goldenTest(
+          'shapes merge with different blend values',
+          skip: skipGoldenTests,
+          fileName: 'merging_blend_values',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
+              for (final blend in [0.0, 40.0, 80.0, 100.0])
+                GoldenTestScenario(
+                  name: 'blend $blend',
+                  child: buildWithGridPaper(
+                    RawGlassLayer(
+                      settings: settingsWithoutLighting,
+                      defaultAppearance: GlassAppearance(
+                        tint: Colors.red.withValues(alpha: 0.5),
+                        colorModel: unlitDirect,
+                      ),
+                      child: LiquidGlassBlendGroup(
+                        blend: blend,
+
+                        child: const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            RawGlass(
+                              shape: LiquidOval(),
+                              child: SizedBox.square(dimension: 100),
+                            ),
+                            RawGlass(
+                              shape: LiquidRoundedRectangle(
+                                radius: 20,
                               ),
-                              Positioned(
-                                left: 138,
-                                top: 42,
-                                child: RawGlass(
-                                  shape: LiquidRoundedSuperellipse(
-                                    radius: 38,
-                                  ),
-                                  child: SizedBox(width: 160, height: 130),
-                                ),
+                              child: SizedBox.square(dimension: 100),
+                            ),
+                            RawGlass(
+                              shape: LiquidRoundedSuperellipse(
+                                radius: 20,
                               ),
-                            ],
-                          ),
+                              child: SizedBox.square(dimension: 100),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       );
 
-      goldenTest(
-        'blended shapes stay inside the box around each pair',
-        skip: skipGoldenTests,
-        fileName: 'blend_without_bulge',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: BoxConstraints.tight(const Size(360, 200)),
-          children: [
-            for (final gap in [-40.0, -20.0, 0.0, 12.0, 30.0])
+      unawaited(
+        goldenTest(
+          'per-shape appearance follows merged geometry',
+          skip: skipGoldenTests,
+          fileName: 'per_shape_appearance_blending',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
               GoldenTestScenario(
-                name: 'equal rects, gap ${gap.toStringAsFixed(0)}',
-                child: _blendPairScene(
-                  gap: gap,
-                  second: const LiquidRoundedSuperellipse(radius: 18),
-                  secondSize: const Size(120, 80),
-                ),
+                name: 'white to blue union',
+                child: _appearanceBlendScene(),
               ),
-            for (final gap in [-10.0, 6.0])
               GoldenTestScenario(
-                name: 'rect and circle, gap ${gap.toStringAsFixed(0)}',
-                child: _blendPairScene(
-                  gap: gap,
-                  second: const LiquidOval(),
-                  secondSize: const Size.square(64),
-                ),
+                name: 'separated colors',
+                child: _appearanceBlendScene(separated: true),
               ),
-          ],
-        ),
-      );
-
-      goldenTest(
-        'shapes merge with different blend values',
-        skip: skipGoldenTests,
-        fileName: 'merging_blend_values',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            for (final blend in [0.0, 40.0, 80.0, 100.0])
               GoldenTestScenario(
-                name: 'blend $blend',
-                child: buildWithGridPaper(
-                  RawGlassLayer(
-                    settings: settingsWithoutLighting,
-                    defaultAppearance: GlassAppearance(
-                      tint: Colors.red.withValues(alpha: 0.5),
-                      colorModel: unlitDirect,
-                    ),
-                    child: LiquidGlassBlendGroup(
-                      blend: blend,
-
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          RawGlass(
-                            shape: LiquidOval(),
-                            child: SizedBox.square(dimension: 100),
-                          ),
-                          RawGlass(
-                            shape: LiquidRoundedRectangle(
-                              radius: 20,
-                            ),
-                            child: SizedBox.square(dimension: 100),
-                          ),
-                          RawGlass(
-                            shape: LiquidRoundedSuperellipse(
-                              radius: 20,
-                            ),
-                            child: SizedBox.square(dimension: 100),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                name: 'three contributor junction',
+                child: _appearanceBlendScene(threeShapes: true),
               ),
-          ],
-        ),
-      );
-
-      goldenTest(
-        'per-shape appearance follows merged geometry',
-        skip: skipGoldenTests,
-        fileName: 'per_shape_appearance_blending',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            GoldenTestScenario(
-              name: 'white to blue union',
-              child: _appearanceBlendScene(),
-            ),
-            GoldenTestScenario(
-              name: 'separated colors',
-              child: _appearanceBlendScene(separated: true),
-            ),
-            GoldenTestScenario(
-              name: 'three contributor junction',
-              child: _appearanceBlendScene(threeShapes: true),
-            ),
-            GoldenTestScenario(
-              name: 'half and zero visibility',
-              child: _appearanceBlendScene(visibilityProbe: true),
-            ),
-            GoldenTestScenario(
-              name: 'transparent toolbar tint to red',
-              child: _transparentTintBlendScene(),
-            ),
-          ],
+              GoldenTestScenario(
+                name: 'half and zero visibility',
+                child: _appearanceBlendScene(visibilityProbe: true),
+              ),
+              GoldenTestScenario(
+                name: 'transparent toolbar tint to red',
+                child: _transparentTintBlendScene(),
+              ),
+            ],
+          ),
         ),
       );
     });
@@ -831,64 +847,68 @@ void main() {
     }
 
     group('transforms', () {
-      goldenTest(
-        'keeps composed blur sampling aligned away from the surface origin',
-        skip: skipGoldenTests,
-        fileName: 'liquid_glass_composed_filter_coordinates',
-        pumpBeforeTest: _pumpAtDpr2,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: BoxConstraints.tight(const Size(900, 600)),
-          children: [
-            GoldenTestScenario(
-              name: 'translated high-distortion glass with blur',
-              child: _coordinateRegressionScene(),
-            ),
-          ],
+      unawaited(
+        goldenTest(
+          'keeps composed blur sampling aligned away from the surface origin',
+          skip: skipGoldenTests,
+          fileName: 'liquid_glass_composed_filter_coordinates',
+          pumpBeforeTest: _pumpAtDpr2,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: BoxConstraints.tight(const Size(900, 600)),
+            children: [
+              GoldenTestScenario(
+                name: 'translated high-distortion glass with blur',
+                child: _coordinateRegressionScene(),
+              ),
+            ],
+          ),
         ),
       );
 
-      goldenTest(
-        'keeps stretched blend-group geometry aligned at DPR 2',
-        skip: skipGoldenTests,
-        fileName: 'liquid_glass_blend_group_stretch_dpr2',
-        pumpBeforeTest: _pumpAtDpr2,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            GoldenTestScenario(
-              name: 'non-uniform stretch and rotation are applied once',
-              child: buildWithGridPaper(
-                RawGlassLayer(
-                  settings: settingsWithoutLighting.copyWith(
-                    refractionHeight: 18,
-                  ),
-                  defaultAppearance: GlassAppearance(
-                    tint: Colors.cyan.withValues(alpha: .25),
-                    colorModel: unlitDirect,
-                  ),
-                  child: LiquidGlassBlendGroup(
-                    child: Center(
-                      child: Transform(
-                        alignment: Alignment.center,
-                        transform: stretchedBy(
-                          const Offset(70, 0),
-                          const Size(220, 140),
-                        ),
-                        child: Transform.rotate(
-                          angle: .3,
-                          child: RawGlass(
-                            shape: const LiquidRoundedRectangle(
-                              radius: 28,
-                            ),
-                            child: Container(
-                              width: 220,
-                              height: 140,
-                              decoration: BoxDecoration(
-                                border: Border.all(
-                                  color: Colors.red,
-                                  width: 3,
+      unawaited(
+        goldenTest(
+          'keeps stretched blend-group geometry aligned at DPR 2',
+          skip: skipGoldenTests,
+          fileName: 'liquid_glass_blend_group_stretch_dpr2',
+          pumpBeforeTest: _pumpAtDpr2,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
+              GoldenTestScenario(
+                name: 'non-uniform stretch and rotation are applied once',
+                child: buildWithGridPaper(
+                  RawGlassLayer(
+                    settings: settingsWithoutLighting.copyWith(
+                      refractionHeight: 18,
+                    ),
+                    defaultAppearance: GlassAppearance(
+                      tint: Colors.cyan.withValues(alpha: .25),
+                      colorModel: unlitDirect,
+                    ),
+                    child: LiquidGlassBlendGroup(
+                      child: Center(
+                        child: Transform(
+                          alignment: Alignment.center,
+                          transform: stretchedBy(
+                            const Offset(70, 0),
+                            const Size(220, 140),
+                          ),
+                          child: Transform.rotate(
+                            angle: .3,
+                            child: RawGlass(
+                              shape: const LiquidRoundedRectangle(
+                                radius: 28,
+                              ),
+                              child: Container(
+                                width: 220,
+                                height: 140,
+                                decoration: BoxDecoration(
+                                  border: Border.all(
+                                    color: Colors.red,
+                                    width: 3,
+                                  ),
+                                  borderRadius: BorderRadius.circular(28),
                                 ),
-                                borderRadius: BorderRadius.circular(28),
                               ),
                             ),
                           ),
@@ -898,117 +918,123 @@ void main() {
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 
-      goldenTest(
-        'keeps optical displacement in logical pixels at DPR 2',
-        skip: skipGoldenTests,
-        fileName: 'liquid_glass_optics_dpr2',
-        pumpBeforeTest: _pumpAtDpr2,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            GoldenTestScenario(
-              name: 'refraction and dispersion retain their logical strength',
-              child: _dprOpticsRegressionScene(),
-            ),
-          ],
+      unawaited(
+        goldenTest(
+          'keeps optical displacement in logical pixels at DPR 2',
+          skip: skipGoldenTests,
+          fileName: 'liquid_glass_optics_dpr2',
+          pumpBeforeTest: _pumpAtDpr2,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
+              GoldenTestScenario(
+                name: 'refraction and dispersion retain their logical strength',
+                child: _dprOpticsRegressionScene(),
+              ),
+            ],
+          ),
         ),
       );
 
-      goldenTest(
-        'keeps the effect aligned with scaled content at DPR 2',
-        skip: skipGoldenTests,
-        fileName: 'liquid_glass_transform_dpr2',
-        pumpBeforeTest: _pumpAtDpr2,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            GoldenTestScenario(
-              name: 'scaled content and matte share logical coordinates',
-              child: buildWithGridPaper(
-                Transform.scale(
-                  scale: 1.45,
-                  child: RawGlassLayer(
-                    settings: settingsWithoutLighting.copyWith(
-                      refractionHeight: 18,
-                    ),
-                    defaultAppearance: GlassAppearance(
-                      tint: Colors.cyan.withValues(alpha: .25),
-                      colorModel: unlitDirect,
-                    ),
-                    child: RawGlass(
-                      shape: const LiquidRoundedRectangle(radius: 28),
-                      child: Container(
-                        width: 220,
-                        height: 140,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.red, width: 3),
-                          borderRadius: BorderRadius.circular(28),
+      unawaited(
+        goldenTest(
+          'keeps the effect aligned with scaled content at DPR 2',
+          skip: skipGoldenTests,
+          fileName: 'liquid_glass_transform_dpr2',
+          pumpBeforeTest: _pumpAtDpr2,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
+              GoldenTestScenario(
+                name: 'scaled content and matte share logical coordinates',
+                child: buildWithGridPaper(
+                  Transform.scale(
+                    scale: 1.45,
+                    child: RawGlassLayer(
+                      settings: settingsWithoutLighting.copyWith(
+                        refractionHeight: 18,
+                      ),
+                      defaultAppearance: GlassAppearance(
+                        tint: Colors.cyan.withValues(alpha: .25),
+                        colorModel: unlitDirect,
+                      ),
+                      child: RawGlass(
+                        shape: const LiquidRoundedRectangle(radius: 28),
+                        child: Container(
+                          width: 220,
+                          height: 140,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.red, width: 3),
+                            borderRadius: BorderRadius.circular(28),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 
-      goldenTest(
-        'keeps geometry aligned through affine and clipped transforms',
-        skip: skipGoldenTests,
-        fileName: 'liquid_glass_transform_matrix',
-        pumpBeforeTest: pumpOnce,
-        builder: () => GoldenTestGroup(
-          scenarioConstraints: testScenarioConstraints,
-          children: [
-            GoldenTestScenario(
-              name: 'translated',
-              child: buildWithGridPaper(
-                Transform.translate(
-                  offset: const Offset(90, -55),
-                  child: _transformGlass(),
+      unawaited(
+        goldenTest(
+          'keeps geometry aligned through affine and clipped transforms',
+          skip: skipGoldenTests,
+          fileName: 'liquid_glass_transform_matrix',
+          pumpBeforeTest: pumpOnce,
+          builder: () => GoldenTestGroup(
+            scenarioConstraints: testScenarioConstraints,
+            children: [
+              GoldenTestScenario(
+                name: 'translated',
+                child: buildWithGridPaper(
+                  Transform.translate(
+                    offset: const Offset(90, -55),
+                    child: _transformGlass(),
+                  ),
                 ),
               ),
-            ),
-            GoldenTestScenario(
-              name: 'non-uniform scale',
-              child: buildWithGridPaper(
-                Transform.scale(
-                  scaleX: 1.55,
-                  scaleY: .65,
-                  child: _transformGlass(),
+              GoldenTestScenario(
+                name: 'non-uniform scale',
+                child: buildWithGridPaper(
+                  Transform.scale(
+                    scaleX: 1.55,
+                    scaleY: .65,
+                    child: _transformGlass(),
+                  ),
                 ),
               ),
-            ),
-            GoldenTestScenario(
-              name: 'rotation',
-              child: buildWithGridPaper(
-                Transform.rotate(angle: .55, child: _transformGlass()),
+              GoldenTestScenario(
+                name: 'rotation',
+                child: buildWithGridPaper(
+                  Transform.rotate(angle: .55, child: _transformGlass()),
+                ),
               ),
-            ),
-            GoldenTestScenario(
-              name: 'nested affine transform',
-              child: buildWithGridPaper(
-                Transform.translate(
-                  offset: const Offset(-70, 45),
-                  child: Transform.rotate(
-                    angle: -.35,
-                    child: Transform.scale(
-                      scaleX: .75,
-                      scaleY: 1.3,
-                      child: _transformGlass(),
+              GoldenTestScenario(
+                name: 'nested affine transform',
+                child: buildWithGridPaper(
+                  Transform.translate(
+                    offset: const Offset(-70, 45),
+                    child: Transform.rotate(
+                      angle: -.35,
+                      child: Transform.scale(
+                        scaleX: .75,
+                        scaleY: 1.3,
+                        child: _transformGlass(),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       );
 

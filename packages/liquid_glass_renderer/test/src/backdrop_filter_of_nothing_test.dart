@@ -119,7 +119,7 @@ Future<Uint8List> _drawn(
     ),
     wrapWithView: false,
   );
-  return view.bytes(tester);
+  return await view.bytes(tester);
 }
 
 // Over its page, and a box of its own under it.

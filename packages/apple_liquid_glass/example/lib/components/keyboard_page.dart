@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/message_bubble.dart';
@@ -46,12 +44,10 @@ class _KeyboardPageState() extends State<KeyboardPage> {
     _gap = 8;
   });
 
-  void _open(_Level level) => unawaited(
-    Navigator.of(context, rootNavigator: true).push(
-      GlassPageRoute<void>(
-        builder: (context) =>
-            _Conversation(level: level, dismissal: _dismissal, gap: _gap),
-      ),
+  void _open(_Level level) => Navigator.of(context, rootNavigator: true).push(
+    GlassPageRoute<void>(
+      builder: (context) =>
+          _Conversation(level: level, dismissal: _dismissal, gap: _gap),
     ),
   );
 

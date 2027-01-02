@@ -50,10 +50,8 @@ class _PageState() extends State<_Page> {
       case .menu || .menuWithPreview:
         _menu.open();
       case .page:
-        unawaited(
-          Navigator.of(context).push(
-            GlassPageRoute<void>(source: _source, builder: _opened),
-          ),
+        Navigator.of(context).push(
+          GlassPageRoute<void>(source: _source, builder: _opened),
         );
       case .fullScreen:
         unawaited(

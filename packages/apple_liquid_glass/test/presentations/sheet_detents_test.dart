@@ -449,12 +449,11 @@ void main() {
         controller = GlassSheet.scrollControllerOf(context);
         return rows();
       });
-      unawaited(
-        controller.animateTo(
-          400,
-          duration: const Duration(seconds: 5),
-          curve: Curves.linear,
-        ),
+
+      controller.animateTo(
+        400,
+        duration: const Duration(seconds: 5),
+        curve: Curves.linear,
       );
       await tester.pump(glassPumpStep);
       expect(sheetMotion(tester).isDragging, isFalse);

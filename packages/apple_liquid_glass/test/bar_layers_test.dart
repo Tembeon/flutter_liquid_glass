@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart'
@@ -116,13 +114,12 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => const GlassPageScaffold(
-            navigationBar: GlassNavigationBar(title: Text('Next')),
-            child: SizedBox.expand(),
-          ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(title: Text('Next')),
+          child: SizedBox.expand(),
         ),
       ),
     );

@@ -80,7 +80,7 @@ void main() {
         routes: {'/bed': (context) => const Text('Basil')},
       ),
     );
-    unawaited(navigator.currentState!.pushNamed('/bed'));
+    navigator.currentState!.pushNamed('/bed');
     await tester.settleMotion();
     expect(
       ModalRoute.of(tester.element(find.text('Basil'))),
@@ -298,11 +298,10 @@ void main() {
         home: photo(50),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        PageRouteBuilder<void>(
-          pageBuilder: (context, _, _) => photo(300),
-        ),
+
+    navigator.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (context, _, _) => photo(300),
       ),
     );
     await tester.pump();

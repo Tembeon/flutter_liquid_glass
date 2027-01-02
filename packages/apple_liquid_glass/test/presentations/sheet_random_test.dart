@@ -198,10 +198,8 @@ class _Run(final WidgetTester tester, int seed) {
       case 'list':
         lists.value++;
       case 'page':
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => const Text('over')),
-          ),
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => const Text('over')),
         );
       case 'late':
         await tester.binding.delayed(

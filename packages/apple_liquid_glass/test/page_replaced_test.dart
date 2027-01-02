@@ -1,7 +1,6 @@
 // A page that another takes the place of, in the page list or by the
 // navigator's own calls: it looks as one that is pushed over, and is gone once
 // the next has come in.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -159,10 +158,9 @@ void main() {
     final b = find.byKey(const Key('b'), skipOffstage: false);
     final navigator = Navigator.of(tester.element(b));
     final rest = tester.getTopLeft(b).dx;
-    unawaited(
-      navigator.pushReplacement(
-        GlassPageRoute<void>(builder: (_) => const _Block('next')),
-      ),
+
+    navigator.pushReplacement(
+      GlassPageRoute<void>(builder: (_) => const _Block('next')),
     );
     var last = rest;
     for (var i = 0; i < 20; i++) {
@@ -196,10 +194,8 @@ void main() {
           final navigator = Navigator.of(tester.element(page))..pop();
           await frames(gap);
           if (pushes) {
-            unawaited(
-              navigator.push(
-                GlassPageRoute<void>(builder: (_) => const _Block('next')),
-              ),
+            navigator.push(
+              GlassPageRoute<void>(builder: (_) => const _Block('next')),
             );
           }
           await frames(60);

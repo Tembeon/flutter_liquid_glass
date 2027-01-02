@@ -135,7 +135,7 @@ void main() {
             _scene(frame, fake: fake, filterUnder: filterUnder),
           );
           await tester.pump();
-          return boundaryPixels(tester, find.byKey(_key));
+          return await boundaryPixels(tester, find.byKey(_key));
         }
 
         Iterable<ImageFilterLayer> blurs() =>

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
     show RenderMatched;
@@ -93,13 +91,12 @@ void main() {
           home: Align(alignment: Alignment.topLeft, child: badge(home, 40)),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => ColoredBox(
-              color: const Color(0xFFFFFFFF),
-              child: Center(child: badge(next, 120)),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => ColoredBox(
+            color: const Color(0xFFFFFFFF),
+            child: Center(child: badge(next, 120)),
           ),
         ),
       );

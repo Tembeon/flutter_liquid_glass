@@ -853,7 +853,6 @@ class _Walk(
     final position = stage.scroll.positions.singleOrNull;
     if (position == null || !position.hasPixels) return 0;
     final by = (position.pixels - _scrolled).abs();
-    // ignore: invalid_use_of_protected_member, a jump ends it
     final glides = position.activity is DrivenScrollActivity;
     final ended = _glided && step >= const Duration(milliseconds: 100);
     _scrolled = position.pixels;
@@ -968,7 +967,7 @@ class _Walk(
 
   Future<void> act() async {
     final pick = random.nextInt(22 + scene.deeds.length);
-    if (pick >= 22) return _do(scene.deeds[pick - 22]);
+    if (pick >= 22) return await _do(scene.deeds[pick - 22]);
     final (name, action) = switch (pick) {
       < 12 => () {
         final MapEntry(:key, :value) = scene.actions.entries.elementAt(

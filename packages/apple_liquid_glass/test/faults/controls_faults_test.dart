@@ -148,7 +148,7 @@ void main() {
           ),
           GlassSwipeAction(
             title: 'More',
-            confirm: () async => app.answer('confirm', true),
+            confirm: () async => await app.answer('confirm', true),
             onPressed: () => app.add('More'),
           ),
         ],

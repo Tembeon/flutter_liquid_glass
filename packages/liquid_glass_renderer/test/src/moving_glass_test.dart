@@ -128,7 +128,7 @@ void main() {
         var frames = 0;
         Future<RgbaImage> frame(Offset at) async {
           await tester.pumpWidget(_scene(frames++, at));
-          return binding.nextFramePixels(tester);
+          return await binding.nextFramePixels(tester);
         }
 
         // The most a pixel within 48 of the middle of the glass moves from

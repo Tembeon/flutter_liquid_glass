@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -25,7 +27,7 @@ class _VideoPageState() extends State<VideoPage> {
   @override
   void initState() {
     super.initState();
-    _start();
+    unawaited(_start());
   }
 
   Future<void> _start() async {
@@ -38,15 +40,15 @@ class _VideoPageState() extends State<VideoPage> {
 
   @override
   void dispose() {
-    _video.dispose();
+    unawaited(_video.dispose());
     super.dispose();
   }
 
   void _toggle() {
     if (_video.value.isPlaying) {
-      _video.pause();
+      unawaited(_video.pause());
     } else {
-      _video.play();
+      unawaited(_video.play());
     }
     setState(() {});
   }

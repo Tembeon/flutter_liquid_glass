@@ -23,7 +23,8 @@ analyzer:
     avoid_annotating_with_dynamic: warning
     avoid_dynamic_calls: warning
     cast_nullable_to_non_nullable: warning
-    no_dynamic_casts: warning
+    # `no_dynamic_casts` stays an info: the linter of Flutter 3.47 takes a null-check pattern on a
+    # `dynamic` for a cast.
   exclude:
     - build/**
     - android/**
@@ -45,12 +46,18 @@ linter:
     close_sinks: true
     no_dynamic_casts: true
 
+    # It asks for types to go that a closure needs: where its context gives none, its parameters
+    # are `dynamic` without them.
+    avoid_types_on_closure_parameters: false
     # Cascades read as a second statement glued onto the first; the code here writes one statement
     # per line instead.
     cascade_invocations: false
     # An initializer list shows the order fields are worked out in; spread over the declarations,
     # that order would hang on the order of the fields.
     initialize_in_field_declaration: false
+    # It asks for the private name of a super parameter, such as `super._containerLayer`, which no
+    # other library can write.
+    matching_super_parameters: false
     # Its fix takes the receiver out of the loop: `for (x in xs) least().add(x)` becomes
     # `xs.forEach(least().add)`, which asks for the least once.
     prefer_foreach: false

@@ -457,7 +457,7 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
         );
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(_edgeScene(glass, blur));
-        return binding.bytesOf(tester, () async {
+        return await binding.bytesOf(tester, () async {
           binding.scheduleFrame();
           await tester.pump();
         });
@@ -490,7 +490,7 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
         debugGlassPolicy = PlanPolicy(forceSource: (_, _) => force);
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(_scene(frost: frost));
-        return binding.bytesOf(tester, () async {
+        return await binding.bytesOf(tester, () async {
           binding.scheduleFrame();
           await tester.pump();
         });
@@ -545,7 +545,7 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
         await tester.pumpWidget(
           _nestedScene(outer: outer, clip: clip, inner: inner, blur: blur),
         );
-        return binding.bytesOf(tester, () async {
+        return await binding.bytesOf(tester, () async {
           binding.scheduleFrame();
           await tester.pump();
         });
@@ -583,7 +583,7 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       );
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_blurredPairScene(first, second));
-      return binding.bytesOf(tester, () async {
+      return await binding.bytesOf(tester, () async {
         binding.scheduleFrame();
         await tester.pump();
       });

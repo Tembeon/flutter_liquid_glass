@@ -97,10 +97,8 @@ Future<void> _pump(
   ),
 );
 
-void _push([GlassPageStyle? style]) => unawaited(
-  _navigator.currentState!.push(
-    GlassPageRoute<void>(style: style, builder: (_) => const _Kept('page')),
-  ),
+void _push([GlassPageStyle? style]) => _navigator.currentState!.push(
+  GlassPageRoute<void>(style: style, builder: (_) => const _Kept('page')),
 );
 
 Rect _at(WidgetTester tester, String name) =>
@@ -306,16 +304,14 @@ void main() {
       await _pump(tester);
       GlassPageRoute<void> page(Widget child, [GlassPageStyle? style]) =>
           GlassPageRoute(style: style, builder: (_) => child);
-      unawaited(
-        _navigator.currentState!.push(
-          page(above ? const SizedBox() : standing),
-        ),
+
+      _navigator.currentState!.push(
+        page(above ? const SizedBox() : standing),
       );
       await tester.settleMotion();
-      unawaited(
-        _navigator.currentState!.push(
-          page(above ? standing : const SizedBox(), _style(_rise)),
-        ),
+
+      _navigator.currentState!.push(
+        page(above ? standing : const SizedBox(), _style(_rise)),
       );
       await tester.pump();
       for (var i = 0; i < 12; i++) {
@@ -340,7 +336,7 @@ void main() {
       style: _style(_aside),
       builder: (_) => const _Kept('page'),
     );
-    unawaited(_navigator.currentState!.push(route));
+    _navigator.currentState!.push(route);
     await tester.settleMotion();
     expect(_at(tester, 'home').left, moreOrLessEquals(-80, epsilon: 1));
     _navigator.currentState!.removeRoute(route);

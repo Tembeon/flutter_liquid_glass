@@ -23,6 +23,7 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassColors], the iOS system colors, most of them of this type.
 ///  * [GlassTraits], what a dynamic color resolves against.
 @immutable
+// ignore: avoid_implementing_value_types, a color that resolves to another
 final class GlassDynamicColor implements Color {
   /// Creates a color with all eight values.
   const GlassDynamicColor({

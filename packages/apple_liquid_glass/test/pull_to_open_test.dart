@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -526,10 +524,9 @@ void main() {
     final (source: _, :navigator) = await _show(tester);
     final finger = await _Finger.down(tester, tester.getCenter(_miniBar));
     await finger.drag(const Offset(0, -100));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => const Text('Over')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => const Text('Over')),
     );
     await finger.drag(const Offset(0, 80));
     await finger.up();
@@ -617,11 +614,10 @@ void main() {
     await finger.up();
     await tester.settleMotion();
     expect(find.text('large').hitTestable(), findsOneWidget);
-    unawaited(
-      navigator.currentState!.push(
-        PageRouteBuilder<void>(
-          pageBuilder: (_, _, _) => Center(child: hero('next')),
-        ),
+
+    navigator.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => Center(child: hero('next')),
       ),
     );
     await tester.pump();

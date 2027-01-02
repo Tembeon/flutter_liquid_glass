@@ -1,6 +1,5 @@
 // A page that a finger let go of and that is on its way back is still the
 // finger's: another touch takes it where it is.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -97,12 +96,11 @@ class _Page._(final WidgetTester _tester, final double _rest) {
         ),
       ),
     );
-    unawaited(
-      Navigator.of(tester.element(find.text('below'))).push(
-        GlassPageRoute<void>(
-          source: zooms ? source : null,
-          builder: (_) => const Center(child: Text('page')),
-        ),
+
+    Navigator.of(tester.element(find.text('below'))).push(
+      GlassPageRoute<void>(
+        source: zooms ? source : null,
+        builder: (_) => const Center(child: Text('page')),
       ),
     );
     await tester.settleMotion();

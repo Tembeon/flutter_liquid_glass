@@ -1237,7 +1237,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
           when shown is! GlassPageRoute<Object?>:
         unawaited(showPresentation(context, shown));
       default:
-        unawaited(Navigator.of(context).push(route));
+        Navigator.of(context).push(route);
     }
   }
 

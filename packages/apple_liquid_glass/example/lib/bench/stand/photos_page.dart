@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
@@ -88,12 +86,10 @@ class _PhotosPageState() extends State<PhotosPage> {
     );
   }
 
-  void _open(_Photo photo) => unawaited(
-    Navigator.of(context, rootNavigator: true).push(
-      GlassPageRoute<void>(
-        source: photo.source,
-        builder: (context) => _PhotoPage(photo: photo),
-      ),
+  void _open(_Photo photo) => Navigator.of(context, rootNavigator: true).push(
+    GlassPageRoute<void>(
+      source: photo.source,
+      builder: (context) => _PhotoPage(photo: photo),
     ),
   );
 

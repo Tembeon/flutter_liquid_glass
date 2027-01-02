@@ -53,7 +53,7 @@ Widget _scene(double shrink) => Directionality(
 Future<RgbaImage> _pixels(WidgetTester tester, double shrink) async {
   await tester.pumpWidget(_scene(shrink));
   await tester.pump();
-  return boundaryImage(tester, find.byKey(_key));
+  return await boundaryImage(tester, find.byKey(_key));
 }
 
 void main() {

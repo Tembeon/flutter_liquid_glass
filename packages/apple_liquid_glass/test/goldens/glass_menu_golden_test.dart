@@ -105,7 +105,7 @@ GoldenCell _cell(
       },
       _State.held => (tester) async {
         await _open(tester, 'Edit');
-        return holdDown(tester, find.text('Share'));
+        return await holdDown(tester, find.text('Share'));
       },
     },
     verify: () {

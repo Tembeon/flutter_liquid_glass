@@ -126,7 +126,7 @@ void _showForm(Stage s) {
 
 void _showPlayer(Stage s) {
   if (s.navigator.currentState!.canPop()) return;
-  unawaited(s.navigator.currentState!.push(_player(s)));
+  s.navigator.currentState!.push(_player(s));
 }
 
 Route<void> _player(Stage s) => GlassPageRoute<void>(

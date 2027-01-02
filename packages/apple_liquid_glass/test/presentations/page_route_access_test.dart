@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -22,13 +20,12 @@ void main() {
     );
     opener.requestFocus();
     await tester.pump();
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) => const ColoredBox(
-            color: Color(0xFFFFFFFF),
-            child: Center(child: Text('Page')),
-          ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) => const ColoredBox(
+          color: Color(0xFFFFFFFF),
+          child: Center(child: Text('Page')),
         ),
       ),
     );
@@ -92,15 +89,14 @@ void main() {
       context: home.currentContext!,
       builder: (_) => SizedBox.expand(key: content),
     );
-    unawaited(navigator.currentState!.push(below));
+    navigator.currentState!.push(below);
     await tester.settleMotion();
     await backTo(tester, 0.3);
-    unawaited(
-      navigator.currentState!.push(
-        glassSheetRoute<void>(
-          context: content.currentContext!,
-          builder: (_) => const SizedBox.expand(),
-        ),
+
+    navigator.currentState!.push(
+      glassSheetRoute<void>(
+        context: content.currentContext!,
+        builder: (_) => const SizedBox.expand(),
       ),
     );
     await tester.pumpMotionFrames(60);
@@ -118,15 +114,14 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
     );
-    unawaited(
-      navigator.currentState!.push(
-        glassFullScreenRoute<void>(builder: (_) => const SizedBox.expand()),
-      ),
+
+    navigator.currentState!.push(
+      glassFullScreenRoute<void>(builder: (_) => const SizedBox.expand()),
     );
     await tester.settleMotion();
     await backTo(tester, 0.3);
     final page = GlassPageRoute<void>(builder: (_) => const SizedBox.expand());
-    unawaited(navigator.currentState!.push(page));
+    navigator.currentState!.push(page);
     await tester.pumpMotionFrames(60);
     await backGesture(tester, 'cancelBackGesture');
     await tester.settleMotion();
@@ -156,9 +151,9 @@ void main() {
           ),
         ),
       );
-      unawaited(navigator.currentState!.push(page));
+      navigator.currentState!.push(page);
       await tester.settleMotion();
-      unawaited(navigator.currentState!.push(over(source)));
+      navigator.currentState!.push(over(source));
       await tester.settleMotion();
       await goes(navigator.currentState!);
       await tester.settleMotion();
@@ -224,10 +219,9 @@ void main() {
         ),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
     );
     await tester.settleMotion();
     await backTo(tester, 0.3);
@@ -303,12 +297,11 @@ void main() {
     final navigator = page.navigator.currentState!;
     await backTo(tester, 0.4);
     await backGesture(tester, 'cancelBackGesture');
-    unawaited(
-      navigator.push(
-        PageRouteBuilder<void>(
-          transitionDuration: Duration.zero,
-          pageBuilder: (context, _, _) => const SizedBox.expand(),
-        ),
+
+    navigator.push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => const SizedBox.expand(),
       ),
     );
     await tester.pump(glassPumpStep);
@@ -333,12 +326,11 @@ void main() {
     final opener = FocusNode();
     addTearDown(opener.dispose);
     await tester.pumpWidget(overlayApp(navigator, opener: opener));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) =>
-              const PopScope(canPop: false, child: Center(child: Text('Page'))),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) =>
+            const PopScope(canPop: false, child: Center(child: Text('Page'))),
       ),
     );
     await tester.settleMotion();

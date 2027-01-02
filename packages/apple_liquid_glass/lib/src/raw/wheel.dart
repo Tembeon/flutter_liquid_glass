@@ -473,11 +473,13 @@ class _RawGlassWheelState()
   void _goTo(int to) {
     if (widget.animated) {
       _heading = to;
-      _controller
-          .animateToItem(to, duration: _step, curve: _stepCurve)
-          .whenComplete(() {
-            if (_heading == to) _heading = null;
-          });
+      unawaited(
+        _controller
+            .animateToItem(to, duration: _step, curve: _stepCurve)
+            .whenComplete(() {
+              if (_heading == to) _heading = null;
+            }),
+      );
     } else {
       _heading = null;
       _jumpTo(to);
@@ -717,13 +719,15 @@ class _RawGlassWheelState()
   void _stepTo(int to) {
     final run = ++_stepRun;
     _stepTarget = to;
-    _controller
-        .animateToItem(to, duration: _step, curve: _stepCurve)
-        .whenComplete(() {
-          if (run != _stepRun) return;
-          _stepTarget = null;
-          _askEnd();
-        });
+    unawaited(
+      _controller
+          .animateToItem(to, duration: _step, curve: _stepCurve)
+          .whenComplete(() {
+            if (run != _stepRun) return;
+            _stepTarget = null;
+            _askEnd();
+          }),
+    );
   }
 
   Widget _cylinderOf(double extent) {

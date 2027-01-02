@@ -2,7 +2,7 @@
 /// over its copy. Each test writes its files only when its define is set,
 /// and asserts nothing: `--dart-define=ONE_SIGMA_TABLE=<file>` sweeps every
 /// look, size, slider and display and writes the difference per cell to
-/// <file>; `--dart-define=ONE_SIGMA_CROPS=<dir>` saves a light and a dark
+/// `<file>`; `--dart-define=ONE_SIGMA_CROPS=<dir>` saves a light and a dark
 /// control at slider 0 over strokes, drawn both ways.
 @Tags(['macos_pixels', 'composer'])
 library;

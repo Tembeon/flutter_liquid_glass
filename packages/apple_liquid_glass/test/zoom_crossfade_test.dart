@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -301,14 +300,13 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: source,
-            builder: (_) => const RepaintBoundary(
-              key: _page,
-              child: ColoredBox(color: color, child: SizedBox.expand()),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: source,
+          builder: (_) => const RepaintBoundary(
+            key: _page,
+            child: ColoredBox(color: color, child: SizedBox.expand()),
           ),
         ),
       );
@@ -393,12 +391,10 @@ void main() {
       ),
     );
     Future<Color> grownOn() async {
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: source,
-            builder: (_) => const SizedBox.expand(),
-          ),
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: source,
+          builder: (_) => const SizedBox.expand(),
         ),
       );
       for (var i = 0; i < 8; i++) {

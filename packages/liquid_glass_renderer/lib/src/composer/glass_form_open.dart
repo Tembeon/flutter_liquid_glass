@@ -381,6 +381,7 @@ FormNode _nodeOf(Layer layer) {
 // of a type of its own: no copy replays it until it is registered with
 // `LiquidGlassUnderlay`, and a container is trusted only to place its
 // children where `applyTransform` says ([ForeignNode]).
+// ignore: switch_on_type, a pattern would take the subclasses too
 FormNode? _flutterNodeOf(Layer layer) => switch (layer.runtimeType) {
   const (PictureLayer) => PictureNode(layer as PictureLayer),
   // A list of videos under glass takes 17 passes on the Pixel 6a, against

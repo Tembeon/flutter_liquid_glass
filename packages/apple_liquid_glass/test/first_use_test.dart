@@ -45,10 +45,8 @@ final Map<String, (void Function(), void Function())> _openings = {
   'GlassContextMenu': (_contextMenu.open, _contextMenu.close),
   'GlassMenuAnchor': (_menu.open, _menu.close),
   'GlassPageRoute': (
-    () => unawaited(
-      _navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (context) => const _Page('Pushed')),
-      ),
+    () => _navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (context) => const _Page('Pushed')),
     ),
     _pop,
   ),

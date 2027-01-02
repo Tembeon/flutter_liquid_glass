@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -291,7 +292,7 @@ class _LoupeTabBarState extends State<LoupeTabBar>
     final target = show ? 1.0 : 0.0;
     if (target == _pressTarget) return;
     _pressTarget = target;
-    _press.animateTo(target);
+    unawaited(_press.animateTo(target));
     _onPressTick();
   }
 
@@ -314,7 +315,7 @@ class _LoupeTabBarState extends State<LoupeTabBar>
     T target,
   ) {
     if (controller.motion != motion) controller.motion = motion;
-    controller.animateTo(target);
+    unawaited(controller.animateTo(target));
   }
 
   void _track(Offset local, {required Motion motion}) {

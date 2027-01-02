@@ -69,7 +69,7 @@ GoldenCell _cell(
         scroll.jumpTo(_scrolledOffset);
         await tester.pump();
         await tester.settleMotion();
-        return holdDown(tester, find.text(_pressedLabel(variant)));
+        return await holdDown(tester, find.text(_pressedLabel(variant)));
       },
     },
     verify: () {

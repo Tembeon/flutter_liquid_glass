@@ -128,7 +128,7 @@ Future<RgbaImage> _draw(
   for (var i = 1; i < frames; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
-  return boundaryImage(tester, find.byKey(_scene), pixelRatio: 2);
+  return await boundaryImage(tester, find.byKey(_scene), pixelRatio: 2);
 }
 
 int _red(RgbaImage image, double x, double y) =>

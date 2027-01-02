@@ -293,7 +293,6 @@ class _Draws() extends ClipContext implements PaintingContext {
             ? _Kept._heldBy(boundary.debugLayer!)
             : null,
       );
-      // ignore: invalid_use_of_protected_member, as a repaint boundary paints
       boundary.paint(this, Offset.zero);
       _keeping = null;
       kept.keep(boundary);

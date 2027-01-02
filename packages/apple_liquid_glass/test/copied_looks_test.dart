@@ -32,7 +32,7 @@ Future<Uint8List> _pixels(WidgetTester tester) async {
   final root = _root.currentContext!.findRenderObject()!;
   final data = await tester.runAsync(() async {
     final image = await (root as RenderRepaintBoundary).toImage();
-    return image.toByteData();
+    return await image.toByteData();
   });
   return data!.buffer.asUint8List();
 }

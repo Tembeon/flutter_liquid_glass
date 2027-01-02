@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -103,15 +102,14 @@ void main() {
           );
           final state = navigator.currentState!;
           final context = tester.element(find.byType(GlassZoomSource));
-          unawaited(
-            state.push(
-              open(
-                context,
-                source,
-                (_) => const ColoredBox(
-                  color: Color(0xFFFFFFFF),
-                  child: SizedBox.expand(),
-                ),
+
+          state.push(
+            open(
+              context,
+              source,
+              (_) => const ColoredBox(
+                color: Color(0xFFFFFFFF),
+                child: SizedBox.expand(),
               ),
             ),
           );

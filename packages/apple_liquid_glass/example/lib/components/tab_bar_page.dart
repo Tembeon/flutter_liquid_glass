@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -119,19 +118,17 @@ class _TabBarPageState() extends State<TabBarPage> {
     ),
   };
 
-  void _open(_Level level) => unawaited(
-    Navigator.of(context, rootNavigator: true).push(
-      GlassPageRoute<void>(
-        builder: (context) => _Greenhouse(
-          level: level,
-          tabs: _count,
-          badges: _badges,
-          minimizes: _minimizes,
-          accessory: _accessory,
-          search: _search && !_prominent && _end != _End.add,
-          adds: _end == _End.add && !_prominent,
-          prominent: _prominent,
-        ),
+  void _open(_Level level) => Navigator.of(context, rootNavigator: true).push(
+    GlassPageRoute<void>(
+      builder: (context) => _Greenhouse(
+        level: level,
+        tabs: _count,
+        badges: _badges,
+        minimizes: _minimizes,
+        accessory: _accessory,
+        search: _search && !_prominent && _end != _End.add,
+        adds: _end == _End.add && !_prominent,
+        prominent: _prominent,
       ),
     ),
   );

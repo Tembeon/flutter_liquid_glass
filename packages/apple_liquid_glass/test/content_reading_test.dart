@@ -26,9 +26,8 @@ void main() {
     ),
   );
   void Function(BuildContext) page(WidgetBuilder builder) =>
-      (context) => unawaited(
-        Navigator.of(context).push(GlassPageRoute<void>(builder: builder)),
-      );
+      (context) =>
+          Navigator.of(context).push(GlassPageRoute<void>(builder: builder));
   GlassTab tab(String name) => GlassTab(
     id: name,
     icon: const SizedBox.square(dimension: 24),

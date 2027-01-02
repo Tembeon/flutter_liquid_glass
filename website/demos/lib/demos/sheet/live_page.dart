@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -42,16 +44,18 @@ class _HutMapState() extends State<HutMap> {
   void _show(Hut hut) {
     _shown.value = hut;
     if (_sheet.isAttached) return;
-    showGlassSheet<void>(
-      context: context,
-      controller: _sheet,
-      detents: const [GlassSheetDetent.height(196), GlassSheetDetent.large],
-      largestUndimmedDetent: const GlassSheetDetent.height(196),
-      showDragHandle: true,
-      semanticLabel: 'Hut',
-      builder: (context) => ValueListenableBuilder(
-        valueListenable: _shown,
-        builder: (context, hut, _) => HutDetails(hut),
+    unawaited(
+      showGlassSheet<void>(
+        context: context,
+        controller: _sheet,
+        detents: const [GlassSheetDetent.height(196), GlassSheetDetent.large],
+        largestUndimmedDetent: const GlassSheetDetent.height(196),
+        showDragHandle: true,
+        semanticLabel: 'Hut',
+        builder: (context) => ValueListenableBuilder(
+          valueListenable: _shown,
+          builder: (context, hut, _) => HutDetails(hut),
+        ),
       ),
     );
   }

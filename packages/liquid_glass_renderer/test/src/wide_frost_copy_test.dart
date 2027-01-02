@@ -263,7 +263,7 @@ void main() {
         expect(_layer(tester).serves, isTrue, reason: 'onScreen $onScreen');
         expect(_layer(tester).debugImageCopy, isNull);
       }
-      return boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
+      return await boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
     }
 
     final scaled = await capture(onScreen: false);
@@ -312,7 +312,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_scene(-90, _Rows.solid, sigma: 15));
       await tester.pumpWidget(_scene(-100, _Rows.solid, sigma: 15));
-      return boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
+      return await boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
     }
 
     final reference = await capture(const PlanPolicy(shaderBlurs: false));
@@ -344,7 +344,7 @@ void _frostTests(_Rows rows) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_scene(-90, rows));
       await tester.pumpWidget(_scene(-100, rows));
-      return boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
+      return await boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
     }
 
     // The reference reads an image Impeller frosts, which lies within a

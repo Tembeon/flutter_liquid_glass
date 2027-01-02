@@ -169,11 +169,10 @@ void _showSheet(
   ),
 );
 
-void _push(_Stage stage, Widget page, {MotionSource? source}) => unawaited(
-  stage.navigator.currentState!.push(
-    GlassPageRoute<void>(source: source, builder: (_) => page),
-  ),
-);
+void _push(_Stage stage, Widget page, {MotionSource? source}) =>
+    stage.navigator.currentState!.push(
+      GlassPageRoute<void>(source: source, builder: (_) => page),
+    );
 
 Widget _menuPage(_Stage stage, Alignment at) => GlassPageScaffold(
   child: Align(

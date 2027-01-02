@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -84,9 +82,8 @@ void main() {
         await tester.pumpWidget(
           GlassApp(navigatorKey: app, home: _page('Home')),
         );
-        unawaited(
-          app.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
-        );
+
+        app.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
         for (var i = 0; i < 20; i++) {
           await tester.pump(glassPumpStep);
           expect(find.backButton().evaluate().length, lessThan(2));
@@ -137,10 +134,9 @@ void main() {
     );
     await tester.settleMotion();
     expect(find.backButton().hitTestable(), findsNothing);
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _tabs(_navigator(_c))),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _tabs(_navigator(_c))),
     );
     await tester.settleMotion();
     await tester.tap(find.backButton().hitTestable());
@@ -153,10 +149,9 @@ void main() {
     window(tester, _narrow);
     final app = GlobalKey<NavigatorState>();
     await tester.pumpWidget(GlassApp(navigatorKey: app, home: _page('Home')));
-    unawaited(
-      app.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _beside(_navigator(_a), _b)),
-      ),
+
+    app.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _beside(_navigator(_a), _b)),
     );
     await tester.settleMotion();
     await tester.tap(find.backButton().hitTestable());
@@ -171,16 +166,15 @@ void main() {
     final first = ValueNotifier<Widget>(_a);
     addTearDown(first.dispose);
     await tester.pumpWidget(GlassApp(navigatorKey: app, home: _page('Home')));
-    unawaited(
-      app.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => _split(
-            ValueListenableBuilder(
-              valueListenable: first,
-              builder: (_, child, _) => child,
-            ),
-            _b,
+
+    app.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => _split(
+          ValueListenableBuilder(
+            valueListenable: first,
+            builder: (_, child, _) => child,
           ),
+          _b,
         ),
       ),
     );

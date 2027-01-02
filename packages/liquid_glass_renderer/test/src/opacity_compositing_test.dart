@@ -127,7 +127,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
 
         Future<Uint8List> capture(double value) async {
           opacity.value = value;
-          return binding.nextFrameBytes(tester);
+          return await binding.nextFrameBytes(tester);
         }
 
         final full = await capture(1);

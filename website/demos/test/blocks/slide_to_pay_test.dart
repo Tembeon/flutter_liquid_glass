@@ -76,7 +76,9 @@ void main() {
       for (var i = 0; i < 6; i++) {
         await key(LogicalKeyboardKey.tab);
         final focused = tester.getSemantics(target).flagsCollection.isFocused;
-        if (focused == Tristate.isTrue) return key(LogicalKeyboardKey.space);
+        if (focused == Tristate.isTrue) {
+          return await key(LogicalKeyboardKey.space);
+        }
       }
       fail('Tab does not reach $label');
     }

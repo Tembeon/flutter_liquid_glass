@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -278,14 +276,13 @@ void main() {
     await tester.pumpWidget(_app(_page(), navigator: navigator));
     await tester.settleMotion();
     final home = _capsuleAt(tester, find.byKey(_content));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => _page(
-            width: const GlassTitleItemWidth.fitted(max: 200),
-            child: const SizedBox(key: _content, width: 300),
-            trailing: [barIcon('a')],
-          ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => _page(
+          width: const GlassTitleItemWidth.fitted(max: 200),
+          child: const SizedBox(key: _content, width: 300),
+          trailing: [barIcon('a')],
         ),
       ),
     );
@@ -332,13 +329,12 @@ void main() {
       final label = find.text(name);
       final rest = tester.getSize(label);
       expect(rest.width, lessThan(216));
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => const GlassPageScaffold(
-              navigationBar: GlassNavigationBar(title: Text('Next')),
-              child: ColoredBox(color: Color(0xFFFFFFFF)),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Next')),
+            child: ColoredBox(color: Color(0xFFFFFFFF)),
           ),
         ),
       );

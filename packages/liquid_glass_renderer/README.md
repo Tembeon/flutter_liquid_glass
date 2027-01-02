@@ -2,7 +2,7 @@
 
 [![Pub Version](https://img.shields.io/pub/v/liquid_glass_renderer)](https://pub.dev/packages/liquid_glass_renderer)
 [![Code Coverage](./coverage.svg)](./test/)
-[![lints by lintervention][lintervention_badge]][lintervention_link]
+[![style: very good analysis][very_good_analysis_badge]][very_good_analysis_link]
 
 iOS 27-style Liquid Glass for Flutter: glass that bends the page at its edge,
 blurs and tints it, catches light on its rim, and melts into the glass beside
@@ -204,5 +204,5 @@ dart run skills@ get --agent claude --all
 Run it again after an upgrade. `dart run skills@ prune` removes the skills of
 packages you no longer depend on.
 
-[lintervention_link]: https://github.com/whynotmake-it/lintervention
-[lintervention_badge]: https://img.shields.io/badge/lints_by-lintervention-3A5A40
+[very_good_analysis_link]: https://pub.dev/packages/very_good_analysis
+[very_good_analysis_badge]: https://img.shields.io/badge/style-very_good_analysis-B22C89.svg

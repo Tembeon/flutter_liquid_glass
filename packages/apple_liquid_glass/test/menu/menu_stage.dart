@@ -172,7 +172,7 @@ class MenuStage(final WidgetTester tester) {
   /// Puts a finger down at [at] at [t].
   Future<TestGesture> down(double t, Offset at) async {
     await runTo(t);
-    return tester.startGesture(at);
+    return await tester.startGesture(at);
   }
 
   /// Moves [finger] to [at] at [t].

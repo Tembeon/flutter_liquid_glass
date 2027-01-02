@@ -239,7 +239,7 @@ GoldenCell _alert(
       });
       if (kind != _Alert.held) return null;
       await tester.settleMotion();
-      return holdDown(tester, find.text('Delete'));
+      return await holdDown(tester, find.text('Delete'));
     },
     verify: () {
       final body = find.byType(GlassAlert);
@@ -330,7 +330,7 @@ GoldenCell _toast(
       );
       if (kind != _Toast.pressed) return null;
       await tester.settleMotion();
-      return holdDown(tester, find.text('Undo'));
+      return await holdDown(tester, find.text('Undo'));
     },
     verify: () {
       final toast = find.byType(GlassToast);

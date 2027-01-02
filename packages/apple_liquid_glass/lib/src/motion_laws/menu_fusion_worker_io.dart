@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
@@ -198,18 +199,20 @@ abstract final class FusionWorker() {
   static void _spawn(ReceivePort port) {
     final worker = _Worker(_workers.length);
     _workers.add(worker);
-    Isolate.spawn(
-      _main,
-      (port.sendPort, worker.index),
-      debugName: 'menu fusion ${worker.index}',
-    ).then<void>((Isolate isolate) {
-      if (_failed) {
-        isolate.kill(priority: Isolate.immediate);
-        return;
-      }
-      worker.isolate = isolate;
-      isolate.addOnExitListener(port.sendPort, response: false);
-    }, onError: (Object _) => _fail());
+    unawaited(
+      Isolate.spawn(
+        _main,
+        (port.sendPort, worker.index),
+        debugName: 'menu fusion ${worker.index}',
+      ).then<void>((Isolate isolate) {
+        if (_failed) {
+          isolate.kill(priority: Isolate.immediate);
+          return;
+        }
+        worker.isolate = isolate;
+        isolate.addOnExitListener(port.sendPort, response: false);
+      }, onError: (Object _) => _fail()),
+    );
   }
 
   static void _fail() {

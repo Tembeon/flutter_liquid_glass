@@ -1,8 +1,6 @@
 // The keyboard goes on from what takes the place of the control it was on, and
 // from where a page had it once what stood over the page is gone.
 
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -225,40 +223,38 @@ void main() {
         home: GlassPageScaffold(
           child: Builder(
             builder: (context) => GlassButton(
-              onPressed: () => unawaited(
-                Navigator.of(context).push(
-                  GlassPageRoute<void>(
-                    builder: (_) => GlassPageScaffold(
-                      child: ListView(
-                        children: [
-                          ValueListenableBuilder(
-                            valueListenable: rows,
-                            builder: (context, shown, _) =>
-                                GlassListEditing<Object?>(
-                                  editing: true,
-                                  child: GlassListSection(
-                                    ids: shown,
-                                    children: [
-                                      for (final name in shown)
-                                        GlassListRow(
-                                          id: name,
-                                          title: Text(name),
-                                          accessories: [
-                                            GlassListAccessory.delete(
-                                              onPressed: () => rows.value = [
-                                                ...rows.value.where(
-                                                  (row) => row != name,
-                                                ),
-                                              ],
-                                            ),
-                                          ],
-                                        ),
-                                    ],
-                                  ),
+              onPressed: () => Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  builder: (_) => GlassPageScaffold(
+                    child: ListView(
+                      children: [
+                        ValueListenableBuilder(
+                          valueListenable: rows,
+                          builder: (context, shown, _) =>
+                              GlassListEditing<Object?>(
+                                editing: true,
+                                child: GlassListSection(
+                                  ids: shown,
+                                  children: [
+                                    for (final name in shown)
+                                      GlassListRow(
+                                        id: name,
+                                        title: Text(name),
+                                        accessories: [
+                                          GlassListAccessory.delete(
+                                            onPressed: () => rows.value = [
+                                              ...rows.value.where(
+                                                (row) => row != name,
+                                              ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                  ],
                                 ),
-                          ),
-                        ],
-                      ),
+                              ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

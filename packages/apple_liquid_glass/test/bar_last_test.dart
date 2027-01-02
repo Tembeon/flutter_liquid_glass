@@ -1,6 +1,5 @@
 // The bars of a page that goes off a page of another kind, which has none: no
 // other slot shows them, so the page stays for them, all the way out.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -35,8 +34,7 @@ void main() {
     taps = 0;
   });
 
-  void push(Route<void> route) =>
-      unawaited(navigator.currentState!.push(route));
+  void push(Route<void> route) => navigator.currentState!.push(route);
 
   Route<void> other({Duration fades = const Duration(milliseconds: 300)}) =>
       PageRouteBuilder<void>(

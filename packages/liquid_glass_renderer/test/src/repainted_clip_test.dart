@@ -101,7 +101,7 @@ void main() {
         ),
         wrapWithView: false,
       );
-      return view.bytes(tester);
+      return await view.bytes(tester);
     }
 
     for (final down in const [70.0, 60.0, 20.0]) {

@@ -446,7 +446,7 @@ void main() {
         final random = math.Random(seed);
         await pump(tester, (_) => _madeRow(random));
         if (!apart && report.reads.length < _rows) shared++;
-        return boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
+        return await boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
       }
 
       expect(

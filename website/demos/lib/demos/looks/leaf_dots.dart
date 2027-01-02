@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/looks/leaf_dots.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
@@ -32,12 +30,11 @@ class _WalksState() extends State<Walks> {
 
   void _turnTo(int page) {
     setState(() => _page = page);
-    unawaited(
-      _pages.animateToPage(
-        page,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      ),
+
+    _pages.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeOutCubic,
     );
   }
 

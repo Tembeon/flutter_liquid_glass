@@ -83,11 +83,9 @@ class const KitchenPage({super.key}) extends StatelessWidget {
             GlassListRow(
               title: const Text('Fig jam'),
               accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => unawaited(
-                Navigator.of(context).push(
-                  GlassPageRoute<void>(
-                    builder: (context) => const RecipePage(),
-                  ),
+              onPressed: () => Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  builder: (context) => const RecipePage(),
                 ),
               ),
             ),

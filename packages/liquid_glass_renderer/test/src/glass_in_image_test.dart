@@ -75,7 +75,11 @@ void main() {
       ),
     );
     await tester.pump();
-    return boundaryImage(tester, find.byKey(_boundary), pixelRatio: ratio);
+    return await boundaryImage(
+      tester,
+      find.byKey(_boundary),
+      pixelRatio: ratio,
+    );
   }
 
   // Edges lie on other pixels in a scaled image, so a few part far.
@@ -146,7 +150,11 @@ void main() {
             ),
           );
           if (beside) expect(report.reads.single.glassCount, 2);
-          return boundaryPixels(tester, find.byKey(_boundary), pixelRatio: 2);
+          return await boundaryPixels(
+            tester,
+            find.byKey(_boundary),
+            pixelRatio: 2,
+          );
         }
 
         final alone = await image(beside: false);
@@ -442,7 +450,7 @@ void main() {
                   ],
                 ),
               );
-              return boundaryPixels(
+              return await boundaryPixels(
                 tester,
                 find.byKey(_boundary),
                 pixelRatio: 2,

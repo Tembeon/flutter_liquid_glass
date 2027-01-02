@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -76,9 +78,8 @@ class _BackdropPagerState extends State<BackdropPager>
     final position = _pages.position;
     final target = widget.backdrop.value.index * position.viewportDimension;
     if ((position.pixels - target).abs() < 1) return;
-    _spring
-      ..value = position.pixels
-      ..animateTo(target);
+    _spring.value = position.pixels;
+    unawaited(_spring.animateTo(target));
   }
 
   void _followSpring() {
@@ -91,7 +92,7 @@ class _BackdropPagerState extends State<BackdropPager>
     if (notification.depth == 0 &&
         notification is ScrollStartNotification &&
         notification.dragDetails != null) {
-      _spring.stop();
+      unawaited(_spring.stop());
     }
     return false;
   }

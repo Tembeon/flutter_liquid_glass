@@ -156,7 +156,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(scene);
     await tester.pump();
-    return binding.bytesOf(tester, () async {
+    return await binding.bytesOf(tester, () async {
       if (scroll != null) scroll.jumpTo(scrolledTo);
       tester.binding.scheduleForcedFrame();
       await tester.pump();
@@ -180,7 +180,7 @@ void main() {
     Future<Uint8List> of(LiquidGlassFilterEffect effect) async {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
-      return shown(
+      return await shown(
         tester,
         _scene(
           effect,
@@ -396,7 +396,7 @@ void main() {
           tester.binding.scheduleForcedFrame();
           await tester.pump();
         }
-        return binding.bytesOf(tester, () async {
+        return await binding.bytesOf(tester, () async {
           tester.binding.scheduleForcedFrame();
           await tester.pump();
         });

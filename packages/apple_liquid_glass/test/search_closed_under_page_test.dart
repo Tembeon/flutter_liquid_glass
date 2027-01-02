@@ -1,8 +1,6 @@
 // A search that the app closes while a page covers it stays closed as the page
 // goes, whichever bar holds it, and takes the focus again when it is touched.
 
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -84,10 +82,9 @@ void main() {
         }
 
         await open();
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => const SizedBox()),
-          ),
+
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => const SizedBox()),
         );
         await tester.settleMotion();
         switch (closed) {
@@ -141,10 +138,9 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => const SizedBox()),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => const SizedBox()),
       );
       tester.setGlassKeyboardInset(336);
       await tester.settleMotion();
@@ -197,11 +193,10 @@ void main() {
         ),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => const GlassPageScaffold(child: Text('Letter')),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => const GlassPageScaffold(child: Text('Letter')),
       ),
     );
     await tester.settleMotion();

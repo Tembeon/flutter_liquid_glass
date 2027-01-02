@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
@@ -29,7 +27,7 @@ void main() {
       ),
     );
     final navigator = tester.state<NavigatorState>(find.byType(Navigator).last);
-    unawaited(navigator.push(GlassPageRoute<void>(builder: (_) => page)));
+    navigator.push(GlassPageRoute<void>(builder: (_) => page));
     await tester.settleMotion();
   }
 

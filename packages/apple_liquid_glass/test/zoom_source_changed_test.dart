@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show ZoomSourceLook;
@@ -95,15 +93,14 @@ void main() {
         ),
       );
       final state = navigator.currentState!;
-      unawaited(
-        state.push(
-          open(
-            state.context,
-            source,
-            (_) => const ColoredBox(
-              color: Color(0xFFFFFFFF),
-              child: SizedBox.expand(),
-            ),
+
+      state.push(
+        open(
+          state.context,
+          source,
+          (_) => const ColoredBox(
+            color: Color(0xFFFFFFFF),
+            child: SizedBox.expand(),
           ),
         ),
       );

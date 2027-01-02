@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -91,10 +89,9 @@ final class _App(
     );
     if (onSheet) {
       final state = navigator.currentState!;
-      unawaited(
-        state.push<void>(
-          glassSheetRoute<void>(context: state.context, builder: (_) => below),
-        ),
+
+      state.push<void>(
+        glassSheetRoute<void>(context: state.context, builder: (_) => below),
       );
     }
     await tester.settleMotion();
@@ -105,15 +102,14 @@ final class _App(
     final state = navigator.currentState!;
     final place = tester.element(find.byType(GlassZoomSource).first);
     final name = 'opened ${++_opened}';
-    unawaited(
-      state.push<void>(
-        open(
-          place,
-          source,
-          (_) => ColoredBox(
-            color: const Color(0xFFF0E0D0),
-            child: Center(child: Text(name)),
-          ),
+
+    state.push<void>(
+      open(
+        place,
+        source,
+        (_) => ColoredBox(
+          color: const Color(0xFFF0E0D0),
+          child: Center(child: Text(name)),
         ),
       ),
     );

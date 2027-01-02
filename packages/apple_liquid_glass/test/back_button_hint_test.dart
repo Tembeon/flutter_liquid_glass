@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -30,13 +28,12 @@ Future<NavigatorState> _pumpPages(
       ),
     ),
   );
-  unawaited(
-    navigator.currentState!.push(
-      GlassPageRoute<void>(
-        builder: (context) => GlassPageScaffold(
-          navigationBar: top(context),
-          child: const SizedBox.expand(),
-        ),
+
+  navigator.currentState!.push(
+    GlassPageRoute<void>(
+      builder: (context) => GlassPageScaffold(
+        navigationBar: top(context),
+        child: const SizedBox.expand(),
       ),
     ),
   );
@@ -155,18 +152,17 @@ void main() {
       top: (context) => const GlassNavigationBar(title: Text('Trip')),
     );
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    unawaited(
-      navigator.push(
-        GlassPageRoute<void>(
-          builder: (_) => ValueListenableBuilder(
-            valueListenable: hint,
-            builder: (_, value, _) => GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                title: const Text('Day'),
-                backButtonTooltip: value,
-              ),
-              child: const SizedBox.expand(),
+
+    navigator.push(
+      GlassPageRoute<void>(
+        builder: (_) => ValueListenableBuilder(
+          valueListenable: hint,
+          builder: (_, value, _) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Day'),
+              backButtonTooltip: value,
             ),
+            child: const SizedBox.expand(),
           ),
         ),
       ),
@@ -200,16 +196,15 @@ void main() {
         backButtonTooltip: _hint,
       ),
     );
-    unawaited(
-      navigator.push(
-        GlassPageRoute<void>(
-          builder: (_) => const GlassPageScaffold(
-            navigationBar: GlassNavigationBar(
-              title: Text('Day'),
-              backButtonTooltip: 'Back to Trip',
-            ),
-            child: SizedBox.expand(),
+
+    navigator.push(
+      GlassPageRoute<void>(
+        builder: (_) => const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text('Day'),
+            backButtonTooltip: 'Back to Trip',
           ),
+          child: SizedBox.expand(),
         ),
       ),
     );

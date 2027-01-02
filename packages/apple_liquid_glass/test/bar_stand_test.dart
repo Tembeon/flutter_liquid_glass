@@ -1,7 +1,6 @@
 // Where the navigation bar stands while something has it out of its place: a
 // search over it, or a page that has no bar. Whatever changes on the way, it
 // goes on from where it is drawn.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -67,9 +66,8 @@ void main() {
     GlassTestApp(navigatorKey: navigator, home: home),
   );
 
-  void push(Widget page) => unawaited(
-    navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
-  );
+  void push(Widget page) =>
+      navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
 
   testWidgets("a bar put in another's place rises out of the way of the "
       "toolbar's search as that did", (tester) async {
@@ -262,12 +260,10 @@ void main() {
         ),
       );
       if (other) {
-        unawaited(
-          navigator.currentState!.push(
-            PageRouteBuilder<void>(
-              pageBuilder: (_, _, _) =>
-                  const ColoredBox(color: Color(0xFFFFFFFF)),
-            ),
+        navigator.currentState!.push(
+          PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) =>
+                const ColoredBox(color: Color(0xFFFFFFFF)),
           ),
         );
       }

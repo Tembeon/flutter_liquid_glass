@@ -1,7 +1,6 @@
 // A menu whose source is faint, as in a page on its way out or under a fade of
 // the app's own: what the menu draws of the source is no clearer than that is
 // there, so nothing shows at once or goes at once.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -118,10 +117,8 @@ void main() {
           ),
         );
         for (final frames in [1, 6, 14, 20]) {
-          unawaited(
-            navigator.currentState!.push<void>(
-              GlassPageRoute<void>(builder: (_) => page(1), source: source),
-            ),
+          navigator.currentState!.push<void>(
+            GlassPageRoute<void>(builder: (_) => page(1), source: source),
           );
           await tester.settleMotion();
           await _open(tester, holder);

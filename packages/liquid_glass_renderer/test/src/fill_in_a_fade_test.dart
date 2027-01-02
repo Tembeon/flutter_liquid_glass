@@ -144,7 +144,7 @@ void main() {
       await start(tester);
       Future<Uint8List> at(double opacity, {double shift = 0}) async {
         await reads(tester, opacity: opacity, shift: shift);
-        return boundaryPixels(tester, find.byKey(_boundary));
+        return await boundaryPixels(tester, find.byKey(_boundary));
       }
 
       final bare = await at(0);

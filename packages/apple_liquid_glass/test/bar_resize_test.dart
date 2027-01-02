@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -358,10 +357,9 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => page('Two')),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page('Two')),
       );
       await tester.pumpMotionFrames(2);
       navigator.currentState!.pop();

@@ -324,7 +324,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final route = GlassPageRoute<void>(builder: (_) => _page('Next'));
-    unawaited(navigator.currentState!.push(route));
+    navigator.currentState!.push(route);
     await tester.settleMotion();
     route.beginInteraction();
     await tester.pump();
@@ -339,10 +339,9 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final home = tester.element(find.text('Home'));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.settleMotion();
     expect(tester.element(find.text('Home', skipOffstage: false)), home);
@@ -356,14 +355,13 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, liquid: true));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => ColoredBox(
-            color: const Color(0xFFEEEEEE),
-            child: Center(
-              child: GlassButton(onPressed: () {}, child: const Text('Next')),
-            ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => ColoredBox(
+          color: const Color(0xFFEEEEEE),
+          child: Center(
+            child: GlassButton(onPressed: () {}, child: const Text('Next')),
           ),
         ),
       ),
@@ -422,10 +420,9 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.settleMotion();
     final now = pinDeviceTime(tester);
@@ -473,10 +470,9 @@ void main() {
       addTearDown(tester.view.reset);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator, formFactor: formFactor));
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => _page('Next')),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Next')),
       );
       await tester.settleMotion();
     }
@@ -624,10 +620,9 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.settleMotion();
     final now = pinDeviceTime(tester);
@@ -646,10 +641,8 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
 
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Again')),
-      ),
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Again')),
     );
     await tester.settleMotion();
     final again = await tester.createGesture();
@@ -673,10 +666,9 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.settleMotion();
     final now = pinDeviceTime(tester);
@@ -698,21 +690,20 @@ void main() {
     var taps = 0;
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => ColoredBox(
-            color: const Color(0xFFEEEEEE),
-            child: ListView(
-              controller: scroll,
-              children: [
-                GestureDetector(
-                  onTap: () => taps++,
-                  child: const SizedBox(height: 100, child: Text('Row')),
-                ),
-                const SizedBox(height: 2000),
-              ],
-            ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => ColoredBox(
+          color: const Color(0xFFEEEEEE),
+          child: ListView(
+            controller: scroll,
+            children: [
+              GestureDetector(
+                onTap: () => taps++,
+                child: const SizedBox(height: 100, child: Text('Row')),
+              ),
+              const SizedBox(height: 2000),
+            ],
           ),
         ),
       ),
@@ -737,10 +728,9 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, reduceMotion: true));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.pump();
     for (var i = 0; i < 4; i++) {
@@ -763,15 +753,14 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var underLayout = true;
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) {
-            underLayout =
-                context.findAncestorWidgetOfExactType<LayoutBuilder>() != null;
-            return _page('Next');
-          },
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) {
+          underLayout =
+              context.findAncestorWidgetOfExactType<LayoutBuilder>() != null;
+          return _page('Next');
+        },
       ),
     );
     await tester.pump();
@@ -806,10 +795,8 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     Future<List<double>> slide(String title) async {
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => _page(title)),
-        ),
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page(title)),
       );
       await tester.pump(const Duration(milliseconds: 100));
       final centers = <double>[];
@@ -843,7 +830,7 @@ void main() {
     final home = find.text('Home');
     final stands = globalRect(tester, tester.getSemantics(home));
     final page = GlassPageRoute<void>(builder: (_) => _page('Next'));
-    unawaited(navigator.currentState!.push(page));
+    navigator.currentState!.push(page);
     await tester.pump();
     await tester.pumpMotionFrames(4);
     navigator.currentState!.removeRoute(page);
@@ -886,12 +873,11 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: zooms ? source : null,
-            builder: (_) => Center(child: above ? standing : null),
-          ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: zooms ? source : null,
+          builder: (_) => Center(child: above ? standing : null),
         ),
       );
       await tester.pump();
@@ -945,10 +931,9 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.pump();
     await tester.pump(glassPumpStep);
@@ -964,10 +949,9 @@ void main() {
     iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Next')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Next')),
     );
     await tester.settleMotion();
     final now = pinDeviceTime(tester);
@@ -1012,14 +996,13 @@ void main() {
       iPhoneWithoutSafeArea.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => _scrolling(
-              KeyedSubtree(key: key, child: control),
-              inset: inset,
-              scroll: scroll,
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => _scrolling(
+            KeyedSubtree(key: key, child: control),
+            inset: inset,
+            scroll: scroll,
           ),
         ),
       );
@@ -1177,7 +1160,7 @@ void main() {
           ),
         );
         final route = GlassPageRoute<void>(builder: (_) => _page('Page'));
-        unawaited(navigator.currentState!.push(route));
+        navigator.currentState!.push(route);
         await tester.settleMotion();
         final finger = await tester.startGesture(const Offset(3, 300));
         Future<void> move(double dx) async {
@@ -1317,7 +1300,7 @@ void main() {
       expect(pops, isEmpty);
       await tester.binding.handlePopRoute();
       final navigator = Navigator.of(tester.element(find.text('Draft')));
-      unawaited(navigator.maybePop('mine'));
+      navigator.maybePop('mine');
       await tester.settleMotion();
       expect(find.text('Draft'), findsOneWidget);
       expect(pops.last, (false, 'mine'));
@@ -1339,19 +1322,18 @@ void main() {
         '${removed ? 'removed' : 'swiped back'}', (tester) async {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => Center(
-              child: Semantics(container: true, child: const Text('Read')),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => Center(
+            child: Semantics(container: true, child: const Text('Read')),
           ),
         ),
       );
       await tester.settleMotion();
       final stands = tester.getRect(find.text('Read'));
       final over = GlassPageRoute<void>(builder: (_) => _page('Page'));
-      unawaited(navigator.currentState!.push(over));
+      navigator.currentState!.push(over);
       await tester.settleMotion();
       if (removed) {
         navigator.currentState!.removeRoute(over);
@@ -1466,12 +1448,11 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: zooms ? link : null,
-            builder: (_) => _page('Page'),
-          ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: zooms ? link : null,
+          builder: (_) => _page('Page'),
         ),
       );
       await tester.settleMotion();
@@ -1483,7 +1464,7 @@ void main() {
         await tester.pump(glassPumpStep);
       }
       final next = GlassPageRoute<void>(builder: (_) => _page('Next'));
-      unawaited(navigator.currentState!.pushReplacement(next));
+      navigator.currentState!.pushReplacement(next);
       for (var i = 0; i < 10; i++) {
         await tester.pump(glassPumpStep);
         expect(find.text('Below'), findsOneWidget, reason: 'frame $i');
@@ -1562,9 +1543,9 @@ void main() {
     }
 
     for (final frames in [10, 30, 50, 70]) {
-      unawaited(navigator.currentState!.push(page()));
+      navigator.currentState!.push(page());
       await tester.pumpMotionFrames(12);
-      unawaited(navigator.currentState!.pushReplacement(page()));
+      navigator.currentState!.pushReplacement(page());
       await tester.pumpMotionFrames(frames);
       navigator.currentState!.pop();
       for (var i = 0; i < 10; i++) {

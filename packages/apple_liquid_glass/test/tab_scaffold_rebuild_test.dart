@@ -30,10 +30,8 @@ final Map<String, void Function()> _pushes = {
       builder: (context) => const SizedBox.expand(),
     ),
   ),
-  'a page': () => unawaited(
-    _navigator.currentState!.push(
-      GlassPageRoute<void>(builder: (context) => const SizedBox.expand()),
-    ),
+  'a page': () => _navigator.currentState!.push(
+    GlassPageRoute<void>(builder: (context) => const SizedBox.expand()),
   ),
 };
 
@@ -285,10 +283,9 @@ void main() {
         home: const SizedBox.expand(),
       ),
     );
-    unawaited(
-      _navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (context) => _home((_) {})),
-      ),
+
+    _navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (context) => _home((_) {})),
     );
     await tester.settleMotion();
     await tester.tap(find.bySemanticsLabel('Back'));

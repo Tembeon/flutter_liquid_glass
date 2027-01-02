@@ -110,7 +110,7 @@ void main() {
             ),
             wrapWithView: false,
           );
-          return view.bytes(tester);
+          return await view.bytes(tester);
         }
 
         final inFrame = await drawn(ReadForce.scene);

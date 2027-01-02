@@ -690,16 +690,14 @@ void main() {
         ..cuts = (jump) =>
             jump.toString().contains(RegExp(r'at -?\d+\.\d, 8\d\d'));
       for (final frames in [60, 8]) {
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(
-              builder: (_) => GlassPageScaffold(
-                navigationBar: GlassNavigationBar(
-                  title: const Text('Letter'),
-                  trailing: [icon('Add')],
-                ),
-                child: const SizedBox.expand(),
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Letter'),
+                trailing: [icon('Add')],
               ),
+              child: const SizedBox.expand(),
             ),
           ),
         );
@@ -1450,16 +1448,14 @@ void main() {
         ),
         (
           'page',
-          (context, source) => unawaited(
-            Navigator.of(context).push(
-              GlassPageRoute<void>(
-                source: source,
-                // Under a page with no ground the whole page below goes in one
-                // frame as it is in, and the look of the source with it.
-                builder: (_) => const ColoredBox(
-                  color: Color(0xFFFFFFFF),
-                  child: Text('shown'),
-                ),
+          (context, source) => Navigator.of(context).push(
+            GlassPageRoute<void>(
+              source: source,
+              // Under a page with no ground the whole page below goes in one
+              // frame as it is in, and the look of the source with it.
+              builder: (_) => const ColoredBox(
+                color: Color(0xFFFFFFFF),
+                child: Text('shown'),
               ),
             ),
           ),
@@ -2389,13 +2385,12 @@ void main() {
     await tester.settleMotion();
     for (final frames in [60, 14]) {
       final probe = await _atRest(tester);
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => page(
-              [item('S')],
-              [item('M'), const GlassBarSpacer.flexible(), item('A')],
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => page(
+            [item('S')],
+            [item('M'), const GlassBarSpacer.flexible(), item('A')],
           ),
         ),
       );
@@ -2440,10 +2435,9 @@ void main() {
     for (final frames in [4, 14, 24]) {
       reduced.value = true;
       final probe = await _atRest(tester);
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => page('Photo')),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page('Photo')),
       );
       await _frames(tester, probe, frames);
       reduced.value = false;
@@ -2470,11 +2464,9 @@ void main() {
       ),
     );
     for (final name in ['second', 'third']) {
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => GlassPageScaffold(child: Center(child: Text(name))),
-          ),
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(child: Center(child: Text(name))),
         ),
       );
       await tester.settleMotion();
@@ -2516,12 +2508,11 @@ void main() {
           home: const GlassPageScaffold(child: Center(child: Text('first'))),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) =>
-                const GlassPageScaffold(child: Center(child: Text('second'))),
-          ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) =>
+              const GlassPageScaffold(child: Center(child: Text('second'))),
         ),
       );
       await tester.settleMotion();
@@ -2603,12 +2594,11 @@ void main() {
           state.value = (reduced: true, swapped: true, bold: false);
           await _frames(tester, probe, before);
         }
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(
-              builder: (_) =>
-                  page(({required swapped}) => [if (swapped) 'D', 'A']),
-            ),
+
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) =>
+                page(({required swapped}) => [if (swapped) 'D', 'A']),
           ),
         );
         await _frames(tester, probe, frames);
@@ -2899,21 +2889,19 @@ void main() {
             home: page('Home', barred: bars),
           ),
         );
-        unawaited(
-          navigator.currentState!.push(
-            PageRouteBuilder<void>(
-              pageBuilder: (_, _, _) => const ColoredBox(
-                color: Color(0xFFDDEEFF),
-                child: Center(child: Text('plain')),
-              ),
+
+        navigator.currentState!.push(
+          PageRouteBuilder<void>(
+            pageBuilder: (_, _, _) => const ColoredBox(
+              color: Color(0xFFDDEEFF),
+              child: Center(child: Text('plain')),
             ),
           ),
         );
         final probe = await _atRest(tester);
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => page('Letter', barred: true)),
-          ),
+
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page('Letter', barred: true)),
         );
         await _frames(tester, probe, 3);
         // The navigation bar rides with its page, and the toolbar comes in
@@ -3923,12 +3911,11 @@ void main() {
       navigator.currentState!.pop();
       final probe = GlassContinuityProbe(tester);
       await _frames(tester, probe, 18);
-      unawaited(
-        scroll.animateTo(
-          240,
-          duration: const Duration(milliseconds: 400),
-          curve: Curves.linear,
-        ),
+
+      scroll.animateTo(
+        240,
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.linear,
       );
       await _frames(tester, probe, 2);
       var frames = 0;
@@ -3987,12 +3974,10 @@ void main() {
           ),
         ),
       );
-      void open() => unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: photo,
-            builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
-          ),
+      void open() => navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: photo,
+          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
         ),
       );
       open();
@@ -4038,12 +4023,11 @@ void main() {
       ),
     );
     final probe = await _atRest(tester);
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          source: photo,
-          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: photo,
+        builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
       ),
     );
     await _frames(tester, probe, 4);
@@ -4090,12 +4074,11 @@ void main() {
         ),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          source: photo,
-          builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: photo,
+        builder: (_) => const ColoredBox(color: Color(0xFFFFFFFF)),
       ),
     );
     final probe = await _atRest(tester);
@@ -4469,18 +4452,17 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: source,
-            builder: (_) => const ColoredBox(
-              color: Color(0xFF604020),
-              child: Center(child: Text('zoomed')),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: source,
+          builder: (_) => const ColoredBox(
+            color: Color(0xFF604020),
+            child: Center(child: Text('zoomed')),
           ),
         ),
       );
-      return _atRest(tester);
+      return await _atRest(tester);
     }
 
     testWidgets('shows the page below until it is back from a finger that let '
@@ -4592,7 +4574,7 @@ void main() {
         ),
       );
       menu.open();
-      return _atRest(tester);
+      return await _atRest(tester);
     }
 
     testWidgets("goes back into a control that moves with the control's label "
@@ -5131,10 +5113,8 @@ void main() {
           home: page('Home'),
         ),
       );
-      void push(String name) => unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => page(name)),
-        ),
+      void push(String name) => navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page(name)),
       );
       push('One');
       final probe = await _atRest(tester);

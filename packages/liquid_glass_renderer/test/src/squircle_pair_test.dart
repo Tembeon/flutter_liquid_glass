@@ -72,7 +72,7 @@ Future<RgbaImage> _render(WidgetTester tester, {required bool glass}) async {
   // The test config precaches the glass, so it is real from the first frame.
   await tester.pumpWidget(_scene(glass: glass));
   await tester.pump();
-  return boundaryImage(tester, find.byKey(_key));
+  return await boundaryImage(tester, find.byKey(_key));
 }
 
 void main() {

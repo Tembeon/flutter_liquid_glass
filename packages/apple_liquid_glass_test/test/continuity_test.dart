@@ -239,11 +239,9 @@ void main() {
       probe.sample();
       await probe.pump(3);
       place = 40;
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       if (!late) heard.notifyListeners();
       await tester.pumpWidget(at(), duration: glassPumpStep);
       probe.sample();
-      // ignore: invalid_use_of_protected_member, invalid_use_of_visible_for_testing_member
       heard.notifyListeners();
       await probe.pump(4);
       final jumps = probe.takeJumps();
@@ -927,24 +925,23 @@ void main() {
       await tester.settleMotion();
       final probe = GlassContinuityProbe(tester);
       await probe.pump(3);
-      unawaited(
-        tester
-            .state<NavigatorState>(find.byType(Navigator))
-            .push(
-              GlassPageRoute<void>(
-                builder: (_) => page(
-                  'Two',
-                  ValueListenableBuilder(
-                    valueListenable: shown,
-                    builder: (context, shown, _) => SizedBox(
-                      width: 90,
-                      child: shown ? const Text('Done') : null,
-                    ),
+
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            GlassPageRoute<void>(
+              builder: (_) => page(
+                'Two',
+                ValueListenableBuilder(
+                  valueListenable: shown,
+                  builder: (context, shown, _) => SizedBox(
+                    width: 90,
+                    child: shown ? const Text('Done') : null,
                   ),
                 ),
               ),
             ),
-      );
+          );
       await probe.pump(90);
       expect(find.text('Done'), findsOneWidget);
       expect(probe.takeJumps(), isEmpty);
@@ -999,16 +996,15 @@ void main() {
           await probe.pump(60);
           expect(find.text('Entry'), findsOneWidget);
         }
-        unawaited(
-          tester
-              .state<NavigatorState>(find.byType(Navigator))
-              .push(
-                GlassPageRoute<void>(
-                  builder: (_) =>
-                      page(const Color(0xFF00CC00), const Color(0xFFCCCC00)),
-                ),
+
+        tester
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              GlassPageRoute<void>(
+                builder: (_) =>
+                    page(const Color(0xFF00CC00), const Color(0xFFCCCC00)),
               ),
-        );
+            );
         await probe.pump(90);
         expect(find.text('Entry'), findsNothing);
         expect([for (final jump in probe.takeJumps()) jump.value], jumps);
@@ -2120,7 +2116,7 @@ void main() {
       );
       Route<void> open() {
         final pushed = route(navigator.currentContext!, source);
-        unawaited(navigator.currentState!.push(pushed));
+        navigator.currentState!.push(pushed);
         return pushed;
       }
 
@@ -2166,12 +2162,10 @@ void main() {
           home: Align(
             alignment: const Alignment(-0.7, -0.5),
             child: GestureDetector(
-              onTap: () => unawaited(
-                navigator.currentState!.push(
-                  GlassPageRoute<void>(
-                    source: source,
-                    builder: (_) => const _Zoomed(),
-                  ),
+              onTap: () => navigator.currentState!.push(
+                GlassPageRoute<void>(
+                  source: source,
+                  builder: (_) => const _Zoomed(),
                 ),
               ),
               child: GlassZoomSource(

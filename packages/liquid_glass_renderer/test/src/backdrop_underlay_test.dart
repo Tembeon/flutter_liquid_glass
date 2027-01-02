@@ -702,7 +702,7 @@ void main() {
     Future<Uint8List> draw() async {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_pairScene(top: 160, apart: true));
-      return boundaryPixels(tester, find.byKey(_key));
+      return await boundaryPixels(tester, find.byKey(_key));
     }
 
     debugLiquidGlassReadsCopies = false;

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
@@ -37,13 +35,11 @@ class const ChaptersPage({super.key}) extends StatelessWidget {
             for (final (title, line) in _chapters)
               GlassListRow(
                 title: Text(title),
-                onPressed: () => unawaited(
-                  Navigator.of(context).push(
-                    GlassPageRoute<void>(
-                      title: title,
-                      style: _rise,
-                      builder: (context) => ChapterPage(title, line),
-                    ),
+                onPressed: () => Navigator.of(context).push(
+                  GlassPageRoute<void>(
+                    title: title,
+                    style: _rise,
+                    builder: (context) => ChapterPage(title, line),
                   ),
                 ),
               ),

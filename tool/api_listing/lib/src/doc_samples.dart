@@ -19,8 +19,9 @@ final class DocSampleReport {
   /// How many samples were analyzed.
   final int samples;
 
-  /// Each compile error of a sample, as `lib/<path>:<line>: <message>
-  /// (<code>)`, and each sample or assumption that could not be analyzed.
+  /// Each compile error of a sample, as
+  /// `lib/<path>:<line>: <message> (<code>)`, and each sample or assumption
+  /// that could not be analyzed.
   final List<String> failures;
 }
 

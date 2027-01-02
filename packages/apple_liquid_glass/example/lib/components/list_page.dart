@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -479,11 +478,9 @@ class _ListPageState() extends State<ListPage> {
             GlassListRow(
               title: const Text('Plants from A to Z'),
               accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => unawaited(
-                Navigator.of(context, rootNavigator: true).push(
-                  GlassPageRoute<void>(
-                    builder: (context) => const _PlantIndex(),
-                  ),
+              onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                GlassPageRoute<void>(
+                  builder: (context) => const _PlantIndex(),
                 ),
               ),
             ),

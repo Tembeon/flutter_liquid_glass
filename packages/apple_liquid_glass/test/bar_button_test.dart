@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
@@ -384,11 +382,9 @@ void main() {
         ),
       );
       Future<Rect> capsule({required double width}) async {
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(
-              builder: (_) => page('Two', built: true, width: width),
-            ),
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => page('Two', built: true, width: width),
           ),
         );
         await tester.settleMotion();

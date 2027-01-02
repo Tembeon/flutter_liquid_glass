@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:ui' show GestureSettings;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -221,7 +220,7 @@ void main() {
             DeviceGestureSettings(touchSlop: slop),
           );
         }
-        return drag(tester, List.filled(30, steps));
+        return await drag(tester, List.filled(30, steps));
       }
 
       final alone = await path((_, _) => const SizedBox.expand());
@@ -556,21 +555,20 @@ void main() {
       ),
     );
     final top = sheetRect(tester).top;
-    unawaited(
-      tester
-          .state<NavigatorState>(
-            find.descendant(
-              of: find.byKey(sheetContentKey),
-              matching: find.byType(Navigator),
-            ),
-          )
-          .push(
-            GlassPageRoute<void>(
-              source: source,
-              builder: (_) => ListView(children: rows),
-            ),
+
+    tester
+        .state<NavigatorState>(
+          find.descendant(
+            of: find.byKey(sheetContentKey),
+            matching: find.byType(Navigator),
           ),
-    );
+        )
+        .push(
+          GlassPageRoute<void>(
+            source: source,
+            builder: (_) => ListView(children: rows),
+          ),
+        );
     await tester.settleMotion();
     expect(find.text('Row 0'), findsOneWidget);
 

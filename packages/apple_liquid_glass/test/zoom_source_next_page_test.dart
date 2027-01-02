@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -142,18 +140,15 @@ final class _App(final WidgetTester tester) {
     await probe.pump(gap);
   }
 
-  void push(Widget page) => unawaited(
-    navigator.push(GlassPageRoute<void>(builder: (_) => page)),
-  );
+  void push(Widget page) =>
+      navigator.push(GlassPageRoute<void>(builder: (_) => page));
 
-  void openProfile() => unawaited(
-    navigator.push(
-      GlassPageRoute<void>(
-        source: source,
-        builder: (_) => const GlassPageScaffold(
-          navigationBar: GlassNavigationBar(),
-          child: ColoredBox(color: Color(0xFF0000FF)),
-        ),
+  void openProfile() => navigator.push(
+    GlassPageRoute<void>(
+      source: source,
+      builder: (_) => const GlassPageScaffold(
+        navigationBar: GlassNavigationBar(),
+        child: ColoredBox(color: Color(0xFF0000FF)),
       ),
     ),
   );
@@ -198,10 +193,8 @@ final Map<String, Future<void> Function(_App app, _Next next)> _leaves = {
     await finger.up();
   },
   'covered': (app, next) async => app.push(_nextPage(next)),
-  'replaced': (app, next) async => unawaited(
-    app.navigator.pushReplacement(
-      GlassPageRoute<void>(builder: (_) => _nextPage(next)),
-    ),
+  'replaced': (app, next) => app.navigator.pushReplacement(
+    GlassPageRoute<void>(builder: (_) => _nextPage(next)),
   ),
 };
 

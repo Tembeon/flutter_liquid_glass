@@ -266,7 +266,7 @@ void main() {
       'beside one that the change moves or resizes too', (tester) async {
     Future<int> held(_Row row, {_Item? born, bool first = false}) async {
       await _add(tester, row, born: born, first: first);
-      return _heldFrames(tester, 'b');
+      return await _heldFrames(tester, 'b');
     }
 
     expect(await held(_Row(items: [a])), greaterThan(8));

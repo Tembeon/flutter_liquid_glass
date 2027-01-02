@@ -168,7 +168,7 @@ Future<Uint8List> _drawn(
   if (inFrame && secondFrost == 0) {
     expect(GlassWork.images, drawn);
   }
-  return boundaryPixels(tester, find.byKey(_key), pixelRatio: pixelRatio);
+  return await boundaryPixels(tester, find.byKey(_key), pixelRatio: pixelRatio);
 }
 
 void main() {

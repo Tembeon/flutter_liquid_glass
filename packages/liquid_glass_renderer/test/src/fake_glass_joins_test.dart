@@ -108,7 +108,11 @@ Future<RgbaImage> _draw(
   for (var i = 0; i < 4; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
-  return boundaryImage(tester, find.byKey(_scene), pixelRatio: pixelRatio);
+  return await boundaryImage(
+    tester,
+    find.byKey(_scene),
+    pixelRatio: pixelRatio,
+  );
 }
 
 // Which pixels of [image] show glass tinted blue.

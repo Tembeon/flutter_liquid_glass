@@ -572,13 +572,12 @@ void main() {
         await untilRest(tester);
         final navigator = Navigator.of(tester.element(find.byKey(_contentKey)));
         await tester.tap(find.byKey(_contentKey));
-        unawaited(
-          navigator.push(
-            PageRouteBuilder<void>(
-              transitionDuration: Duration.zero,
-              reverseTransitionDuration: Duration.zero,
-              pageBuilder: (_, _, _) => const SizedBox.expand(),
-            ),
+
+        navigator.push(
+          PageRouteBuilder<void>(
+            transitionDuration: Duration.zero,
+            reverseTransitionDuration: Duration.zero,
+            pageBuilder: (_, _, _) => const SizedBox.expand(),
           ),
         );
         await untilRest(tester);
@@ -2536,7 +2535,7 @@ void main() {
           onDismissed: dismissed.add,
         ),
       );
-      unawaited(nav.currentState!.push(route));
+      nav.currentState!.push(route);
       await tester.pump();
       await untilRest(tester);
       expect(fade.presence, PresenceStatus.shown);
@@ -2584,7 +2583,7 @@ void main() {
             builder: (context, motion) => const SizedBox.expand(),
           ),
         );
-        unawaited(nav.currentState!.push(route));
+        nav.currentState!.push(route);
         await run();
         await _backGesture(tester, 'startBackGesture');
         final start = clock.now;

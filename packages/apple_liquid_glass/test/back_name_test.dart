@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -112,9 +110,8 @@ void main() {
         await tester.pumpWidget(
           GlassApp(navigatorKey: app, home: homePage()),
         );
-        unawaited(
-          app.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
-        );
+
+        app.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
         await tester.settleMotion();
         named(tester, 'Home');
         home.value = 'House';
@@ -152,10 +149,8 @@ void main() {
       await rename(tester, 'Cabin');
       named(tester, 'Cabin');
 
-      unawaited(
-        letters.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => _page('Letter')),
-        ),
+      letters.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Letter')),
       );
       await tester.settleMotion();
       named(tester, 'Inbox');
@@ -206,11 +201,10 @@ void main() {
     await tester.pumpWidget(
       GlassApp(navigatorKey: app, home: homePage()),
     );
-    unawaited(
-      app.currentState!.push(
-        PageRouteBuilder<void>(
-          pageBuilder: (_, _, _) => _tabs(_page('First')),
-        ),
+
+    app.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => _tabs(_page('First')),
       ),
     );
     await tester.settleMotion();

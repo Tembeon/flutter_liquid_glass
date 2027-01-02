@@ -38,7 +38,7 @@ Future<RgbaPixels> scrolledPixels(
   double pixelRatio = 1,
 }) async {
   await scrollPage(tester, page, offset: offset);
-  return boundaryPixels(
+  return await boundaryPixels(
     tester,
     find.byKey(scrollEdgePage),
     pixelRatio: pixelRatio,

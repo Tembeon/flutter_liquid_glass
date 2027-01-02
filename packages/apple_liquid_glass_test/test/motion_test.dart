@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -344,7 +342,7 @@ class _TurningState()
   @override
   void initState() {
     super.initState();
-    unawaited(_turns.repeat());
+    _turns.repeat();
   }
 
   @override

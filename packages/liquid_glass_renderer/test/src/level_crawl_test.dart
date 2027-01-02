@@ -103,7 +103,7 @@ Future<RgbaImage> _shot(
 ) async {
   await tester.pumpWidget(_scene(shift, glass, optics));
   await tester.pump();
-  return boundaryImage(tester, find.byKey(_key), pixelRatio: _pixelRatio);
+  return await boundaryImage(tester, find.byKey(_key), pixelRatio: _pixelRatio);
 }
 
 // How far, in channel levels, the face of [glass] lies after each of 24

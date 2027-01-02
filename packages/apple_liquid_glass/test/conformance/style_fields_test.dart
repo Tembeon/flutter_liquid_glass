@@ -1365,7 +1365,7 @@ void main() {
 
         Future<Uint8List> settled() async {
           await tester.pumpMotionFrames(60);
-          return screenshot(tester);
+          return await screenshot(tester);
         }
 
         final set = await mount(null, null);
@@ -1443,12 +1443,12 @@ Future<TestGesture?> _drive(WidgetTester tester, Entry entry, _At at) async {
     case _At.rest || _At.disabled:
       return null;
     case _At.hover:
-      return _mouseOver(tester, target);
+      return await _mouseOver(tester, target);
     case _At.focus:
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       return null;
     case _At.press:
-      return tester.startGesture(tester.getCenter(target));
+      return await tester.startGesture(tester.getCenter(target));
     case _At.pulled:
       final finger = await tester.startGesture(tester.getCenter(target));
       await finger.moveBy(const Offset(0, 40));
@@ -1473,7 +1473,7 @@ Future<TestGesture?> _drive(WidgetTester tester, Entry entry, _At at) async {
       return null;
     case _At.swipedHover:
       await _swipe(tester, target);
-      return _mouseOver(tester, find.text('More'));
+      return await _mouseOver(tester, find.text('More'));
     case _At.swipedFocus:
       await _swipe(tester, target);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);

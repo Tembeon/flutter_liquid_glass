@@ -672,7 +672,7 @@ void main() {
       await finger.moveBy(const Offset(0, 20));
       await tester.pump(glassPumpStep);
       final list = tester.state<_ListState>(find.byType(_List));
-      // ignore: invalid_use_of_protected_member
+      // ignore: invalid_use_of_protected_member, the app drops a row of its own
       list.setState(() => list.ids.remove('Four'));
       await tester.pumpMotionFrames(40);
       expect(tester.takeException(), isNull);
@@ -690,7 +690,7 @@ void main() {
     final first = await tester.startGesture(tester.getCenter(_grip('Three')));
     await tester.pump(glassPumpStep);
     final list = tester.state<_ListState>(find.byType(_List));
-    // ignore: invalid_use_of_protected_member
+    // ignore: invalid_use_of_protected_member, the app drops a row of its own
     list.setState(() => list.ids.remove('Four'));
     await tester.settleMotion();
     final one = tester.getRect(_row('One')).top;

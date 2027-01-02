@@ -1765,23 +1765,22 @@ void main() {
         (widget) =>
             widget is GlassBarView && widget.kind == GlassBarKind.toolbar,
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => GlassPageScaffold(
-              toolbar: GlassToolbar(
-                items: [
-                  GlassBarItem(
-                    icon: const SizedBox.square(
-                      key: Key('next'),
-                      dimension: 22,
-                    ),
-                    onPressed: () {},
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                GlassBarItem(
+                  icon: const SizedBox.square(
+                    key: Key('next'),
+                    dimension: 22,
                   ),
-                ],
-              ),
-              child: const SizedBox.expand(),
+                  onPressed: () {},
+                ),
+              ],
             ),
+            child: const SizedBox.expand(),
           ),
         ),
       );
@@ -1871,20 +1870,19 @@ void main() {
       await tester.pump();
       expect(field(tester).bottom, 874 - 336 - 10);
       final risen = tester.getRect(find.text('Mail').last).top;
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => GlassPageScaffold(
-              toolbar: GlassToolbar(
-                items: [
-                  GlassBarItem(
-                    icon: const SizedBox.square(dimension: 22),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-              child: const SizedBox.expand(),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                GlassBarItem(
+                  icon: const SizedBox.square(dimension: 22),
+                  onPressed: () {},
+                ),
+              ],
             ),
+            child: const SizedBox.expand(),
           ),
         ),
       );
@@ -1917,11 +1915,10 @@ void main() {
       focus.requestFocus();
       await tester.pump();
       await tester.settleMotion();
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => const GlassPageScaffold(child: SizedBox.expand()),
-          ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(child: SizedBox.expand()),
         ),
       );
       await tester.settleMotion();
@@ -2025,7 +2022,7 @@ void main() {
           child: const SizedBox.expand(),
         ),
       );
-      unawaited(navigator.currentState!.push(over));
+      navigator.currentState!.push(over);
       await tester.settleMotion();
       over.animation!.addStatusListener((status) {
         if (status.isDismissed) shown.value = true;

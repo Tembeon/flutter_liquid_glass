@@ -1,7 +1,6 @@
 // The capsules of a bar go their way on one spring, with Reduce Motion and
 // without it: they run past their place by a fortieth of the way and come back.
 // Reduce Motion leaves out what swells and what grows.
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -68,9 +67,9 @@ Future<List<List<GlassContainerBody>>> _frames(
   await tester.settleMotion();
   switch (change) {
     case .push:
-      unawaited(navigator.currentState!.push(over(to)));
+      navigator.currentState!.push(over(to));
     case .pop:
-      unawaited(navigator.currentState!.push(over(from)));
+      navigator.currentState!.push(over(from));
       await tester.pump();
       await tester.settleMotion();
       navigator.currentState!.pop();

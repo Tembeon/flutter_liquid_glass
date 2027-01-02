@@ -244,7 +244,7 @@ void main() {
         );
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(fuzz.scene);
-        return binding.bytesOf(tester, () async {
+        return await binding.bytesOf(tester, () async {
           binding.scheduleFrame();
           await tester.pump();
         });

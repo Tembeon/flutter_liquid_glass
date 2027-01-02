@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -24,12 +22,10 @@ class _WelcomeState() extends State<Welcome> {
 
   bool get _last => _page == _steps.length - 1;
 
-  void _turnTo(int page) => unawaited(
-    _pages.animateToPage(
-      page,
-      duration: GlassPageScrollPhysics.turnFromCodeDuration,
-      curve: GlassPageScrollPhysics.turnFromCodeCurve,
-    ),
+  void _turnTo(int page) => _pages.animateToPage(
+    page,
+    duration: GlassPageScrollPhysics.turnFromCodeDuration,
+    curve: GlassPageScrollPhysics.turnFromCodeCurve,
   );
 
   Widget _tour() => GlassPageView(

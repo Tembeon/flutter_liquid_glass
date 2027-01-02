@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -212,15 +210,14 @@ void main() {
         ),
       );
       await tester.pump(glassPumpStep);
-      unawaited(
-        tester
-            .state<NavigatorState>(find.byType(Navigator))
-            .push(
-              GlassPageRoute<void>(
-                builder: (_) => _EveryFrame(anew: anew, side: 30),
-              ),
+
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            GlassPageRoute<void>(
+              builder: (_) => _EveryFrame(anew: anew, side: 30),
             ),
-      );
+          );
       final rects = <Rect>[];
       for (var i = 0; i < 40; i++) {
         await tester.pump(glassPumpStep);

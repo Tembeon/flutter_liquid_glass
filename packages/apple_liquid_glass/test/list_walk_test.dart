@@ -280,7 +280,6 @@ class _Walk(final WidgetTester tester, final math.Random random) {
     final laid = _tops();
     // Rows above that turn out taller than was thought move the offset and
     // leave the page to go on at its speed.
-    // ignore: invalid_use_of_protected_member, only the activity knows it
     final speed = list.scroll.position.activity!.velocity;
     final scrolled = math.max(
       (list.scroll.offset - offset).abs(),
@@ -520,7 +519,7 @@ class _Walk(final WidgetTester tester, final math.Random random) {
       case > 13 && < 17 when fingers.length < 2:
         await down();
       case > 13 when fingers.isNotEmpty:
-        if (random.nextInt(3) > 0) return move();
+        if (random.nextInt(3) > 0) return await move();
         final finger = fingers.keys.elementAt(random.nextInt(fingers.length));
         fingers.remove(finger);
         final cancels = random.nextInt(4) == 0;

@@ -136,7 +136,7 @@ Future<Probe> _fresh(
 }) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 1));
-  return pumpEntry(
+  return await pumpEntry(
     tester,
     entry,
     enabled: enabled,
@@ -1011,7 +1011,7 @@ Future<void> _focusIndicator(WidgetTester tester, Entry entry) async {
 /// What a check compares: the screen for a control that draws itself, the
 /// state the builder sees for a raw core.
 Future<Uint8List> _look(WidgetTester tester, Entry entry, Probe probe) async {
-  if (entry.look == Look.own) return screenshot(tester);
+  if (entry.look == Look.own) return await screenshot(tester);
   final states = probe.states ?? const <WidgetState>{};
   return Uint8List.fromList([
     if (states.contains(WidgetState.focused)) 1,
@@ -1094,7 +1094,9 @@ Future<void> _arrows(
   Entry entry,
   TextDirection direction,
 ) async {
-  if (entry.kind == Kind.grid) return _gridArrows(tester, entry, direction);
+  if (entry.kind == Kind.grid) {
+    return await _gridArrows(tester, entry, direction);
+  }
   final probe = await _fresh(tester, entry, direction: direction);
   await _focusOrFail(tester, entry);
   final vertical = entry.arrowAxis == Axis.vertical;
@@ -1129,7 +1131,7 @@ Future<void> _keyArrowsRtl(WidgetTester tester, Entry entry) =>
     _arrows(tester, entry, TextDirection.rtl);
 
 Future<void> _keyHomeEnd(WidgetTester tester, Entry entry) async {
-  if (entry.kind == Kind.grid) return _gridHomeEnd(tester, entry);
+  if (entry.kind == Kind.grid) return await _gridHomeEnd(tester, entry);
   final probe = await _fresh(tester, entry);
   await _focusOrFail(tester, entry);
   final before = probe.value;

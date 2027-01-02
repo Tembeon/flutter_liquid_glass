@@ -121,7 +121,7 @@ mixin SubmittedSceneCapture on TestWidgetsFlutterBinding {
     armCapture();
     scheduleFrame();
     await tester.pump();
-    return capturedPixels(tester);
+    return await capturedPixels(tester);
   }
 
   /// The bytes of [nextFramePixels].

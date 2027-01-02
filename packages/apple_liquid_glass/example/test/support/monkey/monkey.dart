@@ -859,7 +859,7 @@ final class _Monkey(final WidgetTester tester, final MonkeyRun run) {
         );
         return '$told by $by';
       case 'key':
-        return _key(random);
+        return await _key(random);
       case 'text':
         final text = const [
           'fern',

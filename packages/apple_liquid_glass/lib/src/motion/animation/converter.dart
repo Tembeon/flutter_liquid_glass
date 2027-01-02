@@ -74,6 +74,7 @@ abstract base class const MotionConverter<T>() {
 
   /// The built-in converter for [T]; throws for a type without one.
   static MotionConverter<T> of<T>() {
+    // ignore: switch_on_type, a type argument has no value to match
     final MotionConverter<Object?> converter = switch (T) {
       const (double) => single,
       const (Offset) => offset,

@@ -64,7 +64,7 @@ Future<RgbaImage> _render(
   useView(tester, _view);
   await tester.pumpWidget(_scene(glass: glass, shadows: shadows));
   await tester.pump();
-  return boundaryImage(tester, find.byKey(_key));
+  return await boundaryImage(tester, find.byKey(_key));
 }
 
 int _red(RgbaImage pixels, Offset p) =>

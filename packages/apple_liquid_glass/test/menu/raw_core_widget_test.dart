@@ -283,7 +283,7 @@ void main() {
         _placeOf(tester, 'Ada').width,
         moreOrLessEquals(50, epsilon: 0.05),
       );
-      // ignore: prefer_const_constructors
+      // ignore: prefer_const_constructors, a new widget that equals the last
       await tester.pumpWidget(app(_Grid(side: 50)));
       await tester.pumpMotionFrames(2);
       expect(

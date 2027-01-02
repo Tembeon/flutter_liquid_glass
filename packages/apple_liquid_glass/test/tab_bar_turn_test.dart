@@ -862,11 +862,10 @@ void main() {
     await pumpBar(tester, _bar(), home: const _Page());
     final hidden = barShown(tester);
     expect(lineShown(tester), 2);
-    unawaited(
-      navigator.currentState!.push(
-        RawDialogRoute<void>(
-          pageBuilder: (_, _, _) => const Center(child: Text('Alert')),
-        ),
+
+    navigator.currentState!.push(
+      RawDialogRoute<void>(
+        pageBuilder: (_, _, _) => const Center(child: Text('Alert')),
       ),
     );
     await tester.pumpMotionFrames(4);
@@ -876,10 +875,9 @@ void main() {
     navigator.currentState!.pop();
     await tester.settleMotion();
     expect((barShown(tester), lineShown(tester)), (hidden, 2));
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _plain),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _plain),
     );
     await tester.settleMotion();
     expect(barShown(tester), 1);
@@ -890,21 +888,19 @@ void main() {
         '${stays ? 'over a dialog' : 'as a menu goes'} over a page that hides '
         'the bar brings the bar back with its push', (tester) async {
       await pumpBar(tester, _bar(), home: const _Page());
-      unawaited(
-        navigator.currentState!.push(
-          RawDialogRoute<void>(
-            pageBuilder: (_, _, _) => const Center(child: Text('Alert')),
-          ),
+
+      navigator.currentState!.push(
+        RawDialogRoute<void>(
+          pageBuilder: (_, _, _) => const Center(child: Text('Alert')),
         ),
       );
       await tester.pumpMotionFrames(4);
       await tester.settleMotion();
       expect(lineShown(tester), 2);
       if (!stays) navigator.currentState!.pop();
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => _plain),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _plain),
       );
       await tester.pumpMotionFrames(10);
       expect(barShown(tester), greaterThan(0.5));
@@ -922,11 +918,10 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    unawaited(
-      tester
-          .state<NavigatorState>(find.byType(Navigator))
-          .push(GlassPageRoute<void>(builder: (_) => _plain)),
-    );
+
+    tester
+        .state<NavigatorState>(find.byType(Navigator))
+        .push(GlassPageRoute<void>(builder: (_) => _plain));
     await tester.pumpMotionFrames(6);
     expect(lineShown(tester), 2);
   });

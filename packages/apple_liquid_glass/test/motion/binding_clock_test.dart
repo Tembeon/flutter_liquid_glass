@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:flutter/scheduler.dart';
@@ -100,11 +98,11 @@ void main() {
             });
             addTearDown(ticker.dispose);
             if (tickerFirst) {
-              unawaited(ticker.start());
+              ticker.start();
               clock.startStepping(driver);
             } else {
               clock.startStepping(driver);
-              unawaited(ticker.start());
+              ticker.start();
             }
             final frame = Duration(
               microseconds: (1e6 / rate * dilation).round(),

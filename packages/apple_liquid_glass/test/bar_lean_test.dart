@@ -1,6 +1,5 @@
 // The items of a bar while a finger that swipes its page back leans them toward
 // the page below.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -65,10 +64,9 @@ void main() {
             home: page(belowBefore, rest.firstOrNull ?? belowBefore),
           ),
         );
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => page(before, after)),
-          ),
+
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page(before, after)),
         );
         await tester.settleMotion();
         final (edge, inward) = switch (direction) {
@@ -128,10 +126,9 @@ void main() {
         ),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(source: source, builder: (_) => page(['c'])),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(source: source, builder: (_) => page(['c'])),
     );
     await tester.pumpMotionFrames(16);
     tester.view.physicalSize = tester.view.physicalSize.flipped;

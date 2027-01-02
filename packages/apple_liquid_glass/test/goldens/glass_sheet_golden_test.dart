@@ -58,7 +58,7 @@ GoldenCell _cell(
       initialDetent: detent,
     );
     await tester.settleMotion();
-    return pressed ? holdDown(tester, find.byKey(_contentKey)) : null;
+    return pressed ? await holdDown(tester, find.byKey(_contentKey)) : null;
   },
   verify: () {
     final sheet = find.byKey(_contentKey);

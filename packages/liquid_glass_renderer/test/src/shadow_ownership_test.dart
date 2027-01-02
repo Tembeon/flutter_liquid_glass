@@ -206,7 +206,7 @@ void _expectPixelEqual(
 
 /// The next frame, or with [scene] the first frame of it.
 Future<Uint8List> _capture(WidgetTester tester, [Widget? scene]) async {
-  if (scene == null) return _binding.nextFrameBytes(tester);
+  if (scene == null) return await _binding.nextFrameBytes(tester);
   _binding.armCapture();
   await tester.pumpWidget(scene);
   return (await _binding.capturedPixels(tester)).bytes;

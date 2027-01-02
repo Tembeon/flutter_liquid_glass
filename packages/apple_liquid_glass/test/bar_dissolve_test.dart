@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -74,14 +73,11 @@ final class _Screen(final WidgetTester tester) {
     await tester.settleMotion();
   }
 
-  void push(Widget page) => unawaited(
-    navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
-  );
+  void push(Widget page) =>
+      navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
 
-  void replace(Widget page) => unawaited(
-    navigator.currentState!.pushReplacement(
-      GlassPageRoute<void>(builder: (_) => page),
-    ),
+  void replace(Widget page) => navigator.currentState!.pushReplacement(
+    GlassPageRoute<void>(builder: (_) => page),
   );
 
   // The capsule of the title item.

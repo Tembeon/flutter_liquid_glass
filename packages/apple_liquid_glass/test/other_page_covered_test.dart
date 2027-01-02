@@ -1,7 +1,6 @@
 // A page of another kind under glass pages: it moves and recedes under them,
 // and goes by their transitions, as a glass page does, also as one of them
 // leaves while the next one comes.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -57,8 +56,7 @@ void main() {
   late GlobalKey<NavigatorState> navigator;
   setUp(() => navigator = GlobalKey());
 
-  void push(Route<void> route) =>
-      unawaited(navigator.currentState!.push(route));
+  void push(Route<void> route) => navigator.currentState!.push(route);
 
   Future<void> show(
     WidgetTester tester,

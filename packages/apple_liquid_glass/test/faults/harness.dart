@@ -298,7 +298,7 @@ Future<Outcome> _run(
               final page = PageRouteBuilder<void>(
                 pageBuilder: (_, _, _) => const SizedBox.expand(),
               );
-              unawaited(navigator.currentState!.push<void>(page));
+              navigator.currentState!.push<void>(page);
               // It goes again while the use goes on.
               Timer(const Duration(milliseconds: 100), () {
                 if (page.isActive) navigator.currentState!.removeRoute(page);

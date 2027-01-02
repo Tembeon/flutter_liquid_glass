@@ -83,7 +83,7 @@ void main() {
   Future<List<int>> pixels(WidgetTester tester, Widget scene) async {
     await tester.pumpWidget(scene);
     await tester.pump();
-    return boundaryPixels(tester, find.byKey(_boundary));
+    return await boundaryPixels(tester, find.byKey(_boundary));
   }
 
   // Glass over the panel shows what glass in it does, away from its edges.

@@ -72,12 +72,10 @@ class _RefreshControlPageState() extends State<RefreshControlPage> {
       children: [
         SizedBox(height: 52, child: Center(child: _picture(context, level))),
         GlassButton.prominent(
-          onPressed: () => unawaited(
-            Navigator.of(context, rootNavigator: true).push(
-              GlassPageRoute<void>(
-                builder: (context) =>
-                    _Letters((onRefresh) => _control(level, onRefresh)),
-              ),
+          onPressed: () => Navigator.of(context, rootNavigator: true).push(
+            GlassPageRoute<void>(
+              builder: (context) =>
+                  _Letters((onRefresh) => _control(level, onRefresh)),
             ),
           ),
           child: const Text('Open the letters'),

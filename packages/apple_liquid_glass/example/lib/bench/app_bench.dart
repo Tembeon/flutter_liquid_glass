@@ -349,10 +349,9 @@ final _steps = <_Step>[
     'island_capsule_rest',
     enter: (j) async {
       await j.home();
-      unawaited(
-        j._root.push(
-          GlassPageRoute<void>(builder: (context) => const _IslandStand()),
-        ),
+
+      j._root.push(
+        GlassPageRoute<void>(builder: (context) => const _IslandStand()),
       );
       await j.wait(1500);
       await j.tap(j.islandTap);
@@ -1215,7 +1214,7 @@ class _Journey() {
 
   /// Pushes [page] over whatever shows.
   Future<void> push(Widget page) async {
-    unawaited(_root.push(GlassPageRoute<void>(builder: (context) => page)));
+    _root.push(GlassPageRoute<void>(builder: (context) => page));
     await wait(1500);
   }
 

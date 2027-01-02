@@ -64,7 +64,7 @@ Future<RgbaImage> _pixels(
 ) async {
   await tester.pumpWidget(_scene(settings, white));
   await tester.pump();
-  return boundaryImage(tester, find.byKey(_key));
+  return await boundaryImage(tester, find.byKey(_key));
 }
 
 void main() {

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:liquid_glass_renderer_example/loupe/liquid_glass_loupe.dart';
 import 'package:liquid_glass_renderer_example/playground/backdrops.dart';
@@ -80,7 +82,7 @@ class _PlaygroundState extends State<Playground> {
     if (_precached) return;
     _precached = true;
     for (final asset in backdropPhotos) {
-      precacheImage(AssetImage(asset), context);
+      unawaited(precacheImage(AssetImage(asset), context));
     }
   }
 
@@ -91,9 +93,11 @@ class _PlaygroundState extends State<Playground> {
       return;
     }
     final route = _settings = SettingsSheetRoute(state: widget.state);
-    navigator.push(route).whenComplete(() {
-      if (_settings == route) _settings = null;
-    });
+    unawaited(
+      navigator.push(route).whenComplete(() {
+        if (_settings == route) _settings = null;
+      }),
+    );
     final position = route.animation!;
     _sheetPosition.parent = position;
     void release(AnimationStatus status) {

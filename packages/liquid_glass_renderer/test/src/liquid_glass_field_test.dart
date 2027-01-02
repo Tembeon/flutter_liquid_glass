@@ -135,7 +135,7 @@ Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
   useView(tester, _view);
   await tester.pumpWidget(scene);
   await tester.pump();
-  return boundaryImage(tester, find.byKey(_key));
+  return await boundaryImage(tester, find.byKey(_key));
 }
 
 void main() {

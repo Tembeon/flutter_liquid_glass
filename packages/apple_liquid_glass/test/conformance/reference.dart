@@ -647,7 +647,7 @@ class _BadButtonState()
 
   void _tap() {
     MotionHaptic.heavyImpact.play(context);
-    unawaited(_fade.forward(from: 0.5));
+    _fade.forward(from: 0.5);
     widget.onPressed();
   }
 

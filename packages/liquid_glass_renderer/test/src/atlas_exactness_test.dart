@@ -242,7 +242,7 @@ Future<AtlasTexels> _renderAtlas(
         ),
       )
       .image;
-  return AtlasTexels.read(image);
+  return await AtlasTexels.read(image);
 }
 
 GlassReach _reachOf(_Scene scene) => GlassReach(

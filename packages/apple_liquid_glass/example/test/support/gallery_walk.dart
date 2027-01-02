@@ -75,7 +75,7 @@ Future<List<String>> walkPage(
   for (var i = 0; i < steps; i++) {
     await walk.act();
   }
-  return walk.end();
+  return await walk.end();
 }
 
 class _Walk(final WidgetTester tester, final WalkedPage page, int seed) {
@@ -509,7 +509,7 @@ class _Walk(final WidgetTester tester, final WalkedPage page, int seed) {
   }
 
   Future<void> _back() async {
-    if (page.isHome) return _scroll();
+    if (page.isHome) return await _scroll();
     final at = Offset(rtl ? 399 : 3, 400);
     _tell('goes back by the edge');
     final finger = await _touch(at);

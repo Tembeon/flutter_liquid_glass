@@ -127,7 +127,7 @@ void main() {
       final seen = await printed(() => tester.pumpMotionFrames(_long));
       expect(seen, isEmpty, reason: 'on the screen');
       scroll.jumpTo(100);
-      return printed(() => tester.pumpMotionFrames(_long));
+      return await printed(() => tester.pumpMotionFrames(_long));
     }
 
     testWidgets('past the edge of a list is named once', (tester) async {

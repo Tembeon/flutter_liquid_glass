@@ -178,7 +178,10 @@ void main() {
             ground: ground,
             child: _selector(lens),
           );
-          return _at(tester, tester.getCenter(find.byType(RawGlassSelector)));
+          return await _at(
+            tester,
+            tester.getCenter(find.byType(RawGlassSelector)),
+          );
         }
 
         final stock = await drawn(

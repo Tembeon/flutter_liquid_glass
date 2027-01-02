@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show ZoomSourceLook;
@@ -96,7 +94,7 @@ void main() {
         final shown = tester.getRect(find.byKey(_card));
         expect(shown.width, moreOrLessEquals(_cardSize.width * scale));
 
-        unawaited(navigator.push(open(navigator.context, source)));
+        navigator.push(open(navigator.context, source));
         await tester.pump();
         await tester.pump();
         expect(tester.getRect(_look), rectMoreOrLessEquals(shown));
@@ -120,32 +118,31 @@ void main() {
         GlassTestApp(navigatorKey: app, home: const SizedBox.expand()),
       );
       final navigator = app.currentState!;
-      unawaited(
-        navigator.push(
-          glassSheetRoute<void>(
-            context: navigator.context,
-            builder: (_) => GlassPageScaffold(
-              key: page,
-              navigationBar: GlassNavigationBar(
-                title: const Text('Plants'),
-                trailing: [
-                  if (inBar)
-                    GlassBarButton(
-                      zoomSource: source,
-                      onPressed: () {},
-                      label: const Text('Compose'),
-                    ),
-                ],
-              ),
-              child: Center(child: inBar ? null : _cardOf(source)),
+
+      navigator.push(
+        glassSheetRoute<void>(
+          context: navigator.context,
+          builder: (_) => GlassPageScaffold(
+            key: page,
+            navigationBar: GlassNavigationBar(
+              title: const Text('Plants'),
+              trailing: [
+                if (inBar)
+                  GlassBarButton(
+                    zoomSource: source,
+                    onPressed: () {},
+                    label: const Text('Compose'),
+                  ),
+              ],
             ),
+            child: Center(child: inBar ? null : _cardOf(source)),
           ),
         ),
       );
       await tester.settleMotion();
       final rest = source.geometry!.rect;
 
-      unawaited(navigator.push(_sheet(page.currentContext!, source)));
+      navigator.push(_sheet(page.currentContext!, source));
       expect(await _laid(tester), {rest.size});
       expect(source.geometry!.rect.width, lessThan(0.95 * rest.width));
 
@@ -194,7 +191,7 @@ void main() {
             ),
           );
           final navigator = app.currentState!;
-          unawaited(navigator.push(open(navigator.context, source)));
+          navigator.push(open(navigator.context, source));
           for (var frame = 0; frame < changes; frame++) {
             await tester.pump(glassPumpStep);
           }
@@ -229,7 +226,7 @@ void main() {
         ),
       );
       final navigator = app.currentState!;
-      unawaited(navigator.push(open(navigator.context, source)));
+      navigator.push(open(navigator.context, source));
       for (var frame = 0; frame < 20; frame++) {
         if (frame == 12) card.value = const Size(320, 200);
         await tester.pump(glassPumpStep);
@@ -259,15 +256,14 @@ void main() {
         ),
       ),
     );
-    unawaited(
-      app.currentState!.push(
-        GlassPageRoute<void>(
-          source: source,
-          builder: (_) => const SizedBox.expand(
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: GlassZoomTarget(child: SizedBox(width: 800, height: 600)),
-            ),
+
+    app.currentState!.push(
+      GlassPageRoute<void>(
+        source: source,
+        builder: (_) => const SizedBox.expand(
+          child: FittedBox(
+            fit: BoxFit.cover,
+            child: GlassZoomTarget(child: SizedBox(width: 800, height: 600)),
           ),
         ),
       ),
@@ -313,7 +309,7 @@ void main() {
             ),
           );
           final navigator = app.currentState!;
-          unawaited(navigator.push(open(navigator.context, source)));
+          navigator.push(open(navigator.context, source));
           if (goes) {
             await tester.settleMotion();
             navigator.pop();

@@ -7,7 +7,6 @@
 // is drawn in. The fixture is written again with UPDATE_BAR_GLASS=1 when a
 // change in the bars' glass is meant, which prints each channel's rms against
 // the old one for the commit.
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -163,13 +162,11 @@ final class _Stage() {
   final write = MotionSource();
 
   void push(Widget Function() page, {MotionSource? source, String? title}) =>
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: source,
-            title: title,
-            builder: (_) => page(),
-          ),
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: source,
+          title: title,
+          builder: (_) => page(),
         ),
       );
 

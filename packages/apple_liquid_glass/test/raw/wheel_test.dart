@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -770,12 +768,11 @@ void main() {
     controller.jumpToItem(8);
     await tester.pump();
     expect(controller.selectedItem, 8);
-    unawaited(
-      controller.animateToItem(
-        4,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.linear,
-      ),
+
+    controller.animateToItem(
+      4,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.linear,
     );
     await tester.pumpAndSettle();
     expect(controller.selectedItem, 4);
@@ -1348,12 +1345,10 @@ void main() {
         1500,
       ),
       () => tester.tapAt(below),
-      () async => unawaited(
-        controller.animateToItem(
-          controller.selectedItem + 9,
-          duration: const Duration(milliseconds: 600),
-          curve: Curves.linear,
-        ),
+      () => controller.animateToItem(
+        controller.selectedItem + 9,
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.linear,
       ),
     ]) {
       await turn();

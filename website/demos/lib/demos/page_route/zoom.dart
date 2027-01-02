@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -17,12 +15,10 @@ class _AlbumPageState() extends State<AlbumPage> {
 
   final _sources = {for (final photo in Photo.values) photo: MotionSource()};
 
-  void _open(Photo photo) => unawaited(
-    Navigator.of(context).push(
-      GlassPageRoute<void>(
-        source: _sources[photo],
-        builder: (context) => PhotoPage(photo),
-      ),
+  void _open(Photo photo) => Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: _sources[photo],
+      builder: (context) => PhotoPage(photo),
     ),
   );
 

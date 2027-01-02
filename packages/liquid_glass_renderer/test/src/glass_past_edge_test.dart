@@ -97,7 +97,7 @@ void main() {
           ),
           wrapWithView: false,
         );
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       expect(
@@ -139,7 +139,7 @@ void main() {
           wrapWithView: false,
         );
         expect(plan.reads.single.layout.share, 2);
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       expect(

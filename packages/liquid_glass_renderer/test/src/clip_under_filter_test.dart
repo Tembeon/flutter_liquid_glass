@@ -100,7 +100,7 @@ void main() {
               ),
               wrapWithView: false,
             );
-            return view.bytes(tester);
+            return await view.bytes(tester);
           }
 
           final whole = await drawn(child);
@@ -205,7 +205,7 @@ void main() {
           scene(child, shift: shift, box: box),
           wrapWithView: false,
         );
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       int most(Uint8List a, Uint8List b, Rect inside) {

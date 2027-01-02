@@ -808,7 +808,7 @@ void main() {
       expect(attempts, 1);
       expect(dismissed, 0);
 
-      unawaited(Navigator.maybePop(tester.element(find.text('Kept'))));
+      Navigator.maybePop(tester.element(find.text('Kept')));
       await tester.pump();
       expect(result, isNull);
       expect(dismissed, 0);

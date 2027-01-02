@@ -199,7 +199,7 @@ Future<GpuReport> _estimate(
 }) async {
   await tester.pumpWidget(scene);
   if (real) await _pumpUntilGlassReady(tester);
-  return estimateGpu(
+  return await estimateGpu(
     tester,
     devices: GpuDevice.phones,
     frameDemandWindow: null,

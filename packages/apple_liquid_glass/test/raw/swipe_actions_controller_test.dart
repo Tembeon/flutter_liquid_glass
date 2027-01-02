@@ -894,12 +894,10 @@ void main() {
         final outside = await tester.startGesture(const Offset(200, 300));
         addTearDown(outside.up);
       },
-      'its list scrolls': (tester) async => unawaited(
-        scroll.animateTo(
-          30,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.linear,
-        ),
+      'its list scrolls': (tester) => scroll.animateTo(
+        30,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.linear,
       ),
       'another row of its group opens': (tester) async => other.open(),
       'its actions go': (tester) => tester.pumpWidget(

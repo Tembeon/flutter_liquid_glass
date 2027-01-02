@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -58,12 +56,10 @@ class _TripsPageState() extends State<TripsPage> {
   // #enddocregion shelf
 
   // #docregion open
-  void _open(Trip trip) => unawaited(
-    Navigator.of(context, rootNavigator: true).push(
-      GlassPageRoute<void>(
-        source: _sources[trip],
-        builder: (context) => TripPage(trip),
-      ),
+  void _open(Trip trip) => Navigator.of(context, rootNavigator: true).push(
+    GlassPageRoute<void>(
+      source: _sources[trip],
+      builder: (context) => TripPage(trip),
     ),
   );
   // #enddocregion open

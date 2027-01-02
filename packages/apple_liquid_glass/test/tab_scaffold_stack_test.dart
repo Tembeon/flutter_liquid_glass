@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -1123,11 +1121,9 @@ void main() {
       (
         'a dialog',
         (WidgetTester tester, GlassTabController tabs) async {
-          unawaited(
-            Navigator.of(tester.element(find.text('Two 0'))).push(
-              RawDialogRoute<void>(
-                pageBuilder: (_, _, _) => const Center(child: Text('Dialog')),
-              ),
+          Navigator.of(tester.element(find.text('Two 0'))).push(
+            RawDialogRoute<void>(
+              pageBuilder: (_, _, _) => const Center(child: Text('Dialog')),
             ),
           );
           await tester.settleMotion();

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -279,12 +277,11 @@ void main() {
     expect(await _dots(tester, 30), everyElement(4));
     await tester.tapAt(_previous(tester));
     await _dots(tester, 3);
-    unawaited(
-      controller.animateToPage(
-        1,
-        duration: const Duration(milliseconds: 100),
-        curve: Curves.linear,
-      ),
+
+    controller.animateToPage(
+      1,
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.linear,
     );
     await tester.settleMotion();
     expect(controller.page, 1);
@@ -866,15 +863,14 @@ void main() {
       await tester.pumpWidget(
         const GlassTestApp(home: GlassPageScaffold(child: SizedBox.expand())),
       );
-      unawaited(
-        Navigator.of(tester.element(find.byType(GlassPageScaffold))).push(
-          GlassPageRoute<void>(
-            builder: (context) => GlassPageView(
-              controller: pages,
-              children: [
-                for (var i = 0; i < 3; i++) const SizedBox.expand(),
-              ],
-            ),
+
+      Navigator.of(tester.element(find.byType(GlassPageScaffold))).push(
+        GlassPageRoute<void>(
+          builder: (context) => GlassPageView(
+            controller: pages,
+            children: [
+              for (var i = 0; i < 3; i++) const SizedBox.expand(),
+            ],
           ),
         ),
       );

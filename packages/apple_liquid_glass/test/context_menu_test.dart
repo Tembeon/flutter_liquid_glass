@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -95,16 +94,15 @@ void main() {
     );
     controller.open();
     await tester.settleMotion();
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          style: const GlassPageStyle(
-            motion: GlassPresentationMotionStyle(
-              transition: ContentTransition.scale(scale: 0.2),
-            ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        style: const GlassPageStyle(
+          motion: GlassPresentationMotionStyle(
+            transition: ContentTransition.scale(scale: 0.2),
           ),
-          builder: (_) => const SizedBox.expand(),
         ),
+        builder: (_) => const SizedBox.expand(),
       ),
     );
     for (var i = 0; i < 12; i++) {
@@ -141,21 +139,20 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            style: const GlassPageStyle(
-              motion: GlassPresentationMotionStyle(
-                transition: ContentTransition.scale(scale: 0.2),
-              ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          style: const GlassPageStyle(
+            motion: GlassPresentationMotionStyle(
+              transition: ContentTransition.scale(scale: 0.2),
             ),
-            builder: (_) => Align(
-              alignment: const Alignment(-0.6, -0.6),
-              child: GlassContextMenu(
-                controller: controller,
-                menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
-                child: const SizedBox(key: row, width: 200, height: 80),
-              ),
+          ),
+          builder: (_) => Align(
+            alignment: const Alignment(-0.6, -0.6),
+            child: GlassContextMenu(
+              controller: controller,
+              menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+              child: const SizedBox(key: row, width: 200, height: 80),
             ),
           ),
         ),

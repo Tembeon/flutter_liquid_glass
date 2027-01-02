@@ -65,10 +65,9 @@ void main() {
     GlassTestWindows.iPadFull.apply(tester);
     final context = await _pump(tester, mode: GlassSplitViewMode.secondaryOnly);
     expect(sidebar(), findsOneWidget);
-    unawaited(
-      Navigator.of(context).push(
-        glassSheetRoute<void>(context: context, builder: (context) => _page),
-      ),
+
+    Navigator.of(context).push(
+      glassSheetRoute<void>(context: context, builder: (context) => _page),
     );
     await tester.settleMotion();
     expect(find.text('Customize'), findsOneWidget);
@@ -155,15 +154,14 @@ void main() {
       mode: GlassSplitViewMode.stacked,
       leadingInset: 280,
     );
-    unawaited(
-      Navigator.of(context).push(
-        glassSheetRoute<void>(
-          context: context,
-          sizing: GlassSheetSizing.form,
-          placement: GlassSheetPlacement.trailing,
-          detents: const [GlassSheetDetent.medium],
-          builder: (context) => _page,
-        ),
+
+    Navigator.of(context).push(
+      glassSheetRoute<void>(
+        context: context,
+        sizing: GlassSheetSizing.form,
+        placement: GlassSheetPlacement.trailing,
+        detents: const [GlassSheetDetent.medium],
+        builder: (context) => _page,
       ),
     );
     await tester.settleMotion();

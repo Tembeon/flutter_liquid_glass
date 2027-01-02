@@ -249,10 +249,9 @@ void main() {
       await tester.settleMotion();
       await backGesture(tester, 'startBackGesture');
       await backGesture(tester, 'updateBackGestureProgress', progress: 0.5);
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => const Text('over')),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => const Text('over')),
       );
       // The page covers the sheet before it is back at its detent.
       for (var i = 0; i < 72; i++) {
@@ -283,12 +282,11 @@ void main() {
     final navigator = sheet.navigator.currentState!;
     final before = top(tester);
     await backTo(tester, 0.5);
-    unawaited(
-      navigator.push(
-        PageRouteBuilder<void>(
-          transitionDuration: Duration.zero,
-          pageBuilder: (context, _, _) => const SizedBox.expand(),
-        ),
+
+    navigator.push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        pageBuilder: (context, _, _) => const SizedBox.expand(),
       ),
     );
     await tester.pump(glassPumpStep);
@@ -311,10 +309,9 @@ void main() {
       final before = top(tester);
       final navigator = sheet.navigator.currentState!;
       await backTo(tester, 0.5);
-      unawaited(
-        navigator.push(
-          GlassPageRoute<void>(builder: (context) => const Text('Page')),
-        ),
+
+      navigator.push(
+        GlassPageRoute<void>(builder: (context) => const Text('Page')),
       );
       for (var i = 0; i < 90; i++) {
         await tester.pump(glassPumpStep);

@@ -175,7 +175,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_page(glass, fake: fake));
     await tester.pump();
-    return binding.nextFrameBytes(tester);
+    return await binding.nextFrameBytes(tester);
   }
 
   // [inside] where [box] shows, [outside] elsewhere.

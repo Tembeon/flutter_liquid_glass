@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -97,7 +95,7 @@ Future<(NavigatorState, Rect)> _pumped(
   );
   final navigator = app.currentState!;
   final stood = source.geometry!.rect;
-  unawaited(navigator.push(open(navigator.context, source)));
+  navigator.push(open(navigator.context, source));
   await tester.settleMotion();
   return (navigator, stood);
 }
@@ -192,7 +190,7 @@ void main() {
         ),
       );
       final navigator = app.currentState!;
-      unawaited(navigator.push(open(navigator.context, source)));
+      navigator.push(open(navigator.context, source));
       await tester.settleMotion();
       built.value = false;
       await tester.settleMotion();

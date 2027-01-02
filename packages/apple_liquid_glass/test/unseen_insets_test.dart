@@ -73,10 +73,8 @@ void main() {
       <String, (Widget Function(), void Function(WidgetTester), VoidCallback)>{
         'a page over it': (
           () => _page('one'),
-          (tester) => unawaited(
-            navigator.currentState!.push(
-              GlassPageRoute<void>(builder: (context) => _page('two')),
-            ),
+          (tester) => navigator.currentState!.push(
+            GlassPageRoute<void>(builder: (context) => _page('two')),
           ),
           () => navigator.currentState!.pop(),
         ),

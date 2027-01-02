@@ -174,10 +174,9 @@ void main() {
       );
       final gesture = await tester.startGesture(const Offset(100, 100));
       await gesture.moveBy(const Offset(0, 5));
-      unawaited(
-        outer.currentState!.push(
-          PageRouteBuilder<void>(pageBuilder: (_, _, _) => const SizedBox()),
-        ),
+
+      outer.currentState!.push(
+        PageRouteBuilder<void>(pageBuilder: (_, _, _) => const SizedBox()),
       );
       await tester.pump();
       await gesture.moveBy(const Offset(0, 5));
@@ -549,18 +548,17 @@ void main() {
     await tester.pumpWidget(_app(key: nav));
     // The page below followed another one before, so it waits for this one's
     // end to follow it.
-    unawaited(
-      nav.currentState!.push(
-        PageRouteBuilder<void>(
-          pageBuilder: (_, _, _) => const SizedBox.expand(),
-        ),
+
+    nav.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => const SizedBox.expand(),
       ),
     );
     await tester.pumpAndSettle();
     nav.currentState!.pop();
     await tester.pumpAndSettle();
     final page = _Page();
-    unawaited(nav.currentState!.push(page));
+    nav.currentState!.push(page);
     nav.currentState!.pop('early');
     page.log.motion!.end();
     await tester.pump();
@@ -581,7 +579,7 @@ void main() {
       ),
     );
     final page = _Page();
-    unawaited(nav.currentState!.push(page));
+    nav.currentState!.push(page);
     await tester.pump();
     page.log.motion!.rest();
     await tester.pump();

@@ -1,5 +1,3 @@
-import 'dart:async' show unawaited;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -35,28 +33,27 @@ void main() {
         ),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          source: zooms ? source : null,
-          builder: (_) => ColoredBox(
-            color: const Color(0xFFFFFFFF),
-            child: ListView(
-              children: [
-                for (var i = 0; i < 30; i++)
-                  GlassSwipeActions(
-                    leading: [
-                      if (leading)
-                        GlassSwipeAction(title: 'Pin $i', onPressed: () {}),
-                    ],
-                    trailing: [
-                      if (trailing)
-                        GlassSwipeAction(title: 'Delete $i', onPressed: () {}),
-                    ],
-                    child: GlassListRow(title: Text('Row $i')),
-                  ),
-              ],
-            ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: zooms ? source : null,
+        builder: (_) => ColoredBox(
+          color: const Color(0xFFFFFFFF),
+          child: ListView(
+            children: [
+              for (var i = 0; i < 30; i++)
+                GlassSwipeActions(
+                  leading: [
+                    if (leading)
+                      GlassSwipeAction(title: 'Pin $i', onPressed: () {}),
+                  ],
+                  trailing: [
+                    if (trailing)
+                      GlassSwipeAction(title: 'Delete $i', onPressed: () {}),
+                  ],
+                  child: GlassListRow(title: Text('Row $i')),
+                ),
+            ],
           ),
         ),
       ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:alchemist/alchemist.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -50,121 +52,23 @@ void main() {
       });
     }
 
-    goldenTest(
-      'renders with zero blur',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_zero_blur',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: testScenarioConstraints,
-        children: [
-          GoldenTestScenario(
-            name: 'blur 0 with glass color',
-            child: buildWithGridPaper(
-              _fake(
-                settings: const GlassOptics(blur: 0),
-                appearance: const GlassAppearance(
-                  tint: Color.fromARGB(128, 0, 0, 255),
-                  colorModel: GlassColorModel.direct(
-                    brightness: Brightness.light,
-                    glintStrength: 0,
-                  ),
-                ),
-                shape: const LiquidRoundedSuperellipse(radius: 40),
-                child: const SizedBox.square(dimension: 300),
-              ),
-            ),
-          ),
-          GoldenTestScenario(
-            name: 'blur 0 with child content',
-            child: buildWithGridPaper(
-              _fake(
-                settings: const GlassOptics(blur: 0),
-                shape: const LiquidRoundedSuperellipse(radius: 40),
-                appearance: const GlassAppearance(
-                  colorModel: GlassColorModel.direct(
-                    brightness: Brightness.light,
-                    glintStrength: 0,
-                  ),
-                ),
-                child: const SizedBox.square(
-                  dimension: 300,
-                  child: ColoredBox(color: Colors.red),
-                ),
-              ),
-            ),
-          ),
-          GoldenTestScenario(
-            name: 'blur 0 with default saturation',
-            child: buildWithGridPaper(
-              _fake(
-                settings: const GlassOptics(blur: 0),
-                appearance: const GlassAppearance(
-                  tint: Color.fromARGB(128, 0, 0, 255),
-                  colorModel: GlassColorModel.direct(
-                    brightness: Brightness.light,
-                    saturation: 1.5,
-                    glintStrength: 0,
-                  ),
-                ),
-                shape: const LiquidRoundedSuperellipse(radius: 40),
-                child: const SizedBox.square(dimension: 300),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
-    goldenTest(
-      'shadow visibility scales with appearance',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_shadow_visibility',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: testScenarioConstraints,
-        children: [
-          for (final visibility in [0.0, 0.5, 1.0])
+    unawaited(
+      goldenTest(
+        'renders with zero blur',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_zero_blur',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: testScenarioConstraints,
+          children: [
             GoldenTestScenario(
-              name: 'visibility ${visibility.toStringAsFixed(1)}',
+              name: 'blur 0 with glass color',
               child: buildWithGridPaper(
                 _fake(
                   settings: const GlassOptics(blur: 0),
-                  appearance: GlassAppearance(
-                    tint: const Color.fromARGB(128, 0, 0, 255),
-                    visibility: visibility,
-                    colorModel: const GlassColorModel.direct(
-                      brightness: Brightness.light,
-                      glintStrength: 0,
-                    ),
-                  ),
-                  shadows: const [ShapeShadow(blurRadius: 20, spreadRadius: 5)],
-                  shape: const LiquidRoundedSuperellipse(radius: 40),
-                  child: const SizedBox.square(dimension: 300),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-
-    goldenTest(
-      'blur visibility composites over the sharp backdrop',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_blur_visibility',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: testScenarioConstraints,
-        children: [
-          for (final visibility in [0.0, 0.5, 1.0])
-            GoldenTestScenario(
-              name: 'visibility ${visibility.toStringAsFixed(1)}',
-              child: buildWithGridPaper(
-                _fake(
-                  settings: const GlassOptics(blur: 12),
-                  appearance: GlassAppearance(
-                    visibility: visibility,
-                    colorModel: const GlassColorModel.direct(
+                  appearance: const GlassAppearance(
+                    tint: Color.fromARGB(128, 0, 0, 255),
+                    colorModel: GlassColorModel.direct(
                       brightness: Brightness.light,
                       glintStrength: 0,
                     ),
@@ -174,97 +78,211 @@ void main() {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-
-    goldenTest(
-      'offset shadow is cut out behind glass',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_offset_shadow_cutout',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: testScenarioConstraints,
-        children: [
-          for (final visibility in [0.0, 0.5, 1.0])
             GoldenTestScenario(
-              name: 'visibility ${visibility.toStringAsFixed(1)}',
+              name: 'blur 0 with child content',
               child: buildWithGridPaper(
                 _fake(
                   settings: const GlassOptics(blur: 0),
-                  appearance: GlassAppearance(
-                    tint: const Color.fromARGB(128, 0, 0, 255),
-                    visibility: visibility,
-                    colorModel: const GlassColorModel.direct(
+                  shape: const LiquidRoundedSuperellipse(radius: 40),
+                  appearance: const GlassAppearance(
+                    colorModel: GlassColorModel.direct(
                       brightness: Brightness.light,
                       glintStrength: 0,
                     ),
                   ),
-                  shadows: const [
-                    ShapeShadow(offset: Offset(16, 16), blurRadius: 24),
-                  ],
+                  child: const SizedBox.square(
+                    dimension: 300,
+                    child: ColoredBox(color: Colors.red),
+                  ),
+                ),
+              ),
+            ),
+            GoldenTestScenario(
+              name: 'blur 0 with default saturation',
+              child: buildWithGridPaper(
+                _fake(
+                  settings: const GlassOptics(blur: 0),
+                  appearance: const GlassAppearance(
+                    tint: Color.fromARGB(128, 0, 0, 255),
+                    colorModel: GlassColorModel.direct(
+                      brightness: Brightness.light,
+                      saturation: 1.5,
+                      glintStrength: 0,
+                    ),
+                  ),
                   shape: const LiquidRoundedSuperellipse(radius: 40),
                   child: const SizedBox.square(dimension: 300),
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
 
-    goldenTest(
-      'renders contour lighting matrix',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_lighting_matrix',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: testScenarioConstraints,
-        children: [
-          GoldenTestScenario(
-            name: 'combined contour lighting',
-            child: const _FakeLightingMatrix(),
-          ),
-        ],
-      ),
-    );
-
-    goldenTest(
-      'matches RealGlass lighting with identical settings',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_real_comparison',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: testScenarioConstraints,
-        children: [
-          for (final brightness in [Brightness.light, Brightness.dark])
-            for (final fake in [false, true])
+    unawaited(
+      goldenTest(
+        'shadow visibility scales with appearance',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_shadow_visibility',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: testScenarioConstraints,
+          children: [
+            for (final visibility in [0.0, 0.5, 1.0])
               GoldenTestScenario(
-                name:
-                    '${brightness.name.toUpperCase()} · '
-                    '${fake ? 'FAKE — candidate' : 'REAL — reference'}',
-                child: _comparisonBackdrop(
-                  brightness,
-                  _comparisonSurface(fake: fake, brightness: brightness),
+                name: 'visibility ${visibility.toStringAsFixed(1)}',
+                child: buildWithGridPaper(
+                  _fake(
+                    settings: const GlassOptics(blur: 0),
+                    appearance: GlassAppearance(
+                      tint: const Color.fromARGB(128, 0, 0, 255),
+                      visibility: visibility,
+                      colorModel: const GlassColorModel.direct(
+                        brightness: Brightness.light,
+                        glintStrength: 0,
+                      ),
+                    ),
+                    shadows: const [
+                      ShapeShadow(blurRadius: 20, spreadRadius: 5),
+                    ],
+                    shape: const LiquidRoundedSuperellipse(radius: 40),
+                    child: const SizedBox.square(dimension: 300),
+                  ),
                 ),
               ),
-        ],
+          ],
+        ),
       ),
     );
 
-    goldenTest(
-      'keeps the layer-owned surface throughout a visibility fade',
-      skip: skipGoldenTests,
-      fileName: 'fake_glass_layer_visibility',
-      pumpBeforeTest: pumpOnce,
-      builder: () => GoldenTestGroup(
-        scenarioConstraints: BoxConstraints.tight(const Size(260, 220)),
-        children: [
-          for (final visibility in [0.25, 0.5, 0.75, 1.0])
+    unawaited(
+      goldenTest(
+        'blur visibility composites over the sharp backdrop',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_blur_visibility',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: testScenarioConstraints,
+          children: [
+            for (final visibility in [0.0, 0.5, 1.0])
+              GoldenTestScenario(
+                name: 'visibility ${visibility.toStringAsFixed(1)}',
+                child: buildWithGridPaper(
+                  _fake(
+                    settings: const GlassOptics(blur: 12),
+                    appearance: GlassAppearance(
+                      visibility: visibility,
+                      colorModel: const GlassColorModel.direct(
+                        brightness: Brightness.light,
+                        glintStrength: 0,
+                      ),
+                    ),
+                    shape: const LiquidRoundedSuperellipse(radius: 40),
+                    child: const SizedBox.square(dimension: 300),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    unawaited(
+      goldenTest(
+        'offset shadow is cut out behind glass',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_offset_shadow_cutout',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: testScenarioConstraints,
+          children: [
+            for (final visibility in [0.0, 0.5, 1.0])
+              GoldenTestScenario(
+                name: 'visibility ${visibility.toStringAsFixed(1)}',
+                child: buildWithGridPaper(
+                  _fake(
+                    settings: const GlassOptics(blur: 0),
+                    appearance: GlassAppearance(
+                      tint: const Color.fromARGB(128, 0, 0, 255),
+                      visibility: visibility,
+                      colorModel: const GlassColorModel.direct(
+                        brightness: Brightness.light,
+                        glintStrength: 0,
+                      ),
+                    ),
+                    shadows: const [
+                      ShapeShadow(offset: Offset(16, 16), blurRadius: 24),
+                    ],
+                    shape: const LiquidRoundedSuperellipse(radius: 40),
+                    child: const SizedBox.square(dimension: 300),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    unawaited(
+      goldenTest(
+        'renders contour lighting matrix',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_lighting_matrix',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: testScenarioConstraints,
+          children: [
             GoldenTestScenario(
-              name: 'visibility ${visibility.toStringAsFixed(2)}',
-              child: _layerVisibilitySurface(visibility),
+              name: 'combined contour lighting',
+              child: const _FakeLightingMatrix(),
             ),
-        ],
+          ],
+        ),
+      ),
+    );
+
+    unawaited(
+      goldenTest(
+        'matches RealGlass lighting with identical settings',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_real_comparison',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: testScenarioConstraints,
+          children: [
+            for (final brightness in [Brightness.light, Brightness.dark])
+              for (final fake in [false, true])
+                GoldenTestScenario(
+                  name:
+                      '${brightness.name.toUpperCase()} · '
+                      '${fake ? 'FAKE — candidate' : 'REAL — reference'}',
+                  child: _comparisonBackdrop(
+                    brightness,
+                    _comparisonSurface(fake: fake, brightness: brightness),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+
+    unawaited(
+      goldenTest(
+        'keeps the layer-owned surface throughout a visibility fade',
+        skip: skipGoldenTests,
+        fileName: 'fake_glass_layer_visibility',
+        pumpBeforeTest: pumpOnce,
+        builder: () => GoldenTestGroup(
+          scenarioConstraints: BoxConstraints.tight(const Size(260, 220)),
+          children: [
+            for (final visibility in [0.25, 0.5, 0.75, 1.0])
+              GoldenTestScenario(
+                name: 'visibility ${visibility.toStringAsFixed(2)}',
+                child: _layerVisibilitySurface(visibility),
+              ),
+          ],
+        ),
       ),
     );
   });

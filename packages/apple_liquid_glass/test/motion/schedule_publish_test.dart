@@ -165,7 +165,7 @@ void main() {
       MotionClock.instance.schedulePublish(() => runs++);
     });
     addTearDown(ticker.dispose);
-    unawaited(ticker.start());
+    ticker.start();
     for (var i = 1; i <= 3; i++) {
       await tester.pump(frame);
       expect(runs, ticks);

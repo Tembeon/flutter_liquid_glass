@@ -289,9 +289,7 @@ class _Walk(
     final name = 'p${named++}';
     switch (random.nextInt(3)) {
       case 0:
-        unawaited(
-          root.push(GlassPageRoute<void>(builder: (_) => _page(name))),
-        );
+        root.push(GlassPageRoute<void>(builder: (_) => _page(name)));
       case 1:
         app.tabs.push(app.tabs.selectedTab!, _pageOf(name));
       default:

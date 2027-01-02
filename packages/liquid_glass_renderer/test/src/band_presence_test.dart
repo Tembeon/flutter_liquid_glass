@@ -149,7 +149,7 @@ Future<RgbaImage> _drawn(
     expect(layer.serves, copies);
     if (glass) expect(layer.drawsGroup, copies);
   }
-  return boundaryImage(tester, find.byKey(_key), pixelRatio: _dpr);
+  return await boundaryImage(tester, find.byKey(_key), pixelRatio: _dpr);
 }
 
 // The most [off] gives of the band's channels left of the glass, by where

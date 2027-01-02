@@ -99,7 +99,7 @@ final class _App(final WidgetTester tester) {
 
   Future<Route<void>> push(Widget page, {bool settles = true}) async {
     final route = GlassPageRoute<void>(builder: (_) => page);
-    unawaited(navigator.currentState!.push(route));
+    navigator.currentState!.push(route);
     await tester.pump();
     if (settles) await tester.settleMotion();
     return route;
@@ -199,11 +199,10 @@ void main() {
     final log = <String>[];
     await app.pump(_page(titleItem: _item(_Content('A', log))));
     final state = app.state('A');
-    unawaited(state.ticker.start());
-    unawaited(
-      app.navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page()),
-      ),
+    state.ticker.start();
+
+    app.navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page()),
     );
     await tester.pump();
     await tester.pumpMotionFrames(90);

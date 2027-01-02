@@ -108,7 +108,7 @@ Future<Uint8List> _render(
     ),
   );
   await tester.pump();
-  return boundaryPixels(tester, find.byKey(_key));
+  return await boundaryPixels(tester, find.byKey(_key));
 }
 
 (double, double, double) _at(Uint8List rgba, Offset p) {
@@ -606,7 +606,7 @@ void main() {
       Future<Uint8List> show(LiquidGlassGlow? glow, {double inset = 10}) async {
         await tester.pumpWidget(page(glow, inset: inset));
         await tester.pump();
-        return boundaryPixels(tester, find.byKey(_key));
+        return await boundaryPixels(tester, find.byKey(_key));
       }
 
       useView(tester, _view);

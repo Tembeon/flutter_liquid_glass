@@ -286,13 +286,12 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      unawaited(
-        Navigator.of(_page).push(
-          GlassPageRoute<void>(
-            source: source,
-            zoomDimmingColor: own,
-            builder: (_) => const SizedBox.expand(),
-          ),
+
+      Navigator.of(_page).push(
+        GlassPageRoute<void>(
+          source: source,
+          zoomDimmingColor: own,
+          builder: (_) => const SizedBox.expand(),
         ),
       );
       for (var i = 0; i < 12; i++) {

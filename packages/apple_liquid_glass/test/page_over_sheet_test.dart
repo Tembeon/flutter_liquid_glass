@@ -42,10 +42,8 @@ Future<void> _showSheet(WidgetTester tester) async {
   await tester.settleMotion();
 }
 
-void _push() => unawaited(
-  _navigator.currentState!.push(
-    GlassPageRoute<void>(builder: (_) => const SizedBox.expand(key: _page)),
-  ),
+void _push() => _navigator.currentState!.push(
+  GlassPageRoute<void>(builder: (_) => const SizedBox.expand(key: _page)),
 );
 
 void _pop() => _navigator.currentState!.pop();

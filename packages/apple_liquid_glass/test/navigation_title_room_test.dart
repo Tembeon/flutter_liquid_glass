@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -55,16 +53,15 @@ void main() {
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
       await tester.pump();
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                title: SizedBox(key: _title, width: width, height: 20),
-                trailing: [for (var i = 0; i < items; i++) _icon(i, glyph)],
-              ),
-              child: const ColoredBox(color: Color(0xFFFFFFFF)),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: SizedBox(key: _title, width: width, height: 20),
+              trailing: [for (var i = 0; i < items; i++) _icon(i, glyph)],
             ),
+            child: const ColoredBox(color: Color(0xFFFFFFFF)),
           ),
         ),
       );

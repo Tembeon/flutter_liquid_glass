@@ -124,7 +124,7 @@ void main() {
               ),
             ),
           );
-          return boundaryPixels(tester, find.byKey(_boundary));
+          return await boundaryPixels(tester, find.byKey(_boundary));
         }
 
         final bare = await page(null);

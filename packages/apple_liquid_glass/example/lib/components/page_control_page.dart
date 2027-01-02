@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
@@ -80,12 +78,10 @@ class _PageControlPageState() extends State<PageControlPage> {
     super.dispose();
   }
 
-  void _turn(PageController pages, int page) => unawaited(
-    pages.animateToPage(
-      page,
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-    ),
+  void _turn(PageController pages, int page) => pages.animateToPage(
+    page,
+    duration: const Duration(milliseconds: 450),
+    curve: Curves.easeOutCubic,
   );
 
   void _onChanged(int page) {

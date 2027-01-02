@@ -1,7 +1,6 @@
 // A navigator's toolbar on a push under Reduce Motion, as the page slides,
 // and under Prefer Cross-Fade Transitions, as it cross-fades: [compose]
 // becomes [archive] | [reply] [compose].
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -57,17 +56,16 @@ Future<void> _push(WidgetTester tester, MotionTraits traits) async {
     ),
   );
   await tester.pump();
-  unawaited(
-    navigator.currentState!.push(
-      GlassPageRoute<void>(
-        builder: (_) => _page([
-          _item('archive'),
-          const GlassBarSpacer.flexible(),
-          _item('reply'),
-          const GlassBarSpacer(),
-          _item('compose'),
-        ]),
-      ),
+
+  navigator.currentState!.push(
+    GlassPageRoute<void>(
+      builder: (_) => _page([
+        _item('archive'),
+        const GlassBarSpacer.flexible(),
+        _item('reply'),
+        const GlassBarSpacer(),
+        _item('compose'),
+      ]),
     ),
   );
   await tester.pump();

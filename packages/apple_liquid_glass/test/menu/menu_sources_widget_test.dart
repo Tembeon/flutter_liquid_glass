@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
@@ -69,23 +67,22 @@ void main() {
     await tester.pumpWidget(
       GlassTestApp(navigatorKey: navigator, home: const SizedBox.expand()),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          style: const GlassPageStyle(
-            motion: GlassPresentationMotionStyle(
-              transition: ContentTransition.scale(scale: 0.2),
-            ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        style: const GlassPageStyle(
+          motion: GlassPresentationMotionStyle(
+            transition: ContentTransition.scale(scale: 0.2),
           ),
-          builder: (_) => Align(
-            alignment: const Alignment(-0.6, -0.6),
-            child: GlassMenuAnchor(
-              controller: menu,
-              menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
-              builder: (context, controller, child) => GlassButton(
-                onPressed: controller.open,
-                child: const SizedBox(width: 160, height: 40),
-              ),
+        ),
+        builder: (_) => Align(
+          alignment: const Alignment(-0.6, -0.6),
+          child: GlassMenuAnchor(
+            controller: menu,
+            menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+            builder: (context, controller, child) => GlassButton(
+              onPressed: controller.open,
+              child: const SizedBox(width: 160, height: 40),
             ),
           ),
         ),

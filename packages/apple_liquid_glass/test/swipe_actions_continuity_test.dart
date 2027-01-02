@@ -53,7 +53,7 @@ Future<TestGesture> _touchRow(
       ),
     ),
   );
-  return tester.startGesture(
+  return await tester.startGesture(
     Offset(direction == TextDirection.ltr ? 395 : 7, 36),
   );
 }

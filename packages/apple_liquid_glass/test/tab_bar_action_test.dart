@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -328,10 +329,12 @@ void main() {
                   ),
                 );
               } else {
-                showGlassSheet<void>(
-                  context: context,
-                  source: source,
-                  builder: (_) => const SizedBox.expand(child: content),
+                unawaited(
+                  showGlassSheet<void>(
+                    context: context,
+                    source: source,
+                    builder: (_) => const SizedBox.expand(child: content),
+                  ),
                 );
               }
             },

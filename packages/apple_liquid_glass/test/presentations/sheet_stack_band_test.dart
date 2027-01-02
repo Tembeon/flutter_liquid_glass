@@ -1,7 +1,6 @@
 // The band of a docked sheet that shows above the one shown from it: the upper
 // sheet makes room for it and takes it back on its spring, whatever else moves
 // in that frame, and as soon as the lower one leaves.
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -27,7 +26,7 @@ PresentationRoute<void> _show(
       child: SizedBox.expand(key: content),
     ),
   );
-  unawaited(Navigator.of(context).push(route));
+  Navigator.of(context).push(route);
   return route;
 }
 

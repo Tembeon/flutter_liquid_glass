@@ -146,7 +146,7 @@ void main() {
           View(key: UniqueKey(), view: view, child: _scene(inner, outer)),
           wrapWithView: false,
         );
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       final image = await drawn(inner, ReadForce.image);
@@ -207,7 +207,7 @@ void main() {
           wrapWithView: false,
         );
         expect(plan.reads.first.layout.share, share);
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       final image = await drawn(ReadForce.image);

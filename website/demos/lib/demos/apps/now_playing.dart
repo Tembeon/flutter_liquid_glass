@@ -126,13 +126,11 @@ class const MiniPlayer(final Player player, {super.key})
 class _MiniPlayerState() extends State<MiniPlayer> {
   final _source = MotionSource();
 
-  void _open() => unawaited(
-    Navigator.of(context).push(
-      GlassPageRoute<void>(
-        source: _source,
-        title: 'Now playing',
-        builder: (context) => PlayerPage(widget.player),
-      ),
+  void _open() => Navigator.of(context).push(
+    GlassPageRoute<void>(
+      source: _source,
+      title: 'Now playing',
+      builder: (context) => PlayerPage(widget.player),
     ),
   );
 

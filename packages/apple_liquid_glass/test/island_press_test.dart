@@ -22,7 +22,7 @@ Widget _app(Widget child) => scenarioApp(
 );
 
 /// Two islands of one union, 'a' and 'b', side by side, each showing
-/// content keyed 'content-<id>'; [controller] drives 'a' and [partner] 'b'.
+/// content keyed `content-<id>`; [controller] drives 'a' and [partner] 'b'.
 Widget _union({
   bool interactive = true,
   GlassIslandController? controller,

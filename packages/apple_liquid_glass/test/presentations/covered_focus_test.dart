@@ -69,9 +69,8 @@ void _showAlert([PresentationLevel level = PresentationLevel.window]) =>
       ),
     );
 
-void _push() => unawaited(
-  _navigator.push(GlassPageRoute<void>(builder: (_) => _field('page'))),
-);
+void _push() =>
+    _navigator.push(GlassPageRoute<void>(builder: (_) => _field('page')));
 
 void main() {
   testWidgets('an alert that opens in one frame with a sheet over it has the '

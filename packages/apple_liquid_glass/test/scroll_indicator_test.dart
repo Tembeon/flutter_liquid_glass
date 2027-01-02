@@ -223,7 +223,6 @@ void main() {
       final left = controller.offset;
       await grab.up(timeStamp: now());
       final speed = by / 0.016 * indicator.scrubRatio;
-      // ignore: invalid_use_of_protected_member, the speed the content has
       expect(controller.position.activity!.velocity, closeTo(speed, 1));
       await tester.pumpAndSettle();
       expect((controller.offset - left) / by, greaterThan(100));

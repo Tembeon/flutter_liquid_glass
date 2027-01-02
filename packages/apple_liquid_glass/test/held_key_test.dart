@@ -112,11 +112,10 @@ void main() {
         home: const GlassPageScaffold(child: Text('Home')),
       ),
     );
-    unawaited(
-      navigator.currentState!.push<void>(
-        GlassPageRoute(
-          builder: (context) => const GlassPageScaffold(child: Text('Letter')),
-        ),
+
+    navigator.currentState!.push<void>(
+      GlassPageRoute(
+        builder: (context) => const GlassPageScaffold(child: Text('Letter')),
       ),
     );
     await tester.pumpAndSettle();

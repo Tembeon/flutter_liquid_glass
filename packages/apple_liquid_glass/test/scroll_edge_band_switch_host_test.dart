@@ -85,7 +85,7 @@ Future<RgbaPixels> _fresh(
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_page(controller, hard: hard));
   await tester.pumpMotionFrames(3);
-  return _capture(tester, copies: copies);
+  return await _capture(tester, copies: copies);
 }
 
 void main() {

@@ -1,8 +1,6 @@
 // What a drag comes to where something is in its way: another finger, an app
 // that changes under it, a place that goes, keys that go past an end.
 
-import 'dart:async' show unawaited;
-
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_home.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/drag_session.dart';
@@ -821,13 +819,12 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump(dragFrame);
     expect(dragPlaces(tester).held, isNotNull);
-    unawaited(
-      Navigator.of(context).push(
-        PageRouteBuilder<void>(
-          transitionDuration: Duration.zero,
-          pageBuilder: (_, _, _) =>
-              const Focus(autofocus: true, child: SizedBox.expand()),
-        ),
+
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: Duration.zero,
+        pageBuilder: (_, _, _) =>
+            const Focus(autofocus: true, child: SizedBox.expand()),
       ),
     );
     await tester.pumpAndSettle(dragFrame);

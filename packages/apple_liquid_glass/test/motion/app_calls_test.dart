@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
@@ -60,7 +61,7 @@ void main() {
     tester.binding.scheduleFrameCallback((_) {
       tell();
       // Runs before the frame builds.
-      Future.microtask(tell);
+      unawaited(Future.microtask(tell));
     });
     tester.binding.addPostFrameCallback((_) => tell());
     await tester.pump();

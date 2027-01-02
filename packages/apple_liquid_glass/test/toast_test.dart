@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
@@ -439,11 +437,10 @@ void main() {
         home: const SizedBox.expand(),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) => const SizedBox.expand(key: _page),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) => const SizedBox.expand(key: _page),
       ),
     );
     await _pumpRest(tester);

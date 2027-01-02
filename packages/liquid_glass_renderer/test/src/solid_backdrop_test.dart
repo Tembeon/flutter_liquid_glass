@@ -51,7 +51,7 @@ Future<Uint8List> _render(
   useView(tester, _view);
   await tester.pumpWidget(_scene(backdrop));
   await tester.pump();
-  return boundaryPixels(tester, find.byKey(_key));
+  return await boundaryPixels(tester, find.byKey(_key));
 }
 
 void main() {

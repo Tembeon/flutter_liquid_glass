@@ -199,7 +199,7 @@ void main() {
         _page(const LiquidGlassRenderer(), controller, glass: glass),
       );
       await tester.settleMotion();
-      return boundaryPixels(tester, find.byKey(scrollEdgePage));
+      return await boundaryPixels(tester, find.byKey(scrollEdgePage));
     }
 
     await tester.pumpWidget(const SizedBox());

@@ -255,7 +255,7 @@ void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
         await tester.pumpWidget(
           _scene(controller, _fakeGlassRow(), fades: fades),
         );
-        return binding.nextFramePixels(tester);
+        return await binding.nextFramePixels(tester);
       }
 
       for (var step = 0; step <= 3; step++) {

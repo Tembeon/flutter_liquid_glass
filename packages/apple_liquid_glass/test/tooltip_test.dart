@@ -1,4 +1,3 @@
-import 'dart:async' show unawaited;
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -577,13 +576,12 @@ void main() {
       );
       await tester.pump(glassPumpStep);
     }
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (_) => const GlassPageScaffold(
-            navigationBar: GlassNavigationBar(title: Text('Letter')),
-            child: SizedBox.expand(),
-          ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (_) => const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(title: Text('Letter')),
+          child: SizedBox.expand(),
         ),
       ),
     );

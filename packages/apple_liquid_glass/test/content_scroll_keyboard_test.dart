@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -113,12 +111,11 @@ void main() {
     expect(read, ScrollViewKeyboardDismissBehavior.onDrag);
     controller.jumpTo(300);
     await tester.pump();
-    unawaited(
-      controller.animateTo(
-        100,
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.linear,
-      ),
+
+    controller.animateTo(
+      100,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.linear,
     );
     await tester.pumpAndSettle();
     expect(focus.hasFocus, isTrue, reason: 'no drag, no dismissal');
@@ -179,12 +176,11 @@ void main() {
     ]) {
       final before = tester.state(find.byType(Scrollable).first);
       final from = controller.offset;
-      unawaited(
-        controller.animateTo(
-          from + 10,
-          duration: const Duration(milliseconds: 100),
-          curve: Curves.linear,
-        ),
+
+      controller.animateTo(
+        from + 10,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.linear,
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));

@@ -132,7 +132,7 @@ Future<T> afterTasks<T>(FutureOr<T> Function() run) => Zone.root.run(() async {
     (_) => answered.complete(),
   );
   await answered.future;
-  return run();
+  return await run();
 });
 
 /// Whether the last frame took an image that lacks the geometry of its glass,

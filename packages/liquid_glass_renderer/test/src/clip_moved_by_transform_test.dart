@@ -164,7 +164,7 @@ void main() {
               ),
               wrapWithView: false,
             );
-            return view.bytes(tester);
+            return await view.bytes(tester);
           }
 
           await drawn(20);

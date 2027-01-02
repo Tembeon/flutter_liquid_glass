@@ -8,8 +8,6 @@
 // idle frame too, whether the container records after every frame or only
 // after one that marked a change.
 
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart'
@@ -488,10 +486,9 @@ void main() {
     await tester.pumpMotionFrames(4);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
     );
     await tester.pumpMotionFrames(80);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -764,10 +761,9 @@ void main() {
             ),
           );
           await tester.settleMotion();
-          unawaited(
-            navigator.currentState!.push(
-              GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
-            ),
+
+          navigator.currentState!.push(
+            GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
           );
           await tester.settleMotion();
           await tester.pump(glassPumpStep);

@@ -103,13 +103,12 @@ class _App(final WidgetTester tester, final math.Random random) {
       case 3:
         final navigator = this.navigator.currentState;
         if (navigator == null || navigator.widget.pages.length > 3) return;
-        unawaited(
-          navigator.push<void>(
-            PageRouteBuilder(
-              opaque: random.nextBool(),
-              transitionDuration: const Duration(milliseconds: 100),
-              pageBuilder: (_, _, _) => const IgnorePointer(),
-            ),
+
+        navigator.push<void>(
+          PageRouteBuilder(
+            opaque: random.nextBool(),
+            transitionDuration: const Duration(milliseconds: 100),
+            pageBuilder: (_, _, _) => const IgnorePointer(),
           ),
         );
       case 4:

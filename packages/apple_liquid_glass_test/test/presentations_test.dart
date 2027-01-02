@@ -252,17 +252,19 @@ void main() {
           child: GlassButton(
             onPressed: () {
               log.add('asked');
-              showGlassAlert(
-                context: context,
-                title: const Text('Delete the photo?'),
-                actions: [
-                  const GlassAlertCancel(child: Text('Cancel')),
-                  GlassAlertCommand(
-                    destructive: true,
-                    child: const Text('Delete'),
-                    onPressed: () => log.add('deleted'),
-                  ),
-                ],
+              unawaited(
+                showGlassAlert(
+                  context: context,
+                  title: const Text('Delete the photo?'),
+                  actions: [
+                    const GlassAlertCancel(child: Text('Cancel')),
+                    GlassAlertCommand(
+                      destructive: true,
+                      child: const Text('Delete'),
+                      onPressed: () => log.add('deleted'),
+                    ),
+                  ],
+                ),
               );
             },
             child: const Text('Delete'),
@@ -751,14 +753,14 @@ void main() {
           ),
         );
 
-    unawaited(Navigator.of(_context).push(page(source: link)));
+    Navigator.of(_context).push(page(source: link));
     await tester.settleMotion();
     expect(link.isHidden, isTrue);
     await tester.dragGlassZoomClosed(find.text('Detail'));
     expect(find.text('Detail'), findsNothing);
     expect(link.isHidden, isFalse);
 
-    unawaited(Navigator.of(_context).push(page()));
+    Navigator.of(_context).push(page());
     await tester.settleMotion();
     await expectLater(
       tester.dragGlassZoomClosed(find.text('Detail')),
@@ -767,7 +769,7 @@ void main() {
     Navigator.of(_context).pop();
     await tester.settleMotion();
 
-    unawaited(Navigator.of(_context).push(page(source: link, canPop: false)));
+    Navigator.of(_context).push(page(source: link, canPop: false));
     await tester.settleMotion();
     await expectLater(
       tester.dragGlassZoomClosed(find.text('Detail')),

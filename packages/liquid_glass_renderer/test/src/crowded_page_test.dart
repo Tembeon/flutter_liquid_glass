@@ -108,7 +108,7 @@ void main() {
       by.value = i * 7.3;
       await tester.pump(const Duration(milliseconds: 16));
     }
-    return boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
+    return await boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
   }
 
   for (final (tints, reads) in [(1, 1), (20, 2)]) {

@@ -1,6 +1,5 @@
 // The bars as another page comes while the last one is still on its way out:
 // they go on from where they are drawn.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -63,8 +62,7 @@ void main() {
   late GlobalKey<NavigatorState> navigator;
   setUp(() => navigator = GlobalKey());
 
-  void push(Route<void> route) =>
-      unawaited(navigator.currentState!.push(route));
+  void push(Route<void> route) => navigator.currentState!.push(route);
 
   Future<void> show(
     WidgetTester tester, {

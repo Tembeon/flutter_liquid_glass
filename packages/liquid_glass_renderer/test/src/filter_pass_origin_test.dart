@@ -161,7 +161,7 @@ void main() {
           clipped: true,
         ),
       );
-      return boundaryPixels(tester, find.byKey(_boundary));
+      return await boundaryPixels(tester, find.byKey(_boundary));
     }
 
     final untinted = await tinted(0);

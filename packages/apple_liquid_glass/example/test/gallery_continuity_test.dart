@@ -1,7 +1,6 @@
 // Jumps the walk of gallery_walk_test.dart found in the pages of the gallery,
 // each cut down to the touch that made it.
 
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -400,7 +399,7 @@ void main() {
     await _open(tester, under);
     final navigator = Navigator.of(tester.element(find.byWidget(under)));
     final route = GlassPageRoute<void>(builder: (_) => const SheetPage());
-    unawaited(navigator.push(route));
+    navigator.push(route);
     await tester.settleMotion();
     await tester.tap(find.text('Open the sheet'));
     await tester.settleMotion();

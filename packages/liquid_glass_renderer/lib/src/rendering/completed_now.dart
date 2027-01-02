@@ -14,12 +14,17 @@ FutureOr<T> completedNow<T>(Future<T> Function() start) {
   FutureOr<T>? value;
   (Object, StackTrace)? failure;
   final future = runZoned(
-    () => start()
-      ..then<void>(
-        (completed) => value = completed,
-        onError: (Object error, StackTrace stackTrace) =>
-            failure = (error, stackTrace),
-      ),
+    () {
+      final started = start();
+      unawaited(
+        started.then<void>(
+          (completed) => value = completed,
+          onError: (Object error, StackTrace stackTrace) =>
+              failure = (error, stackTrace),
+        ),
+      );
+      return started;
+    },
     zoneSpecification: ZoneSpecification(
       scheduleMicrotask: (self, parent, zone, microtask) => returned
           ? parent.scheduleMicrotask(zone, microtask)

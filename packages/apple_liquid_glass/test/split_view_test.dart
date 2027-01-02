@@ -712,12 +712,11 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            source: zoom ? source : null,
-            builder: (_) => page('Top', () => top++),
-          ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: zoom ? source : null,
+          builder: (_) => page('Top', () => top++),
         ),
       );
       await tester.settleMotion();
@@ -1256,10 +1255,9 @@ void main() {
     await tester.pump();
     controller.show(GlassSplitViewColumn.primary);
     await tester.settleMotion();
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('Detail')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('Detail')),
     );
     await tester.pump();
     await tester.pump(glassPumpStep);
@@ -1275,10 +1273,9 @@ void main() {
       tester.getRect(_backChevron).left,
       greaterThan(tester.getRect(_sidebarGlyph).right + 11 + 12),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => _page('More')),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => _page('More')),
     );
     for (var i = 0; i < 90; i++) {
       await tester.pump(glassPumpStep);
@@ -1591,10 +1588,8 @@ void main() {
         await tester.settleMotion();
       }
 
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => _page('Mail')),
-        ),
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Mail')),
       );
       await stands();
       await tester.tap(back());
@@ -1608,12 +1603,11 @@ void main() {
     testWidgets('which gives way to the leading items of a page of tabs pushed '
         'there, as any page of a stack has it', (tester) async {
       await pump(tester, _page('Inbox'));
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => _tabs(
-              _page('First', leading: [_item('Edit')]),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => _tabs(
+            _page('First', leading: [_item('Edit')]),
           ),
         ),
       );
@@ -1626,10 +1620,9 @@ void main() {
       tester,
     ) async {
       await pump(tester, _page('Inbox'));
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => _tabs(_page('First'))),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _tabs(_page('First'))),
       );
       await tester.settleMotion();
       expect(back(), findsOneWidget);

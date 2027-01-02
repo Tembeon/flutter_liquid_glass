@@ -1,6 +1,5 @@
 // The way of a navigation bar's inline title to the room its bar's items leave
 // it.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -147,13 +146,12 @@ void main() {
           ),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => const GlassPageScaffold(
-              navigationBar: GlassNavigationBar(title: Text('Above')),
-              child: SizedBox.expand(),
-            ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Above')),
+            child: SizedBox.expand(),
           ),
         ),
       );

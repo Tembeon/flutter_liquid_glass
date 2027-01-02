@@ -628,7 +628,7 @@ void main() {
           ),
         ),
       );
-      return boundaryImage(tester, find.byKey(sheet), pixelRatio: 2);
+      return await boundaryImage(tester, find.byKey(sheet), pixelRatio: 2);
     }
 
     final known = await of(_known());

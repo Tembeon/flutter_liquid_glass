@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -174,20 +172,19 @@ void main() {
         ),
       );
       final rest = tester.getRect(find.byKey(_held));
-      unawaited(
-        tester
-            .state<NavigatorState>(find.byType(Navigator))
-            .push(
-              GlassPageRoute<void>(
-                source: source,
-                builder: (_) => const ColoredBox(
-                  key: _page,
-                  color: Color(0xFFFFFFFF),
-                  child: SizedBox.expand(),
-                ),
+
+      tester
+          .state<NavigatorState>(find.byType(Navigator))
+          .push(
+            GlassPageRoute<void>(
+              source: source,
+              builder: (_) => const ColoredBox(
+                key: _page,
+                color: Color(0xFFFFFFFF),
+                child: SizedBox.expand(),
               ),
             ),
-      );
+          );
       await tester.pump();
       await tester.pump();
       final first = tester.getRect(find.byKey(_page));

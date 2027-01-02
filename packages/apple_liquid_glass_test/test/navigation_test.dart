@@ -601,10 +601,9 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (context) => _page('Next')),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (context) => _page('Next')),
       );
       await tester.settleMotion();
       return navigator;
@@ -633,21 +632,20 @@ void main() {
       await tester.pumpWidget(
         GlassTestApp(navigatorKey: navigator, home: _page('Home')),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (context) => GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                leading: [
-                  GlassBarButton(
-                    icon: const GlassBackChevron(),
-                    semanticLabel: 'Back',
-                    onPressed: () => Navigator.maybePop(context),
-                  ),
-                ],
-              ),
-              child: const Text('Next page'),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (context) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              leading: [
+                GlassBarButton(
+                  icon: const GlassBackChevron(),
+                  semanticLabel: 'Back',
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+              ],
             ),
+            child: const Text('Next page'),
           ),
         ),
       );
@@ -840,25 +838,24 @@ void main() {
           home: _page('Notes'),
         ),
       );
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(
-            builder: (_) => GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                title: const Text('Note'),
-                trailing: [
-                  for (final name in ['Add', 'Share', 'Flag', 'Print', 'Info'])
-                    item(name),
-                ],
-              ),
-              toolbar: GlassToolbar(
-                items: [
-                  for (final name in ['Trash', 'Move', 'Reply', 'New'])
-                    item(name),
-                ],
-              ),
-              child: const SizedBox.expand(),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Note'),
+              trailing: [
+                for (final name in ['Add', 'Share', 'Flag', 'Print', 'Info'])
+                  item(name),
+              ],
             ),
+            toolbar: GlassToolbar(
+              items: [
+                for (final name in ['Trash', 'Move', 'Reply', 'New'])
+                  item(name),
+              ],
+            ),
+            child: const SizedBox.expand(),
           ),
         ),
       );
@@ -1284,11 +1281,10 @@ void main() {
       () => tester.swipeGlassPageBack(),
       throwsGlassFailure('${start}it is the first page'),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) => PopScope(canPop: false, child: _page('Draft')),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) => PopScope(canPop: false, child: _page('Draft')),
       ),
     );
     await tester.settleMotion();
@@ -1298,10 +1294,9 @@ void main() {
     );
     expect(find.text('Draft page'), findsOneWidget);
     expect(tester.binding.hasScheduledFrame, isFalse);
-    unawaited(
-      navigator.currentState!.push(
-        PageRouteBuilder<void>(pageBuilder: (context, _, _) => _page('Info')),
-      ),
+
+    navigator.currentState!.push(
+      PageRouteBuilder<void>(pageBuilder: (context, _, _) => _page('Info')),
     );
     await tester.settleMotion();
     await expectLater(

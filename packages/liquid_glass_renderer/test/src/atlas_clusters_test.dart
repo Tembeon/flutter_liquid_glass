@@ -78,7 +78,7 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(_scene(layers));
         await tester.pump();
-        return boundaryPixels(tester, find.byKey(_key));
+        return await boundaryPixels(tester, find.byKey(_key));
       }
 
       final all = [for (var i = 0; i < _shapes; i++) i];

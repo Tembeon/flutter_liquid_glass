@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -19,12 +17,10 @@ class _JournalPageState() extends State<JournalPage> {
     icon: const Icon(CupertinoIcons.square_pencil),
     semanticLabel: 'New entry',
     zoomSource: _compose,
-    onPressed: () => unawaited(
-      Navigator.of(context).push(
-        GlassPageRoute<void>(
-          source: _compose,
-          builder: (context) => const EntryPage(),
-        ),
+    onPressed: () => Navigator.of(context).push(
+      GlassPageRoute<void>(
+        source: _compose,
+        builder: (context) => const EntryPage(),
       ),
     ),
   );

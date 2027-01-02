@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -98,12 +97,10 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
 
   void _set(_Bars bars) => setState(() => _bars = bars);
 
-  void _open(Widget page) => unawaited(
-    Navigator.of(
-      context,
-      rootNavigator: true,
-    ).push(GlassPageRoute<void>(builder: (context) => page)),
-  );
+  void _open(Widget page) => Navigator.of(
+    context,
+    rootNavigator: true,
+  ).push(GlassPageRoute<void>(builder: (context) => page));
 
   @override
   Widget build(BuildContext context) => BenchPage<_Level>(

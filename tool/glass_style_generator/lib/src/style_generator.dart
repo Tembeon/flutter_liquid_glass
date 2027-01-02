@@ -7,8 +7,8 @@ import 'package:glass_style_generator/src/emit.dart';
 import 'package:glass_style_generator/src/model.dart';
 
 /// The members of each class of [library] that mixes in `_$` and its own
-/// name, such as `class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
-/// with _$GlassSwitchStyle`, or null when it has none.
+/// name, as `class GlassSwitchStyle with _$GlassSwitchStyle` does, or null
+/// when it has none.
 Future<String?> generateStyles(
   LibraryElement library,
   Resolver resolver,

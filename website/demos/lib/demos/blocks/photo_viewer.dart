@@ -149,15 +149,13 @@ class _PhotoViewerState() extends State<PhotoViewer> {
   }
 
   /// Turns to the page on the [side] an arrow key points at.
-  void _turn(TextDirection side) => unawaited(
-    _pages.animateToPage(
-      (_page + (side == Directionality.of(context) ? 1 : -1)).clamp(
-        0,
-        widget.shots.length - 1,
-      ),
-      duration: GlassPageScrollPhysics.turnFromCodeDuration,
-      curve: GlassPageScrollPhysics.turnFromCodeCurve,
+  void _turn(TextDirection side) => _pages.animateToPage(
+    (_page + (side == Directionality.of(context) ? 1 : -1)).clamp(
+      0,
+      widget.shots.length - 1,
     ),
+    duration: GlassPageScrollPhysics.turnFromCodeDuration,
+    curve: GlassPageScrollPhysics.turnFromCodeCurve,
   );
 
   // #docregion viewer

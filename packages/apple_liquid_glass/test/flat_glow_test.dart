@@ -109,7 +109,7 @@ void main() {
     ),
   }) async {
     await show(tester, kind.button(() {}), renderer: renderer, traits: traits);
-    return press(tester);
+    return await press(tester);
   }
 
   testWidgets('a prominent button under Reduce Motion and Reduce Transparency '

@@ -92,7 +92,7 @@ Future<Uint8List> _layerShadows(
   final layer = tester.allRenderObjects
       .whereType<LiquidGlassRenderObject>()
       .first;
-  return _pixels(
+  return await _pixels(
     tester,
     (canvas) => layer.drawGlassShadows(canvas, Offset.zero),
   );

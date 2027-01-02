@@ -136,7 +136,7 @@ void main() {
           );
           await loadGlass(tester);
           await tester.pump(glassPumpStep);
-          return view.pixels();
+          return await view.pixels();
         }
 
         for (final (at, left, pixels) in frames) {

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -37,12 +35,10 @@ class const TripsPage({super.key}) extends StatelessWidget {
         children: [
           for (final (photo, name) in _trips)
             GestureDetector(
-              onTap: () => unawaited(
-                Navigator.of(context).push(
-                  GlassPageRoute<void>(
-                    title: name,
-                    builder: (context) => TripPage(photo, name),
-                  ),
+              onTap: () => Navigator.of(context).push(
+                GlassPageRoute<void>(
+                  title: name,
+                  builder: (context) => TripPage(photo, name),
                 ),
               ),
               child: TripCard(photo, name),

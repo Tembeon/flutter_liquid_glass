@@ -1,7 +1,6 @@
 // A gesture that takes a presentation toward its dismissal, by content an app
 // writes: the content says when the finger takes it and when it lets go, and
 // the route knows when the gesture is over.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
@@ -73,7 +72,7 @@ Future<_FoldRoute> _open(WidgetTester tester) async {
     ),
   );
   final route = _FoldRoute();
-  unawaited(_navigator.push(route));
+  _navigator.push(route);
   await _rest(tester);
   expect(find.text('below'), findsNothing);
   return route;
@@ -143,7 +142,7 @@ void main() {
     final route = await _open(tester);
     final finger = await _pull(tester, 400, pointer: 7);
     keepTouch(tester.element(find.byType(_FoldPage)), 7);
-    unawaited(_navigator.push(_FoldRoute()));
+    _navigator.push(_FoldRoute());
     await _rest(tester);
     await finger.up();
     await _rest(tester);
@@ -175,7 +174,7 @@ void main() {
       final finger = await _pull(tester, 200);
       if (lifts) await finger.up();
       final next = _FoldRoute();
-      unawaited(_navigator.pushReplacement(next));
+      _navigator.pushReplacement(next);
       var frames = 0;
       while (true) {
         await tester.pump(const Duration(milliseconds: 16));

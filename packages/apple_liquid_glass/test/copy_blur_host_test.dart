@@ -117,7 +117,11 @@ Future<RgbaPixels> _scrolled(
     transition.bottom + 12,
     lessThan(scrollEdgeBand(tester).dissolve.whole),
   );
-  return boundaryPixels(tester, find.byKey(scrollEdgePage), pixelRatio: 3);
+  return await boundaryPixels(
+    tester,
+    find.byKey(scrollEdgePage),
+    pixelRatio: 3,
+  );
 }
 
 // The largest channel difference between [a] and [b] over the rows where

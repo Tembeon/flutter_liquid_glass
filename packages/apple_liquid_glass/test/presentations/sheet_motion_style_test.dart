@@ -37,7 +37,7 @@ Future<List<double>> _open(
   );
   await tester.tap(find.text('present'));
   await tester.pump();
-  return _track(tester);
+  return await _track(tester);
 }
 
 Future<List<double>> _track(WidgetTester tester) async {

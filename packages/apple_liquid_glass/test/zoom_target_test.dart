@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show ZoomSourceLook;
@@ -127,21 +125,20 @@ Future<NavigatorState> _show(
     await tester.pump();
     return state;
   }
-  unawaited(
-    state.push<void>(switch (kind) {
-      _Kind.page => GlassPageRoute<void>(source: source, builder: build),
-      _Kind.cover => glassFullScreenRoute<void>(
-        source: source,
-        builder: build,
-      ),
-      _Kind.sheet => glassSheetRoute<void>(
-        context: state.context,
-        source: source,
-        builder: build,
-      ),
-      _Kind.preview => throw StateError('pushed by its menu'),
-    }),
-  );
+
+  state.push<void>(switch (kind) {
+    _Kind.page => GlassPageRoute<void>(source: source, builder: build),
+    _Kind.cover => glassFullScreenRoute<void>(
+      source: source,
+      builder: build,
+    ),
+    _Kind.sheet => glassSheetRoute<void>(
+      context: state.context,
+      source: source,
+      builder: build,
+    ),
+    _Kind.preview => throw StateError('pushed by its menu'),
+  });
   return state;
 }
 

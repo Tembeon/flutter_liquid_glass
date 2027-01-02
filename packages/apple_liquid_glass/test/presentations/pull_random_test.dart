@@ -7,7 +7,6 @@
 //
 // To run more of them: --dart-define=PULL_SEEDS=200, from another seed with
 // FROM.
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -140,10 +139,8 @@ class _Run(final WidgetTester tester, int seed) {
       case 'pop' when navigator.currentState!.canPop():
         navigator.currentState!.pop();
       case 'push':
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => const Text('over')),
-          ),
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => const Text('over')),
         );
       case 'remove' when current?.isActive ?? false:
         navigator.currentState!.removeRoute(current!);

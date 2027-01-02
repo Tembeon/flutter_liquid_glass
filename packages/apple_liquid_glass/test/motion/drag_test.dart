@@ -1,4 +1,3 @@
-import 'dart:async' show unawaited;
 import 'dart:ui' show Scene, SemanticsUpdate;
 
 import 'package:apple_liquid_glass/motion.dart';
@@ -1449,17 +1448,16 @@ void main() {
         ),
       );
       final gesture = await liftThing(tester, find.text('a'));
-      unawaited(
-        Navigator.of(
-          tester.element(find.byType(_Board)),
-          rootNavigator: true,
-        ).push(
-          PageRouteBuilder<void>(
-            transitionDuration: Duration.zero,
-            // As an alert, under which all goes on.
-            opaque: !nested,
-            pageBuilder: (_, _, _) => const SizedBox.expand(),
-          ),
+
+      Navigator.of(
+        tester.element(find.byType(_Board)),
+        rootNavigator: true,
+      ).push(
+        PageRouteBuilder<void>(
+          transitionDuration: Duration.zero,
+          // As an alert, under which all goes on.
+          opaque: !nested,
+          pageBuilder: (_, _, _) => const SizedBox.expand(),
         ),
       );
       await tester.pump(dragFrame);

@@ -68,7 +68,7 @@ Future<Uint8List> _drawn(
     ),
   );
   await tester.pump();
-  return boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
+  return await boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
 }
 
 Widget _grey(int value) =>

@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -254,11 +252,10 @@ void main() {
         home: _page(title: const Text('Library')),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) => _page(title: const Text('Settings')),
-        ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) => _page(title: const Text('Settings')),
       ),
     );
     await tester.settleMotion();
@@ -330,26 +327,25 @@ void main() {
         home: _page(title: const Text('Library')),
       ),
     );
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          builder: (context) => GlassPageScaffold(
-            navigationBar: const GlassNavigationBar(title: Text('Notes')),
-            toolbar: GlassToolbar(
-              items: [
-                GlassBarItem(
-                  label: const Text('Share'),
-                  semanticLabel: 'Share',
-                  onPressed: () {},
-                ),
-              ],
-            ),
-            child: ListView(
-              children: [
-                for (var i = 0; i < 4; i++)
-                  SizedBox(height: 50, child: Text('Row $i')),
-              ],
-            ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        builder: (context) => GlassPageScaffold(
+          navigationBar: const GlassNavigationBar(title: Text('Notes')),
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem(
+                label: const Text('Share'),
+                semanticLabel: 'Share',
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: ListView(
+            children: [
+              for (var i = 0; i < 4; i++)
+                SizedBox(height: 50, child: Text('Row $i')),
+            ],
           ),
         ),
       ),

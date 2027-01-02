@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -210,10 +208,8 @@ void main() {
         expectUnder(tester);
         await change(tester, names);
 
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => shown()),
-          ),
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => shown()),
         );
         for (var frame = 0; frame < 30; frame++) {
           await tester.pump(const Duration(milliseconds: 16));
@@ -321,10 +317,9 @@ void main() {
         controller.jumpToPage(1);
         await expectShown('home b1');
       }
-      unawaited(
-        navigator.currentState!.push(
-          GlassPageRoute<void>(builder: (_) => shown('next')),
-        ),
+
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => shown('next')),
       );
       await tester.pump();
       await expectShown('next b0');
@@ -407,10 +402,9 @@ void main() {
     }
 
     await expectBuilt('flag');
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(builder: (_) => page(named('trash'))),
-      ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(builder: (_) => page(named('trash'))),
     );
     await tester.pump();
     await tester.settleMotion();

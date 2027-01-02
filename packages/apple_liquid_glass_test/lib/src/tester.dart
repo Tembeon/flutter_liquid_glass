@@ -706,8 +706,9 @@ extension GlassTester on WidgetTester {
     await binding.defaultBinaryMessenger.handlePlatformMessage(
       navigation.name,
       navigation.codec.encodeMethodCall(const MethodCall('popRoute')),
-      (reply) =>
-          took = reply == null ? null : navigation.codec.decodeEnvelope(reply),
+      (reply) {
+        if (reply != null) took = navigation.codec.decodeEnvelope(reply);
+      },
     );
     if (took != true) {
       throw FlutterError('The app took no Back: nothing it shows closes.');
@@ -2540,7 +2541,7 @@ extension on WidgetTester {
 
   // Presses [point] with the test's pointer and holds it.
   Future<TestGesture> _press(Offset point) async {
-    if (!_byMouse) return startGesture(point, kind: glassPointer);
+    if (!_byMouse) return await startGesture(point, kind: glassPointer);
     final mouse = await _mouseAt(point);
     await mouse.down(point);
     return mouse;

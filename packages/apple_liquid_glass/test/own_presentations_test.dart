@@ -382,7 +382,7 @@ class _Run(final WidgetTester tester, final Route<Object?> route) {
     );
     opener.requestFocus();
     await tester.pump();
-    unawaited(nav.push(route));
+    nav.push(route);
     await tester.settleMotion();
   }
 
@@ -504,10 +504,9 @@ void main() {
         final run = _Run(tester, make(_content));
         await run.open();
         final rest = run.at;
-        unawaited(
-          run.nav.push(
-            GlassPageRoute<void>(builder: (_) => const Text('over')),
-          ),
+
+        run.nav.push(
+          GlassPageRoute<void>(builder: (_) => const Text('over')),
         );
         await tester.settleMotion();
         run.nav.pop();

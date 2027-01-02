@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -74,9 +72,7 @@ Future<void> _pushed(
   GlobalKey<NavigatorState> navigator,
   Widget page,
 ) async {
-  unawaited(
-    navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
-  );
+  navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page));
   await tester.settleMotion();
 }
 

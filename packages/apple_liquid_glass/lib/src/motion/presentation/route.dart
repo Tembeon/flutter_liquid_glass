@@ -592,13 +592,14 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
 
   // Flutter's asserts that the route has built, which the one that Back meets
   // in the frame of its push has not: no callback can be in it yet.
+  // ignore: remove_deprecations_in_breaking_versions, Flutter's to remove
   @Deprecated('Use popDisposition instead, as Flutter says of its own.')
   @override
   Future<RoutePopDisposition> willPop() async {
     if (subtreeContext == null) {
       return isFirst ? RoutePopDisposition.bubble : RoutePopDisposition.pop;
     }
-    return super.willPop();
+    return await super.willPop();
   }
 
   // While presented, Back reaches the gate through onPopInvokedWithResult
@@ -630,7 +631,7 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
     final settle = _settle = Ticker((_) {});
     settle.muted = true;
     final opened = settle.start();
-    super.didPush();
+    unawaited(super.didPush());
     return opened;
   }
 

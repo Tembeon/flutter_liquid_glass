@@ -260,7 +260,10 @@ void runFilledGlassUnderClipTests(SubmittedSceneCapture binding) {
         forceSource: (_, _) => force,
       );
       await tester.pumpWidget(const SizedBox());
-      return binding.bytesOf(tester, () => tester.pumpWidget(_sliding(left)));
+      return await binding.bytesOf(
+        tester,
+        () => tester.pumpWidget(_sliding(left)),
+      );
     }
 
     for (var pixel = 40; pixel < 44; pixel++) {

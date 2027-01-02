@@ -318,7 +318,7 @@ void main() {
             ),
           );
           await tester.pump();
-          return boundaryPixels(tester, find.byKey(boundary));
+          return await boundaryPixels(tester, find.byKey(boundary));
         }
 
         final Uint8List few;

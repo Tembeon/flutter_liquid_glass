@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -204,10 +203,9 @@ void main() {
           ),
         );
         await tester.settleMotion();
-        unawaited(
-          navigator.currentState!.push(
-            GlassPageRoute<void>(builder: (_) => page('next')),
-          ),
+
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page('next')),
         );
         for (var i = 0; i < frames; i++) {
           await tester.pump(const Duration(milliseconds: 16));

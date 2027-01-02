@@ -358,10 +358,9 @@ void main() {
               await frames(random.nextInt(50));
             case 6:
               log.add('a page opens');
-              unawaited(
-                navigator.push(
-                  GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
-                ),
+
+              navigator.push(
+                GlassPageRoute<void>(builder: (_) => const SizedBox.expand()),
               );
             case 7:
               log.add('an alert opens');

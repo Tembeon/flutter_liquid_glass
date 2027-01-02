@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/foundation.dart' show GlassTextRole;
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
@@ -185,19 +187,21 @@ class MenuContent({
       if (!_disposed) onChanged(animate: true);
     }
 
-    Future<List<GlassMenuEntry>>.sync(deferred.load).then(
-      store,
-      onError: (Object error, StackTrace stack) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: error,
-            stack: stack,
-            library: 'apple_liquid_glass',
-            context: ErrorDescription('while loading a deferred menu group'),
-          ),
-        );
-        store(const []);
-      },
+    unawaited(
+      Future<List<GlassMenuEntry>>.sync(deferred.load).then(
+        store,
+        onError: (Object error, StackTrace stack) {
+          FlutterError.reportError(
+            FlutterErrorDetails(
+              exception: error,
+              stack: stack,
+              library: 'apple_liquid_glass',
+              context: ErrorDescription('while loading a deferred menu group'),
+            ),
+          );
+          store(const []);
+        },
+      ),
     );
     return null;
   }

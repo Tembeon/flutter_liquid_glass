@@ -61,7 +61,7 @@ void main() {
       final key = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(key));
       final under = _Route();
-      unawaited(key.currentState!.push(under));
+      key.currentState!.push(under);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
@@ -69,7 +69,7 @@ void main() {
         ..handleStartBackGesture(progress: 1)
         ..handleUpdateBackGestureProgress(progress: 0.6);
       final over = _Route();
-      unawaited(key.currentState!.push(over));
+      key.currentState!.push(over);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
@@ -92,7 +92,7 @@ void main() {
     final below = _Route();
     final swiped = _Route();
     for (final route in [below, swiped]) {
-      unawaited(navigator.push(route));
+      navigator.push(route);
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
@@ -102,9 +102,9 @@ void main() {
       ..handleUpdateBackGestureProgress(progress: 0.6);
     await tester.pump();
     final between = _Route();
-    unawaited(navigator.push(between));
+    navigator.push(between);
     await tester.pump();
-    unawaited(navigator.push(_Route()));
+    navigator.push(_Route());
     swiped.dismiss(DismissTrigger.programmatic, 1);
     navigator
       ..pop()
@@ -153,7 +153,7 @@ void main() {
             navigator.pop(step);
           case 3:
             await tester.pump();
-            unawaited(navigator.maybePop());
+            navigator.maybePop();
           case 4 || 5 when swipe != null:
             progress = max(0, progress - random.nextDouble() * 0.3);
             swipe!.handleUpdateBackGestureProgress(progress: progress);
@@ -226,7 +226,7 @@ void main() {
         final navigator = key.currentState!;
         final under = _Route();
         unawaited(navigator.push(under).then(under.results.add));
-        unawaited(navigator.push(_Route()));
+        navigator.push(_Route());
         await tester.pump();
         await tester.pump(const Duration(seconds: 1));
         await tester.pump();

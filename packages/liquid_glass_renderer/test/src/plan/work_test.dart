@@ -126,7 +126,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
       await expectGlassBudget(tester);
-      return expectGlassBudget(tester);
+      return await expectGlassBudget(tester);
     }
 
     testWidgets('until a read is due its image', (tester) async {

@@ -810,7 +810,7 @@ void _cases() {
     }
 
     await tester.settleMotion();
-    unawaited(navigator.currentState!.push(_route(link)));
+    navigator.currentState!.push(_route(link));
     await zooms('out');
     navigator.currentState!.pop();
     await zooms('back');
@@ -855,7 +855,7 @@ void _cases() {
         .map((layer) => layer.clipRRect!)
         .where((clip) => clip.width < button.width + 1);
     final navigator = Navigator.of(home);
-    unawaited(navigator.push(_route(link)));
+    navigator.push(_route(link));
     await tester.pump();
     expect(landed().single.tlRadiusX, moreOrLessEquals(half, epsilon: 0.5));
     await tester.settleMotion();
@@ -1075,14 +1075,13 @@ void _cases() {
       ))
         surface.glass.tint,
     };
-    unawaited(
-      navigator.currentState!.push(
-        GlassPageRoute<void>(
-          source: link,
-          builder: (_) => const GlassPageScaffold(
-            navigationBar: GlassNavigationBar(title: Text('Note')),
-            child: SizedBox.expand(),
-          ),
+
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: link,
+        builder: (_) => const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(title: Text('Note')),
+          child: SizedBox.expand(),
         ),
       ),
     );
@@ -1218,7 +1217,7 @@ void _cases() {
             ),
           ),
         );
-        unawaited(navigator.currentState!.push(route));
+        navigator.currentState!.push(route);
         await tester.settleMotion();
         final finger = await tester.startGesture(const Offset(200, 300));
         for (var i = 0; i < 12; i++) {
@@ -1602,7 +1601,7 @@ void _cases() {
         ),
       ),
     );
-    unawaited(navigator.currentState!.push(_route(link)));
+    navigator.currentState!.push(_route(link));
     await tester.pumpMotionFrames(6);
     expect(link.isHidden, isTrue);
     expect(tester.getRect(find.byKey(_page)).width, lessThan(402));

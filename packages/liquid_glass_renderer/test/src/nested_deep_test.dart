@@ -79,7 +79,10 @@ Future<Uint8List> _shot(
   );
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_scene(glasses));
-  return binding.bytesOf(tester, () => tester.pumpWidget(_scene(glasses)));
+  return await binding.bytesOf(
+    tester,
+    () => tester.pumpWidget(_scene(glasses)),
+  );
 }
 
 void main() => runNestedDeepTests(SubmittedSceneBinding());

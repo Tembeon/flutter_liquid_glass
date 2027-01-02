@@ -97,7 +97,7 @@ Future<void> main(List<String> arguments) async {
 }
 
 Future<void> _run(List<String> arguments) async {
-  if (arguments case ['--part', final path]) return _recordPart(path);
+  if (arguments case ['--part', final path]) return await _recordPart(path);
   final options = _Options.parse(arguments);
   if (options == null) {
     exitCode = 64;
@@ -152,7 +152,7 @@ Future<void> _run(List<String> arguments) async {
       exit(130);
     });
   }
-  if (options.watch) return _watch(options);
+  if (options.watch) return await _watch(options);
   final ids = {for (final take in takes) take.id}.toList();
   if (options.isInApp) {
     final sorted = [for (final (_, take) in _mostSeenFirst(takes)) take];

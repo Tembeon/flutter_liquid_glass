@@ -713,7 +713,7 @@ final class _Screen(
       await reach();
       await rest();
     }
-    return seen();
+    return await seen();
   }
 
   // Tells where two differ, or that a change that must show does not.

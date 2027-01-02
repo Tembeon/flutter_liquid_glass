@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -139,7 +137,7 @@ Future<List<Rect>> _wayBack(
   final list = _List(tester, glass: glass);
   await list.pump(direction);
   final navigator = list.app.currentState!;
-  unawaited(navigator.push(open(navigator.context, list.source)));
+  navigator.push(open(navigator.context, list.source));
   await tester.settleMotion();
   navigator.pop();
   final way = <Rect>[];
@@ -194,7 +192,7 @@ void main() {
         final list = _List(tester, glass: glass);
         await list.pump(direction);
         final navigator = list.app.currentState!;
-        unawaited(navigator.push(open(navigator.context, list.source)));
+        navigator.push(open(navigator.context, list.source));
         await tester.settleMotion();
         final probe = GlassContinuityProbe(tester);
         navigator.pop();

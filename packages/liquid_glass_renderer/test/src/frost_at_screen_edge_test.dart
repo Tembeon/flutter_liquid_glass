@@ -102,7 +102,7 @@ void main() {
       ),
       wrapWithView: false,
     );
-    return view.bytes(tester);
+    return await view.bytes(tester);
   }
 
   for (final (name, pixels, sigma, share) in const [

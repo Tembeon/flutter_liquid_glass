@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/mini_window.dart';
@@ -36,12 +34,10 @@ class _SplitViewPageState() extends State<SplitViewPage> {
     _half = false;
   });
 
-  void _open(_Level level) => unawaited(
-    Navigator.of(context, rootNavigator: true).push(
-      GlassPageRoute<void>(
-        builder: (context) =>
-            _Mail(level: level, resizable: _resizable, half: _half),
-      ),
+  void _open(_Level level) => Navigator.of(context, rootNavigator: true).push(
+    GlassPageRoute<void>(
+      builder: (context) =>
+          _Mail(level: level, resizable: _resizable, half: _half),
     ),
   );
 

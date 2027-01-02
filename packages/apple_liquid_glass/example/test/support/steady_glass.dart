@@ -66,11 +66,13 @@ class _CapturingBuilder(
       if (_binding.onScene case final onScene?) {
         // The view disposes [scene] as it has shown it.
         final kept = wholeScene(_root!);
-        Zone.root.run(
-          () => _tasksRun().then((_) {
-            onScene(kept);
-            kept.dispose();
-          }),
+        unawaited(
+          Zone.root.run(
+            () => _tasksRun().then((_) {
+              onScene(kept);
+              kept.dispose();
+            }),
+          ),
         );
       }
       return scene;

@@ -228,7 +228,7 @@ void main() {
         await tester.pumpWidget(scene(0));
         await tester.pumpWidget(scene(-10));
         expect(_bandLayer(tester).serves, fromCopy);
-        return boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
+        return await boundaryPixels(tester, find.byKey(_key), pixelRatio: _dpr);
       }
 
       final copy = await capture(fromCopy: true);

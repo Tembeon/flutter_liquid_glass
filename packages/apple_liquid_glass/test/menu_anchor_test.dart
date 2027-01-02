@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -1981,23 +1980,22 @@ void main() {
   Future<NavigatorState> pushMenuPage(WidgetTester tester) async {
     await tester.pumpWidget(_app(const SizedBox()));
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
-    unawaited(
-      navigator.push(
-        GlassPageRoute<void>(
-          builder: (context) => ColoredBox(
-            color: const Color(0xFFF2F2F7),
-            child: Center(
-              child: GlassMenuAnchor(
-                menuChildren: [
-                  GlassMenuItem(
-                    title: 'Leave',
-                    onPressed: () => unawaited(Navigator.maybePop(context)),
-                  ),
-                ],
-                builder: (context, controller, child) => GlassButton(
-                  onPressed: controller.open,
-                  child: const Text('More'),
+
+    navigator.push(
+      GlassPageRoute<void>(
+        builder: (context) => ColoredBox(
+          color: const Color(0xFFF2F2F7),
+          child: Center(
+            child: GlassMenuAnchor(
+              menuChildren: [
+                GlassMenuItem(
+                  title: 'Leave',
+                  onPressed: () => Navigator.maybePop(context),
                 ),
+              ],
+              builder: (context, controller, child) => GlassButton(
+                onPressed: controller.open,
+                child: const Text('More'),
               ),
             ),
           ),

@@ -867,7 +867,7 @@ _MetalMetrics? _readMetalResources(
 
 /// The metal-gpu-intervals schema contains two duration-typed columns: the
 /// interval's own Duration and the CPU-to-GPU start latency. Both serialize
-/// as <duration> elements in schema column order, so a value-first search
+/// as `<duration>` elements in schema column order, so a value-first search
 /// would mistake an inline latency for the interval duration whenever the
 /// real duration is exported as a reference. The interval duration is always
 /// the first duration element in the row.

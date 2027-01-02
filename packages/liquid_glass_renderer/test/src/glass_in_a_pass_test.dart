@@ -218,7 +218,7 @@ void main() {
         Future<Uint8List> shot({required bool copies}) async {
           debugLiquidGlassReadsCopies = copies;
           await tester.pumpWidget(const SizedBox());
-          return binding.bytesOf(
+          return await binding.bytesOf(
             tester,
             () => tester.pumpWidget(_scene(pass, sigma)),
           );

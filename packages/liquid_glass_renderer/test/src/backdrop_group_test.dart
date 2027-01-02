@@ -216,7 +216,7 @@ void main() {
             ),
           ),
         );
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       for (final opacity in [1.0, 0.75, 0.25, 1.0]) {

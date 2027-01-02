@@ -472,7 +472,7 @@ class _FadingPageState()
       vsync: this,
       duration: const Duration(seconds: 1),
     );
-    unawaited(_fade.repeat(reverse: true));
+    _fade.repeat(reverse: true);
   }
 
   @override
@@ -516,7 +516,7 @@ class _VideoState() extends State<_Video> with SingleTickerProviderStateMixin {
     _ticker = createTicker((elapsed) {
       _time.value = elapsed.inMicroseconds / 1e6;
     });
-    unawaited(_ticker.start());
+    _ticker.start();
   }
 
   @override
@@ -935,7 +935,7 @@ class _Mover(final double speed, final ScrollController scroll) {
       position.jumpTo(phase <= extent ? phase : 2 * extent - phase);
     });
     _ticker = ticker;
-    unawaited(ticker.start());
+    ticker.start();
   }
 
   void stop() => _ticker?.stop();

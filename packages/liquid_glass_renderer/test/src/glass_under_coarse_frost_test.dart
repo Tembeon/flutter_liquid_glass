@@ -117,7 +117,7 @@ void main() {
         expect(plan.reads, hasLength(2));
         expect(plan.reads.first.layout.levels, isNotNull);
         expect(plan.reads.last.layout.share, 8);
-        return view.bytes(tester);
+        return await view.bytes(tester);
       }
 
       final inFrame = await drawn(ReadForce.scene);

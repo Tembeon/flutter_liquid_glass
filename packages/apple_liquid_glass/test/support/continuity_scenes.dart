@@ -101,17 +101,16 @@ class Stage() extends ChangeNotifier {
     if (navigator.currentState!.canPop()) navigator.currentState!.pop();
   }
 
-  void push(Widget Function() page, {MotionSource? source}) => unawaited(
-    navigator.currentState!.push(
-      GlassPageRoute<void>(
-        source: source,
-        builder: (_) => ListenableBuilder(
-          listenable: this,
-          builder: (_, _) => page(),
+  void push(Widget Function() page, {MotionSource? source}) =>
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          source: source,
+          builder: (_) => ListenableBuilder(
+            listenable: this,
+            builder: (_, _) => page(),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 
   @override
   void dispose() {
@@ -1343,19 +1342,17 @@ final List<Scene> continuityScenes = [
       'pop': (s) {
         if (s.nested.currentState!.canPop()) s.nested.currentState!.pop();
       },
-      'foreign': (s) => unawaited(
-        s.nested.currentState!.push(
-          PageRouteBuilder<void>(
-            pageBuilder: (_, _, _) => const GlassPageScaffold(
-              navigationBar: GlassNavigationBar(title: Text('Foreign')),
-              child: ColoredBox(
-                color: Color(0xFFDDEEFF),
-                child: Center(child: Text('foreign page')),
-              ),
+      'foreign': (s) => s.nested.currentState!.push(
+        PageRouteBuilder<void>(
+          pageBuilder: (_, _, _) => const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(title: Text('Foreign')),
+            child: ColoredBox(
+              color: Color(0xFFDDEEFF),
+              child: Center(child: Text('foreign page')),
             ),
-            transitionsBuilder: (_, animation, _, child) =>
-                FadeTransition(opacity: animation, child: child),
           ),
+          transitionsBuilder: (_, animation, _, child) =>
+              FadeTransition(opacity: animation, child: child),
         ),
       ),
     },

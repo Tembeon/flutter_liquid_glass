@@ -24,7 +24,7 @@ Future<ui.Image> imageNextTask(
   Future<ui.Image> Function() draw,
 ) async => (await tester.runAsync(() async {
   await Future<void>(() {});
-  return Future.delayed(const Duration(milliseconds: 1), draw);
+  return await Future.delayed(const Duration(milliseconds: 1), draw);
 }))!;
 
 /// A test view that keeps the last scene it renders, for a test that reads
@@ -110,7 +110,7 @@ final class CapturingView(
   }
 
   /// Waits until the last scene is drawn, by reading it.
-  Future<void> rastered() async => pixels();
+  Future<void> rastered() async => await pixels();
 }
 
 /// Pumps a frame of [duration], then lets 30 ms of real time pass, so the

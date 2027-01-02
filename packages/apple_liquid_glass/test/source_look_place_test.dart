@@ -183,11 +183,9 @@ void main() {
         }
         await hold.up();
       case .page:
-        unawaited(
-          Navigator.of(
-            card,
-          ).push(GlassPageRoute<void>(source: source, builder: page)),
-        );
+        Navigator.of(
+          card,
+        ).push(GlassPageRoute<void>(source: source, builder: page));
       case .fullScreen:
         unawaited(
           showPresentation(

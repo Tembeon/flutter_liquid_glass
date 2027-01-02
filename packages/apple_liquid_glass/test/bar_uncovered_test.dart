@@ -1,7 +1,6 @@
 // The bars as a page of another kind, which has none of them, goes from between
 // two glass pages: the one that lay over it is on its way out by then, and may
 // still have the bars in sight.
-import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -63,8 +62,7 @@ void main() {
   late GlobalKey<NavigatorState> navigator;
   setUp(() => navigator = GlobalKey());
 
-  void push(Route<void> route) =>
-      unawaited(navigator.currentState!.push(route));
+  void push(Route<void> route) => navigator.currentState!.push(route);
 
   Future<void> show(
     WidgetTester tester, {
