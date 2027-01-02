@@ -20,8 +20,10 @@
 /// its builders draw, with the `GlassSheet` its content reads, the
 /// `GlassSheetController` that moves it and the `GlassKeyboardGuide` it
 /// rises on; `RawGlassTooltip`, the hint of a mouse, which tells its panel
-/// where the thing it names lies; and `GlassSource`, through which a control
-/// describes its body to a presentation that grows out of it.
+/// where the thing it names lies; `RawGlassToaster`, where toasts of any look
+/// stack, leave on time and by a swipe, and keep clear of the bars; and
+/// `GlassSource`, through which a control describes its body to a presentation
+/// that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
 /// of their own. The main import, `apple_liquid_glass.dart`, leaves it out:
@@ -283,6 +285,13 @@ export 'src/raw/text_field.dart'
 export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/text_place.dart' show revealGlassText;
+export 'src/raw/toaster.dart'
+    show
+        GlassToastEntry,
+        LayoutPlanner,
+        MotionLayoutBuilder,
+        RawGlassToastAction,
+        RawGlassToaster;
 export 'src/raw/tooltip.dart'
     show
         GlassTooltipConfiguration,

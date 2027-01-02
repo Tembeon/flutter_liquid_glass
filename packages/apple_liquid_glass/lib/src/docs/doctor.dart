@@ -282,7 +282,9 @@ List<Finding> _sourceFindings(Directory app) {
             'WidgetsFlutterBinding.ensureInitialized();\n'
             'await precacheGlass();',
       ),
-    if (has(r'\bshowGlassToast\(') && !hasApp && !has(r'\bGlassToaster\('))
+    if (has(r'\bshowGlassToast\(') &&
+        !hasApp &&
+        !has(r'\b(?:Raw)?GlassToaster\('))
       const Finding(
         'showGlassToast is called and no GlassToaster is in lib/: it throws.',
         todo:

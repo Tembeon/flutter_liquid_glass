@@ -135,6 +135,7 @@ final _rules = LayerRules(
       'motion_laws',
       'motion/app_calls',
       'motion/list_order',
+      'motion/reader_focus',
       'motion/animation',
       'motion/input',
       'motion/widgets',

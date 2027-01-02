@@ -2176,6 +2176,17 @@ const Map<String, String> nonInteractive = {
   'SwitchMotion': 'the switch law; a control runs it',
   'GlassFloatingTabBar':
       'places a GlassTabBar over its body; the tab bar is an entry',
+  'GlassToastBackground':
+      "a part of a toast's look, the glass under what it says",
+  'GlassToastContent':
+      "a part of a toast's look, drawn from its details; its action takes "
+      'input as in a GlassToast',
+  'RawGlassToastAction':
+      "a mark around a toast's action, which keeps its input; "
+      'raw_toaster_test holds what it does to the toast',
+  'RawGlassToaster':
+      'shows toasts over the app, which keeps its input; raw_toaster_test '
+      'and toast_test hold the swipe',
   'GlassToastAction':
       "a toast's action: a GlassButton.plain, which is an entry, or the "
       "app's own widget; toast_test holds what it does to the toast",

@@ -244,6 +244,8 @@ final Map<String, void Function()> _made = {
   ),
   'GlassToaster(maxShown: 0)': () =>
       GlassToaster(maxShown: _given(0), child: const SizedBox()),
+  'RawGlassToaster(maxShown: 0)': () =>
+      RawGlassToaster(maxShown: _given(0), child: const SizedBox()),
   'RawGlassWheel(itemCount: 0)': () => RawGlassWheel(
     itemCount: _given(0),
     value: 0,

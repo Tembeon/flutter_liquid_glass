@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/foundation/heard_in_frame.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/motion_laws/row_scroll_motion.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
+import 'package:apple_liquid_glass/src/raw/toast_bars.dart';
 import 'package:apple_liquid_glass/src/surfaces/container_slot.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
@@ -22,7 +23,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplem
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/top_bar_collapse.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/toast_bars.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';

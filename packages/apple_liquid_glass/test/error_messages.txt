@@ -175,6 +175,9 @@ GlassTabScaffold(search:, action:)
 GlassToaster(maxShown: 0)
   GlassToaster.maxShown is above 0, not 0.
 
+RawGlassToaster(maxShown: 0)
+  RawGlassToaster.maxShown is above 0, not 0.
+
 RawGlassWheel(itemCount: 0)
   RawGlassWheel.itemCount is above 0, not 0: show something else while there is nothing to choose.
 
