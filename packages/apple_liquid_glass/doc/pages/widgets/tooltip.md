@@ -275,9 +275,9 @@ class const KeycapHint({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _Bubble(Color(0xFFFFD84D)),
+    painter: _Bubble(const Color(0xFFFFD84D), tail: details.anchor),
     child: Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 15, 9, 9),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 9, 9),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
@@ -319,6 +319,40 @@ class const KeycapHint({
 }
 ```
 
+Raw:
+
+```dart
+static GlassTooltipConfiguration? _ticketAt(Offset position) {
+  final row = position.dy ~/ _step;
+  final seat = position.dx ~/ _step;
+  final place = _seatOf(row, seat);
+  if (!place.contains(position)) return null;
+  return GlassTooltipConfiguration(
+    'Row ${_rows[row]}, seat ${seat + 1}',
+    rect: place,
+    shortcut: Text(row < 2 ? '24.00' : '16.00'),
+  );
+}
+
+@override
+Widget build(BuildContext context) => RawGlassTooltip(
+  message: 'Plan of the hall',
+  configurationAt: _ticketAt,
+  waitDuration: const Duration(milliseconds: 200),
+  gap: 12,
+  margin: 16,
+  builder: (context, details) => Ticket(
+    seat: details.anchor,
+    title: details.message,
+    price: details.shortcut!,
+  ),
+  child: const CustomPaint(
+    size: Size(_seats * _step, 4 * _step),
+    painter: _Hall(),
+  ),
+);
+```
+
 The builder gets a `GlassTooltipDetails`:
 
 Fields of `GlassTooltipDetails`:
@@ -353,9 +387,76 @@ it in all of these cases. The tooltip doesn't build the panel again while the ch
 
 [`tooltip/parts.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/parts.dart)
 
+```dart
+// It listens to where the button is, and draws its tail toward it.
+class _Bubble(final Color color, {required final ValueListenable<Rect> tail})
+    extends CustomPainter {
+  this : super(repaint: tail.inFrame);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final button = tail.value.center;
+    final x = button.dx.clamp(18.0, size.width - 18);
+    final (foot, tip, half) = button.dy < 0
+        ? (1.0, -7.0, 8)
+        : (size.height - 1, size.height + 7, -8);
+    final bubble = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(9)),
+      )
+      ..addPolygon([
+        Offset(x - half, foot),
+        Offset(x, tip),
+        Offset(x + half, foot),
+      ], true);
+    canvas
+      ..drawShadow(bubble, const Color(0xFF000000), 4, false)
+      ..drawPath(bubble, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_Bubble oldDelegate) =>
+      color != oldDelegate.color || tail != oldDelegate.tail;
+}
+```
+
 ### A tooltip of your own
 
 *Recording: The plan of a small hall, two rows of red seats and two of orange. A mouse rests on a seat and a cream paper ticket with punched sides points at it: Row A, seat 3, 24.00. At the last seat and at the first the ticket stays inside the window, and its point stays on the seat.*
+
+```dart
+static GlassTooltipConfiguration? _ticketAt(Offset position) {
+  final row = position.dy ~/ _step;
+  final seat = position.dx ~/ _step;
+  final place = _seatOf(row, seat);
+  if (!place.contains(position)) return null;
+  return GlassTooltipConfiguration(
+    'Row ${_rows[row]}, seat ${seat + 1}',
+    rect: place,
+    shortcut: Text(row < 2 ? '24.00' : '16.00'),
+  );
+}
+
+@override
+Widget build(BuildContext context) => RawGlassTooltip(
+  message: 'Plan of the hall',
+  configurationAt: _ticketAt,
+  waitDuration: const Duration(milliseconds: 200),
+  gap: 12,
+  margin: 16,
+  builder: (context, details) => Ticket(
+    seat: details.anchor,
+    title: details.message,
+    price: details.shortcut!,
+  ),
+  child: const CustomPaint(
+    size: Size(_seats * _step, 4 * _step),
+    painter: _Hall(),
+  ),
+);
+```
+
+The whole demo: [`tooltip/raw.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tooltip/raw.dart).
 
 `RawGlassTooltip` is the tooltip without its look. It waits, stands by its child or a region of it, and
 leaves when it should. `GlassTooltip` is this core with the glass panel on it. Import it from
