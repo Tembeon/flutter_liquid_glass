@@ -8144,6 +8144,57 @@ final class Projection
     double? stepVelocity,
   })
   overrides: ==, hashCode, toString
+base class RawGlassMenuBackgroundDetails
+  const RawGlassMenuBackgroundDetails({
+    required ValueListenable<GlassFrame> frame,
+    required bool isSubmenu,
+  })
+  final ValueListenable<GlassFrame> frame
+  final bool isSubmenu
+base class RawGlassMenuElementDetails
+  const RawGlassMenuElementDetails({
+    required MenuPlaced element,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final MenuPlaced element
+  final GlassMenuMetrics metrics
+  final TextDirection textDirection
+base class RawGlassMenuHeaderDetails extends RawGlassMenuElementDetails
+  const RawGlassMenuHeaderDetails({
+    required String title,
+    required MenuPlaced element,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final String title
+base class RawGlassMenuHighlightDetails
+  const RawGlassMenuHighlightDetails({required ValueListenable<RRect?> rrect})
+  final ValueListenable<RRect?> rrect
+base class RawGlassMenuRowDetails extends RawGlassMenuElementDetails
+  const RawGlassMenuRowDetails({
+    required GlassMenuEntry entry,
+    required MenuPlaced element,
+    required bool enabled,
+    required ValueListenable<bool> highlighted,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final bool enabled
+  final GlassMenuEntry entry
+  final ValueListenable<bool> highlighted
+base class RawGlassMenuSubmenuHeaderDetails extends RawGlassMenuElementDetails
+  const RawGlassMenuSubmenuHeaderDetails({
+    required GlassSubmenu entry,
+    required MenuPlaced element,
+    required MenuPlaced row,
+    required MotionSelection<GlassMenuSubmenuHeaderFrame> frame,
+    required GlassMenuMetrics metrics,
+    required TextDirection textDirection,
+  })
+  final GlassSubmenu entry
+  final MotionSelection<GlassMenuSubmenuHeaderFrame> frame
+  final MenuPlaced row
 base class RawGlassSheetBackgroundDetails
   const RawGlassSheetBackgroundDetails({
     required ValueListenable<GlassFrame> frame,
@@ -13368,7 +13419,7 @@ abstract class GlassMenuLayoutDelegate
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassMenuOrder (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassMenuRowsLayout extends GlassMenuLayoutDelegate
+final class GlassMenuRowsLayout extends GlassMenuLayoutDelegate
   const GlassMenuRowsLayout({
     GlassMenuMetrics metrics = ...,
     TextStyle? titleStyle,
@@ -13376,7 +13427,7 @@ class GlassMenuRowsLayout extends GlassMenuLayoutDelegate
   })
   final TextStyle? subtitleStyle
   final TextStyle? titleStyle
-  overrides: ==, hashCode, layOut, metrics, resolve, shouldRelayout
+  overrides: ==, hashCode, layOut, metrics, resolve, shouldRelayout, toString
 class GlassMenuSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuSubmenuHeaderFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13904,50 +13955,16 @@ class RawGlassMenuAnchor extends StatefulWidget
   final TextStyle? textStyle
   overrides: createState, debugFillProperties
 typedef RawGlassMenuBackgroundBuilder = Widget Function(BuildContext, RawGlassMenuBackgroundDetails)
-base class RawGlassMenuBackgroundDetails
-  const RawGlassMenuBackgroundDetails({
-    required ValueListenable<GlassFrame> frame,
-    required bool isSubmenu,
-  })
-  final ValueListenable<GlassFrame> frame
-  final bool isSubmenu
+class RawGlassMenuBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef RawGlassMenuElementBuilder = Widget Function(BuildContext, RawGlassMenuElementDetails)
-base class RawGlassMenuElementDetails
-  const RawGlassMenuElementDetails({
-    required MenuPlaced element,
-    required GlassMenuMetrics metrics,
-    required TextDirection textDirection,
-  })
-  final MenuPlaced element
-  final GlassMenuMetrics metrics
-  final TextDirection textDirection
+class RawGlassMenuElementDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef RawGlassMenuHeaderBuilder = Widget Function(BuildContext, RawGlassMenuHeaderDetails)
-base class RawGlassMenuHeaderDetails extends RawGlassMenuElementDetails
-  const RawGlassMenuHeaderDetails({
-    required String title,
-    required MenuPlaced element,
-    required GlassMenuMetrics metrics,
-    required TextDirection textDirection,
-  })
-  final String title
+class RawGlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef RawGlassMenuHighlightBuilder = Widget Function(BuildContext, RawGlassMenuHighlightDetails)
-base class RawGlassMenuHighlightDetails
-  const RawGlassMenuHighlightDetails({required ValueListenable<RRect?> rrect})
-  final ValueListenable<RRect?> rrect
+class RawGlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef RawGlassMenuLayerBuilder = Widget Function(BuildContext, Widget)
 typedef RawGlassMenuRowBuilder = Widget Function(BuildContext, RawGlassMenuRowDetails)
-base class RawGlassMenuRowDetails extends RawGlassMenuElementDetails
-  const RawGlassMenuRowDetails({
-    required GlassMenuEntry entry,
-    required MenuPlaced element,
-    required bool enabled,
-    required ValueListenable<bool> highlighted,
-    required GlassMenuMetrics metrics,
-    required TextDirection textDirection,
-  })
-  final bool enabled
-  final GlassMenuEntry entry
-  final ValueListenable<bool> highlighted
+class RawGlassMenuRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef RawGlassMenuScrollbarBuilder = Widget Function(BuildContext, RawGlassMenuScrollbarDetails)
 final class RawGlassMenuScrollbarDetails
   const RawGlassMenuScrollbarDetails({
@@ -13962,18 +13979,7 @@ final class RawGlassMenuScrollbarDetails
   final bool scrolls
 typedef RawGlassMenuSourceGlassBuilder = Widget Function(BuildContext, ValueListenable<GlassFrame>)
 typedef RawGlassMenuSubmenuHeaderBuilder = Widget Function(BuildContext, RawGlassMenuSubmenuHeaderDetails)
-base class RawGlassMenuSubmenuHeaderDetails extends RawGlassMenuElementDetails
-  const RawGlassMenuSubmenuHeaderDetails({
-    required GlassSubmenu entry,
-    required MenuPlaced element,
-    required MenuPlaced row,
-    required MotionSelection<GlassMenuSubmenuHeaderFrame> frame,
-    required GlassMenuMetrics metrics,
-    required TextDirection textDirection,
-  })
-  final GlassSubmenu entry
-  final MotionSelection<GlassMenuSubmenuHeaderFrame> frame
-  final MenuPlaced row
+class RawGlassMenuSubmenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassPageControl extends StatefulWidget
   const RawGlassPageControl({
     required int count,
@@ -15268,6 +15274,12 @@ enum PresentationLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuElementDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuHighlightDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassMenuSubmenuHeaderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)

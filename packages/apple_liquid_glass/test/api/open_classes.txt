@@ -1,3 +1,2 @@
 GlassMenuLayoutDelegate
-GlassMenuRowsLayout
 MotionPickUpIntent

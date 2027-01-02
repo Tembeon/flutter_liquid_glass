@@ -391,6 +391,46 @@ void open() {}
 const white = Color(0xFFFFFFFF);
 const gray = Color(0xFFE5E5EA);
 
+# lib/src/raw/menu_anchor.dart
+final class Person({required final String name});
+
+late List<Person> people;
+late void Function(Person person) assign;
+
+final class PersonItem(final Person person, {super.onPressed})
+    extends GlassMenuItem {
+  this : super(title: person.name);
+}
+
+class const PersonRow(
+  final Person person, {
+  required final ValueListenable<bool> highlighted,
+}) extends _AppPage {}
+
+class const Paper(final ValueListenable<GlassFrame> frame) extends _AppPage {}
+
+class const Avatars({required final VoidCallback onTap}) extends _AppPage {}
+
+# lib/src/raw/menu_context.dart
+final class Person({required final String name});
+
+late List<Person> people;
+late void Function(Person person) assign;
+
+final class PersonItem(final Person person, {super.onPressed})
+    extends GlassMenuItem {
+  this : super(title: person.name);
+}
+
+class const PersonRow(
+  final Person person, {
+  required final ValueListenable<bool> highlighted,
+}) extends _AppPage {}
+
+class const Paper(final ValueListenable<GlassFrame> frame) extends _AppPage {}
+
+class const TaskCard() extends _AppPage {}
+
 # lib/src/raw/refresh_control.dart
 late Mailbox mail;
 
@@ -650,7 +690,7 @@ void deleteTrip() {}
 # lib/src/widgets/presentations/edit_menu.dart
 void define() {}
 
-# lib/src/widgets/presentations/menu_anchor_context.dart
+# lib/src/widgets/presentations/context_menu.dart
 late List<String> reactions;
 late void Function(String emoji) react;
 late GlassMenuController menu;

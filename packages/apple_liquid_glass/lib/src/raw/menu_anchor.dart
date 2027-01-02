@@ -28,7 +28,9 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 ///     extends GlassMenuItem {
 ///   this : super(title: person.name);
 /// }
+/// ```
 ///
+/// ```dart
 /// RawGlassMenuAnchor(
 ///   menuChildren: [
 ///     for (final person in people)

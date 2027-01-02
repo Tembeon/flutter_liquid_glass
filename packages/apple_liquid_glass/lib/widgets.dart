@@ -427,7 +427,13 @@ export 'src/widgets/presentations/menu_parts.dart'
         GlassMenuSubmenuHeaderBuilder,
         GlassMenuSubmenuHeaderDetails,
         GlassMenuSubmenuHeaderFrame,
-        MenuPlaced;
+        MenuPlaced,
+        RawGlassMenuBackgroundDetails,
+        RawGlassMenuElementDetails,
+        RawGlassMenuHeaderDetails,
+        RawGlassMenuHighlightDetails,
+        RawGlassMenuRowDetails,
+        RawGlassMenuSubmenuHeaderDetails;
 export 'src/widgets/presentations/menu_style.dart'
     show GlassMenuMotionStyle, GlassMenuStyle, Spring;
 export 'src/widgets/presentations/menu_submenu_header.dart'

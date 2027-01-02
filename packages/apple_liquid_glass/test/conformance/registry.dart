@@ -1904,6 +1904,9 @@ const Map<String, String> nonInteractive = {
       "what a menu's row builder takes; the menu entries' entries check "
       "the "
       'rows',
+  'RawGlassMenuRowDetails':
+      "what a raw menu's row builder takes; the menu entries' entries check "
+      'the rows',
   'GlassSwipeActionButton':
       "an action's look inside a swiped row, whose zone takes its input; "
       'GlassSwipeActions covers it',

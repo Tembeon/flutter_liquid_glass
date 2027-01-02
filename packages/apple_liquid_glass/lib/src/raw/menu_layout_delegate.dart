@@ -98,6 +98,10 @@ final class const GlassMenuCard({
 ///       ],
 ///     );
 ///   }
+///
+///   @override
+///   bool shouldRelayout(SwatchGridLayout oldLayout) =>
+///       perRow != oldLayout.perRow;
 /// }
 /// ```
 ///
@@ -185,12 +189,15 @@ abstract class const GlassMenuLayoutDelegate() {
 /// )
 /// ```
 ///
+/// A layout that changes one thing of it, such as where the highlight stands,
+/// holds one and asks it for the rest: [layOut] what [resolve] answered.
+///
 /// See also:
 ///
 ///  * [GlassMenuMetrics], the sizes it lays out with.
 ///  * [MenuLayout.build], the law it runs.
 @immutable
-class const GlassMenuRowsLayout({
+final class const GlassMenuRowsLayout({
   /// The menu's width, the height of its rows, its columns and its corners, at
   /// the default text size.
   @override final GlassMenuMetrics metrics = GlassMenuMetrics.ios,
@@ -265,7 +272,6 @@ class const GlassMenuRowsLayout({
 
   @override
   bool operator ==(Object other) =>
-      other.runtimeType == runtimeType &&
       other is GlassMenuRowsLayout &&
       other.metrics == metrics &&
       other.titleStyle == titleStyle &&
@@ -273,6 +279,11 @@ class const GlassMenuRowsLayout({
 
   @override
   int get hashCode => Object.hash(metrics, titleStyle, subtitleStyle);
+
+  @override
+  String toString() =>
+      'GlassMenuRowsLayout(metrics: $metrics, titleStyle: $titleStyle, '
+      'subtitleStyle: $subtitleStyle)';
 }
 
 // The style a menu's text is drawn in and the scale it is drawn at.
