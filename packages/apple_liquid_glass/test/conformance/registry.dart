@@ -507,13 +507,13 @@ final List<Entry> registry = [
         itemCount: 3,
         selectedIndex: value,
         semanticLabel: 'Pages',
-        itemLabels: const ['Today', 'Garden', 'Journal'],
+        itemLabels: const ['Home', 'Library', 'Search'],
         onChanged: enabled ? set : null,
         itemBuilder: (context, item) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: GlassDefaultTextStyle(
             role: GlassTextRole.body,
-            child: Text(const ['Today', 'Garden', 'Journal'][item.index]),
+            child: Text(const ['Home', 'Library', 'Search'][item.index]),
           ),
         ),
         builder: (context, details) {
