@@ -2,6 +2,7 @@
 /// (`leaveFramesUndrawn`).
 library;
 
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -16,10 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// built, laid out, painted and composed, and the Flutter GPU passes it
 /// submits run.
 ///
-/// With `--dart-define=DRAW_FRAMES=true` the frames are drawn, as the engine
-/// draws them for an app: a run now and then holds that it can.
+/// With DRAW_FRAMES=true in the environment the frames are drawn, as the
+/// engine draws them for an app: a run now and then holds that it can.
 void leaveFramesUndrawn() {
-  if (const bool.fromEnvironment('DRAW_FRAMES')) return;
+  if (Platform.environment['DRAW_FRAMES'] == 'true') return;
   // In a setUpAll, for a test file that has a binding of its own to set it up
   // first.
   setUpAll(() {

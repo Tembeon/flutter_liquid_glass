@@ -324,7 +324,7 @@ screen.
 - The frames a test pumps in `apple_liquid_glass`, its example and the renderer are built, painted and
   composed, but not drawn (`leaveFramesUndrawn`, `tool/liquid_glass_test`): nothing can read them,
   and drawing took up to two thirds of a test of a page of glass. Pictures a test takes are drawn as
-  ever; `--dart-define=DRAW_FRAMES=true` draws the frames too
+  ever; `DRAW_FRAMES=true` before a command draws the frames too
 - Compare whole pictures with `sameBytesAs` (`tool/liquid_glass_test`): `expect(bytes, bytes)` takes
   some fifty times as long
 - Uses `alchemist` for golden testing

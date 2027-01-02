@@ -1,3 +1,5 @@
 TestPart
 expectEveryPartRuns
 expectGlassBudget
+leaveFramesUndrawn
+sameBytesAs

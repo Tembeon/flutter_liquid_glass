@@ -150,6 +150,7 @@ void main() {
 
     testWidgets('fades in a BackdropGroup as it does alone', (tester) async {
       debugUninstallGlassComposer();
+      addTearDown(installLiquidGlassComposer);
       const effect = LiquidGlassFilterEffect.frost(sigma: 8);
       final view = CapturingView(
         tester,
