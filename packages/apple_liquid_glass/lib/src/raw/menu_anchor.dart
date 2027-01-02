@@ -348,14 +348,14 @@ class _RawGlassMenuAnchorState() extends _MenuHost<RawGlassMenuAnchor> {
     final control = _control.currentContext as Element?;
     final body = control == null
         ? null
-        : elementBelow(control, (widget) => widget is GlassSource);
+        : elementBelow(control, (at) => at.widget is GlassSource);
     _told = (
       description: (body?.widget as GlassSource?)?.description,
       glass: body,
       bare:
           control != null &&
           widget.sourceOf == null &&
-          elementBelow(control, (widget) => widget is DrawnGlass) == null,
+          elementBelow(control, DrawnGlass.isAt) == null,
     );
     _drawn = null;
     _sought = false;
@@ -409,10 +409,10 @@ class _RawGlassMenuAnchorState() extends _MenuHost<RawGlassMenuAnchor> {
     final control = _control.currentContext as Element?;
     if (control == null || widget.sourceLook != null) return null;
     if (_told.bare) return control;
-    final body = elementBelow(control, (widget) => widget is GlassSource);
+    final body = elementBelow(control, (at) => at.widget is GlassSource);
     return body == null
         ? null
-        : elementBelow(body, (widget) => widget is GlassSourceContent);
+        : elementBelow(body, (at) => at.widget is GlassSourceContent);
   }
 
   @override

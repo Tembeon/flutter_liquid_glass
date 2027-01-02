@@ -693,6 +693,13 @@ Windows and Linux, and in flat glass on the web.
   the motion as listenables, and the stock parts to keep:
   `GlassMenuBackground`, `GlassMenuSubmenuHeader`. A menu out of a glass button
   fades that button's glass out as your background comes in.
+- **A menu of your own:** `RawGlassMenuAnchor` and `RawGlassContextMenu` in
+  `raw.dart` are the menus without their look, and `GlassMenuAnchor` and
+  `GlassContextMenu` are built on them: the way out of the control or the lifted
+  preview and back, the finger, the keys, submenus and semantics, around rows and
+  a background that builders draw. They take the same entries, and a
+  `GlassMenuLayoutDelegate` says where those stand: in iOS's rows
+  (`GlassMenuRowsLayout`), or in a grid or a shape of the app's own.
 - **A look for every pop-up button:** `GlassPopUpButtonStyle` holds the look of
   the button, of its menu and the `builder`, on one button or on the theme. A
   label of your own gets the title by itself (`GlassPopUpButtonDetails.title`)

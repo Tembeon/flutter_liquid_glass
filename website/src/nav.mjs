@@ -135,8 +135,8 @@ export const topics = [
       {
         title: 'Presentations',
         pages: [
-          { slug: 'widgets/menu', title: 'Menu', api: ['apple:widgets/presentations/menu_anchor.dart', 'apple:widgets/presentations/menu_anchor_widget.dart', 'apple:widgets/presentations/menu_entries.dart', 'apple:widgets/presentations/menu_parts.dart', 'apple:widgets/presentations/menu_style.dart', 'apple:widgets/presentations/menu_submenu_header.dart', 'apple:foundation/menu_metrics.dart'] },
-          { slug: 'widgets/context-menu', title: 'Context menu', names: ['GlassContextMenu', 'GlassMenuAccessoryAlignment', 'GlassMenuOrder'] },
+          { slug: 'widgets/menu', title: 'Menu', api: ['apple:widgets/presentations/menu_anchor.dart', 'apple:widgets/presentations/menu_parts.dart', 'apple:widgets/presentations/menu_style.dart', 'apple:widgets/presentations/menu_submenu_header.dart', 'apple:foundation/menu_metrics.dart', 'apple:raw/menu.dart', 'apple:raw/menu_anchor.dart', 'apple:raw/menu_entries.dart', 'apple:raw/menu_layout_delegate.dart', 'apple:raw/menu_motion_style.dart', 'apple:raw/menu_values.dart'] },
+          { slug: 'widgets/context-menu', title: 'Context menu', api: ['apple:widgets/presentations/context_menu.dart', 'apple:raw/menu_context.dart'], names: ['GlassMenuAccessoryAlignment', 'GlassMenuOrder', 'RawGlassContextMenuHeldBuilder', 'RawGlassContextMenuHeldDetails', 'RawGlassContextMenuSourceBuilder', 'RawGlassContextMenuSourceDetails'] },
           { slug: 'widgets/pop-up-button', title: 'Pop-up button', api: ['apple:widgets/presentations/pop_up_button.dart'] },
           { slug: 'widgets/alert', title: 'Alert and action sheet', api: ['apple:widgets/presentations/alert.dart', 'apple:foundation/alert_metrics.dart'] },
           { slug: 'widgets/sheet', foot: true, title: 'Sheet', api: ['apple:widgets/presentations/sheet.dart', 'apple:foundation/sheet_detent.dart', 'apple:raw/sheet.dart'] },

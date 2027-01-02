@@ -11,7 +11,10 @@
 /// and an accessory above; `RawGlassTabSidebar`, the rows of a sidebar of tabs
 /// and the width that folds it into a rail; `RawGlassPopover`, the popover's
 /// layout and motion around the glass its builder draws, and the `GlassAnchor`
-/// it points at;
+/// it points at; `RawGlassMenuAnchor` and `RawGlassContextMenu`, the menus
+/// around the rows and the background their builders draw, where a
+/// `GlassMenuLayoutDelegate` puts their `GlassMenuEntry`s, with the
+/// `GlassMenuController` that opens them;
 /// `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
 /// detents, stack and placement around the background, drag handle and content
 /// its builders draw, with the `GlassSheet` its content reads, the

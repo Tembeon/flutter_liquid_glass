@@ -5,6 +5,7 @@ description: A menu for something on the page, opened by holding it. The held vi
 
 import Demo from '~/components/Demo.astro';
 import Params from '~/components/Params.astro';
+import ApiIndex from '~/components/ApiIndex.astro';
 
 <Demo
   id="context_menu/basic"
@@ -197,6 +198,32 @@ sidebar the focused tab is that stop. In the open menu the keys are those of a [
 style reaches both. The hold keeps its timing: `holdDelay` in `GlassMenuMotionStyle` is only for menus
 that open from a button.
 
+For a menu with no glass at all take `RawGlassContextMenu` from `package:apple_liquid_glass/raw.dart`. It is the
+hold, the lift and the menu's behavior, and asks for the same builders and `layout` as
+[`RawGlassMenuAnchor`](/widgets/menu/#a-menu-of-your-own). The lifted view is your `child` either way. Here
+`Sticker` is a painter of your own that follows the menu's shape:
+
+```dart
+RawGlassContextMenu(
+  menuChildren: [
+    GlassMenuItem(title: 'Move to the porch', onPressed: () {}),
+    GlassMenuItem(title: 'Give away', onPressed: () {}),
+  ],
+  dimmingColor: const Color(0x661F1B2E),
+  rowBuilder: (context, details) => switch (details.entry) {
+    GlassMenuItem(:final title) => Center(child: Text(title)),
+    _ => const SizedBox.shrink(),
+  },
+  backgroundBuilder: (context, details) =>
+      CustomPaint(painter: Sticker(details.frame)),
+  child: const PlantCard(),
+)
+```
+
+It dims nothing until you give it a `dimmingColor`, and shows no focus and no hover on the view until
+`heldBuilder` draws them from its `states`. To let a page zoom out of the preview, return a `GlassZoomSource` from
+`previewSourceBuilder`.
+
 To open and close from code, pass a `GlassMenuController`. `onOpen` runs as the menu starts to show
 and `onClose` when it has gone.
 
@@ -215,3 +242,9 @@ testWidgets('a held photo can be deleted', (tester) async {
 ## Reference
 
 <Params of="GlassContextMenu" />
+
+### RawGlassContextMenu
+
+<Params of="RawGlassContextMenu" />
+
+<ApiIndex />

@@ -66,7 +66,7 @@ export 'package:apple_liquid_glass/foundation.dart'
 ///  * [GlassRendererScope], which picks how it is drawn.
 ///  * `GlassGroup`, for surfaces that belong together.
 ///  * `GlassIsland`, a body that morphs by an identity.
-class GlassSurface extends StatefulWidget implements DrawnGlass {
+class GlassSurface extends StatefulWidget {
   /// Creates a still body whose outline is `shape`, a capsule by default, or
   /// [outline] where one is given.
   const GlassSurface({
@@ -273,7 +273,7 @@ class GlassSurface extends StatefulWidget implements DrawnGlass {
   }
 }
 
-class _GlassSurfaceState() extends State<GlassSurface> {
+class _GlassSurfaceState() extends State<GlassSurface> implements DrawnGlass {
   final _child = GlobalKey(debugLabel: 'GlassSurface.child');
   late final _press = GlassPressMotion(clock: MotionClockScope.of(context));
   late final _follow = [FollowInteraction(_press)];
