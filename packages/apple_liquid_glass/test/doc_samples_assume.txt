@@ -571,6 +571,12 @@ late List<GlassTab> tabs;
 void send() {}
 
 # lib/src/widgets/navigation/tab_scaffold.dart
+late List<GlassTab> tabs;
+
+class AlbumsPanel extends _AppPage {
+  const AlbumsPanel();
+}
+
 class HomePage extends _AppPage {
   const HomePage();
 }

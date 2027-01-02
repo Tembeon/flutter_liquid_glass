@@ -205,6 +205,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
 /// all across launches. The sidebar stops short of a hinge, or a fold half
 /// open, that splits the window from top to bottom.
 ///
+/// An app with a bar or a sidebar of its own has the scaffold draw neither
+/// ([GlassTabPlacement.none]) and builds them around the tabs
+/// ([chromeBuilder]), in every window or only where its [layout] says so.
+///
 /// The search tab is a tab of the bar and a row of the
 /// sidebar, beside which its page's navigation bar holds the field; the bottom
 /// accessory floats in its own glass at the bottom of
@@ -399,6 +403,43 @@ class const GlassTabScaffold({
   /// the environment and the scaffold's size.
   final GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
 
+  /// Builds an app's own bar, sidebar or both around the tabs, `child`, where
+  /// the [layout] leaves the scaffold's out ([GlassTabLayout.none]); null
+  /// leaves the tabs alone there, and any other layout does not call it.
+  ///
+  /// It places `child` once. Every tab keeps its state and its pages as the
+  /// layout moves between this and the scaffold's own bar and sidebar.
+  /// [GlassTabs.of] gives what it builds the tabs, the selected one and the
+  /// controller, whose `showsSidebar`, `sidebarWidth` and `collapsedGroups` a
+  /// sidebar of the app's can go by. The [search]'s page has its field in its
+  /// navigation bar, as beside a tab sidebar; the [action] and the
+  /// [bottomAccessory] are the app's to draw.
+  ///
+  /// What stands around the tabs tells them so: a [GlassPane] gives a column
+  /// of the window its safe area and its window buttons, and a
+  /// [GlassFloatingTabBar] floats a bar whose height the pages clear.
+  ///
+  /// ```dart
+  /// GlassTabScaffold(
+  ///   layout: GlassTabLayoutPolicy.custom(
+  ///     (environment, size) => size.width < 668
+  ///         ? const GlassTabLayout.bottom()
+  ///         : const GlassTabLayout.none(),
+  ///   ),
+  ///   chromeBuilder: (context, child) => Row(
+  ///     children: [
+  ///       const SizedBox(
+  ///         width: 240,
+  ///         child: GlassPane(right: false, child: AlbumsPanel()),
+  ///       ),
+  ///       Expanded(child: GlassPane(left: false, child: child)),
+  ///     ],
+  ///   ),
+  ///   tabs: tabs,
+  /// )
+  /// ```
+  final Widget Function(BuildContext context, Widget child)? chromeBuilder,
+
   /// The keys the scaffold binds while the focus is in it, or null for the
   /// platform's ([GlassToggleSidebarIntent.defaultShortcutsFor]
   /// `defaultTargetPlatform`): control-command-S to
@@ -456,6 +497,7 @@ class const GlassTabScaffold({
           accessoryBuilder,
         ),
       )
+      ..add(ObjectFlagProperty.has('chromeBuilder', chromeBuilder))
       ..add(
         DiagnosticsProperty<GlassTabBarAction>(
           'action',
@@ -548,6 +590,15 @@ class const _LayoutScope({
 const _barDefaults = GlassTabBarStyle(
   foregroundColor: WidgetStatePropertyAll(TabBarLook.unselected),
 );
+
+// An app's chrome around the tabs, in which it finds them and its shortcuts.
+class const _OwnChrome({
+  required final Widget Function(BuildContext context, Widget child)? builder,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => builder?.call(context, child) ?? child;
+}
 
 /// Gives the bars of [child] what the bar around the scaffold supplements,
 /// and the back button of the page the scaffold is pushed as, unless a
@@ -1330,6 +1381,13 @@ class _GlassTabScaffoldState()
                   background: background,
                   listToggle: list,
                   tabs: tabs,
+                ),
+                GlassTabPlacement.none => _keys(
+                  toggle: list,
+                  child: _OwnChrome(
+                    builder: widget.chromeBuilder,
+                    child: tabs(layout: layout, pageSearch: true),
+                  ),
                 ),
               },
             );

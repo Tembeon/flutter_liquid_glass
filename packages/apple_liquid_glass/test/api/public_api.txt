@@ -5931,6 +5931,10 @@ final class GlassTabLayout
     GlassSplitViewMode list = ...,
     GlassWidthRange listWidth = ...,
   })
+  const GlassTabLayout.none({
+    GlassSplitViewMode list = ...,
+    GlassWidthRange listWidth = ...,
+  })
   const GlassTabLayout.sidebar({
     bool beside = ...,
     bool hides = ...,
@@ -6009,6 +6013,7 @@ enum GlassTabPlacement
   bottom,
   column,
   sidebar,
+  none,
 class GlassTabScaffold extends StatefulWidget
   const GlassTabScaffold({
     required List<GlassTab> tabs,
@@ -6033,6 +6038,7 @@ class GlassTabScaffold extends StatefulWidget
     Color? backgroundColor,
     bool resizable = ...,
     GlassTabLayoutPolicy layout = ...,
+    Widget Function(BuildContext, Widget)? chromeBuilder,
     Map<ShortcutActivator, Intent>? shortcuts,
     Key? key,
   })
@@ -6040,6 +6046,7 @@ class GlassTabScaffold extends StatefulWidget
   final GlassTabBarAction? action
   final Color? backgroundColor
   final Widget? bottomAccessory
+  final Widget Function(BuildContext, Widget)? chromeBuilder
   final GlassTabController? controller
   final GlassTabLayoutPolicy layout
   static GlassTabLayout? maybeLayoutOf(BuildContext context)

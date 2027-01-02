@@ -273,6 +273,17 @@ void main() {
     );
   });
 
+  test('none has no bar, no column and no sidebar, and a list of its own', () {
+    const layout = GlassTabLayout.none(
+      list: _beside,
+      listWidth: GlassWidthRange(min: 200, preferred: 240, max: 300),
+    );
+    expect(_rowOf(layout), (GlassTabPlacement.none, false, _beside));
+    expect(layout.listWidth.preferredIn(1000), 240);
+    expect(layout.toString(), 'GlassTabLayout.none(list: beside)');
+    expect(layout, isNot(const GlassTabLayout.bottom(list: _beside)));
+  });
+
   test('custom gives what its function gives', () {
     final policy = GlassTabLayoutPolicy.custom(
       (environment, size) => size.width < 500

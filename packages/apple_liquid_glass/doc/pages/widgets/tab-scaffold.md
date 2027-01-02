@@ -263,7 +263,9 @@ GlassTabScaffold(
 
 `GlassTabLayout.bottom` is the bar. `GlassTabLayout.column` is the column of an iPhone Duo, and the bar
 in a window without one. `GlassTabLayout.sidebar` is the sidebar, `beside` the content or over it. Over
-the content it dims what it covers, and a tap there hides it. The rest are sizes and what a hand may do:
+the content it dims what it covers, and a tap there hides it. `GlassTabLayout.none` draws neither, for
+[a bar or a sidebar of your own](#stand-your-own-panel-around-the-tabs). The rest are sizes and what a hand
+may do:
 
 Fields of `GlassTabLayout`:
 
@@ -286,6 +288,7 @@ Values of `GlassTabPlacement`:
 - `bottom`: A tab bar floating over the bottom of the content, each tab one stack or a list beside its pages, as on an iPhone.
 - `column`: The foot of iPhone Duo's column of bars, the tabs one under another in a glass of their own at the side of the window the column runs along (`GlassEnvironment.barColumn`), under the items of the page's bars.
 - `sidebar`: A tab sidebar, which folds into a rail of icons and hides to leave its button alone, as its `GlassTabLayout` allows.
+- `none`: Nowhere: the scaffold shows the selected tab and draws neither a bar nor a sidebar, for an app whose own stands around the tabs (`GlassTabScaffold.chromeBuilder`).
 
 A page that wants to know reads `GlassTabScaffold.maybeLayoutOf`. For a policy of your own that is
 constant or compares by value, extend `GlassTabLayoutPolicy` and override
@@ -577,6 +580,98 @@ stock row is `GlassTabSidebarRow`: return it for the rows you leave alone, or st
 A row of the scaffold's `action` has that action in `action` and no `index`, and the header of a group
 has the group in `group`, `isCollapsed` and no `index` either.
 
+## Stand your own panel around the tabs
+
+*Recording: A narrow window with three tabs in a glass bar is dragged wider. The bar gives way to a panel at the left with a photo for each of six tabs; a tap on the photo Lakes shows the page Lakes beside it.*
+
+```dart
+  @override
+  Widget build(BuildContext context) => GlassTabScaffold(
+    layout: GlassTabLayoutPolicy.custom(
+      (environment, size) => size.width < 668
+          ? const GlassTabLayout.bottom()
+          : const GlassTabLayout.none(),
+    ),
+    chromeBuilder: (context, child) => Row(
+      children: [
+        const SizedBox(
+          width: 260,
+          child: GlassPane(right: false, child: CoverPanel()),
+        ),
+        Expanded(child: GlassPane(left: false, child: child)),
+      ],
+    ),
+    tabs: [
+      for (final (index, (name, glyph)) in _tabs.indexed)
+        GlassTab(
+          id: name,
+          icon: Icon(glyph),
+          label: Text(name),
+          sidebarOnly: index > 2,
+          builder: (context) => PhotoGrid(name, from: index),
+        ),
+    ],
+  );
+}
+
+class const CoverPanel({super.key}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final tabs = GlassTabs.of(context);
+    return GridView.count(
+      crossAxisCount: 2,
+      mainAxisSpacing: 10,
+      crossAxisSpacing: 10,
+      padding: const EdgeInsets.all(14) + MediaQuery.paddingOf(context),
+      children: [
+        for (final tab in tabs.all)
+          RawGlassButton(
+            isSelected: tab == tabs.selected,
+            onPressed: () => tabs.select(tab.id),
+            builder: (context, button) => Cover(
+              _covers[tab.id]!,
+              framed: button.states.contains(WidgetState.selected),
+              child: button.label,
+            ),
+            child: tab.label,
+          ),
+      ],
+    );
+  }
+}
+```
+
+The whole demo: [`tab_scaffold/own_panel.dart`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/own_panel.dart).
+
+[`PhotoGrid`](https://github.com/Tembeon/flutter_liquid_glass/blob/main/website/demos/lib/demos/tab_scaffold/_photos.dart#L7) is in a file beside this one.
+
+Some apps want what neither the bar nor the sidebar can be: a wall of covers, a tree of folders, a dock. Where
+the layout is `GlassTabLayout.none`, the scaffold draws no bar and no sidebar, and `chromeBuilder` builds what
+stands there instead. Put `child`, the page of the selected tab, in it once. Without a `chromeBuilder` the
+page fills the scaffold.
+
+The tabs are the scaffold's as before. Each keeps its state and its pages while the window moves between the
+stock bar and your panel, and [`GlassTabs.of`](#find-the-tabs-from-a-widget) gives your panel the tabs, the
+selected one and `select`.
+
+What your panel covers, the pages have to know:
+
+- **Beside the page.** Wrap both sides in a [`GlassPane`](widgets/arrangement), as above. The panel then
+  takes the safe area of its side of the window, and the page that of the others.
+- **Over the page.** Give the `GlassPane` around `child` the width of the panel as `covered`. Backgrounds run on
+  under the panel, and bars and lists keep clear of it.
+- **Over the foot of the page.** A [`GlassFloatingTabBar`](widgets/floating-tab-bar) around `child` floats your bar over
+  the pages, which clear its height, and takes it away under a page with `hidesTabBar`.
+
+`GlassTabs.controller` holds the state a sidebar has: `GlassTabController.showsSidebar`,
+`GlassTabController.sidebarWidth`, `GlassTabController.showsSidebarAsRail` and
+`GlassTabController.collapsedGroups`. Draw your panel by them, and the
+[saved layout](#let-the-user-size-the-sidebar) keeps them.
+
+The page of `searchBuilder` has its field in its navigation bar, as beside the stock sidebar. Open it with
+`GlassSearchController.openView`. The `action` and the `bottomAccessory` are yours to draw. The keys that
+toggle the sidebar send a `GlassToggleSidebarIntent`: handle it with an `Actions` in your `chromeBuilder`.
+
 ### A sidebar without the scaffold
 
 `GlassTabSidebar` is the sidebar by itself, for a shell of your own. It fills the box you give it,
@@ -690,6 +785,7 @@ Parameters of `GlassTabScaffold`:
 - `backgroundColor`: `Color?`. The background behind the tabs; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 - `resizable`: `bool`, by default `true`. Whether a hand resizes the tab sidebar and a list tab's column by their edges: the sidebar folds into a rail of icons past its minimum and hides past the rail as the layout allows (`GlassTabController.sidebarWidth`, `GlassTabController.showsSidebarAsRail`), the column hides past its minimum where its button shows (`GlassTabController.splitOf`).
 - `layout`: `GlassTabLayoutPolicy`, by default `const GlassTabLayoutPolicy.automatic()`. Decides where the tabs stand and how a list tab shows its list for the environment and the scaffold's size.
+- `chromeBuilder`: `Widget Function(BuildContext context, Widget child)?`. Builds an app's own bar, sidebar or both around the tabs, `child`, where the `layout` leaves the scaffold's out (`GlassTabLayout.none`); null leaves the tabs alone there, and any other layout does not call it.
 - `shortcuts`: `Map<ShortcutActivator, Intent>?`. The keys the scaffold binds while the focus is in it, or null for the platform's (`GlassToggleSidebarIntent.defaultShortcutsFor` `defaultTargetPlatform`): control-command-S to `GlassToggleSidebarIntent` on iOS and macOS, none elsewhere.
 
 ### GlassTab
