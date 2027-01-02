@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows.dart';
+import 'package:apple_liquid_glass/src/raw/menu_rows.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';

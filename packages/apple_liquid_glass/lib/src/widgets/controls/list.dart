@@ -34,7 +34,7 @@ import 'package:apple_liquid_glass/src/raw/reveal_insets.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart'
     show SwipeLine, SwipePlace, openSwipedRow;
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
-import 'package:apple_liquid_glass/src/surfaces/lift_shadow.dart';
+import 'package:apple_liquid_glass/src/foundation/lift_shadow.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart'
     show GlassMaterialContextInternal;
 import 'package:apple_liquid_glass/src/surfaces/press_dim.dart';
@@ -47,11 +47,11 @@ import 'package:apple_liquid_glass/src/widgets/controls/switch.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart'
+import 'package:apple_liquid_glass/src/raw/held_ground.dart';
+import 'package:apple_liquid_glass/src/raw/menu.dart';
+import 'package:apple_liquid_glass/src/raw/menu_content.dart'
     show MenuItemIntent, menuShortcuts;
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';

@@ -52,12 +52,12 @@ import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/large_content.dart'
     show LargeContentCard;
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart'
+import 'package:apple_liquid_glass/src/raw/menu.dart';
+import 'package:apple_liquid_glass/src/raw/menu_background.dart'
     show MenuFadingLook, MenuLookScope;
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart'
+import 'package:apple_liquid_glass/src/raw/menu_semantics.dart'
     show MenuControlRead;
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/motion_style.dart'
     show PresentedTransition;
 import 'package:apple_liquid_glass/src/widgets/presentations/tooltip.dart'

@@ -1,10 +1,10 @@
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highlight.dart';
+import 'package:apple_liquid_glass/src/raw/menu_semantics.dart';
+import 'package:apple_liquid_glass/src/raw/menu_content.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_highlight.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';

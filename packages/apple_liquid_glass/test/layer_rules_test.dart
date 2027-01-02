@@ -568,7 +568,7 @@ const _glassBans = [
       'lib/src/raw/button.dart',
       'lib/src/surfaces/highlight.dart',
       'lib/src/surfaces/island.dart',
-      'lib/src/widgets/presentations/menu_anchor.dart',
+      'lib/src/raw/menu.dart',
     },
   ),
   Ban(
@@ -794,7 +794,7 @@ const _glassBans = [
         'finger lifts, which are no glass, blur a shadow of '
         'their own.',
     allowedIn: {
-      'lib/src/surfaces/lift_shadow.dart',
+      'lib/src/foundation/lift_shadow.dart',
       'lib/src/widgets/navigation/page_route_card.dart',
       'lib/src/widgets/navigation/page_route_zoom.dart',
     },
@@ -985,7 +985,7 @@ const _pastTheDoor = {
       'the overlay tells the compact picker, which tells the app',
   'lib/src/widgets/presentations/full_screen.dart':
       "what a Presentation's onDismissAttempt and onDismissed call",
-  'lib/src/widgets/presentations/menu_anchor_inputs.dart':
+  'lib/src/raw/menu_inputs.dart':
       "a menu's own input tells its host",
 };
 

@@ -8,7 +8,7 @@ import 'dart:io';
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+import 'package:apple_liquid_glass/src/raw/menu.dart';
 import 'package:flutter/painting.dart';
 
 import '../support/motion_record.dart';

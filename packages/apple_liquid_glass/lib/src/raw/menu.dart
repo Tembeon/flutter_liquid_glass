@@ -23,21 +23,21 @@ import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show GlassZoomSource;
 import 'package:apple_liquid_glass/src/widgets/presentations/dimming.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/held_ground.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/held_view.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_look.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_cards.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_highlight.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_hover.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_keys.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scroll.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows.dart';
+import 'package:apple_liquid_glass/src/raw/held_ground.dart';
+import 'package:apple_liquid_glass/src/raw/held_view.dart';
+import 'package:apple_liquid_glass/src/raw/menu_background.dart';
+import 'package:apple_liquid_glass/src/raw/menu_semantics.dart';
+import 'package:apple_liquid_glass/src/raw/menu_content.dart';
+import 'package:apple_liquid_glass/src/raw/menu_entries.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_cards.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_highlight.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_hover.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_keys.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_scope.dart';
+import 'package:apple_liquid_glass/src/raw/menu_layer_scroll.dart';
+import 'package:apple_liquid_glass/src/raw/menu_rows.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_zone_ids.dart';
+import 'package:apple_liquid_glass/src/raw/menu_zone_ids.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kSecondaryButton;
@@ -48,10 +48,10 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motion_laws.dart' show MenuSource;
 
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_context.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_inputs.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_layer.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_widget.dart';
+part 'package:apple_liquid_glass/src/raw/menu_context.dart';
+part 'package:apple_liquid_glass/src/raw/menu_inputs.dart';
+part 'package:apple_liquid_glass/src/raw/menu_layer.dart';
+part 'package:apple_liquid_glass/src/raw/menu_anchor.dart';
 
 /// Opens and closes the menu of a [GlassMenuAnchor] or a
 /// [GlassContextMenu] from code.

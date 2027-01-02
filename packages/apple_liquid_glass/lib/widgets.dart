@@ -387,14 +387,14 @@ export 'src/widgets/presentations/full_screen.dart'
         showGlassFullScreen;
 export 'src/widgets/presentations/large_content.dart'
     show GlassLargeContentViewer;
-export 'src/widgets/presentations/menu_anchor.dart'
+export 'src/raw/menu.dart'
     show
         GlassContextMenu,
         GlassMenuAnchor,
         GlassMenuAnchorChildBuilder,
         GlassMenuController,
         MenuSource;
-export 'src/widgets/presentations/menu_entries.dart'
+export 'src/raw/menu_entries.dart'
     show
         GlassMenuAccessoryAlignment,
         GlassMenuDeferred,

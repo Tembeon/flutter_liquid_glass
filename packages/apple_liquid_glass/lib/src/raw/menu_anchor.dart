@@ -1,4 +1,4 @@
-part of 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
+part of 'package:apple_liquid_glass/src/raw/menu.dart';
 
 /// Builds the control a [GlassMenuAnchor] wraps, given the anchor's
 /// [controller] and its `child`.
