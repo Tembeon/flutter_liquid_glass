@@ -37,8 +37,8 @@ two to four short options people switch between often, a
 
 ## Put it in a list row
 
-In settings a pop-up button stands at the end of a row and looks like text. Return a plain button from
-`builder`, and share a `GlassMenuController` with the row so the whole row opens the menu.
+In settings a pop-up button stands at the end of a row and looks like text. Return a plain button from its
+style's `builder`, and share a `GlassMenuController` with the row so the whole row opens the menu.
 
 <Demo
   id="pop_up_button/in_list"
@@ -65,8 +65,10 @@ value is one of them. Put the current option outside the deferred group.
 
 ## Change the button
 
-`builder` returns the button. It gets the finished label with its chevrons, and what a button needs to
-open the menu:
+The look of both is in `style`, a `GlassPopUpButtonStyle`, or in the theme for every pop-up button of the app:
+`buttonStyle` colors and sizes the glass button, `menuStyle` is the [menu](/widgets/menu/#make-it-yours)'s look
+over that of the other menus, and `builder` returns another button. It gets the finished label with its
+chevrons, and what a button needs to open the menu:
 
 <Demo
   id="pop_up_button/buttons"
@@ -79,13 +81,29 @@ open the menu:
 Pass all of them on. Without `statesController` and `focusNode` the button still works, but the ones
 you gave the pop-up button hear nothing.
 
-A button of yours may ignore `label` and draw its own content. `style` is the menu's
-`GlassMenuStyle`, the same as on a [menu](/widgets/menu/#make-it-yours).
+A button of yours may leave `label` out and draw `title` its own way. `GlassPopUpButtonChevrons` are the
+chevrons alone, in the color and size of the text beside them:
+
+```dart
+GlassPopUpButtonStyle(
+  builder: (context, details) => GlassButton.tinted(
+    onPressed: details.onPressed,
+    statesController: details.statesController,
+    focusNode: details.focusNode,
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [Text(details.title), const GlassPopUpButtonChevrons()],
+    ),
+  ),
+)
+```
+
+<Fields of="GlassPopUpButtonStyle" />
 
 ## Accessibility
 
 - **Screen reader.** The button reads the chosen title. A title alone rarely says what is being chosen.
-  Where no text beside the button does, set the label of the button itself in `builder`, such as
+  Where no text beside the button does, set the label of the button itself in the `builder`, such as
   "Watering, every week". The open menu takes that name too, or its own from `semanticLabel`, and is called
   "Menu" with neither.
 - **Keys.** Space and Enter open the menu, and the keys inside are those of a

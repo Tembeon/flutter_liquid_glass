@@ -1,10 +1,12 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/animation.dart' show RenderListening;
+import 'package:apple_liquid_glass/motion/animation.dart'
+    show MotionSelection, RenderListening;
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_marks.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -23,6 +25,20 @@ typedef GlassMenuRowBuilder = Widget Function(
 typedef GlassMenuHeaderBuilder = Widget Function(
   BuildContext context,
   GlassMenuHeaderDetails details,
+);
+
+/// Builds the header of a submenu's card from [details]; it runs when the menu
+/// builds the card, not as the card opens.
+typedef GlassMenuSubmenuHeaderBuilder = Widget Function(
+  BuildContext context,
+  GlassMenuSubmenuHeaderDetails details,
+);
+
+/// Builds the background of a glass menu or of a submenu's card from
+/// [details]; it runs when the menu builds its cards, not as they move.
+typedef GlassMenuBackgroundBuilder = Widget Function(
+  BuildContext context,
+  GlassMenuBackgroundDetails details,
 );
 
 /// Builds the highlight of a glass menu's card from [details]; it runs when
@@ -118,6 +134,148 @@ final class const GlassMenuHeaderDetails({
   required final GlassMenuStyle style,
 }) {
   /// Describes a header.
+  this;
+}
+
+/// How far the header of a submenu's card is on its way from the row the card
+/// grew out of to a header, in one frame.
+///
+/// See also:
+///
+///  * [GlassMenuSubmenuHeaderDetails.frame], which publishes them.
+@immutable
+final class const GlassMenuSubmenuHeaderFrame({
+  /// Where the title starts now, from the header's leading edge: on its way
+  /// from the row's column to the header's own.
+  required final double titleStart,
+
+  /// Where the center of the glyph is now, from the header's leading edge, or
+  /// null for a submenu without one.
+  final double? imageCenter,
+
+  /// How much of the header's title shows in place of the row's, from 0 to 1:
+  /// the title turns bold.
+  final double boldness = 1,
+
+  /// How far the chevron has turned from pointing into the submenu to pointing
+  /// back out of it, from 0 to 1.
+  final double chevronTurn = 1,
+
+  /// How present the separator under the header is, from 0 to 1.
+  final double separatorOpacity = 1,
+}) {
+  /// A frame of an open card's header, unless it says otherwise.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassMenuSubmenuHeaderFrame &&
+      other.titleStart == titleStart &&
+      other.imageCenter == imageCenter &&
+      other.boldness == boldness &&
+      other.chevronTurn == chevronTurn &&
+      other.separatorOpacity == separatorOpacity;
+
+  @override
+  int get hashCode => Object.hash(
+    titleStart,
+    imageCenter,
+    boldness,
+    chevronTurn,
+    separatorOpacity,
+  );
+
+  @override
+  String toString() =>
+      'GlassMenuSubmenuHeaderFrame(title: $titleStart, image: $imageCenter, '
+      'boldness: $boldness, turn: $chevronTurn, '
+      'separator: $separatorOpacity)';
+}
+
+/// What a [GlassMenuSubmenuHeaderBuilder] builds the header of a submenu's card
+/// from.
+///
+/// A card grows out of the row of its submenu and its header takes the place of
+/// that row, so the first frame of [frame] looks like the row and the last
+/// like a header. The menu places what the builder returns at [element]'s frame
+/// and keeps what the header stands for around it: a tap on it goes back, as a
+/// screen reader and the keys do.
+///
+/// See also:
+///
+///  * [GlassMenuStyle.submenuHeaderBuilder], which gets them.
+///  * `GlassMenuSubmenuHeader`, the default header, a part a builder may keep.
+@immutable
+final class const GlassMenuSubmenuHeaderDetails({
+  /// The submenu the card shows.
+  required final GlassSubmenu entry,
+
+  /// The header as the menu laid it out ([MenuPlacedKind.cardHeader]): its
+  /// frame and the columns of its glyph and title from the leading edge.
+  required final MenuPlaced element,
+
+  /// The row the card grew out of, as the menu laid it out.
+  required final MenuPlaced row,
+
+  /// The header's frames as the card opens and closes.
+  ///
+  /// The menu does not build the header again as they change, so what follows
+  /// them listens to them.
+  required final MotionSelection<GlassMenuSubmenuHeaderFrame> frame,
+
+  /// The layout of the menu's inside, grown with the text size.
+  required final GlassMenuMetrics metrics,
+
+  /// The direction the menu was laid out in.
+  required final TextDirection textDirection,
+
+  /// The look the menu draws with: its own style over the theme's and the
+  /// defaults, every field set.
+  ///
+  /// `GlassMenuSubmenuHeader` draws with it unless it is given a style of its
+  /// own.
+  required final GlassMenuStyle style,
+}) {
+  /// Describes a header.
+  this;
+}
+
+/// What a [GlassMenuBackgroundBuilder] builds the background of a menu or of a
+/// submenu's card from.
+///
+/// What the builder returns is laid out in a box as large as the menu's layer
+/// for the menu itself, as large as the card for a submenu's, under the rows,
+/// and takes no touches. The menu clips its rows to the body of [frame], so a
+/// background is that body: [GlassClip.live] cuts a widget to it, and a painter
+/// draws the path [GlassBody.of] gives.
+///
+/// A menu grows out of its control, and the glass of a glass control is not the
+/// builder's to draw: the menu fades it out as the background comes.
+///
+/// See also:
+///
+///  * [GlassMenuStyle.backgroundBuilder], which gets them.
+///  * [GlassMenuBackground], the default background, a part a builder may keep.
+@immutable
+final class const GlassMenuBackgroundDetails({
+  /// The body of the menu in each frame: where it is, its outline, the glow
+  /// under a finger and how present it is.
+  ///
+  /// The menu does not build the background again as it changes, so what
+  /// follows it listens to it.
+  required final ValueListenable<GlassFrame> frame,
+
+  /// Whether the body is a submenu's card rather than the menu itself.
+  required final bool isSubmenu,
+
+  /// The look the menu draws with: its own style over the theme's and the
+  /// defaults.
+  ///
+  /// [GlassMenuBackground] draws with it unless it is given a style of its
+  /// own.
+  required final GlassMenuStyle style,
+}) {
+  /// Describes a background.
   this;
 }
 
@@ -645,6 +803,55 @@ class const GlassMenuHighlight({
     properties.add(
       DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
     );
+  }
+}
+
+/// A glass menu's background, the default one and a part a
+/// [GlassMenuStyle.backgroundBuilder] may keep: liquid glass in the body of
+/// [GlassMenuBackgroundDetails.frame], tinted in the style's
+/// [GlassMenuStyle.backgroundColor].
+///
+/// It fills the box it is given.
+///
+/// See also:
+///
+///  * [GlassMenuBackgroundDetails], what it draws.
+class const GlassMenuBackground({
+  /// The background it draws.
+  required final GlassMenuBackgroundDetails details,
+
+  /// The background's look in place of the menu's
+  /// ([GlassMenuBackgroundDetails.style]), over the theme's menu style and
+  /// the defaults; null draws the menu's.
+  final GlassMenuStyle? style,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates the default background for [details].
+  this;
+
+  @override
+  Widget build(BuildContext context) => GlassSurface.live(
+    role: GlassRole.panel,
+    glass: Glass.regular(
+      tint: GlassMenuStyleInternal.resolve(
+        context,
+        style ?? details.style,
+      ).backgroundColor,
+    ),
+    frame: details.frame,
+    child: const SizedBox.expand(),
+  );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty('isSubmenu', value: details.isSubmenu, ifTrue: 'submenu'),
+      )
+      ..add(
+        DiagnosticsProperty<GlassMenuStyle>('style', style, defaultValue: null),
+      );
   }
 }
 

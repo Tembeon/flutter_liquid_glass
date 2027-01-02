@@ -120,13 +120,15 @@ class _CabinsPageState() extends State<CabinsPage> {
               GlassPopUpItem(value: 100, title: 'Up to 100'),
               GlassPopUpItem(value: 150, title: 'Up to 150'),
             ],
-            builder: (context, details) => GlassButton(
-              style: _chip,
-              isSelected: _most != null,
-              onPressed: details.onPressed,
-              statesController: details.statesController,
-              focusNode: details.focusNode,
-              child: details.label,
+            style: GlassPopUpButtonStyle(
+              builder: (context, details) => GlassButton(
+                style: _chip,
+                isSelected: _most != null,
+                onPressed: details.onPressed,
+                statesController: details.statesController,
+                focusNode: details.focusNode,
+                child: details.label,
+              ),
             ),
           ),
           for (final wish in Wish.values)

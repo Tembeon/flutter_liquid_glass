@@ -31,11 +31,13 @@ class _AlarmSettingsState() extends State<AlarmSettings> {
                 for (final sound in const ['Harbor', 'First light', 'Rain'])
                   GlassPopUpItem(value: sound, title: sound),
               ],
-              builder: (context, details) => GlassButton.plain(
-                onPressed: details.onPressed,
-                statesController: details.statesController,
-                focusNode: details.focusNode,
-                child: details.label,
+              style: GlassPopUpButtonStyle(
+                builder: (context, details) => GlassButton.plain(
+                  onPressed: details.onPressed,
+                  statesController: details.statesController,
+                  focusNode: details.focusNode,
+                  child: details.label,
+                ),
               ),
             ),
           ),

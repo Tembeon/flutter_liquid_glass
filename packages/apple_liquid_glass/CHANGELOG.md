@@ -507,6 +507,11 @@ Windows and Linux, and in flat glass on the web.
   they are.
 - A `GlassTabBarAccessoryDetails` you make yourself, such as in a test of an
   `accessoryBuilder`, needs a `place` and the bar's `metrics`.
+- `GlassPopUpButton.builder` is a field of its style now:
+  `style: GlassPopUpButtonStyle(builder: ...)`. `dart fix` moves it where the
+  button has no `style`. A `GlassMenuStyle` given as `style` goes into
+  `GlassPopUpButtonStyle(menuStyle: ...)`, and `GlassPopUpButtonDetails` built by
+  hand takes a `title` and a `style`.
 
 ### New
 
@@ -682,6 +687,16 @@ Windows and Linux, and in flat glass on the web.
   and actions as `GlassTabSidebarEntry`s, their keys, menus and semantics, and how
   far the width has folded it into a rail. `MotionLayout.wayLeftOf` says how far a
   row that slides has to go.
+- **A menu on a background of your own:** `GlassMenuStyle.backgroundBuilder`
+  draws what a menu and its submenus' cards lie on in place of glass, such as
+  paper, and `submenuHeaderBuilder` the title over a submenu's rows. Both get
+  the motion as listenables, and the stock parts to keep:
+  `GlassMenuBackground`, `GlassMenuSubmenuHeader`. A menu out of a glass button
+  fades that button's glass out as your background comes in.
+- **A look for every pop-up button:** `GlassPopUpButtonStyle` holds the look of
+  the button, of its menu and the `builder`, on one button or on the theme. A
+  label of your own gets the title by itself (`GlassPopUpButtonDetails.title`)
+  and keeps the chevrons (`GlassPopUpButtonChevrons`).
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,

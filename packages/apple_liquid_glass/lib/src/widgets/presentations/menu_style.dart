@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/clock_seconds.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_submenu_header.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -13,12 +14,13 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 /// The look of a glass menu's rows; a null field leaves it to the theme's
 /// style, then the default, which follows the brightness.
 ///
-/// The builders draw a menu's rows, headers and highlight in place of the
-/// default parts ([GlassMenuRow], [GlassMenuSectionHeader],
-/// [GlassMenuHighlight]). The menu keeps what each part stands for around
-/// whatever a builder draws: its place, its semantics, its touch and key
-/// target. A builder runs when the menu builds its rows, not as the menu
-/// moves: what moves reaches it as a listenable in its details.
+/// The builders draw a menu's rows, headers, highlight and background in place
+/// of the default parts ([GlassMenuRow], [GlassMenuSectionHeader],
+/// [GlassMenuSubmenuHeader], [GlassMenuHighlight], [GlassMenuBackground]). The
+/// menu keeps what each part stands for around whatever a builder draws: its
+/// place, its semantics, its touch and key target. A builder runs when the menu
+/// builds its rows, not as the menu moves: what moves reaches it as a
+/// listenable in its details.
 ///
 /// Fidelity. Measured on an iPhone 16 Pro, iOS 27: the defaults (menu API
 /// passport, "Measured").
@@ -86,18 +88,33 @@ final class const GlassMenuStyle({
 
   /// Builds a section's header in place of [GlassMenuSectionHeader].
   ///
-  /// A submenu card's header always draws its own: the title that grows out
-  /// of the row and turns bold, the chevron that turns to go back and the
-  /// separator under it, which no part draws for a builder.
+  /// The header of a submenu's card is [submenuHeaderBuilder]'s.
   ///
   /// Null leaves it to the theme's builder, then [GlassMenuSectionHeader].
   final GlassMenuHeaderBuilder? headerBuilder,
+
+  /// Builds the header of a submenu's card in place of
+  /// [GlassMenuSubmenuHeader]: the title that grows out of the submenu's row
+  /// and turns bold, the chevron that turns to go back and the separator under
+  /// them.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassMenuSubmenuHeader].
+  final GlassMenuSubmenuHeaderBuilder? submenuHeaderBuilder,
 
   /// Builds the highlight under the highlighted row in place of
   /// [GlassMenuHighlight].
   ///
   /// Null leaves it to the theme's builder, then [GlassMenuHighlight].
   final GlassMenuHighlightBuilder? highlightBuilder,
+
+  /// Builds what the menu and the cards of its submenus lie on in place of
+  /// [GlassMenuBackground], such as paper of the app's own.
+  ///
+  /// The menu keeps its motion: the background draws the body each frame of
+  /// its details gives it. [backgroundColor] is the builder's to draw.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassMenuBackground].
+  final GlassMenuBackgroundBuilder? backgroundBuilder,
 
   /// The springs and the hold the menu moves on in place of the measured
   /// ones.
@@ -225,11 +242,29 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       metrics: look.metrics,
       rowBuilder: look.rowBuilder,
       headerBuilder: look.headerBuilder,
+      submenuHeaderBuilder: look.submenuHeaderBuilder,
       highlightBuilder: look.highlightBuilder,
+      backgroundBuilder: look.backgroundBuilder,
       motion: look.motion,
     );
     _resolved[result] = true;
     return result;
+  }
+
+  /// What a body of the menu lies on, drawn in [frame]: [backgroundBuilder]'s,
+  /// or the default one.
+  Widget background(
+    BuildContext context,
+    ValueListenable<GlassFrame> frame, {
+    required bool isSubmenu,
+  }) {
+    final details = GlassMenuBackgroundDetails(
+      frame: frame,
+      isSubmenu: isSubmenu,
+      style: this,
+    );
+    return backgroundBuilder?.call(context, details) ??
+        GlassMenuBackground(details: details);
   }
 
   /// The law a menu wearing this style runs: the measured button's menu, or

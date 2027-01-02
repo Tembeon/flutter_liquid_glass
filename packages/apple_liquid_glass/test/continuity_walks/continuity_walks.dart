@@ -1816,7 +1816,7 @@ final _staleAncestor = RegExp(
 
 // What a menu shows: its rows, and the title of an open submenu, which is drawn
 // between the rows it flies from and the head of its card.
-final _inMenu = RegExp('GlassMenuRow|_KeptReading');
+final _inMenu = RegExp('GlassMenuRow|_KeptReading|_MenuCardHeader');
 
 bool _dims(GlassJump jump) =>
     (math.min(jump.from, jump.to) / math.max(jump.from, jump.to) -

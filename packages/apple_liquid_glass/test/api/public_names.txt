@@ -229,6 +229,9 @@ GlassMaterialScope
 GlassMenuAccessoryAlignment
 GlassMenuAnchor
 GlassMenuAnchorChildBuilder
+GlassMenuBackground
+GlassMenuBackgroundBuilder
+GlassMenuBackgroundDetails
 GlassMenuCheckmark
 GlassMenuController
 GlassMenuDeferred
@@ -252,6 +255,10 @@ GlassMenuSection
 GlassMenuSectionHeader
 GlassMenuSelection
 GlassMenuStyle
+GlassMenuSubmenuHeader
+GlassMenuSubmenuHeaderBuilder
+GlassMenuSubmenuHeaderDetails
+GlassMenuSubmenuHeaderFrame
 GlassMenuWidget
 GlassMonthYearPicker
 GlassNavigationBar
@@ -288,7 +295,9 @@ GlassPinnedSection
 GlassPlatformScope
 GlassPopUpButton
 GlassPopUpButtonBuilder
+GlassPopUpButtonChevrons
 GlassPopUpButtonDetails
+GlassPopUpButtonStyle
 GlassPopUpItem
 GlassPopoverAdaptation
 GlassPopoverAdaptsTo

@@ -94,7 +94,7 @@ void main() {
                       GlassPopUpItem(value: 1, title: 'Every other Thursday'),
                     ],
                     onChanged: (_) {},
-                    builder: button,
+                    style: GlassPopUpButtonStyle(builder: button),
                   ),
                 ),
               ),

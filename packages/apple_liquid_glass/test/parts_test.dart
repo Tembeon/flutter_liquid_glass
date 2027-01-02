@@ -262,6 +262,7 @@ final _parts = {
     'GlassListBackground',
     'GlassListRowBody',
     'GlassPageControlIndicators',
+    'GlassPopUpButtonChevrons',
     'GlassPopoverBackground',
     'GlassProgressBar',
     'GlassSelectorBody',

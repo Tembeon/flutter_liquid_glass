@@ -412,6 +412,9 @@ export 'src/widgets/presentations/menu_entries.dart'
         KeyShortcut;
 export 'src/widgets/presentations/menu_parts.dart'
     show
+        GlassMenuBackground,
+        GlassMenuBackgroundBuilder,
+        GlassMenuBackgroundDetails,
         GlassMenuCheckmark,
         GlassMenuHeaderBuilder,
         GlassMenuHeaderDetails,
@@ -423,9 +426,14 @@ export 'src/widgets/presentations/menu_parts.dart'
         GlassMenuRowBuilder,
         GlassMenuRowDetails,
         GlassMenuSectionHeader,
+        GlassMenuSubmenuHeaderBuilder,
+        GlassMenuSubmenuHeaderDetails,
+        GlassMenuSubmenuHeaderFrame,
         MenuPlaced;
 export 'src/widgets/presentations/menu_style.dart'
     show GlassMenuMotionStyle, GlassMenuStyle, Spring;
+export 'src/widgets/presentations/menu_submenu_header.dart'
+    show GlassMenuSubmenuHeader;
 export 'src/widgets/presentations/motion_style.dart'
     show
         ContentTransition,
@@ -435,7 +443,12 @@ export 'src/widgets/presentations/motion_style.dart'
         Spring,
         TimingCurve;
 export 'src/widgets/presentations/pop_up_button.dart'
-    show GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails;
+    show
+        GlassPopUpButton,
+        GlassPopUpButtonBuilder,
+        GlassPopUpButtonChevrons,
+        GlassPopUpButtonDetails,
+        GlassPopUpButtonStyle;
 export 'src/widgets/presentations/popover.dart'
     show
         GlassEnvironment,

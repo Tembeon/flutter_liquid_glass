@@ -256,17 +256,17 @@ touches: the menu neither highlights the row nor closes for it.
 
 ## Make it yours
 
-A menu has no raw level. Its rows are drawn by builders you can replace, and its motion is one
+A menu has no raw level. What it draws are builders you can replace, and its motion is one
 object, `MenuMotion`, described with the [motion laws](/motion/laws-presentations/).
 
 <Levels
   stock="menu/basic"
   style="menu/style"
-  parts="menu/shortcuts"
+  parts="menu/paper"
   notes={{
     stock: 'Nothing to set',
     style: 'Colors and type, the rest stays',
-    parts: 'A key hint drawn over each stock row',
+    parts: 'Paper in place of glass, a band under a submenu\'s title',
   }}
 />
 
@@ -319,9 +319,26 @@ GlassMenuAnchor(
 )
 ```
 
-For a body that isn't tinted glass at all, write [a renderer of your own](/glass/custom-renderer/) and set
-it around the control that opens the menu, or around the app. Sheets, alerts and popovers are panels too, so
-around an app it draws them all.
+### Put it on paper
+
+`backgroundBuilder` draws what the menu lies on in place of glass, and what each submenu's card does:
+
+<Demo
+  id="menu/paper"
+  region="look"
+  alt="A glass button reads Lemon cake. A tap melts it into a menu on cream paper with a thin orange edge. The row Change servings opens its card, whose title lies on a darker band, and a tap on Four closes the menu into the glass button."
+/>
+
+The builder runs once. What moves is `frame`, a listenable of the menu's body: its outline, which is the
+button's at first, its place and how present it is. Draw the path of `GlassBody.of(frame, size)`, from
+`foundation.dart`, or cut a widget to it with `GlassClip.live`, from `surfaces.dart`. A menu out of a glass
+button fades that button's glass out by itself as your background comes in. `GlassMenuBackground` is the
+stock glass, to draw something over.
+
+<Fields of="GlassMenuBackgroundDetails" />
+
+For sheets, alerts and popovers in the same material, write
+[a renderer of your own](/glass/custom-renderer/) and set it around the app: it draws them all.
 
 ### Give it your corners
 
@@ -375,29 +392,44 @@ covers the menu.
 
 ### Draw the rows yourself
 
-`rowBuilder` draws each row and cell, `headerBuilder` each section title and `highlightBuilder` the
-plate that slides under the finger. The menu keeps the layout, touch, keys and semantics, so a
-builder only paints. It runs when the rows are built, not as the menu moves: listen to `highlighted`
-or `rrect` for what changes while the menu is open. The loading row and the header of a submenu's card
-are always the stock ones.
+`rowBuilder` draws each row and cell, `headerBuilder` each section title, `submenuHeaderBuilder` the
+title over a submenu's rows and `highlightBuilder` the plate that slides under the finger. The menu keeps
+the layout, touch, keys and semantics, so a builder only paints. It runs when the rows are built, not as the
+menu moves: listen to `highlighted`, `frame` or `rrect` for what changes while the menu is open. The loading
+row is always the stock one.
 
 Draw on top of the stock parts or in their place:
 
 - `GlassMenuRow` is the whole row, with its icon, title, subtitle and mark.
 - `GlassMenuCheckmark` is the mark alone.
 - `GlassMenuSectionHeader` is a section's title.
+- `GlassMenuSubmenuHeader` is the title over a submenu's rows, with the chevron that goes back.
 - `GlassMenuHighlight` is the plate.
 
 `GlassMenuItem` can be extended, and the row builder gets your entry back in `details.entry`. That is
-how the demo above carries the keys of each item and draws them in small type. For keys in the platform's
-way, an item's [`shortcut`](#give-an-item-keys) is enough.
+how this menu carries the keys of each item and draws them in small type over the stock row. For keys in the
+platform's way, an item's [`shortcut`](#give-an-item-keys) is enough.
+
+<Demo
+  id="menu/shortcuts"
+  region="look"
+  alt="A layer's menu with Rename, Duplicate, Hide and Remove. Each row ends in its keys in small type, such as Cmd R. The arrow keys move the highlight down."
+/>
 
 <Fields of="GlassMenuRowDetails" />
 
 `element` is a `MenuPlaced`: where the entry stands and whether it is a row, a cell or a palette
 swatch. `GlassMenuHeaderDetails` has the same for a header, and `GlassMenuHighlightDetails` has the
-plate's `rrect`. The [leaf menu](/gallery/leaf-menu/) in the gallery is drawn this way from top to
-bottom.
+plate's `rrect`.
+
+A submenu's card grows out of its row, and its header takes that row's place. So the first frame of
+`GlassMenuSubmenuHeaderDetails.frame` looks like the row and the last like a title: where the title
+starts, how bold it is, how far the chevron has turned. Let what you draw come in by one of these, as the
+band of the paper menu does by `chevronTurn`.
+
+<Fields of="GlassMenuSubmenuHeaderFrame" />
+
+The [leaf menu](/gallery/leaf-menu/) in the gallery is drawn this way from top to bottom.
 
 ### Another size
 

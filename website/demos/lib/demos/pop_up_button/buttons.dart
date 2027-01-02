@@ -20,7 +20,7 @@ class _SpeedsState() extends State<Speeds> {
       GlassPopUpItem(value: 1, title: 'Normal'),
       GlassPopUpItem(value: 2, title: 'Double speed'),
     ],
-    builder: builder,
+    style: GlassPopUpButtonStyle(builder: builder),
   );
 
   @override

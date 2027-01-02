@@ -4604,7 +4604,7 @@ void main() {
       await _frames(tester, probe, 120);
       expect(
         probe.takeJumps().where(
-          (jump) => !jump.widget.contains('MenuLiveGlass'),
+          (jump) => !jump.widget.contains('MenuBackground'),
         ),
         isEmpty,
       );
@@ -4701,7 +4701,7 @@ void main() {
         double glass() {
           final strengths = [
             for (final draw in probe.drawn)
-              if (draw.contains('MenuLiveGlass') &&
+              if (draw.contains('MenuBackground') &&
                   draw.endsWith('color 1.00 1.00 1.00'))
                 double.parse(RegExp(r'opacity ([\d.]+)').firstMatch(draw)![1]!),
           ]..sort();
@@ -5204,10 +5204,10 @@ void main() {
       var seen = 0;
       for (var frame = 0; frame < 120; frame++) {
         await _frames(tester, probe, 1);
-        final live = find.byType(MenuLiveGlass);
+        final live = find.byType(MenuBackground);
         if (live.evaluate().isEmpty) break;
         seen++;
-        glass = tester.widget<MenuLiveGlass>(live.last).frameOf().opacity;
+        glass = tester.widget<MenuBackground>(live.last).frameOf().opacity;
       }
       expect(seen, inInclusiveRange(5, 119));
       expect(glass, lessThan(0.05), reason: 'the glass as the menu ends');
