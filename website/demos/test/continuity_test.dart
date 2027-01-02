@@ -137,6 +137,7 @@ const Map<String, String> _cuts = {
   'looks/drop_search': '_IslandContent',
   'looks/leaf_menu': '_LeafRow',
   'looks/seed_packets': '_Packet|RawGlassReorderHandle',
+  'menu/faces': '^(appears|vanishes): fill .*_ZonesHost',
   'menu/style': 'GlassMenuHighlight',
   'motion_gestures/stages': 'RenderDecoratedBox',
   'motion_keyboard/player': '_Cap',
