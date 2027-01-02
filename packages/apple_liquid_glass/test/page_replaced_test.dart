@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 import 'package:material_ui/material_ui.dart' show MaterialPage;
 
 import 'support/capturing_view.dart';
@@ -141,7 +142,7 @@ void main() {
             direction: direction,
           );
           for (final (i, frame) in replaced.indexed) {
-            expect(frame.bytes, push[i].bytes, reason: 'frame $i');
+            expect(frame.bytes, sameBytesAs(push[i].bytes), reason: 'frame $i');
           }
           expect(
             find.byKey(Key(from.last), skipOffstage: false),

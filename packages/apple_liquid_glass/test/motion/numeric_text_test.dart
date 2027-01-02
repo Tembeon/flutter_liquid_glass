@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import '../support/capturing_view.dart';
 import '../support/roboto.dart';
@@ -578,7 +579,7 @@ void main() {
       await frames(tester, 0.05 + 1 / 60, 2);
       expect(text(tester).debugFrame.settled, isTrue);
       final resting = await capture();
-      expect(moving, resting);
+      expect(moving, sameBytesAs(resting));
     });
 
     testWidgets('a font that loads late draws the number, as it does a Text', (

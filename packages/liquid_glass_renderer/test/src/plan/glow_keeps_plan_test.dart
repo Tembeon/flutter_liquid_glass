@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import '../shared.dart';
 
@@ -111,7 +112,7 @@ void main() {
         await tester.pump();
       }
       final compiled = await boundaryPixels(tester, find.byKey(_key));
-      expect(kept, compiled);
+      expect(kept, sameBytesAs(compiled));
     },
     skip: skipProperGlassTests,
   );

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import 'recording_scene.dart';
 import 'shared.dart';
@@ -159,7 +160,7 @@ void main() {
 
       final moved = await at(0.5, shift: 0.3);
       await tester.pumpWidget(const SizedBox());
-      expect(await at(0.5, shift: 0.3), moved);
+      expect(await at(0.5, shift: 0.3), sameBytesAs(moved));
     },
     skip: skipProperGlassTests,
   );

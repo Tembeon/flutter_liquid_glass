@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/fade_seed_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import 'shader_probe.dart';
 import 'shared.dart';
@@ -257,7 +258,7 @@ void main() {
         await tester.pumpWidget(scene());
         expect(
           await boundaryPixels(tester, find.byKey(_boundary)),
-          went[i],
+          sameBytesAs(went[i]),
           reason: 'step $i',
         );
       }

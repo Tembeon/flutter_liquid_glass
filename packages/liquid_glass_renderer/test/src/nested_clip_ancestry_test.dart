@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'shared.dart';
@@ -128,7 +129,7 @@ void main() {
             );
             expect(
               actual.bytes,
-              orderedEquals(expected.bytes),
+              sameBytesAs(expected.bytes),
               reason:
                   'Moving a clip below the layer must not let glass escape it.',
             );

@@ -11,6 +11,7 @@ import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'shared.dart';
@@ -148,7 +149,7 @@ void runIndependentOpacityPaintOrderTests(SubmittedSceneCapture binding) {
               } else {
                 expect(
                   actual,
-                  orderedEquals(firstActual),
+                  sameBytesAs(firstActual),
                   reason:
                       'The first submitted fade frame must match its '
                       'settled frame without delayed glass updates.',

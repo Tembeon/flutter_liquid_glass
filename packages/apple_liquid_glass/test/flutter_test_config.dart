@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
+import 'package:liquid_glass_test/undrawn_frames.dart';
 
 import 'support/debug_state.dart';
 
@@ -32,6 +33,7 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   debugPlansImagesAsFrames = true;
   final copies = debugLiquidGlassReadsCopies;
   final policy = debugGlassPolicy;
+  leaveFramesUndrawn();
   setUp(MotionClock.debugReset);
   setUp(debugResetLiquidGlass);
   restoreDebugState();

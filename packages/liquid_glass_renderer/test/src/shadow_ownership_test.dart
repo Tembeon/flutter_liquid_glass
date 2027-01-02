@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.d
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'shared.dart';
@@ -303,7 +304,7 @@ void main() {
                 ),
               );
           }
-          expect(firstReveal, orderedEquals(visible));
+          expect(firstReveal, sameBytesAs(visible));
         },
         skip: skipProperGlassTests,
       );
@@ -330,7 +331,7 @@ void main() {
             tester,
             _scene(grouped: grouped, shadows: specs),
           );
-          expect(bytes, isNot(equals(previousBytes)));
+          expect(bytes, isNot(sameBytesAs(previousBytes)));
           expect(renderer.debugRenderCount, initialCount);
           expect(identical(layer.debugPageImage, initialImage), isTrue);
           final geometry = tester.allRenderObjects
@@ -343,7 +344,7 @@ void main() {
           );
           previousBytes = bytes;
         }
-        expect(previousBytes, orderedEquals(initialBytes));
+        expect(previousBytes, sameBytesAs(initialBytes));
       },
       skip: skipProperGlassTests,
     );
@@ -379,7 +380,7 @@ void main() {
             shadows: const [],
           ),
         );
-        expect(shadow, isNot(equals(noShadow)));
+        expect(shadow, isNot(sameBytesAs(noShadow)));
         for (var y = 72; y < 88; y++) {
           for (var x = 50; x < 56; x++) {
             final index = (y * 160 + x) * 4;

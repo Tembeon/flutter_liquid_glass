@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_lease.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import 'gpu_test_helpers.dart';
 
@@ -69,17 +70,17 @@ void runGpuImageOwnershipTests() {
         expect(originalMaterial.debugDisposed, isTrue);
         expect(
           await pixels(latest.image),
-          isNot(orderedEquals(originalGeometryPixels)),
+          isNot(sameBytesAs(originalGeometryPixels)),
         );
         expect(
           await pixels(latest.looks.first),
-          isNot(orderedEquals(originalMaterialPixels)),
+          isNot(sameBytesAs(originalMaterialPixels)),
         );
         renderer.releaseAtlas();
         expect(latest.image.debugDisposed, isTrue);
         expect(renderer.debugDisposed, isFalse);
-        expect(await pixels(geometry), orderedEquals(originalGeometryPixels));
-        expect(await pixels(material), orderedEquals(originalMaterialPixels));
+        expect(await pixels(geometry), sameBytesAs(originalGeometryPixels));
+        expect(await pixels(material), sameBytesAs(originalMaterialPixels));
         final afterRelease = render(8).image;
         expect(afterRelease.debugDisposed, isFalse);
         renderer.dispose();
@@ -87,8 +88,8 @@ void runGpuImageOwnershipTests() {
 
         expect(geometry.debugDisposed, isFalse);
         expect(material.debugDisposed, isFalse);
-        expect(await pixels(geometry), orderedEquals(originalGeometryPixels));
-        expect(await pixels(material), orderedEquals(originalMaterialPixels));
+        expect(await pixels(geometry), sameBytesAs(originalGeometryPixels));
+        expect(await pixels(material), sameBytesAs(originalMaterialPixels));
         expect(
           FlutterGpuGeometryRenderer.debugTotalRenderCount - initialCount,
           9,

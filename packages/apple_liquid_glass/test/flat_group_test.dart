@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import 'support/capturing_view.dart';
 
@@ -235,7 +236,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, moving(still));
       final rested = await _pixels(tester);
-      expect(drawn.bytes, rested.bytes, reason: 'at $x');
+      expect(drawn.bytes, sameBytesAs(rested.bytes), reason: 'at $x');
       await tester.pumpWidget(const SizedBox());
       await _pump(tester, moving(left));
     }

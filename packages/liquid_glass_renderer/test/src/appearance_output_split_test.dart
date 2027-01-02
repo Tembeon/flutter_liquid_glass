@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/render_liquid_glass_geometry.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'gpu_test_helpers.dart';
@@ -219,7 +220,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
               expect(layer.debugPageImage, same(oldImage), reason: name);
               expect(
                 await atlasBytes(),
-                before,
+                sameBytesAs(before),
                 reason: '$name unchanged atlas',
               );
             }
@@ -234,12 +235,16 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
             if (redrawn) {
               expect(
                 await atlasBytes(),
-                atlas,
+                sameBytesAs(atlas),
                 reason: '$name full atlas reference',
               );
               expect(await lookBytes(), looks, reason: '$name look reference');
             }
-            expect(scene, reference, reason: '$name submitted filter snapshot');
+            expect(
+              scene,
+              sameBytesAs(reference),
+              reason: '$name submitted filter snapshot',
+            );
           }
 
           if (!fractional) {
@@ -436,7 +441,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                 final reference = await sceneCapture.nextFrameBytes(tester);
                 expect(
                   scene,
-                  reference,
+                  sameBytesAs(reference),
                   reason:
                       'a look change after a fractional move draws the atlas a '
                       'full build draws',

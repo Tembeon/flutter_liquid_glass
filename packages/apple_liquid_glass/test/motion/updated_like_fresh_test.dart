@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 final _screen = GlobalKey();
 
@@ -59,11 +60,15 @@ void _updatesLikeFresh(
         final old = await _pixels(tester);
         await _pump(tester, clock, after(1));
         final now = await _pixels(tester);
-        if (moving) expect(now, isNot(old));
+        if (moving) expect(now, isNot(sameBytesAs(old)));
       }
       drawn.add(await _pixels(tester));
     }
-    expect(drawn.first, drawn.last, reason: moving ? 'moving' : 'at rest');
+    expect(
+      drawn.first,
+      sameBytesAs(drawn.last),
+      reason: moving ? 'moving' : 'at rest',
+    );
   }
 });
 

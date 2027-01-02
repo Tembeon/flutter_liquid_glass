@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'shared.dart';
@@ -111,7 +112,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
           final page = layer.debugPageImage;
           progress.value = 0.4;
           final animated = await binding.nextFrameBytes(tester);
-          expect(animated, isNot(orderedEquals(before)));
+          expect(animated, isNot(sameBytesAs(before)));
           expect(
             renderer.debugRenderCount,
             change.keepsAtlas ? renderCount : renderCount + 1,
@@ -140,7 +141,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             progress.value = 0.4;
             expect(
               await binding.nextFrameBytes(tester),
-              orderedEquals(animated),
+              sameBytesAs(animated),
             );
             expect(renderer.debugRenderCount, renderCount + 1);
           }
@@ -162,7 +163,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             );
             expect(
               hidden,
-              orderedEquals(await binding.nextFrameBytes(tester)),
+              sameBytesAs(await binding.nextFrameBytes(tester)),
               reason: 'Hidden glass must leave the backdrop untouched.',
             );
           }

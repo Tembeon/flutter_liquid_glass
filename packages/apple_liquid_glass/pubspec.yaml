@@ -58,6 +58,8 @@ dev_dependencies:
     path: ../../tool/layer_rules
   leak_tracker_flutter_testing: ^3.0.10
   lintervention: ^0.3.1
+  liquid_glass_test:
+    path: ../../tool/liquid_glass_test
   logging: ^1.3.0
   material_ui: ^1.11.0
 

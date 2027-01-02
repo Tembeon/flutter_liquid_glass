@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart'
     show MeasuredPathShape;
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/debug.dart';
+import 'package:liquid_glass_test/same_bytes.dart';
 
 import 'path_outlines.dart';
 import 'shared.dart';
@@ -87,6 +88,12 @@ int _apart(RgbaImage a, RgbaImage b, int x, int y) {
   ].reduce(math.max);
 }
 
+final List<Offset> _besides = [
+  for (final far in const [1.0, 2.0])
+    for (var turn = 0; turn < 16; turn++)
+      Offset.fromDirection(turn * math.pi / 8, far),
+];
+
 /// Expects [glass] to change [bare] inside [outline] and nowhere outside it,
 /// leaving out a pixel and a half along the edge.
 void _expectGlassIn(
@@ -102,19 +109,18 @@ void _expectGlassIn(
     for (var x = 0; x < glass.width; x++) {
       final at = Offset(x + 0.5, y + 0.5);
       final holds = outline.contains(at);
-      final onEdge = [
-        for (final far in const [1.0, 2.0])
-          for (var turn = 0; turn < 16; turn++)
-            at + Offset.fromDirection(turn * math.pi / 8, far),
-      ].any((beside) => outline.contains(beside) != holds);
-      if (onEdge) continue;
       final differs = _differs(glass, bare, x, y);
-      if (holds) {
-        inside++;
-        if (differs) changed++;
-      } else if (differs) {
+      if (!holds && !differs) continue;
+      final onEdge = _besides.any(
+        (beside) => outline.contains(at + beside) != holds,
+      );
+      if (onEdge) continue;
+      if (!holds) {
         stray.add(at);
+        continue;
       }
+      inside++;
+      if (differs) changed++;
     }
   }
   expect(stray, isEmpty, reason: '$reason: glass outside the outline');
@@ -460,7 +466,7 @@ void main() {
             fake: fake,
           ),
         );
-        expect(glass.bytes, bare.bytes);
+        expect(glass.bytes, sameBytesAs(bare.bytes));
       });
 
       testWidgets('the child is clipped, hit and read at the outline', (
