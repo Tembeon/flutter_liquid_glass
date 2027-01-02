@@ -175,27 +175,36 @@ class const _Packet({
   @override
   Widget build(BuildContext context) => GestureDetector(
     onTap: onPressed,
-    child: Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      height: 76,
-      decoration: BoxDecoration(
-        color: color,
-        border: Border.all(color: _ink, width: 1.5),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            name,
-            style: const TextStyle(
-              color: _paper,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-            ),
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        constraints: const BoxConstraints(minHeight: 76),
+        decoration: BoxDecoration(
+          color: color,
+          border: Border.all(color: _ink, width: 1.5),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        alignment: Alignment.center,
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                name,
+                style: const TextStyle(
+                  color: _paper,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(time, style: const TextStyle(color: _paper, fontSize: 15)),
+            ],
           ),
-          Text(time, style: const TextStyle(color: _paper, fontSize: 15)),
-        ],
+        ),
       ),
     ),
   );
@@ -244,8 +253,10 @@ class const SeedPage({
       child: ListView(
         children: [
           ColoredBox(color: color, child: const SizedBox(height: 300)),
-          const Padding(
-            padding: EdgeInsets.all(20),
+          const SafeArea(
+            top: false,
+            bottom: false,
+            minimum: EdgeInsets.all(20),
             child: Text(
               'Two fingers deep, a hand apart. Water once and leave them '
               'alone until the first leaves show.',
