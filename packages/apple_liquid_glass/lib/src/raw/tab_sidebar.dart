@@ -1,16 +1,12 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
-import 'package:apple_liquid_glass/src/foundation/row_actions.dart';
-import 'package:apple_liquid_glass/src/foundation/transform_between.dart';
 import 'package:apple_liquid_glass/src/motion/app_calls/app_calls.dart';
 import 'package:apple_liquid_glass/src/raw/scoped_repaint_boundary.dart';
+import 'package:apple_liquid_glass/src/raw/zone_slots.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
-import 'package:flutter/scheduler.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 /// A row of a [RawGlassTabSidebar] as a finger, the keys and a screen reader
@@ -147,8 +143,8 @@ final class const GlassTabSidebarDetails<T extends Object>._({
     T id, {
     required Widget child,
     bool excludeChildSemantics = true,
-  }) => _SidebarRow<T>(
-    place: _RowKey(_sidebar, id),
+  }) => _sidebar._slots.slot(
+    id,
     child: ExcludeSemantics(excluding: excludeChildSemantics, child: child),
   );
 
@@ -287,19 +283,15 @@ class const RawGlassTabSidebar<T extends Object>({
 class _RawGlassTabSidebarState<T extends Object>()
     extends State<RawGlassTabSidebar<T>> {
   final _zones = InputZonesController<T>();
-  final _moves = ValueNotifier<int>(0);
-  final _host = GlobalKey(debugLabel: 'sidebar rows');
+  final _slots = ZoneSlots<T>();
   final _presses = <T, List<Interaction>>{};
-  final _stood = <T, InputZoneFrame>{};
-  // What a menu around a row offers it.
-  final _offers = ValueNotifier<int>(0);
 
   @override
   void didUpdateWidget(RawGlassTabSidebar<T> oldWidget) {
     super.didUpdateWidget(oldWidget);
     final ids = {for (final entry in widget.entries) entry.id};
     _presses.removeWhere((id, _) => !ids.contains(id));
-    _stood.removeWhere((id, _) => !ids.contains(id));
+    _slots.keep(ids);
     if (_zones.focusedZone case final focused? when !ids.contains(focused)) {
       if (_headerOf(focused, oldWidget.entries) case final header?) {
         _zones.requestFocus(header);
@@ -329,105 +321,8 @@ class _RawGlassTabSidebarState<T extends Object>()
   @override
   void dispose() {
     _zones.dispose();
-    _moves.dispose();
-    _offers.dispose();
+    _slots.dispose();
     super.dispose();
-  }
-
-  void _offered() => _offers.value++;
-
-  _SidebarRowState<T>? _rowOf(T id) => _RowKey(this, id).currentState;
-
-  bool _told = false;
-  bool _tells = false;
-
-  void _scrolled() {
-    _moves.value++;
-    if (_told) return;
-    _told = true;
-    // After the frame: a flag reset, what the frame paints is where the scroll
-    // put it.
-    SchedulerBinding.instance.addPostFrameCallback((_) => _told = false);
-  }
-
-  // A row was laid out to another size, or painted in another place, which a
-  // scroll has told of.
-  void _rowMoved({required bool resized}) {
-    if (_tells || _told && !resized) return;
-    _tells = true;
-    // After the frame: a report. Who asks where a row is gets it as it is then,
-    // and the zones only look at their rows again.
-    SchedulerBinding.instance.addPostFrameCallback((_) {
-      _tells = false;
-      if (mounted) _moves.value++;
-    });
-  }
-
-  // The rows' zones lie over the scroll view, not in it, so the focus and a
-  // screen reader do not scroll a row into view by themselves.
-  void _reveal(T id) {
-    final row = _rowOf(id);
-    if (row == null) return;
-    for (final policy in const [
-      ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
-      ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-    ]) {
-      unawaited(Scrollable.ensureVisible(row.context, alignmentPolicy: policy));
-    }
-  }
-
-  InputZoneFrame? _frameOf(T id) {
-    final shown = _rowOf(id);
-    final host = _host.currentContext?.findRenderObject();
-    final row = shown?.context.findRenderObject();
-    if (shown == null ||
-        host is! RenderBox ||
-        row is! RenderBox ||
-        !host.hasSize ||
-        !row.hasSize ||
-        !row.attached) {
-      return null;
-    }
-    if (!_isLaidOut(row, host)) return _stood[id];
-    final toHost = transformBetween(row, host);
-    if (toHost.isZero()) return null;
-    var clip = Offset.zero & host.size;
-    if (RenderAbstractViewport.maybeOf(row) case final RenderBox view?
-        when view.hasSize) {
-      clip = clip.intersect(
-        MatrixUtils.transformRect(
-          transformBetween(view, host),
-          Offset.zero & view.size,
-        ),
-      );
-    }
-    return _stood[id] = InputZoneFrame(
-      // It takes input where it will stand, as UIKit has the rows of a list
-      // that moves.
-      MatrixUtils.transformRect(
-        toHost,
-        Offset.zero & row.size,
-      ).shift(MotionLayout.wayLeftOf(shown.context)),
-      borderRadius: BorderRadius.circular(row.size.height / 2),
-      clip: clip,
-    );
-  }
-
-  // A build reads a row where it stood while a lazy list has taken it to
-  // another index and not laid it out there yet.
-  static bool _isLaidOut(RenderObject row, RenderObject host) {
-    for (
-      RenderObject? at = row;
-      at != null && !identical(at, host);
-      at = at.parent
-    ) {
-      if (at.parentData case SliverMultiBoxAdaptorParentData(
-        layoutOffset: null,
-      )) {
-        return false;
-      }
-    }
-    return true;
   }
 
   void _press(T id) {
@@ -454,7 +349,7 @@ class _RawGlassTabSidebarState<T extends Object>()
 
   InputZone<T> _zone(GlassTabSidebarEntry<T> entry) {
     final GlassTabSidebarEntry(:id, :isSelected, :expanded) = entry;
-    final offers = _rowOf(id)?.offers;
+    final offers = _slots.offersOf(id);
     final onLongPress = offers?.onLongPress;
     final actions = offers?.actions ?? const {};
     return InputZone(
@@ -481,7 +376,7 @@ class _RawGlassTabSidebarState<T extends Object>()
         customSemanticsActions: actions.isEmpty ? null : actions,
         onLongPress: onLongPress,
         // Read where its row stands, among what stands between the rows.
-        traversalChildIdentifier: _RowKey(this, id),
+        traversalChildIdentifier: _slots.identifierOf(id),
       ),
     );
   }
@@ -526,28 +421,13 @@ class const _SidebarRows<T extends Object>({
   @override
   Widget build(BuildContext context) {
     final entries = sidebar.widget.entries;
-    final host = KeyedSubtree(
-      key: sidebar._host,
-      // The sidebar's scroll is not the content's: the bars' edges follow the
-      // content alone.
-      child: NotificationListener<Notification>(
-        onNotification: (notification) {
-          final scrolls =
-              notification is ScrollNotification ||
-              notification is ScrollMetricsNotification;
-          if (scrolls) sidebar._scrolled();
-          return scrolls;
-        },
-        child: child,
-      ),
-    );
     return ListenableBuilder(
-      listenable: sidebar._offers,
+      listenable: sidebar._slots.offers,
       builder: (context, child) => InputZones<T>(
         zones: [for (final entry in entries) sidebar._zone(entry)],
-        frameOf: sidebar._frameOf,
-        frames: sidebar._moves,
-        onReveal: sidebar._reveal,
+        frameOf: sidebar._slots.frameOf,
+        frames: sidebar._slots.moves,
+        onReveal: sidebar._slots.reveal,
         controller: sidebar._zones,
         arrows: InputZoneArrows.vertical,
         stops: InputZoneStops.one,
@@ -561,95 +441,9 @@ class const _SidebarRows<T extends Object>({
         excludeChildSemantics: false,
         child: child!,
       ),
-      child: host,
+      // The sidebar's scroll is not the content's: the bars' edges follow the
+      // content alone.
+      child: sidebar._slots.host(holdsScrolls: true, child: child),
     );
-  }
-}
-
-// A row by its id, which keeps its state wherever the sidebar stands it next.
-class const _RowKey<T extends Object>(
-  final _RawGlassTabSidebarState<T> sidebar,
-  final T id,
-) extends GlobalKey<_SidebarRowState<T>> {
-  this : super.constructor();
-
-  @override
-  bool operator ==(Object other) =>
-      other is _RowKey<T> &&
-      identical(other.sidebar, sidebar) &&
-      other.id == id;
-
-  @override
-  int get hashCode => Object.hash(identityHashCode(sidebar), id);
-
-  @override
-  String toString() => '[$id of ${describeIdentity(sidebar)}]';
-}
-
-class const _SidebarRow<T extends Object>({
-  required final _RowKey<T> place,
-  required final Widget child,
-}) extends StatefulWidget {
-  this : super(key: place);
-
-  @override
-  State<_SidebarRow<T>> createState() => _SidebarRowState<T>();
-}
-
-class _SidebarRowState<T extends Object>() extends State<_SidebarRow<T>> {
-  late final ZoneActions offers = ZoneActions()
-    ..addListener(widget.place.sidebar._offered);
-
-  @override
-  void dispose() {
-    offers.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => _RowPlace(
-    onMoved: widget.place.sidebar._rowMoved,
-    child: Semantics(
-      container: true,
-      traversalParentIdentifier: widget.place,
-      child: ZoneActionsScope(zone: offers, child: widget.child),
-    ),
-  );
-}
-
-// Tells [onMoved] as the row is laid out to another size or painted in another
-// place.
-class const _RowPlace({
-  required final void Function({required bool resized}) onMoved,
-  required super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderRowPlace createRenderObject(BuildContext context) =>
-      _RenderRowPlace(onMoved);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderRowPlace renderObject) =>
-      renderObject.onMoved = onMoved;
-}
-
-class _RenderRowPlace(
-  var void Function({required bool resized}) onMoved,
-) extends RenderProxyBox {
-  Size? _laidOut;
-  Offset? _painted;
-
-  @override
-  void performLayout() {
-    super.performLayout();
-    if (size == _laidOut) return;
-    _laidOut = size;
-    onMoved(resized: true);
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    if (_painted != null && _painted != offset) onMoved(resized: false);
-    _painted = offset;
-    super.paint(context, offset);
   }
 }

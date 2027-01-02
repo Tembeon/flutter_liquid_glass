@@ -15,6 +15,14 @@ const _indexHoldsNoValue =
     'title is picked, and a step from none picks the first title or the '
     'last, so no step leads back to none';
 
+Widget _plank(String label) => SizedBox(
+  width: 160,
+  height: 48,
+  child: Center(
+    child: Text(label, style: const TextStyle(color: Color(0xFF000000))),
+  ),
+);
+
 /// Every public interactive widget of the package, and the reference
 /// controls that calibrate the checks.
 final List<Entry> registry = [
@@ -1677,6 +1685,82 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'RawGlassAlert',
+    covers: const ['RawGlassAlert'],
+    look: Look.builder,
+    kind: Kind.overlay,
+    dismissible: false,
+    marker: find.text(overlayText),
+    inside: find.text('OK'),
+    build: (probe, {required enabled}) => Opener(
+      show: (context) => showPresentation(
+        context,
+        PresentationRoute<bool>(
+          presentation: Presentation<bool, AlertMotion>(
+            motion: (environment) => AlertMotion(clock: environment.clock),
+            dim: (motion) => 0.4 * motion.dimming,
+            dismiss: DismissPolicy.allButOutside,
+            semanticLabel: overlayText,
+            builder: (context, motion) => RawGlassAlert(
+              motion: motion,
+              child: MotionTransition(
+                opacity: motion.select((motion) => motion.pose.opacity),
+                child: RawGlassAlertActions<bool>(
+                  actions: const [
+                    GlassAlertAction(value: true, child: Text('OK')),
+                    GlassAlertCancel(child: Text('Cancel')),
+                  ],
+                  onChosen: (action) {
+                    if (action.value ?? false) probe.add('inside');
+                    Navigator.of(context).pop(action.value);
+                  },
+                  builder: (context, details) => ColoredBox(
+                    color: const Color(0xFFFFFFFF),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(overlayText),
+                        for (final (i, label) in ['OK', 'Cancel'].indexed)
+                          details.button(i, child: _plank(label)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+  Entry(
+    'RawGlassAlertActions',
+    covers: const ['RawGlassAlertActions'],
+    look: Look.builder,
+    kind: Kind.pressable,
+    build: (probe, {required enabled}) => RawGlassAlertActions<bool>(
+      actions: [
+        GlassAlertAction(
+          value: true,
+          enabled: enabled,
+          child: const Text('Leave'),
+        ),
+      ],
+      onChosen: (_) => probe.add('pressed'),
+      builder: (context, details) => details.button(
+        0,
+        child: ValueListenableBuilder<Set<WidgetState>>(
+          valueListenable: details.states(0),
+          builder: (context, states, child) {
+            probe.states = states;
+            return child!;
+          },
+          child: _plank('Leave'),
+        ),
+      ),
+    ),
+  ),
+  Entry(
     'showGlassConfirmation',
     covers: const ['showGlassConfirmation'],
     kind: Kind.overlay,
@@ -1921,6 +2005,11 @@ const Map<String, String> nonInteractive = {
       "a part of an activity indicator's look, drawn from its details; it"
       " "
       'takes no input',
+  'GlassAlertActionButton':
+      "a button's look by the states it is given; the alert, or the "
+      'RawGlassAlertActions around it, takes the input',
+  'GlassAlertBackground':
+      "the glass an alert or an action sheet's popover stands on",
   'GlassAlertTextField':
       "describes a field of an alert; alert_test holds the fields' input "
       'and showGlassAlert runs its checks',

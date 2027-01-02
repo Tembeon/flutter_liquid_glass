@@ -771,6 +771,9 @@ const Map<String, String> _given = {
       'const GlassToastDetails(title: heldOther, '
       'metrics: GlassToastMetrics(), style: GlassToastStyle())',
   'GlassZoomSource.openRoute': '_route',
+  'RawGlassAlert.anchorPoint': 'const Offset(300, 100)',
+  'RawGlassAlert.motion': 'AlertMotion()',
+  'RawGlassAlert.motion!': 'AlertMotion()',
   'RawGlassContextMenu.backgroundBuilder!': '(_, _) => heldOther',
   'RawGlassContextMenu.borderRadius':
       'const BorderRadius.all(Radius.circular(8))',

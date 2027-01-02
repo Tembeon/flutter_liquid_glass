@@ -442,6 +442,25 @@ final class GlassAlertAction<T extends Object>
   final void Function()? onPressed
   final WidgetStatesController? statesController
   final T? value
+typedef GlassAlertActionBuilder = Widget Function(BuildContext, GlassAlertActionDetails)
+class GlassAlertActionButton extends StatefulWidget
+  const GlassAlertActionButton({
+    required GlassAlertActionDetails details,
+    GlassAlertStyle? style,
+    Key? key,
+  })
+  final GlassAlertActionDetails details
+  final GlassAlertStyle? style
+  overrides: createState, debugFillProperties
+final class GlassAlertActionDetails
+  const GlassAlertActionDetails({
+    required GlassAlertAction<Object> action,
+    required ValueListenable<Set<WidgetState>> statesListenable,
+    required GlassAlertStyle style,
+  })
+  final GlassAlertAction<Object> action
+  final ValueListenable<Set<WidgetState>> statesListenable
+  final GlassAlertStyle style
 class GlassAlertActions<T extends Object> extends StatefulWidget
   const GlassAlertActions({
     required List<GlassAlertAction<T>> actions,
@@ -455,6 +474,25 @@ class GlassAlertActions<T extends Object> extends StatefulWidget
   final void Function(GlassAlertAction<T>) onChosen
   final GlassAlertStyle? style
   overrides: createState, debugFillProperties
+class GlassAlertBackground extends StatefulWidget
+  const GlassAlertBackground({
+    required GlassAlertBackgroundDetails details,
+    GlassAlertStyle? style,
+    Key? key,
+  })
+  final GlassAlertBackgroundDetails details
+  final GlassAlertStyle? style
+  overrides: createState, debugFillProperties
+typedef GlassAlertBackgroundBuilder = Widget Function(BuildContext, GlassAlertBackgroundDetails)
+final class GlassAlertBackgroundDetails
+  const GlassAlertBackgroundDetails({
+    required MotionSelection<double> opacity,
+    required GlassAlertStyle style,
+    PopoverShape? popoverShape,
+  })
+  final MotionSelection<double> opacity
+  final PopoverShape? popoverShape
+  final GlassAlertStyle style
 typedef GlassAlertBuilder = Widget Function(BuildContext, GlassAlertDetails)
 final class GlassAlertCancel extends GlassAlertAction<Never>
   const GlassAlertCancel({
@@ -568,6 +606,7 @@ final class GlassAlertMetrics with Diagnosticable
 final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
     Color? backgroundColor,
+    Widget Function(BuildContext, GlassAlertBackgroundDetails)? backgroundBuilder,
     Color? dimmingColor,
     GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
@@ -579,15 +618,19 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
     Color? actionFillColor,
     Color? defaultActionFillColor,
     GlassAlertMetrics? metrics,
+    Widget Function(BuildContext, GlassAlertActionDetails)? actionBuilder,
     Widget Function(BuildContext, GlassAlertDetails)? builder,
   })
+  final Widget Function(BuildContext, GlassAlertActionDetails)? actionBuilder
   final Color? actionColor
   final Color? actionFillColor
   final TextStyle? actionTextStyle
+  final Widget Function(BuildContext, GlassAlertBackgroundDetails)? backgroundBuilder
   final Color? backgroundColor
   final Widget Function(BuildContext, GlassAlertDetails)? builder
   GlassAlertStyle copyWith({
     Color? backgroundColor,
+    Widget Function(BuildContext, GlassAlertBackgroundDetails)? backgroundBuilder,
     Color? dimmingColor,
     GlassPresentationMotionStyle? motion,
     TextStyle? titleTextStyle,
@@ -599,6 +642,7 @@ final class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
     Color? actionFillColor,
     Color? defaultActionFillColor,
     GlassAlertMetrics? metrics,
+    Widget Function(BuildContext, GlassAlertActionDetails)? actionBuilder,
     Widget Function(BuildContext, GlassAlertDetails)? builder,
   })
   final Color? defaultActionColor
@@ -13400,10 +13444,14 @@ re-exported from package:liquid_glass_renderer:
   LiquidShape
 
 # package:apple_liquid_glass/raw.dart
+class AlertMotion (see package:apple_liquid_glass/motion_laws.dart)
 class EdgeAttachedSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FloatingSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertCancel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassButtonBuilder = Widget Function(BuildContext, GlassButtonDetails)
 class GlassButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13710,6 +13758,7 @@ final class GlassWheelSelectionDetails
     required ValueListenable<Set<WidgetState>> statesListenable,
   })
   final ValueListenable<Set<WidgetState>> statesListenable
+enum InputZoneArrows (see package:apple_liquid_glass/motion.dart)
 class InsetSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyShortcut (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -13736,6 +13785,44 @@ class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PointerFollower (see package:apple_liquid_glass/motion.dart)
 class PopoverMotion (see package:apple_liquid_glass/motion_laws.dart)
 class PopoverShape (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassAlert extends StatefulWidget
+  const RawGlassAlert({
+    required AlertMotion motion,
+    required Widget child,
+    Offset? anchorPoint,
+    EdgeInsets margin = ...,
+    AlignmentGeometry alignment = ...,
+    AlignmentGeometry pivot = ...,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final Offset? anchorPoint
+  final Widget child
+  final EdgeInsets margin
+  final AlertMotion motion
+  final AlignmentGeometry pivot
+  overrides: createState, debugFillProperties
+class RawGlassAlertActions<T extends Object> extends StatefulWidget
+  const RawGlassAlertActions({
+    required List<GlassAlertAction<T>> actions,
+    required void Function(GlassAlertAction<T>) onChosen,
+    required Widget Function(BuildContext, RawGlassAlertActionsDetails) builder,
+    InputZoneArrows arrows = ...,
+    bool autofocus = ...,
+    EdgeInsets scrollPadding = ...,
+    Key? key,
+  })
+  final List<GlassAlertAction<T>> actions
+  final InputZoneArrows arrows
+  final bool autofocus
+  final Widget Function(BuildContext, RawGlassAlertActionsDetails) builder
+  final void Function(GlassAlertAction<T>) onChosen
+  final EdgeInsets scrollPadding
+  overrides: createState, debugFillProperties
+typedef RawGlassAlertActionsBuilder = Widget Function(BuildContext, RawGlassAlertActionsDetails)
+final class RawGlassAlertActionsDetails
+  Widget button(int index, {required Widget child})
+  ValueListenable<Set<WidgetState>> states(int index)
 class RawGlassButton extends StatefulWidget
   const RawGlassButton({
     required void Function()? onPressed,
@@ -15047,7 +15134,13 @@ class GlassActivityIndicatorSpokes (see package:apple_liquid_glass/apple_liquid_
 class GlassActivityIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlert (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassAlertActionBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertActionButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertActionDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassAlertBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassAlertBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertCancel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)

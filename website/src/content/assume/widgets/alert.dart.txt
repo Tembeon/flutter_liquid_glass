@@ -27,3 +27,20 @@ enum Draft { save, discard }
 void save() {}
 void discard() {}
 void deleteTrip() {}
+
+class PaperCard extends StatelessWidget {
+  const PaperCard({super.key});
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}
+
+class Stamp extends StatelessWidget {
+  const Stamp({required this.states, required this.child, super.key});
+
+  final ValueListenable<Set<WidgetState>> states;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => child;
+}
