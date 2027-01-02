@@ -7018,7 +7018,7 @@ final class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   final GlassBarItemStyle? itemStyle
   final GlassBarMetrics? metrics
   overrides: ==, debugFillProperties, hashCode, lerp, merge
-class GlassTooltip extends StatefulWidget
+class GlassTooltip extends StatelessWidget
   const GlassTooltip({
     required String message,
     required Widget child,
@@ -7035,7 +7035,7 @@ class GlassTooltip extends StatefulWidget
   final Widget? shortcut
   final GlassTooltipStyle? style
   static const Duration waitDuration
-  overrides: createState, debugFillProperties
+  overrides: build, debugFillProperties
 typedef GlassTooltipBuilder = Widget Function(BuildContext, GlassTooltipDetails)
 final class GlassTooltipConfiguration
   const GlassTooltipConfiguration(
@@ -7047,15 +7047,16 @@ final class GlassTooltipConfiguration
   final Rect? rect
   final Widget? shortcut
   overrides: ==, hashCode, toString
-final class GlassTooltipDetails
+final class GlassTooltipDetails extends RawGlassTooltipDetails
   const GlassTooltipDetails({
     required String message,
-    required GlassTooltipMetrics metrics,
+    required ValueListenable<Rect> anchor,
     Widget? shortcut,
+    required GlassTooltipMetrics metrics,
+    required GlassTooltipStyle style,
   })
-  final String message
   final GlassTooltipMetrics metrics
-  final Widget? shortcut
+  final GlassTooltipStyle style
 final class GlassTooltipMetrics with Diagnosticable
   const GlassTooltipMetrics({
     double cornerRadius = ...,
@@ -7085,6 +7086,15 @@ final class GlassTooltipMetrics with Diagnosticable
   final EdgeInsetsGeometry padding
   final double shortcutGap
   overrides: ==, debugFillProperties, hashCode
+class GlassTooltipPanel extends StatelessWidget
+  const GlassTooltipPanel({
+    required GlassTooltipDetails details,
+    GlassTooltipStyle? style,
+    Key? key,
+  })
+  final GlassTooltipDetails details
+  final GlassTooltipStyle? style
+  overrides: build, debugFillProperties
 final class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
   const GlassTooltipStyle({
     Color? backgroundColor,
@@ -8097,6 +8107,15 @@ base class RawGlassSheetDragHandleDetails
   final List<GlassSheetDetent> detents
   final bool shown
   final ValueListenable<Set<WidgetState>> statesListenable
+base class RawGlassTooltipDetails
+  const RawGlassTooltipDetails({
+    required String message,
+    required ValueListenable<Rect> anchor,
+    Widget? shortcut,
+  })
+  final ValueListenable<Rect> anchor
+  final String message
+  final Widget? shortcut
 final class RectAnimation
   const RectAnimation.all(MotionAnimation animation)
   const RectAnimation({
@@ -13474,6 +13493,7 @@ class GlassTextFieldDetails (see package:apple_liquid_glass/apple_liquid_glass.d
 typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDetails)
 class GlassTextLoupeDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTooltipConfiguration (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassWheelSelectionBuilder = Widget Function(BuildContext, GlassWheelSelectionDetails)
 final class GlassWheelSelectionDetails
   const GlassWheelSelectionDetails({
@@ -14249,9 +14269,36 @@ class RawGlassTextField extends StatefulWidget
   final TextInputAction? textInputAction
   final UndoHistoryController? undoController
   overrides: createState, debugFillProperties
+class RawGlassTooltip extends StatefulWidget
+  const RawGlassTooltip({
+    required Widget Function(BuildContext, RawGlassTooltipDetails) builder,
+    required Widget child,
+    String? message,
+    Widget? shortcut,
+    bool enabled = ...,
+    Duration waitDuration = ...,
+    double gap = ...,
+    double margin = ...,
+    double maxWidth = ...,
+    GlassTooltipConfiguration? Function(Offset)? configurationAt,
+    Key? key,
+  })
+  final Widget Function(BuildContext, RawGlassTooltipDetails) builder
+  final Widget child
+  final GlassTooltipConfiguration? Function(Offset)? configurationAt
+  final bool enabled
+  final double gap
+  final double margin
+  final double maxWidth
+  final String? message
+  final Widget? shortcut
+  final Duration waitDuration
+  overrides: createState, debugFillProperties
+typedef RawGlassTooltipBuilder = Widget Function(BuildContext, RawGlassTooltipDetails)
 mixin RawGlassTooltipClaim<T extends StatefulWidget> on State<T>
   String? get tooltip
   overrides: deactivate, didChangeDependencies
+class RawGlassTooltipDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class RawGlassTooltipScope extends InheritedWidget
   const RawGlassTooltipScope({
     required String message,
@@ -14883,6 +14930,7 @@ typedef GlassTooltipBuilder (see package:apple_liquid_glass/apple_liquid_glass.d
 class GlassTooltipConfiguration (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTooltipDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTooltipMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTooltipPanel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTooltipStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWheelFade (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassWheelFadeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -14908,6 +14956,7 @@ class PresentationRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Projection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassTooltipDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/app.dart)
 class TimingCurve (see package:apple_liquid_glass/apple_liquid_glass.dart)

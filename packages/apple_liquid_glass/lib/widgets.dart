@@ -492,4 +492,6 @@ export 'src/widgets/presentations/tooltip.dart'
         GlassTooltipConfiguration,
         GlassTooltipDetails,
         GlassTooltipMetrics,
-        GlassTooltipStyle;
+        GlassTooltipPanel,
+        GlassTooltipStyle,
+        RawGlassTooltipDetails;

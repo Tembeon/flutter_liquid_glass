@@ -108,6 +108,9 @@ Windows and Linux, and in flat glass on the web.
 - The content of a popover stands on its glass, as on iOS: the cards of a list
   let the glass through, and a page in a popover has no background. To keep both
   solid, put a `GlassMaterialScope.opaque` around the content.
+- `GlassTooltipDetails` has where the child lies from the panel, `anchor`, and the
+  look of the tooltip, `style`. Code that makes one itself, as a test of a panel
+  does, gives both.
 - `GlassSurface.live` takes any `ValueListenable` of frames, as `GlassClip.live`
   does, and `GlassSurface.written` is gone. `dart fix` makes the change.
 - The `detail` of a `GlassListRow` goes under the texts as soon as the subtitle
@@ -682,6 +685,12 @@ Windows and Linux, and in flat glass on the web.
   and actions as `GlassTabSidebarEntry`s, their keys, menus and semantics, and how
   far the width has folded it into a rail. `MotionLayout.wayLeftOf` says how far a
   row that slides has to go.
+- **A tooltip of your own:** `RawGlassTooltip` in `raw.dart` is the tooltip without
+  its look, and `GlassTooltip` is built on it: the wait, the place beside a child
+  or a region of it, and the name for screen readers. Its details say in `anchor`
+  where the child lies from the panel, so a bubble's tail stays on it.
+  `GlassTooltipPanel` is the stock panel, which a `GlassTooltipStyle.builder` may
+  put something around.
 - **A menu on an item of a control:** a `GlassContextMenu` around a tab or a
   segment of a `RawGlassSelector`, or around a row of a sidebar's `rowBuilder`,
   is the item's: the context menu key and a screen reader find it on the item,

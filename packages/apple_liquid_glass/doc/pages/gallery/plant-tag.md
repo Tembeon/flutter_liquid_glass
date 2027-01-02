@@ -28,8 +28,21 @@ GlassTooltip(
 
 ## Worth taking
 
-**Make room for the point in the padding.** The tag is 12 points taller at the top than its text
-needs, and the point is painted there. The tooltip measures one box and needs no word about arrows.
+**Make room for the point in the padding.** The tag is 12 points taller at the top and at the bottom than
+its board, and the point is painted on the side of the control. The tooltip measures one box and needs no
+word about arrows.
+
+**Point at the control, not up.** With no room below, a tooltip goes over its control, and near a side edge
+of the window it slides inward. `details.anchor` says where the control lies from the tag through all of
+it. The painter listens to it, so the point stays on a button that scrolls:
+
+```dart
+final at = pot.value.center;
+final x = at.dx.clamp(board.left + 16, board.right - 16);
+final (tip, foot, half) = at.dy < board.center.dy
+    ? (0.0, board.top + 1, 9)
+    : (size.height, board.bottom - 1, -9);
+```
 
 **Put the shapes in one path.** The board and the point overlap by a point in the same `Path`, so
 they get one shadow with no seam where they meet:
@@ -43,15 +56,13 @@ canvas
 **Style the shortcut from outside.** The app passes it as a widget. A `DefaultTextStyle` around it
 sets the size and the color, and whatever the app gave still draws.
 
-The point faces up from the middle because a tooltip stands centered under its control. With no room
-below, the tooltip goes over the control, and near a side edge of the window it slides inward.
-`GlassTooltipDetails` says neither, so keep this tag for controls with space around them, and for a few
-words: its text stays on one line.
+Keep this tag for a few words: its text stays on one line.
 
 `example/lib/looks/plant_tag.dart`
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 /// A tooltip as the wooden tag of a plant, its point toward the pot.
@@ -66,9 +77,9 @@ class const PlantTag({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _TagPainter(_point),
+    painter: _TagPainter(_point, pot: details.anchor),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, _point + 7, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, _point + 7, 14, _point + 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -93,24 +104,26 @@ class const PlantTag({
   );
 }
 
-class const _TagPainter(final double point) extends CustomPainter {
+class _TagPainter(
+  final double point, {
+  required final ValueListenable<Rect> pot,
+}) extends CustomPainter {
+  this : super(repaint: pot.inFrame);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final middle = size.width / 2;
+    final board = Rect.fromLTRB(0, point, size.width, size.height - point);
+    final at = pot.value.center;
+    final x = at.dx.clamp(board.left + 16, board.right - 16);
+    final (tip, foot, half) = at.dy < board.center.dy
+        ? (0.0, board.top + 1, 9)
+        : (size.height, board.bottom - 1, -9);
     final tag = Path()
-      ..addRRect(
-        RRect.fromLTRBR(
-          0,
-          point,
-          size.width,
-          size.height,
-          const Radius.circular(7),
-        ),
-      )
+      ..addRRect(RRect.fromRectAndRadius(board, const Radius.circular(7)))
       ..addPolygon([
-        Offset(middle - 9, point + 1),
-        Offset(middle, 0),
-        Offset(middle + 9, point + 1),
+        Offset(x - half, foot),
+        Offset(x, tip),
+        Offset(x + half, foot),
       ], true);
     canvas
       ..drawShadow(tag, const Color(0xFF000000), 3, false)
@@ -118,7 +131,8 @@ class const _TagPainter(final double point) extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TagPainter oldDelegate) => point != oldDelegate.point;
+  bool shouldRepaint(_TagPainter oldDelegate) =>
+      point != oldDelegate.point || pot != oldDelegate.pot;
 }
 ```
 

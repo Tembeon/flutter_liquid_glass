@@ -50,6 +50,9 @@ class GlassButton extends Widget {
 class GlassTooltip extends Widget {
   const GlassTooltip({required String message, required Widget child});
 }
+class RawGlassTooltip extends Widget {
+  const RawGlassTooltip({required String message, required Widget child});
+}
 class GlassTheme extends Widget { const GlassTheme({TextStyle? body}); }
 class GlassSheetController {}
 class MotionSource { MotionSource({String? debugLabel}); }
@@ -90,12 +93,16 @@ void main() {
       'final a = GlassButton(onPressed: null, child: Icon(1));',
       ['GlassButton'],
     ),
-    'a text, a label, an icon with a label and a tooltip': (
+    'a text, a label, an icon with a label and each tooltip': (
       '''
 final a = GlassButton(onPressed: null, child: Text('Add'));
 final b = GlassButton(onPressed: null, child: Icon(1), semanticLabel: 'Add');
 final c = GlassButton(onPressed: null, child: Icon(1, semanticLabel: 'Add'));
 final d = GlassTooltip(
+  message: 'Add',
+  child: GlassButton(onPressed: null, child: Icon(1)),
+);
+final e = RawGlassTooltip(
   message: 'Add',
   child: GlassButton(onPressed: null, child: Icon(1)),
 );

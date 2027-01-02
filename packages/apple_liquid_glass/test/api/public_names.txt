@@ -508,6 +508,7 @@ GlassTooltipBuilder
 GlassTooltipConfiguration
 GlassTooltipDetails
 GlassTooltipMetrics
+GlassTooltipPanel
 GlassTooltipStyle
 GlassTouchGlow
 GlassTraits
@@ -798,7 +799,10 @@ RawGlassSwitch
 RawGlassTabBar
 RawGlassTabSidebar
 RawGlassTextField
+RawGlassTooltip
+RawGlassTooltipBuilder
 RawGlassTooltipClaim
+RawGlassTooltipDetails
 RawGlassTooltipScope
 RawGlassWheel
 ReadingMirror

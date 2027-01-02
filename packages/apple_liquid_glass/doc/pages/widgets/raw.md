@@ -1836,16 +1836,18 @@ class _FaderPainter(final MotionSelection<GlassFrame> thumb, final Color color)
 | `RawGlassSliverRefreshControl` | [Pull to refresh](widgets/refresh) | `reveal`, `spin` |
 | `RawGlassSheet` | [Sheet](widgets/sheet) | Builders for the background, the drag handle and the content |
 | `RawGlassPopover` | [Popover](widgets/popover) | The outline with its arrow, for the glass behind your content |
+| `RawGlassTooltip` | [Tooltip](widgets/tooltip#a-tooltip-of-your-own) | `message`, `shortcut`, and `anchor`, where the thing it names lies from the panel |
 
 Every page in the middle column has a raw demo, and explains its details field by field. A design
 system that shouldn't see the glass widgets imports `raw.dart` alone.
 
-The last two are not widgets to put on a page. They stand in a route or an overlay that you show, and
-take the motion that opens and closes them: a `SheetMotion` and a `PopoverMotion`. For a sheet of your
-own look you rarely need that, since `GlassSheetStyle` takes the same two builders.
+`RawGlassSheet` and `RawGlassPopover` are not widgets to put on a page. They stand in a route or an
+overlay that you show, and take the motion that opens and closes them: a `SheetMotion` and a
+`PopoverMotion`. For a sheet of your own look you rarely need that, since `GlassSheetStyle` takes the
+same two builders.
 
-Menus, alerts, toasts, tooltips, navigation bars and toolbars have no core. A menu's style takes
-builders for its rows, its header and its highlight, an alert's and a tooltip's take one for the
+Menus, alerts, toasts, navigation bars and toolbars have no core. A menu's style takes
+builders for its rows, its header and its highlight, an alert's takes one for the
 panel, a toast shows any widget you give it, and a bar places any widget you put on it. Two raw pieces
 connect your controls to them: a [source](widgets/raw-source), so a menu can grow out of a button you
 drew, and a [tooltip scope](widgets/tooltip#write-another-tooltip), so a tooltip can name it.
@@ -1874,6 +1876,7 @@ silent for keys and screen readers. The wheel alone ticks for its keys too:
 | `RawGlassSwipeActions` | None. It reads each action's title | A light impact when a full swipe takes over, a tick when it lets go |
 | `RawGlassSectionIndex` | None. It reads the titles | A tick for each title |
 | `RawGlassSliverRefreshControl` | None | A light impact as the refresh starts |
+| `RawGlassTooltip` | `message`, which names the control under it | None |
 
 To add one of your own, call `MotionHaptic.selection.play(context)` where the value changes.
 A `MotionHapticScope` above turns your haptics off together with the core's.

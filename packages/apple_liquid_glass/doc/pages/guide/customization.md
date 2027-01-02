@@ -385,7 +385,7 @@ The navigation bar and the toolbar hold the look of their items in one field of 
 | `showGlassAlert`, `showGlassActionSheet`, `GlassAlertStyle` | `builder`: `GlassAlert`, or its `GlassAlertFields` and `GlassAlertActions` | - |
 | `GlassMenuAnchor`, `GlassMenuStyle` | `rowBuilder`: `GlassMenuRow`; `headerBuilder`: `GlassMenuSectionHeader`; `highlightBuilder`: `GlassMenuHighlight` | - |
 | `GlassPopUpButton`, `GlassMenuStyle` for its menu | `builder`\* for the button | - |
-| `GlassTooltip`, `GlassTooltipStyle` | `builder` | - |
+| `GlassTooltip`, `GlassTooltipStyle` | `builder`: `GlassTooltipPanel` | `RawGlassTooltip` |
 | `GlassToast`, `GlassToastStyle` | `toast`\* of `showGlassToast` | - |
 
 The navigation bar and the toolbar have no raw core. `GlassSafeAreaBar` holds a bar of your own at

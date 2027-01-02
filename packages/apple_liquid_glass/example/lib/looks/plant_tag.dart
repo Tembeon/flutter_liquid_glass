@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 
 /// A tooltip as the wooden tag of a plant, its point toward the pot.
@@ -13,9 +14,9 @@ class const PlantTag({
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: const _TagPainter(_point),
+    painter: _TagPainter(_point, pot: details.anchor),
     child: Padding(
-      padding: const EdgeInsets.fromLTRB(14, _point + 7, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, _point + 7, 14, _point + 8),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -40,24 +41,26 @@ class const PlantTag({
   );
 }
 
-class const _TagPainter(final double point) extends CustomPainter {
+class _TagPainter(
+  final double point, {
+  required final ValueListenable<Rect> pot,
+}) extends CustomPainter {
+  this : super(repaint: pot.inFrame);
+
   @override
   void paint(Canvas canvas, Size size) {
-    final middle = size.width / 2;
+    final board = Rect.fromLTRB(0, point, size.width, size.height - point);
+    final at = pot.value.center;
+    final x = at.dx.clamp(board.left + 16, board.right - 16);
+    final (tip, foot, half) = at.dy < board.center.dy
+        ? (0.0, board.top + 1, 9)
+        : (size.height, board.bottom - 1, -9);
     final tag = Path()
-      ..addRRect(
-        RRect.fromLTRBR(
-          0,
-          point,
-          size.width,
-          size.height,
-          const Radius.circular(7),
-        ),
-      )
+      ..addRRect(RRect.fromRectAndRadius(board, const Radius.circular(7)))
       ..addPolygon([
-        Offset(middle - 9, point + 1),
-        Offset(middle, 0),
-        Offset(middle + 9, point + 1),
+        Offset(x - half, foot),
+        Offset(x, tip),
+        Offset(x + half, foot),
       ], true);
     canvas
       ..drawShadow(tag, const Color(0xFF000000), 3, false)
@@ -65,5 +68,6 @@ class const _TagPainter(final double point) extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TagPainter oldDelegate) => point != oldDelegate.point;
+  bool shouldRepaint(_TagPainter oldDelegate) =>
+      point != oldDelegate.point || pot != oldDelegate.pot;
 }
